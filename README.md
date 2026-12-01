@@ -242,11 +242,11 @@ Ba mô-đun chạy trong dịch vụ `ai-service` riêng (FastAPI + scikit-learn
 | **Dự đoán khả năng thành công** | Gradient Boosting học từ **~332.000 dự án Kickstarter thật**, chỉ dùng thông tin có lúc tạo chiến dịch (lĩnh vực, mục tiêu, thời gian kêu gọi, số từ trong tên, tháng và thứ bắt đầu); so với đoán lớp đa số, Logistic Regression, Random Forest; hiển thị yếu tố ảnh hưởng **của riêng từng chiến dịch** (giá trị hiện tại đang cộng hay trừ bao nhiêu điểm so với mặt bằng); lĩnh vực không có trong dữ liệu huấn luyện (Môi trường, Y tế) được chấm bằng trung bình các lĩnh vực đã học và ghi chú rõ. | Chủ dự án, quản trị viên | Không hiển thị điểm, không chặn nghiệp vụ |
 | **Phát hiện gian lận**          | Hai tầng: luật nghiệp vụ + mô hình có giám sát (HistGradientBoosting) học từ **~590.000 giao dịch thật có nhãn** (IEEE-CIS); điểm mô hình đổi thành phân vị rủi ro và chỉ chiếm 25% điểm cuối. Tần suất giao dịch tính theo **từng tài khoản** (chiến dịch được nhiều người ủng hộ cùng lúc không bị coi là bất thường), độ lệch số tiền tính trên thang log. Tạo cảnh báo rủi ro kèm nhóm nguyên nhân. | Quản trị viên            | Chỉ áp dụng tầng luật                     |
 
-**Kết quả đánh giá** (huấn luyện trên dữ liệu công khai thật bằng notebook [`ai-service/notebooks/train_real_data_colab.ipynb`](ai-service/notebooks/train_real_data_colab.ipynb); dự đoán thành công là bản `2026.11-real.2` ngày 05/11/2026, gian lận và gợi ý là bản `2026.10-real.1` ngày 27/10/2026; mọi tập đều chia **theo thời gian 80/20**):
+**Kết quả đánh giá** (huấn luyện trên dữ liệu công khai thật bằng notebook [`ai-service/notebooks/train_real_data_colab.ipynb`](ai-service/notebooks/train_real_data_colab.ipynb); dự đoán thành công là bản `2026.12-real.3` ngày 02/12/2026, gian lận và gợi ý là bản `2026.10-real.1` ngày 27/10/2026; mọi tập đều chia **theo thời gian**: 80/20, riêng dự đoán thành công là 70% huấn luyện / 10% chọn cấu hình / 20% kiểm tra):
 
 | Mô-đun | Dữ liệu | Kết quả trên tập kiểm tra | So với mốc |
 | ------ | ------- | ------------------------- | ---------- |
-| Dự đoán thành công (Gradient Boosting, 6 đặc trưng) | Kickstarter 2009–2017, 331.675 dự án (Kaggle) | ROC-AUC **0,708** · PR-AUC 0,605 · Brier 0,213; kiểm định chéo theo thời gian 0,689 ± 0,018 | Đoán lớp đa số 0,500 · Logistic Regression 0,679 · Random Forest 0,701 · cùng thuật toán với 3 đặc trưng cũ (`2026.10-real.1`) 0,685 · thí nghiệm 21 đặc trưng có quốc gia và 15 nhóm gốc (không triển khai) 0,725 |
+| Dự đoán thành công (HistGradientBoosting, 15 nhóm lĩnh vực Kickstarter, ưu tiên dữ liệu gần đây, 6 đặc trưng) | Kickstarter 2009–2017, 331.675 dự án (Kaggle) | ROC-AUC **0,728** · PR-AUC 0,634 · Brier 0,207 · ECE 0,034; kiểm định chéo theo thời gian 0,696 ± 0,017 | Đoán lớp đa số 0,500 · Logistic Regression 0,693 · bản trước `2026.11-real.2` (6 nhóm, GradientBoosting) 0,708 · 15 nhóm + GradientBoosting 0,716 · 15 nhóm + HGB không trọng số 0,724 (chi tiết: `ai-service/models/README.md`) |
 | Phát hiện gian lận (có giám sát) | IEEE-CIS, 590.540 giao dịch thẻ, 3,5% gian lận | ROC-AUC **0,718** · PR-AUC 0,072; trong 1% giao dịch rủi ro nhất, tỷ lệ gian lận gấp **2,6 lần** ngẫu nhiên; kiểm định chéo 0,702 ± 0,026 | Isolation Forest không giám sát (phương án cũ) 0,491 — **đã loại** vì không tốt hơn ngẫu nhiên |
 | Gợi ý (dự đoán lĩnh vực lần quyên góp kế tiếp) | DonorsChoose, 3,55 triệu lượt quyên góp; 20.000 người đánh giá | Lịch sử + độ tương đồng: Hit@2 **0,722** · MRR 0,671 | Ngẫu nhiên 0,329 · Phổ biến 0,720 (Hit@1 của phổ biến 0,496 cao hơn 0,461) |
 
@@ -595,8 +595,12 @@ DATN_2627_Website/
   - Frontend và backend mỗi service chạy tối thiểu 2 task trải trên 2 vùng sẵn sàng, tự co giãn tới 4 task theo CPU trung bình (60%) và số request mỗi task; ALB chọn task ít request đang xử lý nhất; deploy cuốn chiếu, task mới hỏng thì tự quay lại bản cũ.
   - Job định kỳ (chốt chiến dịch hết hạn, hết hạn giao dịch, tất toán cam kết, hoàn tự động, nhắc người theo dõi, dọn thông báo, cảnh báo rủi ro, mốc quá hạn) dùng khóa trong bảng `scheduler_locks` để chỉ một instance chạy mỗi lượt; lỗi CSDL thì bỏ lượt chứ không chạy trùng.
   - Đã deploy và thử trên AWS (2 + 2 task khỏe trên 2 vùng, `gopmam.com` hoạt động); sau đó hạ tầng được tắt (giữ ECR) để tiết kiệm chi phí.
+- Cải tiến dự đoán thành công (02/12/2026, mô hình `2026.12-real.3`, không cần migration):
+  - Notebook chia theo thời gian 70% huấn luyện / 10% chọn cấu hình / 20% kiểm tra; so sánh 6 nhóm với 15 nhóm lĩnh vực Kickstarter, có/không trọng số ưu tiên dữ liệu gần đây, thử hiệu chỉnh xác suất (isotonic/sigmoid) và chỉ thay mô hình khi tốt hơn bản đang chạy.
+  - Chọn HistGradientBoosting 15 nhóm + trọng số gần đây: ROC-AUC 0,728 (bản trước 0,708), Brier 0,207; hiệu chỉnh không tốt hơn nên không dùng. Lĩnh vực Góp Mầm được ánh xạ sang nhóm Kickstarter theo tên (backend gửi thêm `categoryName`).
+  - Demo Streamlit `ai-service/demo/` (dự đoán thử, thử thay mục tiêu/số ngày/lĩnh vực, biểu đồ hiệu chuẩn) chạy trên máy hoặc mục 7 của notebook Colab; test kiểm tra bản demo cho kết quả khớp ai-service.
 
-_Cập nhật lần cuối: 28/11/2026._
+_Cập nhật lần cuối: 02/12/2026._
 
 ### 15.2. Hạn chế
 
