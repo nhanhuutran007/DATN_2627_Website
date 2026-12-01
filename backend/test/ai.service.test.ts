@@ -394,6 +394,17 @@ describe("AiService", () => {
       equal(features.launchWeekday, 0); // 02/11/2026 là thứ Hai
     });
 
+    it("should send the platform category name for the 15-group Kickstarter model", async () => {
+      repos.campaignRepo.findOne = async () => makeCampaign({ category: "Âm nhạc" });
+
+      await service.predict({ campaignId: CAMPAIGN_ID });
+
+      const features = gateway.lastPredict?.features;
+      ok(features);
+      equal(features.categoryName, "Âm nhạc");
+      equal(features.categoryId, 4); // vẫn gửi nhóm chuẩn cho mô hình cũ và lớp tự học
+    });
+
     it("should report unavailable when the AI service is down", async () => {
       gateway.unavailable = true;
       const result = await service.predict({ campaignId: CAMPAIGN_ID });
@@ -463,6 +474,7 @@ describe("AiService", () => {
       const request = gateway.lastEstimate;
       ok(request);
       equal(request.features.categoryId, 2);
+      equal(request.features.categoryName, "Giáo dục");
       equal(request.features.goalAmount, 50_000_000);
       equal(request.features.durationDays, 45);
       equal(request.features.nameWords, 5);

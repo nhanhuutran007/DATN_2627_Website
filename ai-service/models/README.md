@@ -5,7 +5,7 @@ Thiếu file nào thì dịch vụ không lỗi mà lùi về phương án dự 
 
 | File | Dùng cho | Nguồn |
 |------|----------|-------|
-| `success_model.pkl` + `success_features.json` + `success_model.metadata.json` | Dự đoán khả năng thành công (`2026.11-real.2`, 05/11/2026: GradientBoosting, 6 đặc trưng — xem dưới) | Kickstarter (Kaggle) |
+| `success_model.pkl` + `success_features.json` + `success_model.metadata.json` | Dự đoán khả năng thành công (`2026.12-real.3`, 02/12/2026: HistGradientBoosting, 15 nhóm lĩnh vực, ưu tiên dữ liệu gần đây — xem dưới) | Kickstarter (Kaggle) |
 | `success_metrics.json`, `success_diagnostics.png` | Số liệu đánh giá, biểu đồ hiệu chỉnh | Kickstarter |
 | `fraud_classifier.pkl` + `fraud_score_reference.json` | Phát hiện rủi ro (`2026.10-real.1`; HistGradientBoosting có giám sát, điểm quy về phân vị) | IEEE-CIS Fraud Detection (Kaggle) |
 | `fraud_metrics.json` | Số liệu đánh giá mô hình rủi ro | IEEE-CIS |
@@ -41,8 +41,67 @@ cũ, cùng thuật toán và cách chia: 0,685 → **+0,023**), PR-AUC 0,605, Br
 `duration_days` −0,109), `launch_month` −0,014, `launch_weekday` −0,011 — tên chiến dịch đủ ý đóng
 góp chính, tháng/thứ chỉ phụ.
 
-Khi huấn luyện lại, xem `previous_feature_set.roc_auc_gain` trong `success_metrics.json`: nếu không
-dương (đặc trưng mới không cải thiện trên tập test) thì giữ bộ file cũ. Bản `2026.11-real.2` chỉ thay
+### Bản `2026.12-real.3` (đang dùng, huấn luyện 02/12/2026)
+
+Kết quả trên cùng tập test (66.335 dự án ra mắt sau cùng):
+
+| Cấu hình | ROC-AUC valid | ROC-AUC test | PR-AUC | Brier | ECE |
+|---|---|---|---|---|---|
+| Đoán lớp đa số | 0,500 | 0,500 | 0,415 | 0,243 | 0,008 |
+| Logistic Regression | 0,712 | 0,693 | 0,594 | 0,217 | 0,032 |
+| 6 nhóm, GradientBoosting (cách cũ, học trên 70%) | 0,725 | 0,705 | 0,602 | 0,213 | 0,026 |
+| 15 nhóm, GradientBoosting | 0,735 | 0,716 | 0,618 | 0,210 | 0,028 |
+| 15 nhóm, HistGradientBoosting | 0,742 | 0,724 | 0,627 | 0,207 | 0,024 |
+| **15 nhóm, HGB, trọng số gần đây (được chọn)** | **0,746** | **0,728** | **0,634** | **0,207** | 0,034 |
+| 15 nhóm, HGB, chỉ từ 6/2014 | 0,745 | 0,728 | 0,636 | 0,210 | 0,064 |
+| Đang chạy trước đó `2026.11-real.2` (học trên 80%) | — | 0,708 | 0,605 | 0,213 | 0,028 |
+
+- So với `2026.11-real.2`: ROC-AUC **+0,021** (0,708 → 0,728), Brier giảm 0,006 → `adopted: true`.
+  Kiểm định chéo theo thời gian trên tập fit: 0,696 ± 0,017.
+- Phần lớn mức tăng đến từ **15 nhóm lĩnh vực** (+0,012) và **HistGradientBoosting xử lý lĩnh vực
+  như biến phân loại** (+0,008). Trọng số gần đây chỉ thêm +0,004.
+- **Hiệu chỉnh xác suất không được dùng**: trên nửa sau tập valid, isotonic/sigmoid đều làm Brier
+  xấu đi chút ít (0,1951 → 0,1954). Mô hình cây vốn đã khá sát đường chéo.
+- ECE của bản được chọn (0,034) cao hơn bản cũ (0,028). Lý do: trọng số gần đây làm lệch nhẹ mặt
+  bằng xác suất. Con số % vẫn lệch trung bình khoảng 3 điểm, và xếp hạng cùng Brier đều tốt hơn.
+- Mức quan trọng (ROC-AUC giảm khi xáo trộn): mục tiêu 0,094 · lĩnh vực 0,065 · thời hạn 0,046 ·
+  độ dài tên 0,034 · thứ 0,006 · tháng 0,003.
+- Quét thử (tên 7 từ, bắt đầu thứ Hai tháng 11), lần lượt 10 triệu/15 ngày · 50 triệu/30 ngày ·
+  100 triệu/60 ngày:
+  - Âm nhạc 71% · 61% · 48%
+  - Văn hóa nghệ thuật 64% · 50% · 33%
+  - Công nghệ 56% · 41% · 26%
+  - Giáo dục 56% · 37% · 19%
+  - Ẩm thực 50% · 36% · 18%
+  - Y tế/cộng đồng (trung bình 15 nhóm, kèm cảnh báo) 63% · 49% · 34%
+- Gian lận và gợi ý trong zip lần chạy này giống hệt bản cũ (chỉ khác nhãn phiên bản), nên giữ nguyên
+  `2026.10-real.1`. Zip lần chạy này không có file `education_*` (mục 5 không xuất ra).
+
+#### Cách notebook làm (mục 2)
+
+Mục 2 của notebook thử 3 cải tiến, đo riêng từng cái và chỉ giữ cái có ích:
+
+1. **15 nhóm Kickstarter thay cho 6 nhóm** — đặc trưng `ks_category_id` (mã = vị trí trong
+   `dataset.ks_categories`). Lĩnh vực Góp Mầm → nhóm Kickstarter theo từ khóa
+   (`kickstarter_categories` trong `app/services/catalog.py`: Âm nhạc → Music, Ẩm thực/Nông nghiệp →
+   Food, Thiết kế & thời trang → Design + Fashion…). Lĩnh vực không có nhóm riêng lấy trung bình các
+   nhóm thuộc nhóm chuẩn (Giáo dục → Publishing + Journalism). Lĩnh vực không có nhóm tương ứng
+   (Môi trường, Y tế, cộng đồng) lấy trung bình cả 15 nhóm và kèm cảnh báo. Backend gửi thêm
+   `category_name`.
+2. **Hiệu chỉnh xác suất** (`CalibratedClassifierCV` + `FrozenEstimator`, isotonic hoặc sigmoid —
+   chọn bằng nửa đầu/nửa sau của tập valid). Báo thêm `ece` (sai lệch hiệu chuẩn) và `log_loss`.
+3. **Ưu tiên dữ liệu gần đây**: trọng số bán rã 2 năm, hoặc chỉ học từ 6/2014 (Kickstarter bỏ bước
+   duyệt bắt buộc "Launch Now", tỷ lệ thành công giảm hẳn).
+
+Chia theo thời gian **70% fit / 10% valid / 20% test**. Cấu hình được chọn theo ROC-AUC trên valid
+(chênh < 0,001 thì giữ cấu hình đơn giản hơn), và tập test chỉ dùng để báo cáo. Mô hình đang chạy
+được huấn luyện lại đúng như cũ và chấm cùng tập test (`deployed_reference`). Bản mới chỉ được dùng
+khi `deployed_reference.adopted` là `true`, nghĩa là ROC-AUC không giảm quá 0,002 **và** Brier giảm.
+Nếu là `false` thì giữ 5 file `success_*` cũ. `ai-service` chạy được với cả mô hình 6 nhóm
+(`category_id`) lẫn 15 nhóm (`ks_category_id`).
+
+Khi huấn luyện lại bản `2026.11-real.2` trở về trước: xem `previous_feature_set.roc_auc_gain` —
+nếu không dương thì giữ bộ file cũ. Bản `2026.11-real.2` chỉ thay
 5 file `success_*`; file gian lận/gợi ý trong zip của lần chạy đó giống bản cũ (chỉ khác nhãn phiên
 bản/thời điểm) nên giữ nguyên `2026.10-real.1`.
 
@@ -53,8 +112,9 @@ dữ liệu, không phải lỗi:
 
 - Chỉ ~40% dự án Kickstarter trong dữ liệu đạt mục tiêu (`dataset.success_rate` trong
   `success_metrics.json`), nên điểm xuất phát của mọi dự án đã dưới 50%.
-- Mô hình chỉ có 6 đặc trưng biết được lúc tạo chiến dịch, ROC-AUC 0,708: phân biệt được xu hướng
-  nhưng xác suất dồn về gần tỷ lệ nền.
+- Mô hình chỉ có 6 đặc trưng biết được lúc tạo chiến dịch, ROC-AUC 0,728 (`2026.12-real.3`; trước đó
+  0,708): phân biệt được xu hướng nhưng xác suất dồn về gần tỷ lệ nền. Các con số quét thử dưới đây
+  là của `2026.11-real.2`; số của bản đang dùng xem mục `2026.12-real.3` ở trên.
 - Mục tiêu lớn và thời gian kêu gọi dài đều kéo xác suất xuống; tên quá ngắn cũng vậy. Quét thử
   `2026.11-real.2` (tên 7 từ, bắt đầu thứ Hai tháng 11): ~70% chỉ đạt khi lĩnh vực Văn hóa/Công nghệ,
   mục tiêu ≤ 10 triệu ₫ và kêu gọi ~15 ngày; mục tiêu 100 triệu ₫ trong 60 ngày cho khoảng 24–44%

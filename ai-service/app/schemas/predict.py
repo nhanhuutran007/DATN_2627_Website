@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field, field_validator
 
 class PredictFeatures(BaseModel):
     category_id: int = 0
+    # Tên lĩnh vực trên nền tảng (vd. "Âm nhạc"): mô hình theo 15 nhóm Kickstarter dùng để chọn
+    # nhóm cụ thể; thiếu thì suy từ category_id.
+    category_name: str | None = Field(None, max_length=100)
     goal_amount: float = 0.0
     duration_days: int = 0
     profile_score: float = 0.0

@@ -59,6 +59,8 @@ export type AiRecommendResponse = {
 
 export type AiPredictFeatures = {
   categoryId: number;
+  /** Tên lĩnh vực trên nền tảng (vd. "Âm nhạc"): mô hình 15 nhóm Kickstarter dùng để chọn nhóm cụ thể. */
+  categoryName?: string | null;
   goalAmount: number;
   durationDays: number;
   profileScore: number;

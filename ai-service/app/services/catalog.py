@@ -72,6 +72,61 @@ _CATEGORY_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
+# 15 nhóm chính của Kickstarter — mô hình từ 2026.12 học thẳng theo nhóm này (đặc trưng
+# ``ks_category_id`` = vị trí trong danh sách) thay vì gộp về 6 nhóm. Thứ tự thật lấy từ
+# ``dataset.ks_categories`` trong success_metrics.json; danh sách dưới chỉ là mặc định.
+KICKSTARTER_CATEGORIES: list[str] = [
+    "Art",
+    "Comics",
+    "Crafts",
+    "Dance",
+    "Design",
+    "Fashion",
+    "Film & Video",
+    "Food",
+    "Games",
+    "Journalism",
+    "Music",
+    "Photography",
+    "Publishing",
+    "Technology",
+    "Theater",
+]
+
+# Lĩnh vực Góp Mầm → nhóm Kickstarter gần nhất (từ khóa không dấu, quy tắc đầu tiên khớp thắng).
+# Lĩnh vực không khớp quy tắc nào lấy mọi nhóm Kickstarter thuộc nhóm chuẩn của nó (vd. "Giáo
+# dục" → Publishing + Journalism); lĩnh vực cộng đồng (cứu trợ, trẻ em…) không có nhóm tương ứng
+# nên lấy trung bình mọi nhóm. Tránh từ khóa mơ hồ khi bỏ dấu: "sach" (sách/sạch), "mua"
+# (múa/mùa), "truyen thong" (truyền thông/truyền thống).
+_KICKSTARTER_KEYWORDS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("Music",), ("am nhac", "ca nhac")),
+    (("Film & Video", "Journalism"), ("dien anh", "phim", "bao chi")),
+    (("Publishing",), ("xuat ban", "van hoc")),
+    (("Photography",), ("nhiep anh",)),
+    (("Comics",), ("truyen tranh",)),
+    (("Dance",), ("vu dao", "khieu vu")),
+    (("Theater",), ("san khau", "bieu dien")),
+    (("Games",), ("tro choi", "game")),
+    (("Design", "Fashion"), ("thiet ke",)),
+    (("Fashion",), ("thoi trang",)),
+    (("Food",), ("am thuc", "thuc pham", "nong nghiep", "nong san")),
+    (("Crafts",), ("thu cong", "lang nghe")),
+    (("Technology",), ("cong nghe", "phan mem", "ky thuat so")),
+    (("Art",), ("nghe thuat", "my thuat", "hoi hoa")),
+)
+
+
+def kickstarter_categories(name: str | None) -> tuple[str, ...]:
+    """Nhóm Kickstarter cụ thể của một lĩnh vực Góp Mầm (rỗng nếu không có quy tắc nào khớp)."""
+    if not name:
+        return ()
+    folded = fold_vietnamese(name)
+    for groups, keywords in _KICKSTARTER_KEYWORDS:
+        if any(keyword in folded for keyword in keywords):
+            return groups
+    return ()
+
+
 def fold_vietnamese(value: str) -> str:
     """Lowercase, strip Vietnamese diacritics and collapse whitespace."""
     decomposed = unicodedata.normalize("NFD", value)

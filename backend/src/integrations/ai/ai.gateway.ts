@@ -86,6 +86,7 @@ type WireRecommendResponse = {
 
 type WirePredictFeatures = {
   category_id: number;
+  category_name: string | null;
   goal_amount: number;
   duration_days: number;
   profile_score: number;
@@ -344,6 +345,8 @@ function toWireEvent(event: AiUserEvent): WireUserEvent {
 function toWireFeatures(features: AiPredictFeatures): WirePredictFeatures {
   return {
     category_id: features.categoryId,
+    // ai-service giới hạn 100 ký tự; tên lĩnh vực do admin đặt nên cắt cho chắc.
+    category_name: features.categoryName?.trim().slice(0, 100) || null,
     goal_amount: features.goalAmount,
     duration_days: features.durationDays,
     profile_score: features.profileScore,

@@ -1,5 +1,5 @@
 [
-  "category_id",
+  "ks_category_id",
   "goal_amount",
   "duration_days",
   "name_words",

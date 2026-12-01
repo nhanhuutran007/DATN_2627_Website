@@ -324,6 +324,7 @@ export class AiService {
     const features: AiPredictFeatures = {
       ...emptyPredictFeatures(),
       categoryId: aiCategoryId(dto.category),
+      categoryName: dto.category ?? null,
       goalAmount: dto.goalAmount,
       durationDays,
       // Chiến dịch mới: tính cả dự án đang tạo như khi đã lưu.
@@ -374,6 +375,7 @@ export class AiService {
     return {
       ...emptyPredictFeatures(),
       categoryId: aiCategoryId(campaign.category),
+      categoryName: campaign.category ?? null,
       goalAmount: Number(campaign.goalAmount) || 0,
       durationDays: this.daysBetween(campaign.startDate, campaign.endDate),
       ...contentFeatures(campaign),
@@ -525,6 +527,7 @@ export class AiService {
 
     return {
       categoryId: aiCategoryId(campaign.category),
+      categoryName: campaign.category ?? null,
       goalAmount: Number(campaign.goalAmount) || 0,
       durationDays: this.daysBetween(campaign.startDate, campaign.endDate),
       profileScore: this.profileScore(campaign),

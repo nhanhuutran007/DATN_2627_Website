@@ -14,12 +14,23 @@ import numpy as np
 
 from app.core.config import settings
 from app.schemas.predict import Factor, PlatformOutcome, PredictFeatures, PredictResponse
-from app.services.catalog import CATEGORIES, CATEGORY_IDS, SUCCESS_FEATURES
+from app.services.catalog import (
+    CATEGORIES,
+    CATEGORY_IDS,
+    KICKSTARTER_CATEGORIES,
+    SUCCESS_FEATURES,
+    kickstarter_categories,
+)
 
 TOP_FACTORS = 6
 
+# Cột lĩnh vực của mô hình: ``ks_category_id`` (15 nhóm Kickstarter, từ 2026.12) hoặc
+# ``category_id`` (6 nhóm của nền tảng, các mô hình trước).
+CATEGORY_FEATURES: tuple[str, ...] = ("ks_category_id", "category_id")
+
 FEATURE_LABELS: dict[str, str] = {
     "category_id": "Lĩnh vực dự án",
+    "ks_category_id": "Lĩnh vực dự án",
     "goal_amount": "Mục tiêu gây quỹ",
     "duration_days": "Thời gian kêu gọi",
     "profile_score": "Mức độ hoàn thiện hồ sơ",
@@ -65,6 +76,10 @@ REFERENCE_GRIDS: dict[str, tuple[float, ...]] = {
 # Ghi chú (giúp, kéo xuống) cho từng đặc trưng; đặc trưng khác dùng DEFAULT_FACTOR_NOTES.
 FACTOR_NOTES: dict[str, tuple[str, str]] = {
     "category_id": (
+        "Lĩnh vực này có tỷ lệ đạt mục tiêu cao hơn các lĩnh vực khác",
+        "Lĩnh vực này có tỷ lệ đạt mục tiêu thấp hơn các lĩnh vực khác",
+    ),
+    "ks_category_id": (
         "Lĩnh vực này có tỷ lệ đạt mục tiêu cao hơn các lĩnh vực khác",
         "Lĩnh vực này có tỷ lệ đạt mục tiêu thấp hơn các lĩnh vực khác",
     ),
@@ -210,8 +225,9 @@ class PredictorService:
                 names = trained_features if trained_features else SUCCESS_FEATURES
                 try:
                     matrix = [self._feature_vector(row, trained_features) for row in rows]
-                    trained_ids = self._trained_category_ids(metrics)
-                    probabilities = self._probabilities(model, matrix, names, trained_ids)
+                    column = self._category_column(names)
+                    options = [self._category_options(row, names, metrics)[0] for row in rows]
+                    probabilities = self._probabilities(model, matrix, column, options)
                     if np.all(np.isfinite(probabilities)):
                         return np.clip(probabilities, 0.0, 1.0)
                 except Exception:
@@ -237,17 +253,14 @@ class PredictorService:
 
         if model is not None:
             try:
-                trained_ids = self._trained_category_ids(metrics)
-                probability = float(self._probabilities(model, [vector], names, trained_ids)[0])
+                column = self._category_column(names)
+                options, untrained = self._category_options(features, names, metrics)
+                probability = float(self._probabilities(model, [vector], column, [options])[0])
                 if not math.isfinite(probability):
                     raise ValueError("non-finite probability")
                 probability = max(0.0, min(1.0, probability))
-                factors = self._explain(model, vector, names, trained_ids, probability)
-                untrained = (
-                    bool(trained_ids)
-                    and "category_id" in names
-                    and vector[names.index("category_id")] not in trained_ids
-                )
+                grid = self._category_grid(names, metrics)
+                factors = self._explain(model, vector, names, options, grid, probability)
                 caveats = [UNTRAINED_CATEGORY_CAVEAT] if untrained else []
                 if features.duration_days > MAX_DURATION_DAYS:
                     caveats.append(LONG_DURATION_CAVEAT)
@@ -275,34 +288,110 @@ class PredictorService:
         return tuple(float(index) for index in sorted(ids))
 
     @staticmethod
-    def _probabilities(
-        model: Any, rows: Any, names: list[str], trained_ids: tuple[float, ...]
-    ) -> np.ndarray:
-        """Success probability per row.
+    def _category_column(names: list[str]) -> int | None:
+        for name in CATEGORY_FEATURES:
+            if name in names:
+                return names.index(name)
+        return None
 
-        ``category_id`` is an integer code, so a tree model silently scores a category it never
-        saw (Môi trường, Y tế in the Kickstarter data) like its numeric neighbour. Such rows are
-        scored as the average over the categories the model did learn instead.
+    @staticmethod
+    def _kickstarter_layout(metrics: dict | None) -> tuple[list[str], dict[str, str]]:
+        """(15 nhóm Kickstarter theo thứ tự mã của mô hình, nhóm Kickstarter → nhóm chuẩn)."""
+        dataset = metrics.get("dataset") if isinstance(metrics, dict) else None
+        dataset = dataset if isinstance(dataset, dict) else {}
+        listed = dataset.get("ks_categories")
+        order = (
+            [str(item) for item in listed]
+            if isinstance(listed, list) and listed
+            else list(KICKSTARTER_CATEGORIES)
+        )
+        mapping = dataset.get("category_mapping")
+        groups = (
+            {str(key): str(value) for key, value in mapping.items()}
+            if isinstance(mapping, dict)
+            else {}
+        )
+        return order, groups
+
+    @classmethod
+    def _category_grid(cls, names: list[str], metrics: dict | None) -> tuple[float, ...]:
+        """Mọi mã lĩnh vực mô hình đã học (để so "what-if" và lấy trung bình khi chưa học)."""
+        if "ks_category_id" in names:
+            order, groups = cls._kickstarter_layout(metrics)
+            learned = [i for i, name in enumerate(order) if not groups or name in groups]
+            return tuple(float(index) for index in learned)
+        if "category_id" in names:
+            return cls._trained_category_ids(metrics) or tuple(
+                float(index) for index in range(len(CATEGORIES))
+            )
+        return ()
+
+    @classmethod
+    def _category_options(
+        cls, features: PredictFeatures, names: list[str], metrics: dict | None
+    ) -> tuple[tuple[float, ...], bool]:
+        """Các mã lĩnh vực để chấm một chiến dịch (lấy trung bình), và cờ "chưa học lĩnh vực này".
+
+        Mô hình 15 nhóm: lĩnh vực có nhóm Kickstarter cụ thể (Âm nhạc → Music) dùng đúng nhóm đó;
+        không thì lấy các nhóm thuộc nhóm chuẩn (Giáo dục → Publishing + Journalism); lĩnh vực
+        không có nhóm tương ứng (Môi trường, Y tế, cộng đồng) lấy trung bình mọi nhóm đã học.
+        Mô hình 6 nhóm: mã ``category_id`` chưa có mẫu cũng lấy trung bình các nhóm đã học — cây
+        quyết định sẽ âm thầm chấm nó như mã liền kề nếu để nguyên.
+        """
+        grid = cls._category_grid(names, metrics)
+        if "ks_category_id" in names:
+            order, groups = cls._kickstarter_layout(metrics)
+            index = {name: float(i) for i, name in enumerate(order)}
+            specific = [index[name] for name in kickstarter_categories(features.category_name)]
+            specific = [value for value in specific if value in grid]
+            if specific:
+                return tuple(specific), False
+            canonical = (
+                CATEGORIES[features.category_id]
+                if 0 <= features.category_id < len(CATEGORIES)
+                else None
+            )
+            in_group = [
+                index[name]
+                for name, group in groups.items()
+                if group == canonical and name in index and index[name] in grid
+            ]
+            if in_group:
+                return tuple(sorted(in_group)), False
+            return grid, True
+        if "category_id" in names:
+            value = float(features.category_id)
+            trained = cls._trained_category_ids(metrics)
+            if trained and value not in trained:
+                return trained, True
+            return (value,), False
+        return (), False
+
+    @staticmethod
+    def _probabilities(
+        model: Any,
+        rows: Any,
+        column: int | None,
+        options: list[tuple[float, ...]] | None,
+    ) -> np.ndarray:
+        """Xác suất thành công cho từng dòng.
+
+        ``options[i]`` là các mã lĩnh vực để chấm dòng i: một mã thì chấm thẳng, nhiều mã thì lấy
+        trung bình xác suất qua các mã đó (lĩnh vực ứng với nhiều nhóm, hoặc chưa có mẫu).
         """
         matrix = np.asarray(rows, dtype=float)
 
         def positive(batch: np.ndarray) -> np.ndarray:
             return np.asarray(model.predict_proba(batch), dtype=float)[:, 1]
 
-        if not trained_ids or "category_id" not in names:
+        if column is None or not options or any(len(item) == 0 for item in options):
             return positive(matrix)
-        column = names.index("category_id")
-        unseen = ~np.isin(matrix[:, column], trained_ids)
-        if not unseen.any():
-            return positive(matrix)
-
-        result = np.empty(len(matrix), dtype=float)
-        if (~unseen).any():
-            result[~unseen] = positive(matrix[~unseen])
-        expanded = np.repeat(matrix[unseen], len(trained_ids), axis=0)
-        expanded[:, column] = np.tile(trained_ids, int(unseen.sum()))
-        result[unseen] = positive(expanded).reshape(-1, len(trained_ids)).mean(axis=1)
-        return result
+        sizes = np.asarray([len(item) for item in options])
+        expanded = np.repeat(matrix, sizes, axis=0)
+        expanded[:, column] = np.concatenate([np.asarray(item, dtype=float) for item in options])
+        scores = positive(expanded)
+        starts = np.concatenate(([0], np.cumsum(sizes)[:-1]))
+        return np.add.reduceat(scores, starts) / sizes
 
     def _feature_vector(
         self, features: PredictFeatures, trained_features: list[str] | None
@@ -342,7 +431,8 @@ class PredictorService:
         model: Any,
         vector: list[float],
         names: list[str],
-        trained_ids: tuple[float, ...],
+        category_options: tuple[float, ...],
+        category_grid: tuple[float, ...],
         probability: float,
     ) -> list[Factor]:
         """Per-campaign factors: how much each feature's *current value* moves the probability.
@@ -351,17 +441,24 @@ class PredictorService:
         reference values, everything else unchanged; the list is ordered by absolute impact.
         """
         actual = np.asarray(vector, dtype=float)
+        column = self._category_column(names)
         factors: list[Factor] = []
         for index, name in enumerate(names):
-            grid = REFERENCE_GRIDS.get(name)
-            if name == "category_id" and trained_ids:
-                grid = trained_ids
+            is_category = index == column
+            grid = category_grid if is_category else REFERENCE_GRIDS.get(name)
             if not grid:
                 continue
             try:
                 rows = np.tile(actual, (len(grid), 1))
                 rows[:, index] = grid
-                reference = float(np.mean(self._probabilities(model, rows, names, trained_ids)))
+                # Đổi lĩnh vực: mỗi dòng chấm đúng một nhóm; đổi đặc trưng khác: giữ lĩnh vực.
+                options = (
+                    [(value,) for value in grid]
+                    if is_category
+                    else [category_options] * len(grid)
+                )
+                scores = self._probabilities(model, rows, column, options)
+                reference = float(np.mean(scores))
             except Exception:
                 continue
             impact = probability - reference

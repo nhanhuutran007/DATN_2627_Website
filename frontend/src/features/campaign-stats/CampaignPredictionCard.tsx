@@ -26,6 +26,7 @@ const IMPROVEMENT_TIPS: Record<string, string> = {
 /** Tên ngắn của đặc trưng mô hình dùng, để ghi chú "chỉ dựa trên …" khớp đúng mô hình đang chạy. */
 const FEATURE_SHORT_NAMES: Record<string, string> = {
   category_id: "lĩnh vực",
+  ks_category_id: "lĩnh vực",
   goal_amount: "mục tiêu",
   duration_days: "thời gian kêu gọi",
   name_words: "độ dài tên",

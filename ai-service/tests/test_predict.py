@@ -209,20 +209,152 @@ def test_factors_describe_this_campaign_not_a_global_trend() -> None:
 
 
 def test_category_without_training_samples_is_averaged_over_trained_ones() -> None:
-    # Kickstarter không có Môi trường (0) / Y tế (3): không được chấm như lĩnh vực có mã số kề bên.
+    # Kickstarter không có Môi trường (0) / Y tế (3): không được chấm như lĩnh vực có mã số kề bên,
+    # mà lấy trung bình mọi lĩnh vực mô hình đã học (đúng cho cả mô hình 6 lẫn 15 nhóm đã commit).
+    from app.core.config import settings
+    from app.services.predictor import _load_metrics, _load_model_artifacts
+
     service = PredictorService()
     base = {"goal_amount": 50_000_000, "duration_days": 30, "name_words": 7, "launch_month": 11,
             "launch_weekday": 0}
-
-    by_category = {
-        category_id: service.predict(PredictFeatures(category_id=category_id, **base))
-        for category_id in range(6)
-    }
-    trained = [by_category[index].probability for index in (1, 2, 4, 5)]
+    model, names, _ = _load_model_artifacts(
+        str(settings.model_path), str(settings.success_features_path)
+    )
+    grid = service._category_grid(names, _load_metrics(str(settings.success_metrics_path)))
+    vector = service._feature_vector(PredictFeatures(**base), names)
+    learned = service._probabilities(model, [vector], service._category_column(names), [grid])[0]
 
     for untrained in (0, 3):
-        response = by_category[untrained]
-        assert abs(response.probability - sum(trained) / len(trained)) < 1e-4
+        response = service.predict(PredictFeatures(category_id=untrained, **base))
+        assert abs(response.probability - learned) < 1e-4
         assert response.caveats
-        assert all(f.feature != "category_id" for f in response.factors)
-    assert by_category[4].caveats == []
+        assert all(f.feature not in ("category_id", "ks_category_id") for f in response.factors)
+    assert service.predict(PredictFeatures(category_id=4, **base)).caveats == []
+
+
+# --- Mô hình theo 15 nhóm Kickstarter (2026.12 trở đi) -----------------------------------------
+KS_FEATURES = [
+    "ks_category_id",
+    "goal_amount",
+    "duration_days",
+    "name_words",
+    "launch_month",
+    "launch_weekday",
+]
+KS_GROUPS = {
+    "Art": "Văn hóa", "Comics": "Văn hóa", "Crafts": "Khởi nghiệp", "Dance": "Văn hóa",
+    "Design": "Công nghệ", "Fashion": "Khởi nghiệp", "Film & Video": "Văn hóa",
+    "Food": "Khởi nghiệp", "Games": "Công nghệ", "Journalism": "Giáo dục", "Music": "Văn hóa",
+    "Photography": "Văn hóa", "Publishing": "Giáo dục", "Technology": "Công nghệ",
+    "Theater": "Văn hóa",
+}
+KS_ORDER = sorted(KS_GROUPS)
+KS_BASE = {"goal_amount": 50_000_000, "duration_days": 30, "name_words": 7, "launch_month": 11,
+           "launch_weekday": 0}
+
+
+def _ks_model_service(tmp_path):
+    """Mô hình 15 nhóm: tỷ lệ thành công khác hẳn nhau theo nhóm Kickstarter."""
+    import json
+
+    import joblib
+    import numpy as np
+    from sklearn.ensemble import RandomForestClassifier
+
+    rng = np.random.default_rng(3)
+    n = 3000
+    x = np.column_stack(
+        [
+            rng.integers(0, 15, n),
+            rng.uniform(1e6, 5e8, n),
+            rng.integers(7, 60, n),
+            rng.integers(1, 15, n),
+            rng.integers(1, 13, n),
+            rng.integers(0, 7, n),
+        ]
+    )
+    rate = (x[:, 0] + 1) / 16  # nhóm mã càng lớn càng dễ đạt
+    y = (rng.random(n) < rate).astype(int)
+    model = RandomForestClassifier(n_estimators=30, min_samples_leaf=20, random_state=0).fit(x, y)
+    joblib.dump(model, tmp_path / "success_model.pkl")
+    (tmp_path / "success_features.json").write_text(json.dumps(KS_FEATURES), encoding="utf-8")
+    metrics = {"dataset": {"success_rate": 0.4, "ks_categories": KS_ORDER,
+                           "category_mapping": KS_GROUPS}}
+    (tmp_path / "success_metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+    service = PredictorService(
+        model_path=tmp_path / "success_model.pkl",
+        features_path=tmp_path / "success_features.json",
+        metrics_path=tmp_path / "success_metrics.json",
+    )
+    return service, model
+
+
+def _ks_direct(model, *codes: int) -> float:
+    import numpy as np
+
+    rows = [[code, *[KS_BASE[name] for name in KS_FEATURES[1:]]] for code in codes]
+    return float(np.mean(model.predict_proba(np.asarray(rows, dtype=float))[:, 1]))
+
+
+def test_category_name_selects_its_kickstarter_group(tmp_path) -> None:
+    service, model = _ks_model_service(tmp_path)
+
+    response = service.predict(
+        PredictFeatures(category_id=4, category_name="Âm nhạc", **KS_BASE)
+    )
+
+    assert response.fallback is False
+    assert abs(response.probability - _ks_direct(model, KS_ORDER.index("Music"))) < 1e-6
+    assert response.caveats == []
+
+
+def test_category_without_specific_group_averages_its_canonical_groups(tmp_path) -> None:
+    service, model = _ks_model_service(tmp_path)
+
+    # Không gửi tên: Giáo dục (mã 2) = trung bình Publishing + Journalism.
+    response = service.predict(PredictFeatures(category_id=2, **KS_BASE))
+
+    expected = _ks_direct(model, KS_ORDER.index("Journalism"), KS_ORDER.index("Publishing"))
+    assert abs(response.probability - expected) < 1e-6
+    assert response.caveats == []
+
+
+def test_unlearned_category_averages_every_group_and_warns(tmp_path) -> None:
+    service, model = _ks_model_service(tmp_path)
+
+    for features in (
+        PredictFeatures(category_id=3, category_name="Y tế", **KS_BASE),
+        PredictFeatures(category_id=0, category_name="Trẻ em", **KS_BASE),
+    ):
+        response = service.predict(features)
+        assert abs(response.probability - _ks_direct(model, *range(15))) < 1e-6
+        assert response.caveats
+        assert all(f.feature != "ks_category_id" for f in response.factors)
+
+
+def test_kickstarter_category_factor_compares_with_every_group(tmp_path) -> None:
+    service, _ = _ks_model_service(tmp_path)
+
+    hard = service.predict(PredictFeatures(category_id=4, category_name="Nghệ thuật", **KS_BASE))
+    easy = service.predict(PredictFeatures(category_id=4, category_name="Sân khấu", **KS_BASE))
+
+    def category_factor(response):
+        return next(f for f in response.factors if f.feature == "ks_category_id")
+
+    assert category_factor(hard).direction == "DOWN"  # Art = mã 0, dễ trượt nhất
+    assert category_factor(easy).direction == "UP"  # Theater = mã 14
+    assert category_factor(easy).label == "Lĩnh vực dự án"
+
+
+def test_batch_scoring_matches_single_predictions(tmp_path) -> None:
+    service, _ = _ks_model_service(tmp_path)
+    rows = [
+        PredictFeatures(category_id=4, category_name="Âm nhạc", **KS_BASE),
+        PredictFeatures(category_id=2, **KS_BASE),
+        PredictFeatures(category_id=3, category_name="Y tế", **KS_BASE),
+    ]
+
+    batch = service.score_many(rows)
+
+    for row, score in zip(rows, batch, strict=True):
+        assert abs(service.predict(row).probability - score) < 1e-6

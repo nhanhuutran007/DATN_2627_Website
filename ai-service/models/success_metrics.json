@@ -1,14 +1,34 @@
 {
-  "model_version": "2026.11-real.2",
-  "best_model": "gradient_boosting",
-  "chosen_by": "roc_auc",
-  "trained_at": "2026-11-05T16:04:52+00:00",
+  "model_version": "2026.12-real.3",
+  "notebook_updated": "2026-12-02",
+  "best_model": "hist_gradient_boosting",
+  "chosen_by": "roc_auc trên tập valid (10% ngay trước tập test)",
+  "chosen_experiment": "15_nhom_hgb_trong_so_gan_day",
+  "trained_at": "2026-12-01T19:27:50+00:00",
   "dataset": {
     "name": "Kickstarter Projects (Kaggle kemical/kickstarter-projects, ks-projects-201801.csv)",
     "rows": 331675,
     "period": "2009-04-21 → 2017-12-29",
     "success_rate": 0.403877,
+    "test_success_rate": 0.414894,
     "usd_to_vnd": 25000,
+    "ks_categories": [
+      "Art",
+      "Comics",
+      "Crafts",
+      "Dance",
+      "Design",
+      "Fashion",
+      "Film & Video",
+      "Food",
+      "Games",
+      "Journalism",
+      "Music",
+      "Photography",
+      "Publishing",
+      "Technology",
+      "Theater"
+    ],
     "category_mapping": {
       "Technology": "Công nghệ",
       "Games": "Công nghệ",
@@ -28,7 +48,7 @@
     }
   },
   "features": [
-    "category_id",
+    "ks_category_id",
     "goal_amount",
     "duration_days",
     "name_words",
@@ -36,65 +56,448 @@
     "launch_weekday"
   ],
   "split": {
-    "strategy": "time_order",
-    "train_rows": 265340,
+    "strategy": "time_order_3way",
+    "fit_rows": 232172,
+    "valid_rows": 33168,
     "test_rows": 66335,
-    "threshold": 0.8,
-    "semantics": "80% dự án ra mắt sớm hơn để huấn luyện, 20% ra mắt sau để kiểm tra (mô phỏng dự đoán dự án tương lai)."
+    "fractions": [
+      0.7000000000000001,
+      0.1,
+      0.19999999999999996
+    ],
+    "semantics": "Sắp theo ngày ra mắt: 70% đầu huấn luyện, 10% kế tiếp chọn cấu hình + hiệu chỉnh xác suất, 20% cuối chỉ để kiểm tra (mô phỏng dự đoán dự án tương lai)."
   },
-  "models": {
+  "experiments": {
     "majority_class": {
-      "roc_auc": 0.5,
-      "pr_auc": 0.41489409813823774,
-      "f1": 0.0,
-      "precision": 0.0,
-      "recall": 0.0,
-      "brier": 0.24294662620616103,
-      "accuracy": 0.5851059018617623,
-      "confusion_matrix": {
-        "tn": 38813,
-        "fp": 0,
-        "fn": 27522,
-        "tp": 0
+      "recipe": {
+        "features": [
+          "ks_category_id",
+          "goal_amount",
+          "duration_days",
+          "name_words",
+          "launch_month",
+          "launch_weekday"
+        ],
+        "algo": "majority",
+        "recency_half_life_years": null,
+        "since": null
+      },
+      "valid": {
+        "roc_auc": 0.5,
+        "brier": 0.23211970042324553
+      },
+      "test": {
+        "roc_auc": 0.5,
+        "pr_auc": 0.41489409813823774,
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "brier": 0.24281307423076107,
+        "log_loss": 0.6787063237124551,
+        "ece": 0.007489243116960365,
+        "accuracy": 0.5851059018617623,
+        "confusion_matrix": {
+          "tn": 38813,
+          "fp": 0,
+          "fn": 27522,
+          "tp": 0
+        }
       }
     },
     "logistic_regression": {
-      "roc_auc": 0.6793519999982476,
-      "pr_auc": 0.5770012915805833,
-      "f1": 0.43648404575556893,
-      "precision": 0.6016981613891726,
-      "recall": 0.34245331007920937,
-      "brier": 0.2207151737604554,
-      "accuracy": 0.6331348458581443,
-      "confusion_matrix": {
-        "tn": 32574,
-        "fp": 6239,
-        "fn": 18097,
-        "tp": 9425
+      "recipe": {
+        "features": [
+          "ks_category_id",
+          "goal_amount",
+          "duration_days",
+          "name_words",
+          "launch_month",
+          "launch_weekday"
+        ],
+        "algo": "lr",
+        "recency_half_life_years": null,
+        "since": null
+      },
+      "valid": {
+        "roc_auc": 0.7124276822384785,
+        "brier": 0.20179094545308748
+      },
+      "test": {
+        "roc_auc": 0.6930335752852572,
+        "pr_auc": 0.5943166592199063,
+        "f1": 0.47420323636200634,
+        "precision": 0.618799719232569,
+        "recall": 0.38438340236901386,
+        "brier": 0.21690902470116993,
+        "log_loss": 0.6215234178354588,
+        "ece": 0.03169741653463444,
+        "accuracy": 0.6463405442074319,
+        "confusion_matrix": {
+          "tn": 32296,
+          "fp": 6517,
+          "fn": 16943,
+          "tp": 10579
+        }
       }
     },
-    "random_forest": {
-      "roc_auc": 0.7004940087766487,
-      "pr_auc": 0.5943576588851092,
-      "f1": 0.475790789561801,
-      "precision": 0.6169030390738061,
-      "recall": 0.3872174987282901,
-      "brier": 0.21462617747038165,
-      "accuracy": 0.6459938192507726,
-      "confusion_matrix": {
-        "tn": 32195,
-        "fp": 6618,
-        "fn": 16865,
-        "tp": 10657
+    "6_nhom_gb": {
+      "recipe": {
+        "features": [
+          "category_id",
+          "goal_amount",
+          "duration_days",
+          "name_words",
+          "launch_month",
+          "launch_weekday"
+        ],
+        "algo": "gb",
+        "recency_half_life_years": null,
+        "since": null
+      },
+      "valid": {
+        "roc_auc": 0.7247427999286025,
+        "brier": 0.19803473850657044
+      },
+      "test": {
+        "roc_auc": 0.7047248722173796,
+        "pr_auc": 0.6017345288348093,
+        "f1": 0.49629565065806674,
+        "precision": 0.6199237887860642,
+        "recall": 0.41377806845432746,
+        "brier": 0.2131205724663742,
+        "log_loss": 0.6114352508131112,
+        "ece": 0.026270320381550118,
+        "accuracy": 0.651526343559207,
+        "confusion_matrix": {
+          "tn": 31831,
+          "fp": 6982,
+          "fn": 16134,
+          "tp": 11388
+        }
       }
     },
-    "gradient_boosting": {
+    "15_nhom_gb": {
+      "recipe": {
+        "features": [
+          "ks_category_id",
+          "goal_amount",
+          "duration_days",
+          "name_words",
+          "launch_month",
+          "launch_weekday"
+        ],
+        "algo": "gb",
+        "recency_half_life_years": null,
+        "since": null
+      },
+      "valid": {
+        "roc_auc": 0.7349551239151514,
+        "brier": 0.19493060116119057
+      },
+      "test": {
+        "roc_auc": 0.7164397473479093,
+        "pr_auc": 0.617979308106265,
+        "f1": 0.5102925479774326,
+        "precision": 0.6370954582540114,
+        "recall": 0.425586803284645,
+        "brier": 0.20988588371430322,
+        "log_loss": 0.6042396159955623,
+        "ece": 0.027726535506903634,
+        "accuracy": 0.6610989673626291,
+        "confusion_matrix": {
+          "tn": 32141,
+          "fp": 6672,
+          "fn": 15809,
+          "tp": 11713
+        }
+      }
+    },
+    "15_nhom_hgb": {
+      "recipe": {
+        "features": [
+          "ks_category_id",
+          "goal_amount",
+          "duration_days",
+          "name_words",
+          "launch_month",
+          "launch_weekday"
+        ],
+        "algo": "hgb",
+        "recency_half_life_years": null,
+        "since": null
+      },
+      "valid": {
+        "roc_auc": 0.7418084720678972,
+        "brier": 0.19267548323820646
+      },
+      "test": {
+        "roc_auc": 0.7242876205403038,
+        "pr_auc": 0.6272297318745786,
+        "f1": 0.5298543843659255,
+        "precision": 0.6358549117362772,
+        "recall": 0.4541457742896592,
+        "brier": 0.20722522448633152,
+        "log_loss": 0.5977564881238961,
+        "ece": 0.023835780581053286,
+        "accuracy": 0.6656214667973166,
+        "confusion_matrix": {
+          "tn": 31655,
+          "fp": 7158,
+          "fn": 15023,
+          "tp": 12499
+        }
+      }
+    },
+    "15_nhom_hgb_trong_so_gan_day": {
+      "recipe": {
+        "features": [
+          "ks_category_id",
+          "goal_amount",
+          "duration_days",
+          "name_words",
+          "launch_month",
+          "launch_weekday"
+        ],
+        "algo": "hgb",
+        "recency_half_life_years": 2.0,
+        "since": null
+      },
+      "valid": {
+        "roc_auc": 0.746141810870116,
+        "brier": 0.19089260253886436
+      },
+      "test": {
+        "roc_auc": 0.7281345632464546,
+        "pr_auc": 0.6336658099907773,
+        "f1": 0.5177932839075448,
+        "precision": 0.6474533755044171,
+        "recall": 0.4314003342780321,
+        "brier": 0.2066354665019333,
+        "log_loss": 0.5962652460527664,
+        "ece": 0.03372876475130865,
+        "accuracy": 0.6666314916710635,
+        "confusion_matrix": {
+          "tn": 32348,
+          "fp": 6465,
+          "fn": 15649,
+          "tp": 11873
+        }
+      }
+    },
+    "15_nhom_hgb_tu_2014_06": {
+      "recipe": {
+        "features": [
+          "ks_category_id",
+          "goal_amount",
+          "duration_days",
+          "name_words",
+          "launch_month",
+          "launch_weekday"
+        ],
+        "algo": "hgb",
+        "recency_half_life_years": null,
+        "since": "2014-06-01"
+      },
+      "valid": {
+        "roc_auc": 0.7453233190545275,
+        "brier": 0.19193534435336573
+      },
+      "test": {
+        "roc_auc": 0.7277421371728385,
+        "pr_auc": 0.6355559049025625,
+        "f1": 0.47052167558520547,
+        "precision": 0.6698436136653466,
+        "recall": 0.3626189957125209,
+        "brier": 0.20980689888754975,
+        "log_loss": 0.6039543265717068,
+        "ece": 0.06413261434578463,
+        "accuracy": 0.6614004673249416,
+        "confusion_matrix": {
+          "tn": 33894,
+          "fp": 4919,
+          "fn": 17542,
+          "tp": 9980
+        }
+      }
+    }
+  },
+  "calibration": {
+    "used": false,
+    "method": null,
+    "holdout_second_half_of_valid": {
+      "uncalibrated": {
+        "brier": 0.19505312429037822,
+        "ece": 0.013986118840289833,
+        "log_loss": 0.5685789004697499
+      },
+      "isotonic": {
+        "brier": 0.1954409737824116,
+        "ece": 0.019445418113499282,
+        "log_loss": 0.569190421943576
+      },
+      "sigmoid": {
+        "brier": 0.19535988343303076,
+        "ece": 0.020484495883519336,
+        "log_loss": 0.5689039945667654
+      }
+    },
+    "curves_test": {
+      "Đang triển khai (6 nhóm)": {
+        "mean_pred": [
+          0.062402,
+          0.156533,
+          0.253318,
+          0.349502,
+          0.449794,
+          0.547492,
+          0.644769,
+          0.724371,
+          0.85006,
+          0.913518
+        ],
+        "frac_pos": [
+          0.037234,
+          0.149432,
+          0.266607,
+          0.390879,
+          0.484385,
+          0.589309,
+          0.655724,
+          0.734375,
+          0.960784,
+          1.0
+        ]
+      },
+      "15_nhom_hgb_trong_so_gan_day (chưa hiệu chỉnh)": {
+        "mean_pred": [
+          0.056472,
+          0.15339,
+          0.252242,
+          0.351048,
+          0.448537,
+          0.548437,
+          0.645009,
+          0.737567,
+          0.833628,
+          0.916418
+        ],
+        "frac_pos": [
+          0.052596,
+          0.165541,
+          0.278821,
+          0.396925,
+          0.494337,
+          0.58999,
+          0.677498,
+          0.774014,
+          0.865014,
+          0.954545
+        ]
+      },
+      "15_nhom_hgb_trong_so_gan_day (đã hiệu chỉnh)": {
+        "mean_pred": [
+          0.056472,
+          0.15339,
+          0.252242,
+          0.351048,
+          0.448537,
+          0.548437,
+          0.645009,
+          0.737567,
+          0.833628,
+          0.916418
+        ],
+        "frac_pos": [
+          0.052596,
+          0.165541,
+          0.278821,
+          0.396925,
+          0.494337,
+          0.58999,
+          0.677498,
+          0.774014,
+          0.865014,
+          0.954545
+        ]
+      }
+    },
+    "test_before": {
+      "roc_auc": 0.7281345632464546,
+      "pr_auc": 0.6336658099907773,
+      "f1": 0.5177932839075448,
+      "precision": 0.6474533755044171,
+      "recall": 0.4314003342780321,
+      "brier": 0.2066354665019333,
+      "log_loss": 0.5962652460527664,
+      "ece": 0.03372876475130865,
+      "accuracy": 0.6666314916710635,
+      "confusion_matrix": {
+        "tn": 32348,
+        "fp": 6465,
+        "fn": 15649,
+        "tp": 11873
+      }
+    },
+    "test_after": {
+      "roc_auc": 0.7281345632464546,
+      "pr_auc": 0.6336658099907773,
+      "f1": 0.5177932839075448,
+      "precision": 0.6474533755044171,
+      "recall": 0.4314003342780321,
+      "brier": 0.2066354665019333,
+      "log_loss": 0.5962652460527664,
+      "ece": 0.03372876475130865,
+      "accuracy": 0.6666314916710635,
+      "confusion_matrix": {
+        "tn": 32348,
+        "fp": 6465,
+        "fn": 15649,
+        "tp": 11873
+      }
+    }
+  },
+  "chosen": {
+    "roc_auc": 0.7281345632464546,
+    "pr_auc": 0.6336658099907773,
+    "f1": 0.5177932839075448,
+    "precision": 0.6474533755044171,
+    "recall": 0.4314003342780321,
+    "brier": 0.2066354665019333,
+    "log_loss": 0.5962652460527664,
+    "ece": 0.03372876475130865,
+    "accuracy": 0.6666314916710635,
+    "confusion_matrix": {
+      "tn": 32348,
+      "fp": 6465,
+      "fn": 15649,
+      "tp": 11873
+    }
+  },
+  "deployed_reference": {
+    "model_version": "2026.11-real.2",
+    "recipe": {
+      "features": [
+        "category_id",
+        "goal_amount",
+        "duration_days",
+        "name_words",
+        "launch_month",
+        "launch_weekday"
+      ],
+      "algo": "gb",
+      "recency_half_life_years": null,
+      "since": null,
+      "train": "80% dữ liệu đầu"
+    },
+    "metrics": {
       "roc_auc": 0.7074975851268449,
       "pr_auc": 0.6045755810784073,
       "f1": 0.49758380163120725,
       "precision": 0.6247872165174895,
       "recall": 0.4134147227672407,
       "brier": 0.21247199062676111,
+      "log_loss": 0.6098839555957598,
+      "ece": 0.027937028198315554,
       "accuracy": 0.6536217682972789,
       "confusion_matrix": {
         "tn": 31980,
@@ -102,123 +505,54 @@
         "fn": 16144,
         "tp": 11378
       }
-    }
-  },
-  "chosen": {
-    "roc_auc": 0.7074975851268449,
-    "pr_auc": 0.6045755810784073,
-    "f1": 0.49758380163120725,
-    "precision": 0.6247872165174895,
-    "recall": 0.4134147227672407,
-    "brier": 0.21247199062676111,
-    "accuracy": 0.6536217682972789,
-    "confusion_matrix": {
-      "tn": 31980,
-      "fp": 6833,
-      "fn": 16144,
-      "tp": 11378
-    }
+    },
+    "roc_auc_gain": 0.02063697811960974,
+    "brier_reduction": 0.005836524124827824,
+    "adopted": true
   },
   "time_series_cv_roc_auc": {
-    "mean": 0.6893706569912612,
-    "std": 0.01747470049696453,
+    "mean": 0.6958808582030453,
+    "std": 0.017167024132900537,
     "folds": [
-      0.6801819384849885,
-      0.6746103235410899,
-      0.6748039276186759,
-      0.6969966199213383,
-      0.7202604753902134
+      0.6956024460490309,
+      0.6803280015184315,
+      0.6751206260151483,
+      0.7060800505174243,
+      0.7222731669151915
     ]
   },
-  "previous_feature_set": {
-    "model_version": "2026.10-real.1",
-    "features": [
-      "category_id",
-      "goal_amount",
-      "duration_days"
-    ],
-    "metrics": {
-      "roc_auc": 0.6847178747446903,
-      "pr_auc": 0.5854752981798395,
-      "f1": 0.4792479989531308,
-      "precision": 0.5994325931583829,
-      "recall": 0.399207906402151,
-      "brier": 0.21857763163075317,
-      "accuracy": 0.6400542699932162,
-      "confusion_matrix": {
-        "tn": 31471,
-        "fp": 7342,
-        "fn": 16535,
-        "tp": 10987
-      }
-    },
-    "roc_auc_gain": 0.02277971038215465
-  },
-  "extended_experiment": {
-    "features": [
-      "goal_amount",
-      "duration_days",
-      "name_words",
-      "launch_month",
-      "launch_weekday",
-      "is_us",
-      "Art",
-      "Comics",
-      "Crafts",
-      "Dance",
-      "Design",
-      "Fashion",
-      "Film & Video",
-      "Food",
-      "Games",
-      "Journalism",
-      "Music",
-      "Photography",
-      "Publishing",
-      "Technology",
-      "Theater"
-    ],
-    "metrics": {
-      "roc_auc": 0.7250460626526218,
-      "pr_auc": 0.6286119243999633,
-      "f1": 0.5134608223259074,
-      "precision": 0.6464780186441613,
-      "recall": 0.4258411452656057,
-      "brier": 0.20773798013330616,
-      "accuracy": 0.6651692168538479,
-      "confusion_matrix": {
-        "tn": 32404,
-        "fp": 6409,
-        "fn": 15802,
-        "tp": 11720
-      }
-    },
-    "note": "Chỉ để báo cáo; không triển khai vì Góp Mầm luôn ở Việt Nam (is_us = 0) và chỉ có 6 nhóm lĩnh vực."
-  },
   "feature_impact": {
-    "category_id": {
-      "corr": 0.092826
+    "ks_category_id": {
+      "corr": -0.016876,
+      "permutation_roc_auc_drop": 0.065306
     },
     "goal_amount": {
-      "corr": -0.023662
+      "corr": -0.023127,
+      "permutation_roc_auc_drop": 0.093819
     },
     "duration_days": {
-      "corr": -0.109473
+      "corr": -0.106458,
+      "permutation_roc_auc_drop": 0.046494
     },
     "name_words": {
-      "corr": 0.106931
+      "corr": 0.099633,
+      "permutation_roc_auc_drop": 0.033688
     },
     "launch_month": {
-      "corr": -0.013644
+      "corr": -0.016182,
+      "permutation_roc_auc_drop": 0.00263
     },
     "launch_weekday": {
-      "corr": -0.011248
+      "corr": -0.009212,
+      "permutation_roc_auc_drop": 0.00596
     }
   },
   "limitations": [
     "Dữ liệu Kickstarter (chủ yếu Mỹ, 2009–2018), khác thị trường và loại hình gây quỹ xã hội ở Việt Nam.",
-    "Không có mẫu cho lĩnh vực Môi trường và Y tế.",
+    "Không có mẫu cho Môi trường, Y tế và các lĩnh vực cộng đồng: chấm bằng trung bình các nhóm đã học.",
+    "Lĩnh vực Góp Mầm → nhóm Kickstarter là ánh xạ theo từ khóa, gần đúng.",
     "Mục tiêu quy đổi theo tỷ giá cố định, chưa điều chỉnh sức mua.",
-    "Tháng/thứ bắt đầu học theo mùa vụ và thói quen ủng hộ ở Mỹ, có thể khác Việt Nam."
+    "Tháng/thứ bắt đầu học theo mùa vụ và thói quen ủng hộ ở Mỹ, có thể khác Việt Nam.",
+    "Hiệu chỉnh xác suất theo giai đoạn 2016–2017 của Kickstarter, không phải theo Góp Mầm (phần đó do lớp tự học từ dự án Góp Mầm đã kết thúc đảm nhận)."
   ]
 }
