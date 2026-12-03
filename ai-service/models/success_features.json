@@ -4,5 +4,6 @@
   "duration_days",
   "name_words",
   "launch_month",
-  "launch_weekday"
+  "launch_weekday",
+  "owner_campaign_count"
 ]

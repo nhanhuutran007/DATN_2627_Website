@@ -1,15 +1,16 @@
 {
-  "model_version": "2026.12-real.3",
-  "notebook_updated": "2026-12-02",
-  "feature_schema_version": "3.0.0",
-  "trained_at": "2026-12-01T19:27:50+00:00",
+  "model_version": "2026.12-real.4",
+  "notebook_updated": "2026-12-03",
+  "feature_schema_version": "3.1.0",
+  "trained_at": "2026-12-03T10:55:25+00:00",
   "features": [
     "ks_category_id",
     "goal_amount",
     "duration_days",
     "name_words",
     "launch_month",
-    "launch_weekday"
+    "launch_weekday",
+    "owner_campaign_count"
   ],
-  "best_model": "hist_gradient_boosting"
+  "best_model": "hist_gradient_boosting + trọng số chọn mẫu"
 }

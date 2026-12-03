@@ -182,8 +182,9 @@ def test_fallback_starts_from_base_success_rate() -> None:
 
     response = service.predict(neutral)
 
-    # Không có tín hiệu nào lệch khỏi mốc: xác suất gần tỷ lệ thành công nền (40%)
-    assert abs(response.probability - 0.4) < 0.05
+    # Không có tín hiệu nào lệch khỏi mốc: xác suất gần tỷ lệ thành công nền của bộ huấn luyện
+    base_rate = PredictorService._base_rate(response.metrics)
+    assert abs(response.probability - base_rate) < 0.05
     assert response.fallback is True
 
 

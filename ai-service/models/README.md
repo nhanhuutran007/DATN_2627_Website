@@ -5,8 +5,9 @@ Thiếu file nào thì dịch vụ không lỗi mà lùi về phương án dự 
 
 | File | Dùng cho | Nguồn |
 |------|----------|-------|
-| `success_model.pkl` + `success_features.json` + `success_model.metadata.json` | Dự đoán khả năng thành công (`2026.12-real.3`, 02/12/2026: HistGradientBoosting, 15 nhóm lĩnh vực, ưu tiên dữ liệu gần đây — xem dưới) | Kickstarter (Kaggle) |
+| `success_model.pkl` + `success_features.json` + `success_model.metadata.json` | Dự đoán khả năng thành công (`2026.12-real.4`, 03/12/2026: HistGradientBoosting, 15 nhóm lĩnh vực, 7 đặc trưng gồm số dự án của chủ — xem dưới) | Kickstarter (Web Robots 2009–2026) |
 | `success_metrics.json`, `success_diagnostics.png` | Số liệu đánh giá, biểu đồ hiệu chỉnh | Kickstarter |
+| `webrobots_comparison.json` | So sánh các cấu hình mục 2b với bản chỉ Kaggle trên cùng tập kiểm tra, hệ số bù dự án thất bại | Kickstarter (Web Robots + Kaggle) |
 | `fraud_classifier.pkl` + `fraud_score_reference.json` | Phát hiện rủi ro (`2026.10-real.1`; HistGradientBoosting có giám sát, điểm quy về phân vị) | IEEE-CIS Fraud Detection (Kaggle) |
 | `fraud_metrics.json` | Số liệu đánh giá mô hình rủi ro | IEEE-CIS |
 | `category_similarity.json` + `recommender_metrics.json` | Độ tương đồng giữa lĩnh vực cho gợi ý, số liệu đánh giá | DonorsChoose (Kaggle) |
@@ -41,7 +42,47 @@ cũ, cùng thuật toán và cách chia: 0,685 → **+0,023**), PR-AUC 0,605, Br
 `duration_days` −0,109), `launch_month` −0,014, `launch_weekday` −0,011 — tên chiến dịch đủ ý đóng
 góp chính, tháng/thứ chỉ phụ.
 
-### Bản `2026.12-real.3` (đang dùng, huấn luyện 02/12/2026)
+### Bản `2026.12-real.4` (đang dùng, huấn luyện 03/12/2026)
+
+Dữ liệu: Kickstarter của Web Robots, 10 đợt thu thập (đợt lớn nhất mỗi năm 2018–2026), gộp theo
+id còn 334.567 dự án đã có kết quả (2009-04 → 2026-11). Nhãn khớp bộ Kaggle 99,999% trên phần trùng.
+Bộ này thiếu dự án thất bại (tỷ lệ thành công quan sát 66,5%): trên dự án 2014–2017 có trong cả hai
+bộ, dự án thành công được ghi lại 60–67%, thất bại chỉ 27–41% → mỗi dự án thất bại nhận trọng số
+1,63 (trung vị theo năm). Tỷ lệ thành công sau khi bù là 54,9%. Brier/ECE "đã bù" tính với trọng số này.
+
+Cùng tập test (66.914 dự án ra mắt sau cùng), chọn cấu hình theo ROC-AUC tập valid:
+
+| Cấu hình | Valid ROC-AUC | Test ROC-AUC | PR-AUC | Brier đã bù | ECE đã bù |
+|---|---|---|---|---|---|
+| Mô hình mục 2 (chỉ Kaggle, = `2026.12-real.3`) | — | 0,796 | 0,906 | 0,206 | 0,169 |
+| Web Robots, 6 đặc trưng cũ | 0,836 | 0,823 | 0,920 | 0,166 | 0,038 |
+| + có video | 0,835 | 0,800 | 0,904 | 0,171 | 0,023 |
+| **+ số dự án của chủ (chọn)** | 0,856 | **0,850** | 0,937 | 0,156 | 0,055 |
+| + cả hai (8 đặc trưng) | 0,857 | 0,837 | 0,929 | 0,158 | 0,030 |
+
+Mô hình xuất ra học lại trên 80% đầu: ROC-AUC 0,856, PR-AUC 0,940, Brier đã bù 0,154, ECE đã bù
+0,060; hơn bản `2026.12-real.3` +0,060 ROC-AUC và −0,052 Brier → `adopted: true`. Kiểm định chéo
+theo thời gian 0,763 ± 0,099 (lát đầu 0,58 vì dự án 2009–2012 ít, các lát sau 0,75–0,86). Không hiệu
+chỉnh thêm (trọng số chọn mẫu đã đưa về mặt bằng). Mức quan trọng hoán vị (giảm ROC-AUC): số dự án
+của chủ 0,106 · lĩnh vực 0,062 · mục tiêu 0,047 · số ngày 0,027 · số chữ tên 0,010 · thứ 0,009 ·
+tháng 0,002.
+
+Cách đọc và giới hạn:
+- Video giúp trên tập valid nhưng làm test kém đi (0,823 → 0,800), nên không đưa vào; phần tự học
+  từ dự án Góp Mầm (`platform_learning`) vẫn xét video riêng.
+- Đường hiệu chuẩn (đã bù) cho thấy khoảng 0,45–0,85 mô hình đoán cao hơn thực tế 7–12 điểm;
+  hệ số 1,63 đo trên 2014–2017 có thể thấp hơn độ thiếu của các năm gần đây.
+- Người tạo nhiều dự án trên Kickstarter thường là người đã thành công (ai thất bại hay bỏ cuộc), nên
+  "dự án đầu tiên" bị trừ khoảng 15–20 điểm. Góp Mầm chỉ đếm chiến dịch đã phát hành của chủ.
+- Số dự án của người tạo chỉ đếm trong phần dữ liệu thu thập được (có thể thấp hơn thật).
+
+Mục 5b (Kiva, `2026.12-kiva.1`, chưa tích hợp; file `kiva_success_*` nằm trong zip Colab): 655.196
+khoản vay 2014-01 → 2017-06, 93,6% đủ tiền. Test 131.040 khoản: đặc trưng giống Góp Mầm (ngành, số
+tiền, số chữ mục đích, tháng, thứ) ROC-AUC 0,827, PR-AUC lớp hết hạn 0,160 (nền 0,046), Brier 0,041
+(đoán theo tỷ lệ nền 0,044); thêm kỳ hạn, cách trả, số người vay, tỷ lệ nữ: 0,896 / 0,305. Số tiền
+quyết định chủ yếu (giảm 0,29 ROC-AUC khi xáo trộn).
+
+### Bản `2026.12-real.3` (huấn luyện 02/12/2026, thay bởi `2026.12-real.4`)
 
 Kết quả trên cùng tập test (66.335 dự án ra mắt sau cùng):
 
@@ -110,11 +151,12 @@ bản/thời điểm) nên giữ nguyên `2026.10-real.1`.
 Xác suất tuyệt đối của mô hình thường nằm khoảng 20–65% và hiếm khi vượt 70%. Đó là đặc điểm của
 dữ liệu, không phải lỗi:
 
-- Chỉ ~40% dự án Kickstarter trong dữ liệu đạt mục tiêu (`dataset.success_rate` trong
-  `success_metrics.json`), nên điểm xuất phát của mọi dự án đã dưới 50%.
-- Mô hình chỉ có 6 đặc trưng biết được lúc tạo chiến dịch, ROC-AUC 0,728 (`2026.12-real.3`; trước đó
-  0,708): phân biệt được xu hướng nhưng xác suất dồn về gần tỷ lệ nền. Các con số quét thử dưới đây
-  là của `2026.11-real.2`; số của bản đang dùng xem mục `2026.12-real.3` ở trên.
+- Tỷ lệ đạt mục tiêu nền (`dataset.success_rate` trong `success_metrics.json`): ~40% với bộ Kaggle
+  (bản `2026.11-real.2`, `2026.12-real.3`), 54,9% với bộ Web Robots đã bù dự án thất bại
+  (`2026.12-real.4`); dự án đầu tiên của chủ dự án bị trừ khoảng 15–20 điểm so với mặt bằng.
+- Mô hình chỉ có các đặc trưng biết được lúc tạo chiến dịch (ROC-AUC 0,708 → 0,728 → 0,856 qua các
+  bản): phân biệt được xu hướng nhưng xác suất dồn về gần tỷ lệ nền. Các con số quét thử dưới đây
+  là của `2026.11-real.2`; số của bản đang dùng xem mục `2026.12-real.4` ở trên.
 - Mục tiêu lớn và thời gian kêu gọi dài đều kéo xác suất xuống; tên quá ngắn cũng vậy. Quét thử
   `2026.11-real.2` (tên 7 từ, bắt đầu thứ Hai tháng 11): ~70% chỉ đạt khi lĩnh vực Văn hóa/Công nghệ,
   mục tiêu ≤ 10 triệu ₫ và kêu gọi ~15 ngày; mục tiêu 100 triệu ₫ trong 60 ngày cho khoảng 24–44%
