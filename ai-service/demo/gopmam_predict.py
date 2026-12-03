@@ -69,8 +69,12 @@ REFERENCE_GRIDS = {
     "name_words": tuple(float(n) for n in range(1, 13)),
     "launch_month": tuple(float(m) for m in range(1, 13)),
     "launch_weekday": tuple(float(d) for d in range(7)),
+    "has_video": (0.0, 1.0),
+    "owner_campaign_count": (1.0, 2.0, 3.0, 5.0),
 }
 FEATURE_LABELS = {
+    "has_video": "Có video giới thiệu",
+    "owner_campaign_count": "Số dự án từng tạo",
     "category_id": "Lĩnh vực dự án",
     "ks_category_id": "Lĩnh vực dự án",
     "goal_amount": "Mục tiêu gây quỹ",
@@ -112,11 +116,23 @@ def kickstarter_categories(name: str | None) -> tuple[str, ...]:
 
 
 def campaign_inputs(
-    category: str, goal_amount: float, duration_days: int, title: str, start: date
+    category: str,
+    goal_amount: float,
+    duration_days: int,
+    title: str,
+    start: date,
+    has_video: bool = False,
+    owner_campaign_count: int = 1,
 ) -> dict:
-    """Dữ liệu một chiến dịch như backend gửi sang ai-service."""
+    """Dữ liệu một chiến dịch như backend gửi sang ai-service.
+
+    ``owner_campaign_count``: chiến dịch này là dự án thứ mấy của chủ dự án (1 = dự án đầu tiên).
+    Hai trường cuối chỉ được dùng khi mô hình có các đặc trưng đó (từ 2026.12-real.4).
+    """
     canonical = canonical_category(category)
     return {
+        "has_video": 1.0 if has_video else 0.0,
+        "owner_campaign_count": float(max(owner_campaign_count, 1)),
         "category_name": category,
         # Không khớp nhóm nào: backend gửi mã 0 (Môi trường) như trước.
         "category_id": float(CATEGORY_IDS.get(canonical, 0)) if canonical else 0.0,

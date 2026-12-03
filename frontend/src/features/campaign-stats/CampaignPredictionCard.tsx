@@ -18,6 +18,7 @@ const IMPROVEMENT_TIPS: Record<string, string> = {
   owner_credential_approved: "Xác minh email và thông tin tài khoản.",
   early_views: "Chia sẻ chiến dịch tới cộng đồng để tăng lượt xem ban đầu.",
   early_backers: "Mời người quen ủng hộ sớm để tạo đà.",
+  owner_campaign_count: "Dự án đầu tiên thường khó hơn: mời người quen ủng hộ sớm và cập nhật tiến độ thường xuyên để tạo lòng tin.",
   name_words: "Đặt tên chiến dịch rõ ràng: nói được gây quỹ cho ai và để làm gì.",
   launch_month: "Cân nhắc dời tháng bắt đầu: theo dữ liệu tham khảo, thời điểm này kém thuận lợi hơn trung bình.",
   launch_weekday: "Cân nhắc đổi ngày bắt đầu trong tuần: ngày đã chọn kém thuận lợi hơn trung bình.",
@@ -32,6 +33,8 @@ const FEATURE_SHORT_NAMES: Record<string, string> = {
   name_words: "độ dài tên",
   launch_month: "tháng bắt đầu",
   launch_weekday: "ngày bắt đầu trong tuần",
+  has_video: "có video giới thiệu",
+  owner_campaign_count: "số dự án bạn từng tạo",
 };
 
 /** "lĩnh vực, mục tiêu và thời gian kêu gọi" — lấy từ `metrics.features` của mô hình đang chạy. */

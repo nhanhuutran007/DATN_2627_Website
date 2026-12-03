@@ -81,8 +81,20 @@ with tab_predict:
         start = st.date_input("Ngày bắt đầu gây quỹ", date.today() + timedelta(days=3))
         st.caption(f"Tên có {len(title.split())} từ · bắt đầu {gp.WEEKDAYS[start.weekday()]}, "
                    f"tháng {start.month}.")
+        # Chỉ hiện khi mô hình có dùng (từ 2026.12-real.4, dữ liệu Kickstarter Web Robots).
+        has_video = (
+            st.checkbox("Có video giới thiệu", value=True)
+            if "has_video" in model.features else False
+        )
+        owner_count = (
+            st.number_input("Đây là dự án thứ mấy của chủ dự án", 1, 20, 1)
+            if "owner_campaign_count" in model.features else 1
+        )
 
-    inputs = gp.campaign_inputs(category, goal, duration, title, start)
+    inputs = gp.campaign_inputs(
+        category, goal, duration, title, start,
+        has_video=has_video, owner_campaign_count=int(owner_count),
+    )
     result = model.predict(inputs)
     probability = result["probability"]
 
@@ -187,6 +199,11 @@ with tab_predict:
         strokeDash=[4, 4], color=BASE).encode(x=x_cat)
     st.altair_chart(bars + base, width="stretch")
 
+def _corrected(scores: dict, key: str) -> float | None:
+    """Brier/ECE đã hiệu chỉnh chọn mẫu (mô hình Web Robots) nếu có, không thì bản thường."""
+    return scores.get(f"{key}_corrected", scores.get(key))
+
+
 # --- Tab 2: đánh giá mô hình ---------------------------------------------------------------------
 with tab_eval:
     experiments = metrics.get("experiments") or {}
@@ -200,22 +217,23 @@ with tab_eval:
                 "ROC-AUC (valid)": item.get("valid", {}).get("roc_auc"),
                 "ROC-AUC (test)": test.get("roc_auc"),
                 "PR-AUC": test.get("pr_auc"),
-                "Brier": test.get("brier"),
-                "ECE": test.get("ece"),
+                "Brier": _corrected(test, "brier"),
+                "ECE": _corrected(test, "ece"),
             })
         reference = metrics.get("deployed_reference") or {}
         if reference.get("metrics"):
             ref = reference["metrics"]
             rows.append({"Cấu hình": f"Đang triển khai ({reference.get('model_version')})",
                          "ROC-AUC (valid)": None, "ROC-AUC (test)": ref.get("roc_auc"),
-                         "PR-AUC": ref.get("pr_auc"), "Brier": ref.get("brier"),
-                         "ECE": ref.get("ece")})
+                         "PR-AUC": ref.get("pr_auc"), "Brier": _corrected(ref, "brier"),
+                         "ECE": _corrected(ref, "ece")})
         if chosen:
             calibrated = (metrics.get("calibration") or {}).get("used")
             label = "đã hiệu chỉnh" if calibrated else "không hiệu chỉnh"
             rows.append({"Cấu hình": f"➜ Bản chọn ({label})", "ROC-AUC (valid)": None,
                          "ROC-AUC (test)": chosen.get("roc_auc"), "PR-AUC": chosen.get("pr_auc"),
-                         "Brier": chosen.get("brier"), "ECE": chosen.get("ece")})
+                         "Brier": _corrected(chosen, "brier"),
+                         "ECE": _corrected(chosen, "ece")})
         table = pd.DataFrame(rows).round(4).astype(object)
         st.dataframe(table.where(table.notna(), "—"), hide_index=True, width="stretch")
         if reference:

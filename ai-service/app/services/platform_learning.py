@@ -76,8 +76,9 @@ PLATFORM_BASIS_TRUST = 0.5
 
 
 # --- Học thêm ảnh hưởng của nội dung (mô hình gốc không có các thông tin này) -----------------
-# Kickstarter không có ảnh, video, độ dài câu chuyện lúc ra mắt, nên phần này chỉ học được từ dự
-# án Góp Mầm đã kết thúc: hồi quy logistic có phạt (ridge) trên phần dư so với mô hình gốc
+# Dữ liệu Kickstarter không có số ảnh, độ dài câu chuyện lúc ra mắt (video chỉ có từ mô hình
+# 2026.12-real.4), nên phần này học từ dự án Góp Mầm đã kết thúc: hồi quy logistic có phạt (ridge)
+# trên phần dư so với mô hình gốc
 # (offset = log-odds mô hình gốc). Mỗi thông tin là CÓ/KHÔNG theo một mức có ý nghĩa (có video,
 # từ 3 ảnh, câu chuyện từ 300 từ): dễ giải thích, và vài dự án có giá trị lệch hẳn (vd. mô tả rất
 # ngắn) không chi phối được kết quả như khi dùng giá trị liên tục.
@@ -285,9 +286,19 @@ def apply_platform_learning(
         for effect in platform.content
         if effect.impact is not None and abs(effect.impact) >= CONTENT_MIN_IMPACT
     ]
-    factors = sorted(
-        [*response.factors, *content_factors], key=lambda f: abs(f.weight), reverse=True
-    )
+    # Mô hình gốc có thể đã có cùng thông tin (vd. has_video từ 2026.12-real.4): gộp thành một yếu
+    # tố (cộng mức ảnh hưởng) để danh sách không lặp một thông tin hai lần.
+    merged = {factor.feature: factor for factor in response.factors}
+    for factor in content_factors:
+        base = merged.get(factor.feature)
+        if base is None:
+            merged[factor.feature] = factor
+            continue
+        weight = base.weight + factor.weight
+        merged[factor.feature] = base.model_copy(
+            update={"weight": weight, "direction": "UP" if weight > 0 else "DOWN"}
+        )
+    factors = sorted(merged.values(), key=lambda f: abs(f.weight), reverse=True)
     return response.model_copy(
         update={
             "probability": round(probability, 6),

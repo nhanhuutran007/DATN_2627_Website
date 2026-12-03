@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Between, In, MoreThan, Repository } from "typeorm";
+import { Between, In, LessThan, MoreThan, Not, Repository } from "typeorm";
 
 import { AiGateway } from "../../integrations/ai/ai.gateway";
 import type {
@@ -116,6 +116,18 @@ const DAY_MS = 86_400_000;
 
 /** Trạng thái đã có kết quả cuối cùng — mẫu để AI tự học (ENDED: hết hạn, xét đạt theo số tiền). */
 const FINISHED_STATUSES = [CampaignStatus.SUCCESS, CampaignStatus.FAILED, CampaignStatus.ENDED];
+/**
+ * Chiến dịch đã thật sự phát hành (gây quỹ công khai). Đặc trưng `ownerCampaignCount` chỉ đếm các
+ * chiến dịch này — giống dữ liệu huấn luyện Kickstarter (dự án đã ra mắt); bản nháp, chờ duyệt,
+ * bị từ chối hay hủy trước khi phát hành không làm tăng "kinh nghiệm" của chủ dự án.
+ */
+const LAUNCHED_STATUSES = [
+  CampaignStatus.ACTIVE,
+  CampaignStatus.PAUSED,
+  CampaignStatus.SUCCESS,
+  CampaignStatus.FAILED,
+  CampaignStatus.ENDED,
+];
 /** Số dự án đã kết thúc gần nhất gửi cho AI mỗi lần (khớp giới hạn MAX_HISTORY bên ai-service). */
 const PLATFORM_HISTORY_LIMIT = 1000;
 /** Dự án kết thúc ít khi thay đổi: lưu tạm danh sách 5 phút thay vì truy vấn mỗi lần dự đoán. */
@@ -318,7 +330,7 @@ export class AiService {
     const end = dto.endDate ? new Date(dto.endDate) : null;
     const durationDays = end && !Number.isNaN(end.getTime()) && end > now ? this.daysBetween(now, end) : 0;
     const [ownerCampaignCount, history] = await Promise.all([
-      this.campaignRepo.count({ where: { ownerId: user.id } }),
+      this.campaignRepo.count({ where: { ownerId: user.id, status: In(LAUNCHED_STATUSES) } }),
       this.loadPlatformHistory(),
     ]);
     const features: AiPredictFeatures = {
@@ -327,7 +339,7 @@ export class AiService {
       categoryName: dto.category ?? null,
       goalAmount: dto.goalAmount,
       durationDays,
-      // Chiến dịch mới: tính cả dự án đang tạo như khi đã lưu.
+      // Dự án đang tạo là dự án thứ (số dự án đã phát hành + 1) của chủ.
       ownerCampaignCount: ownerCampaignCount + 1,
       ownerCredentialApproved: Boolean(user.emailVerified),
       nameWords: countWords(dto.title),
@@ -346,7 +358,8 @@ export class AiService {
    * Các dự án Góp Mầm đã kết thúc (mới nhất trước) kèm đặc trưng lúc ra mắt và kết quả thật.
    * Gửi kèm mỗi lần dự đoán để AI tự hiệu chỉnh theo dữ liệu nền tảng — dự án vừa kết thúc có
    * tác dụng ở lần dự đoán sau (tối đa trễ PLATFORM_HISTORY_TTL_MS), không cần huấn luyện lại.
-   * Chỉ lấy các trường có sẵn trên bảng chiến dịch, không truy vấn thêm cho từng dự án.
+   * Chỉ lấy các trường có sẵn trên bảng chiến dịch (thêm một truy vấn đếm thứ tự dự án của chủ),
+   * không truy vấn thêm cho từng dự án.
    */
   async loadPlatformHistory(): Promise<AiPlatformOutcome[]> {
     const cached = this.platformHistory;
@@ -357,17 +370,41 @@ export class AiService {
       order: { endDate: "DESC" },
       take: PLATFORM_HISTORY_LIMIT,
     });
+    const ordinals = await this.ownerOrdinals(campaigns);
     const items = campaigns
       .filter((campaign) => Number(campaign.goalAmount) > 0)
       .map((campaign) => ({
         campaignId: campaign.id,
         title: campaign.title ?? "",
-        features: this.launchFeatures(campaign),
+        features: { ...this.launchFeatures(campaign), ownerCampaignCount: ordinals.get(campaign.id) ?? 1 },
         reached: campaignReached(campaign),
         raised: Number(campaign.currentAmount) || 0,
       }));
     this.platformHistory = { loadedAt: Date.now(), items };
     return items;
+  }
+
+  /**
+   * Thứ tự của từng chiến dịch trong các dự án đã phát hành của chủ (1 = dự án đầu tiên), theo
+   * ngày bắt đầu gây quỹ — giống `owner_campaign_count` khi huấn luyện trên Kickstarter. Một truy
+   * vấn cho mọi chủ dự án trong danh sách.
+   */
+  private async ownerOrdinals(campaigns: Campaign[]): Promise<Map<string, number>> {
+    const ownerIds = [...new Set(campaigns.map((campaign) => campaign.ownerId).filter(Boolean))];
+    const result = new Map<string, number>();
+    if (!ownerIds.length) return result;
+    const owned = await this.campaignRepo.find({
+      select: { id: true, ownerId: true, startDate: true },
+      where: { ownerId: In(ownerIds), status: In(LAUNCHED_STATUSES) },
+    });
+    for (const campaign of campaigns) {
+      const start = timeOf(campaign.startDate);
+      const earlier = owned.filter(
+        (item) => item.ownerId === campaign.ownerId && item.id !== campaign.id && timeOf(item.startDate) < start,
+      ).length;
+      result.set(campaign.id, earlier + 1);
+    }
+    return result;
   }
 
   /** Đặc trưng lúc ra mắt lấy được ngay từ bản ghi chiến dịch (không cần truy vấn phụ). */
@@ -515,7 +552,15 @@ export class AiService {
     const start = new Date(campaign.startDate);
     const earlyEnd = new Date(start.getTime() + EARLY_WINDOW_DAYS * DAY_MS);
     const [ownerCampaignCount, earlyBackers, earlyViewDays] = await Promise.all([
-      this.campaignRepo.count({ where: { ownerId: campaign.ownerId } }),
+      // Dự án thứ mấy của chủ: số chiến dịch đã phát hành bắt đầu trước chiến dịch này (+1 bên dưới).
+      this.campaignRepo.count({
+        where: {
+          ownerId: campaign.ownerId,
+          id: Not(campaign.id),
+          status: In(LAUNCHED_STATUSES),
+          startDate: LessThan(start),
+        },
+      }),
       this.donationRepo.count({
         where: { campaignId: campaign.id, status: DonationStatus.COMPLETED, createdAt: Between(start, earlyEnd) },
       }),
@@ -533,7 +578,7 @@ export class AiService {
       profileScore: this.profileScore(campaign),
       ...contentFeatures(campaign),
       hasVideo: Boolean(campaign.videoUrl),
-      ownerCampaignCount,
+      ownerCampaignCount: ownerCampaignCount + 1,
       ownerCredentialApproved: Boolean(campaign.owner?.emailVerified),
       hasBudgetReport: milestones.some((milestone) => milestone.budget != null),
       earlyViews: earlyViewDays.reduce((sum, day) => sum + day.views, 0),

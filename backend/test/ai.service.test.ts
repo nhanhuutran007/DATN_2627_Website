@@ -459,7 +459,41 @@ describe("AiService", () => {
       };
       await service.predict({ campaignId: CAMPAIGN_ID });
       await service.predict({ campaignId: CAMPAIGN_ID });
-      equal(queries, 1);
+      equal(queries, 2); // dự án đã kết thúc + thứ tự dự án của chủ, chỉ ở lần đầu
+    });
+
+    it("sends each finished campaign's position among its owner's launched campaigns", async () => {
+      const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+      const finished = [
+        makeCampaign({ id: FINISHED_A, status: CampaignStatus.SUCCESS, startDate: day(10) }),
+        makeCampaign({ id: FINISHED_B, status: CampaignStatus.FAILED, ownerId: "owner-2", startDate: day(5) }),
+      ];
+      const owned = [
+        { id: "x1", ownerId: USER_ID, startDate: day(1) },
+        { id: FINISHED_A, ownerId: USER_ID, startDate: day(10) },
+        { id: "x2", ownerId: USER_ID, startDate: day(20) },
+        { id: FINISHED_B, ownerId: "owner-2", startDate: day(5) },
+      ];
+      let ordinalQuery: any;
+      repos.campaignRepo.find = async (options: any) => {
+        if (options?.select) {
+          ordinalQuery = options;
+          return owned;
+        }
+        return finished;
+      };
+      await service.predict({ campaignId: CAMPAIGN_ID });
+
+      const history = gateway.lastPredict?.history ?? [];
+      deepEqual(history.map((item) => [item.campaignId, item.features.ownerCampaignCount]), [
+        [FINISHED_A, 2],
+        [FINISHED_B, 1],
+      ]);
+      // Chỉ đếm chiến dịch đã phát hành (bản nháp, chờ duyệt, bị từ chối không tính là kinh nghiệm).
+      const statuses = ordinalQuery.where.status.value as CampaignStatus[];
+      ok(statuses.includes(CampaignStatus.ACTIVE));
+      ok(!statuses.includes(CampaignStatus.DRAFT));
+      ok(!statuses.includes(CampaignStatus.REJECTED));
     });
 
     it("estimates a draft campaign from the form values and the platform history", async () => {

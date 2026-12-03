@@ -103,6 +103,14 @@ FACTOR_NOTES: dict[str, tuple[str, str]] = {
         "Thời điểm bắt đầu này thuận lợi hơn trung bình",
         "Thời điểm bắt đầu này kém thuận lợi hơn trung bình",
     ),
+    "has_video": (
+        "Có video giới thiệu: dự án có video thường đạt mục tiêu nhiều hơn",
+        "Chưa có video giới thiệu: dự án có video thường đạt mục tiêu nhiều hơn",
+    ),
+    "owner_campaign_count": (
+        "Chủ dự án đã có kinh nghiệm gây quỹ trước đó",
+        "Dự án đầu tiên của chủ dự án thường khó đạt mục tiêu hơn",
+    ),
 }
 DEFAULT_FACTOR_NOTES = (
     "Giá trị hiện tại làm tăng khả năng đạt mục tiêu",
@@ -405,7 +413,9 @@ class PredictorService:
             "image_count": float(features.image_count),
             "has_video": float(features.has_video),
             "story_word_count": float(features.story_word_count),
-            "owner_campaign_count": float(features.owner_campaign_count),
+            # Thứ tự dự án của chủ (1 = dự án đầu tiên); thiếu (0) coi như dự án đầu, như dữ liệu
+            # huấn luyện Kickstarter không có giá trị 0.
+            "owner_campaign_count": max(float(features.owner_campaign_count), 1.0),
             "owner_credential_approved": float(features.owner_credential_approved),
             "has_budget_report": float(features.has_budget_report),
             "early_views": float(features.early_views),
