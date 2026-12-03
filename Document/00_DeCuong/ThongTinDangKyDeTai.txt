@@ -8,7 +8,7 @@ Xây dựng nền tảng gây quỹ cộng đồng cho các dự án xã hội v
 
 Gây quỹ cộng đồng (crowdfunding) giúp các nhóm khởi nghiệp, tổ chức xã hội, câu lạc bộ sinh viên và cá nhân có sáng kiến tiếp cận nguồn vốn từ nhiều người ủng hộ thay vì phụ thuộc vào một nhà đầu tư. Tuy nhiên, các nền tảng hiện nay còn tồn tại một số vấn đề: người ủng hộ khó tìm được dự án phù hợp giữa số lượng chiến dịch lớn; chủ dự án thiếu công cụ đánh giá khả năng đạt mục tiêu trước khi phát hành; quản trị viên phải xử lý rủi ro từ thông tin sai lệch và giao dịch bất thường; việc sử dụng tiền sau khi gây quỹ thường thiếu minh bạch.
 
-Đề tài xây dựng một website gây quỹ cộng đồng hỗ trợ toàn bộ vòng đời chiến dịch: khởi tạo – xét duyệt – kêu gọi ủng hộ – thanh toán – giải ngân – cập nhật tiến độ và minh bạch nguồn quỹ – báo cáo, đồng thời tích hợp ba mô-đun trí tuệ nhân tạo hỗ trợ ra quyết định. Các nội dung chính gồm:
+Đề tài xây dựng một website gây quỹ cộng đồng hỗ trợ toàn bộ vòng đời chiến dịch: khởi tạo – xét duyệt – kêu gọi cam kết ủng hộ – thanh toán khi đạt mục tiêu – giải ngân – cập nhật tiến độ và minh bạch nguồn quỹ – báo cáo, đồng thời tích hợp ba mô-đun trí tuệ nhân tạo hỗ trợ ra quyết định. Các nội dung chính gồm:
 
 1) Quản lý tài khoản và phân quyền: đăng ký/đăng nhập bằng email hoặc Google, xác minh email, quên/đổi mật khẩu; phân quyền theo vai trò (khách, người ủng hộ, chủ dự án, quản trị viên) và theo quyền sở hữu; xác thực bổ sung bằng mã OTP qua email cho thao tác nhạy cảm; quản lý phiên đăng nhập bằng JWT có xoay vòng refresh token; ghi nhật ký kiểm toán.
 
@@ -47,7 +47,7 @@ Gây quỹ cộng đồng (crowdfunding) giúp các nhóm khởi nghiệp, tổ 
        + Frontend: Next.js, React, TypeScript – giao diện responsive, render phía máy chủ.
        + Backend: NestJS, TypeScript, TypeORM – nghiệp vụ, xác thực JWT, phân quyền, giao dịch, thông báo, quản trị.
        + AI service: Python, FastAPI, scikit-learn, pandas – huấn luyện và cung cấp mô hình.
-     Lưu trữ bằng MySQL 8, bộ nhớ đệm và giới hạn tần suất bằng Redis 7; tích hợp cổng thanh toán SePay, dịch vụ email và lưu trữ tệp qua lớp giao diện (interface) để dễ thay thế nhà cung cấp.
+     Lưu trữ bằng MySQL 8.4, bộ nhớ đệm và giới hạn tần suất bằng Redis 7; tích hợp cổng thanh toán SePay, dịch vụ email và lưu trữ tệp qua lớp giao diện (interface) để dễ thay thế nhà cung cấp.
    - Quản lý cơ sở dữ liệu bằng migration có thứ tự và có rollback; khóa chính UUID; nhật ký kiểm toán cho thay đổi quan trọng.
    - Quản lý mã nguồn bằng Git/GitHub; đóng gói và triển khai bằng Docker Compose, Nginx; hạ tầng đám mây AWS mô tả bằng Terraform.
 
@@ -60,8 +60,8 @@ Gây quỹ cộng đồng (crowdfunding) giúp các nhóm khởi nghiệp, tổ 
 4) Phương pháp kiểm thử và đánh giá hệ thống
    - Kiểm thử đơn vị và tích hợp tự động cho backend và AI service; đo độ phủ mã.
    - Kiểm thử chức năng thủ công theo bộ test case cho từng mô-đun; kiểm thử phân quyền theo ma trận endpoint × vai trò.
-   - Kiểm thử bảo mật (kiểm tra dữ liệu đầu vào, chống XSS/SQL injection, giới hạn tần suất, xác minh webhook) và kiểm tra giao diện trên nhiều kích thước màn hình.
-   - Triển khai bản demo trực tuyến, chạy kịch bản trọn vòng đời: đăng ký → tạo chiến dịch → xét duyệt → ủng hộ → thanh toán → giải ngân → cập nhật tiến độ → báo cáo.
+   - Kiểm thử bảo mật (kiểm tra dữ liệu đầu vào, chống XSS/SQL injection, giới hạn tần suất, xác minh thông báo thanh toán IPN của SePay) và kiểm tra giao diện trên nhiều kích thước màn hình.
+   - Triển khai bản demo trực tuyến, chạy kịch bản trọn vòng đời: đăng ký → tạo chiến dịch → xét duyệt → phát hành → cam kết ủng hộ → đạt mục tiêu → thanh toán QR SePay → giải ngân → cập nhật tiến độ → báo cáo.
 
 
 ==================================================
