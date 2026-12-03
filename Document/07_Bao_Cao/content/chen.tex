@@ -1,0 +1,109 @@
+% Mô hình quan hệ lõi theo ký hiệu Chen, vẽ lại bằng TikZ từ
+% Document/02_TaiLieuThietKe/01_ERD/MoHinhQuanHe_GopMam.drawio (cùng 14 thực thể, 17 mối quan hệ),
+% bố cục gọn để đặt trên một trang xoay ngang và đọc được chữ khi in.
+\begin{tikzpicture}[
+    font=\sffamily,
+    ent/.style={draw, line width=0.9pt, fill=white, minimum width=4.5cm, minimum height=0.9cm,
+        align=center, font=\sffamily\bfseries\fontsize{10}{11}\selectfont},
+    core/.style={ent, fill=blue!12},
+    rel/.style={draw, diamond, aspect=2.2, line width=0.8pt, fill=white, inner sep=1pt,
+        minimum width=2.4cm, minimum height=1.05cm, align=center, font=\sffamily\fontsize{9.5}{10.5}\selectfont},
+    ln/.style={line width=0.8pt},
+    bb/.style={line width=0.8pt, double, double distance=1.6pt},
+    card/.style={font=\sffamily\bfseries\fontsize{10}{11}\selectfont, inner sep=1.5pt},
+]
+% ---------------- thực thể ----------------
+\node[ent] (UBA)    at (2.4,0)    {USER\_BANK\_ACCOUNTS};
+\node[ent] (USERS)  at (12,0)     {USERS};
+\node[ent] (ORGS)   at (21.6,0)   {ORGANIZATIONS};
+\node[ent] (POSTS)  at (2.4,-1.5) {CAMPAIGN\_POSTS};
+\node[ent] (REWARD) at (2.4,-3)   {REWARD\_TIERS};
+\node[core] (CAMP)   at (12,-3)    {CAMPAIGNS};
+\node[ent] (PAYOUT) at (21.6,-3)  {CAMPAIGN\_PAYOUT\_\\ACCOUNTS};
+\node[ent] (DISB)   at (21.6,-4.5){CAMPAIGN\_\\DISBURSEMENTS};
+\node[ent] (DON)    at (10.8,-6)  {DONATIONS};
+\node[ent] (MIL)    at (21.6,-6)  {MILESTONES};
+\node[ent] (MEDIA)  at (16.8,-7.5){MEDIA\_FILES};
+\node[ent] (REFUND) at (10.8,-9)  {REFUND\_REQUESTS};
+\node[ent] (MU)     at (21.6,-9)  {MILESTONE\_UPDATES};
+\node[ent] (ATT)    at (16.8,-10.5){MILESTONE\_UPDATE\_\\ATTACHMENTS};
+% ---------------- mối quan hệ ----------------
+\node[rel] (sohuu)    at (7.2,0)     {sở hữu};
+\node[rel] (daidien)  at (16.8,0)    {đại diện};
+\node[rel] (congtac)  at (16.8,1.5)  {cộng tác};
+\node[rel] (tao)      at (12,-1.5)   {tạo};
+\node[rel] (dangtin)  at (7.2,-1.5)  {đăng tin};
+\node[rel] (thuhuong) at (21.6,-1.5) {thụ hưởng};
+\node[rel] (co1)      at (7.2,-3)    {có};
+\node[rel] (nhantien) at (16.8,-3)   {nhận tiền\\qua};
+\node[rel] (giaingan) at (16.8,-4.5) {được\\giải ngân};
+\node[rel] (nhan)     at (10.8,-4.5) {nhận};
+\node[rel] (duocchon) at (2.4,-4.5)  {được chọn};
+\node[rel] (co2)      at (16.8,-6)   {có};
+\node[rel] (hoan)     at (10.8,-7.5) {yêu cầu\\hoàn};
+\node[rel] (co3)      at (21.6,-7.5) {có};
+\node[rel] (chungtu)  at (16.8,-9)   {là chứng\\từ};
+\node[rel] (dinhkem)  at (21.6,-10.5){đính kèm};
+\node[rel] (unghoN)    at (5.0,-10.5) {ủng hộ};
+
+\begin{scope}[on background layer]
+% sở hữu: USERS 1 -- 1 USER_BANK_ACCOUNTS (bắt buộc)
+\draw[ln] (sohuu.east) -- node[card, pos=0.85, above]{1} (USERS.west);
+\draw[bb] (sohuu.west) -- node[card, pos=0.85, above]{1} (UBA.east);
+% đại diện: USERS 1 -- N ORGANIZATIONS
+\draw[ln] (daidien.west) -- node[card, pos=0.85, above]{1} (USERS.east);
+\draw[bb] (daidien.east) -- node[card, pos=0.85, above]{N} (ORGS.west);
+% cộng tác: USERS M -- N ORGANIZATIONS
+\draw[ln] (congtac.west) -| node[card, pos=0.9, right]{M} ([xshift=1cm]USERS.north);
+\draw[ln] (congtac.east) -| node[card, pos=0.9, right]{N} (ORGS.north);
+% tạo: USERS 1 -- N CAMPAIGNS
+\draw[ln] (tao.north) -- node[card, pos=0.7, right]{1} (USERS.south);
+\draw[bb] (tao.south) -- node[card, pos=0.7, right]{N} (CAMP.north);
+% thụ hưởng: ORGANIZATIONS 1 -- N CAMPAIGNS
+\draw[ln] (thuhuong.north) -- node[card, pos=0.7, right]{1} (ORGS.south);
+\draw[ln] (thuhuong.west) -| node[card, pos=0.93, right]{N} ([xshift=1.6cm]CAMP.north);
+% đăng tin: CAMPAIGNS 1 -- N CAMPAIGN_POSTS
+\draw[ln] (dangtin.east) -| node[card, pos=0.93, left]{1} ([xshift=-1.7cm]CAMP.north);
+\draw[bb] (dangtin.west) -- node[card, pos=0.85, above]{N} (POSTS.east);
+% có: CAMPAIGNS 1 -- N REWARD_TIERS
+\draw[ln] (co1.east) -- node[card, pos=0.9, above]{1} (CAMP.west);
+\draw[bb] (co1.west) -- node[card, pos=0.85, above]{N} (REWARD.east);
+% nhận tiền qua: CAMPAIGNS 1 -- 1 CAMPAIGN_PAYOUT_ACCOUNTS
+\draw[ln] (nhantien.west) -- node[card, pos=0.85, above]{1} (CAMP.east);
+\draw[bb] (nhantien.east) -- node[card, pos=0.85, above]{1} (PAYOUT.west);
+% được giải ngân: CAMPAIGNS 1 -- 1 CAMPAIGN_DISBURSEMENTS
+\draw[ln] (giaingan.west) -| node[card, pos=0.93, right]{1} ([xshift=2cm]CAMP.south);
+\draw[bb] (giaingan.east) -- node[card, pos=0.85, above]{1} (DISB.west);
+% có: CAMPAIGNS 1 -- N MILESTONES
+\draw[ln] (co2.west) -| node[card, pos=0.96, right]{1} ([xshift=1.3cm]CAMP.south);
+\draw[bb] (co2.east) -- node[card, pos=0.85, above]{N} (MIL.west);
+% nhận: CAMPAIGNS 1 -- N DONATIONS
+\draw[ln] (nhan.north) -- node[card, pos=0.7, right]{1} (nhan.north |- CAMP.south);
+\draw[bb] (nhan.south) -- node[card, pos=0.7, right]{N} (DON.north);
+% được chọn: REWARD_TIERS 1 -- N DONATIONS
+\draw[ln] (duocchon.north) -- node[card, pos=0.7, right]{1} (REWARD.south);
+\draw[ln] (duocchon.south) |- node[card, pos=0.95, above]{N} ([yshift=0.15cm]DON.west);
+% ủng hộ: USERS 1 -- N DONATIONS (bắt buộc)
+\draw[ln] (unghoN.west) -| (-0.4,2.3) -| node[card, pos=0.97, left]{1} ([xshift=-1cm]USERS.north);
+\draw[bb] (unghoN.east) -| (8.0,-6.15) -- node[card, pos=0.6, below]{N} ([yshift=-0.15cm]DON.west);
+% yêu cầu hoàn: DONATIONS 1 -- N REFUND_REQUESTS
+\draw[ln] (hoan.north) -- node[card, pos=0.7, right]{1} (DON.south);
+\draw[bb] (hoan.south) -- node[card, pos=0.7, right]{N} (REFUND.north);
+% có: MILESTONES 1 -- N MILESTONE_UPDATES
+\draw[ln] (co3.north) -- node[card, pos=0.7, right]{1} (MIL.south);
+\draw[bb] (co3.south) -- node[card, pos=0.7, right]{N} (MU.north);
+% đính kèm: MILESTONE_UPDATES 1 -- N MILESTONE_UPDATE_ATTACHMENTS
+\draw[ln] (dinhkem.north) -- node[card, pos=0.7, right]{1} (MU.south);
+\draw[bb] (dinhkem.west) -- node[card, pos=0.85, above]{N} (ATT.east);
+% là chứng từ: MEDIA_FILES 1 -- 1 MILESTONE_UPDATE_ATTACHMENTS
+\draw[ln] (chungtu.north) -- node[card, pos=0.7, right]{1} (MEDIA.south);
+\draw[bb] (chungtu.south) -- node[card, pos=0.7, right]{1} (ATT.north);
+\end{scope}
+
+% ---------------- chú giải ----------------
+\begin{scope}[shift={(0,-12)}, font=\sffamily\fontsize{9.5}{11}\selectfont]
+\draw[bb] (0,0) -- (1,0); \node[anchor=west] at (1.15,0) {Tham gia bắt buộc (khóa ngoại NOT NULL)};
+\draw[ln] (8,0) -- (9,0); \node[anchor=west] at (9.15,0) {Tham gia không bắt buộc};
+\node[anchor=west] at (14,0) {1 / N / M: bản số ghi cạnh thực thể};
+\end{scope}
+\end{tikzpicture}

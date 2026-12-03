@@ -11,7 +11,6 @@ import {
   needsManualRefund,
   REFUND_METHOD_LABEL,
   REFUND_STATUS_LABEL,
-  requestRefund,
   updateRefundBank,
   type DonationReceipt,
   type RefundRequest,
@@ -27,7 +26,7 @@ const dateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("vi-VN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 /**
- * Yêu cầu hoàn do hệ thống tự tạo khi chiến dịch không đạt mục tiêu (khoản chuyển khoản
+ * Hồ sơ hoàn do hệ thống tạo khi chiến dịch bị dừng sau khi đã thu tiền (khoản chuyển khoản
  * SePay): người ủng hộ chỉ cần bổ sung tài khoản nhận để quản trị viên chuyển trả.
  */
 function RefundBankForm({ request, onSaved }: { request: RefundRequest; onSaved: (r: RefundRequest) => void }) {
@@ -59,7 +58,7 @@ function RefundBankForm({ request, onSaved }: { request: RefundRequest; onSaved:
       <BankFields
         value={bank}
         onChange={setBank}
-        hint="Dự án không đạt mục tiêu nên hệ thống đã tạo sẵn yêu cầu hoàn cho bạn. Nhập tài khoản đứng tên bạn để quản trị viên chuyển trả (cần xác nhận bằng mã OTP)."
+        hint="Chiến dịch đã dừng trước khi giải ngân nên hệ thống tạo hồ sơ hoàn cho bạn. Nhập tài khoản đứng tên bạn để quản trị viên chuyển trả (cần xác nhận bằng mã OTP)."
       />
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="comment-composer-actions">
@@ -71,88 +70,27 @@ function RefundBankForm({ request, onSaved }: { request: RefundRequest; onSaved:
   );
 }
 
+/**
+ * Hoàn tiền ở biên nhận (chính sách thu gọn kiểu Kickstarter): người ủng hộ KHÔNG tự gửi yêu cầu hoàn.
+ * Chỉ hiện hồ sơ hoàn do hệ thống tạo khi chiến dịch bị dừng sau khi đã thu tiền (chưa giải ngân), hoặc
+ * hồ sơ cũ từ trước khi đổi chính sách; người ủng hộ chỉ cần bổ sung tài khoản nhận nếu được yêu cầu.
+ */
 function RefundSection({ receipt, request, onRequested }: { receipt: DonationReceipt; request: RefundRequest | null; onRequested: (r: RefundRequest) => void }) {
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const [bank, setBank] = useState<BankDraft>(EMPTY_BANK);
-  usePrefillBankFromProfile(setBank);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   // Khoản qua SePay hoàn bằng chuyển khoản tay → cần tài khoản nhận.
   const needsBank = needsManualRefund(receipt.paymentMethod);
 
-  if (receipt.status === "refunded") return null;
-  if (request) {
-    return (
-      <div className="receipt-refund" role="status">
-        <p><b>Yêu cầu hoàn tiền:</b> {REFUND_STATUS_LABEL[request.status]} · gửi {dateTime(request.createdAt)}</p>
-        {request.bankAccountNumber && (
-          <p className="hint">
-            Tài khoản nhận hoàn: {request.bankName} · {maskAccount(request.bankAccountNumber)} · {request.bankAccountName}
-          </p>
-        )}
-        {request.adminNotes && <p className="hint">Phản hồi của quản trị viên: {request.adminNotes}</p>}
-        {request.status === "pending" && needsBank && !request.bankAccountNumber && (
-          <RefundBankForm request={request} onSaved={onRequested} />
-        )}
-      </div>
-    );
-  }
-
-  const bankError = needsBank ? bankDraftError(bank) : "";
-  const canSubmit = reason.trim().length >= 10 && !bankError && !busy;
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSubmit) {
-      if (bankError) setError(bankError);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      onRequested(
-        await requestRefund(receipt.donationId, {
-          reason: reason.trim(),
-          ...(needsBank ? bankPayload(bank) : {}),
-        }),
-      );
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không gửi được yêu cầu.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  if (receipt.status === "refunded" || !request) return null;
   return (
-    <div className="receipt-refund no-print">
-      {!open ? (
-        <button className="link-button" type="button" onClick={() => setOpen(true)}>Yêu cầu hoàn tiền</button>
-      ) : (
-        <form className="form" onSubmit={submit}>
-          <p className="hint">
-            Bạn có thể yêu cầu hoàn trong 7 ngày sau khi ủng hộ, hoặc bất kỳ lúc nào nếu chiến dịch không đạt mục tiêu/bị hủy.
-            Quản trị viên xem xét và phản hồi qua thông báo.
-          </p>
-          <label className="field">
-            <span>Lý do (tối thiểu 10 ký tự)</span>
-            <textarea rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
-          </label>
-          {needsBank && (
-            <BankFields
-              value={bank}
-              onChange={setBank}
-              hint="Khoản ủng hộ qua SePay được hoàn bằng chuyển khoản. Vui lòng nhập đúng tài khoản đứng tên bạn để quản trị viên chuyển trả."
-            />
-          )}
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="comment-composer-actions">
-            <button className="button button-ghost button-sm" type="button" onClick={() => setOpen(false)}>Huỷ</button>
-            <button className="button button-primary button-sm" type="submit" disabled={!canSubmit}>
-              {busy ? "Đang gửi…" : "Gửi yêu cầu"}
-            </button>
-          </div>
-        </form>
+    <div className="receipt-refund" role="status">
+      <p><b>Hồ sơ hoàn tiền:</b> {REFUND_STATUS_LABEL[request.status]} · tạo {dateTime(request.createdAt)}</p>
+      {request.bankAccountNumber && (
+        <p className="hint">
+          Tài khoản nhận hoàn: {request.bankName} · {maskAccount(request.bankAccountNumber)} · {request.bankAccountName}
+        </p>
+      )}
+      {request.adminNotes && <p className="hint">Phản hồi của quản trị viên: {request.adminNotes}</p>}
+      {request.status === "pending" && needsBank && !request.bankAccountNumber && (
+        <RefundBankForm request={request} onSaved={onRequested} />
       )}
     </div>
   );

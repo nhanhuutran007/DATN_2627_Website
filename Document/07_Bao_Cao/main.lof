@@ -1,0 +1,63 @@
+\babel@toc {vietnamese}{}\relax 
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Sơ đồ use case tổng quát}}{21}{figure.caption.6}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Use case của khách truy cập và người ủng hộ}}{22}{figure.caption.7}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Use case của chủ dự án}}{23}{figure.caption.8}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Use case của quản trị viên}}{24}{figure.caption.9}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Use case của tổ chức thụ hưởng}}{25}{figure.caption.10}%
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Sơ đồ trạng thái vòng đời chiến dịch}}{26}{figure.caption.11}%
+\contentsline {figure}{\numberline {3.7}{\ignorespaces Sơ đồ hoạt động tạo và gửi duyệt chiến dịch}}{28}{figure.caption.13}%
+\contentsline {figure}{\numberline {3.8}{\ignorespaces Sơ đồ hoạt động xét duyệt chiến dịch}}{29}{figure.caption.14}%
+\contentsline {figure}{\numberline {3.9}{\ignorespaces Sơ đồ trạng thái giao dịch ủng hộ}}{30}{figure.caption.15}%
+\contentsline {figure}{\numberline {3.10}{\ignorespaces Sơ đồ tuần tự cam kết ủng hộ}}{30}{figure.caption.16}%
+\contentsline {figure}{\numberline {3.11}{\ignorespaces Sơ đồ tuần tự tất toán cam kết khi chiến dịch khép lại}}{31}{figure.caption.17}%
+\contentsline {figure}{\numberline {3.12}{\ignorespaces Sơ đồ tuần tự thanh toán qua SePay}}{32}{figure.caption.18}%
+\contentsline {figure}{\numberline {3.13}{\ignorespaces Sơ đồ hoạt động hoàn tiền (ngoại lệ do quản trị viên xử lý)}}{33}{figure.caption.19}%
+\contentsline {figure}{\numberline {3.14}{\ignorespaces Sơ đồ hoạt động giải ngân cho chủ dự án}}{34}{figure.caption.20}%
+\contentsline {figure}{\numberline {3.15}{\ignorespaces Sơ đồ hoạt động cập nhật tiến độ}}{35}{figure.caption.21}%
+\contentsline {figure}{\numberline {3.16}{\ignorespaces Sơ đồ hoạt động xác minh tổ chức và gây quỹ cho tổ chức}}{36}{figure.caption.22}%
+\contentsline {figure}{\numberline {3.17}{\ignorespaces Kiến trúc tổng thể của nền tảng Góp Mầm}}{37}{figure.caption.23}%
+\contentsline {figure}{\numberline {3.18}{\ignorespaces Kiến trúc phân lớp của backend}}{39}{figure.caption.25}%
+\contentsline {figure}{\numberline {3.19}{\ignorespaces Sơ đồ ERD vật lý của hệ thống}}{43}{figure.caption.28}%
+\contentsline {figure}{\numberline {3.20}{\ignorespaces Chi tiết ERD – nhóm định danh và bảo mật}}{44}{figure.caption.29}%
+\contentsline {figure}{\numberline {3.21}{\ignorespaces Chi tiết ERD – nhóm tổ chức thụ hưởng và chiến dịch}}{45}{figure.caption.30}%
+\contentsline {figure}{\numberline {3.22}{\ignorespaces Chi tiết ERD – nhóm chiến dịch và tài chính}}{46}{figure.caption.31}%
+\contentsline {figure}{\numberline {3.23}{\ignorespaces Chi tiết ERD – nhóm tài chính và cộng đồng}}{47}{figure.caption.32}%
+\contentsline {figure}{\numberline {3.24}{\ignorespaces Chi tiết ERD – nhóm vận hành, AI và hệ thống}}{48}{figure.caption.33}%
+\contentsline {figure}{\numberline {3.25}{\ignorespaces Mô hình quan hệ lõi theo ký hiệu Chen}}{49}{figure.caption.34}%
+\contentsline {figure}{\numberline {3.26}{\ignorespaces Sơ đồ lớp thực thể}}{50}{figure.caption.35}%
+\contentsline {figure}{\numberline {3.27}{\ignorespaces Chi tiết lớp thực thể – tài khoản và bảo mật}}{51}{figure.caption.36}%
+\contentsline {figure}{\numberline {3.28}{\ignorespaces Chi tiết lớp thực thể – tổ chức, lĩnh vực và chiến dịch}}{52}{figure.caption.37}%
+\contentsline {figure}{\numberline {3.29}{\ignorespaces Chi tiết lớp thực thể – mức quà, tiến độ và tệp}}{53}{figure.caption.38}%
+\contentsline {figure}{\numberline {3.30}{\ignorespaces Chi tiết lớp thực thể – tài chính và cộng đồng}}{54}{figure.caption.39}%
+\contentsline {figure}{\numberline {3.31}{\ignorespaces Chi tiết lớp thực thể – cộng đồng, vận hành và hệ thống}}{55}{figure.caption.40}%
+\contentsline {figure}{\numberline {3.32}{\ignorespaces Sơ đồ lớp tầng dịch vụ và tích hợp}}{56}{figure.caption.41}%
+\contentsline {figure}{\numberline {3.33}{\ignorespaces Chi tiết lớp dịch vụ – tài khoản, bảo mật và chiến dịch}}{57}{figure.caption.42}%
+\contentsline {figure}{\numberline {3.34}{\ignorespaces Chi tiết lớp dịch vụ – chiến dịch, tiến độ và cộng đồng}}{58}{figure.caption.43}%
+\contentsline {figure}{\numberline {3.35}{\ignorespaces Chi tiết lớp dịch vụ – ủng hộ, tài chính và tổ chức}}{59}{figure.caption.44}%
+\contentsline {figure}{\numberline {3.36}{\ignorespaces Chi tiết lớp dịch vụ – tổ chức, quản trị và nền tảng}}{60}{figure.caption.45}%
+\contentsline {figure}{\numberline {3.37}{\ignorespaces Chi tiết lớp dịch vụ – nền tảng và cổng tích hợp}}{61}{figure.caption.46}%
+\contentsline {figure}{\numberline {3.38}{\ignorespaces Sơ đồ tuần tự dự đoán khả năng thành công}}{64}{figure.caption.49}%
+\contentsline {figure}{\numberline {3.39}{\ignorespaces Sơ đồ hoạt động cảnh báo rủi ro}}{65}{figure.caption.50}%
+\contentsline {figure}{\numberline {3.40}{\ignorespaces Sơ đồ tuần tự gợi ý dự án có phương án dự phòng}}{66}{figure.caption.51}%
+\contentsline {figure}{\numberline {3.41}{\ignorespaces Wireframe trang chủ}}{69}{figure.caption.52}%
+\contentsline {figure}{\numberline {3.42}{\ignorespaces Wireframe trang danh sách dự án}}{70}{figure.caption.53}%
+\contentsline {figure}{\numberline {3.43}{\ignorespaces Wireframe trang chi tiết dự án}}{71}{figure.caption.54}%
+\contentsline {figure}{\numberline {3.44}{\ignorespaces Wireframe trang đăng nhập}}{72}{figure.caption.55}%
+\contentsline {figure}{\numberline {3.45}{\ignorespaces Wireframe trang tạo chiến dịch}}{73}{figure.caption.56}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Giao diện trang chủ}}{76}{figure.caption.59}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Giao diện tìm kiếm và lọc dự án}}{76}{figure.caption.60}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Giao diện trang chi tiết dự án}}{76}{figure.caption.61}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Giao diện trang cam kết ủng hộ}}{77}{figure.caption.62}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Giao diện thanh toán cam kết bằng mã QR SePay}}{77}{figure.caption.63}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Giao diện trình tạo chiến dịch}}{78}{figure.caption.64}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Bảng số liệu và thẻ dự đoán khả năng thành công của chủ dự án}}{78}{figure.caption.65}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Giao diện báo cáo tiến độ và chi tiêu kèm chứng từ}}{78}{figure.caption.66}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Giao diện trang tổ chức thụ hưởng}}{79}{figure.caption.67}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Giao diện tổng quan quản trị}}{80}{figure.caption.68}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Giao diện xét duyệt chiến dịch kèm kết quả sàng lọc tự động}}{80}{figure.caption.69}%
+\contentsline {figure}{\numberline {4.12}{\ignorespaces Giao diện cảnh báo rủi ro}}{80}{figure.caption.70}%
+\contentsline {figure}{\numberline {4.13}{\ignorespaces Giao diện giải ngân cho chủ dự án}}{81}{figure.caption.71}%
+\contentsline {figure}{\numberline {4.14}{\ignorespaces Giao diện nhật ký kiểm toán}}{81}{figure.caption.72}%
+\contentsline {figure}{\numberline {4.15}{\ignorespaces Biểu đồ chẩn đoán mô hình dự đoán thành công}}{84}{figure.caption.75}%
+\contentsline {figure}{\numberline {4.16}{\ignorespaces Biểu đồ chẩn đoán mô hình thử nghiệm trên dữ liệu Kiva}}{85}{figure.caption.77}%
+\contentsline {figure}{\numberline {4.17}{\ignorespaces Mô hình triển khai bằng Docker Compose và trên AWS}}{90}{figure.caption.81}%

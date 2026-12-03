@@ -1,0 +1,249 @@
+\newpage
+\section*{PHỤ LỤC}
+\phantomsection\addcontentsline{toc}{section}{PHỤ LỤC}
+
+\setcounter{table}{0}\renewcommand{\thetable}{A.\arabic{table}}
+\setcounter{figure}{0}\renewcommand{\thefigure}{A.\arabic{figure}}
+\setcounter{lstlisting}{0}\renewcommand{\thelstlisting}{A.\arabic{lstlisting}}
+
+Phụ lục bổ sung các nội dung không đưa vào phần chính của báo cáo: trích đoạn mã nguồn tiêu biểu (A.1--A.3), danh sách API chính (A.4), hướng dẫn cài đặt và chạy hệ thống (A.5), danh mục dữ liệu huấn luyện (A.6) và danh mục tài liệu, mã nguồn nộp kèm (A.7).
+
+\subsection*{A.1 Xử lý thông báo thanh toán IPN của SePay}
+
+Khối lệnh~\ref{lst:ipn} trích phương thức xử lý IPN trong \texttt{DonationsService}. Mọi trường hợp không hợp lệ đều được ghi nhật ký kiểm toán; chỉ thông báo đã thanh toán, đúng loại tiền và đúng số tiền mới được chuyển sang bước cập nhật có điều kiện \texttt{applyPaymentResult}.
+
+\begin{lstlisting}[style=customcode, language=TypeScript, caption={Xử lý IPN của SePay (backend/src/modules/donations/donations.service.ts)}, label={lst:ipn}]
+async handleSepayIpn(body: unknown, secretKey: string | undefined): Promise<SepayIpnResult> {
+  if (!this.sepay || !this.sepay.verifyIpnSecret(secretKey)) {
+    await this.auditService.record({
+      action: "donation.sepay.rejected", entity: "donation",
+      newValues: { reason: this.sepay ? "invalid-secret" : "sepay-disabled" },
+    });
+    throw new UnauthorizedException("Invalid IPN secret");
+  }
+  const ipn = parseSepayIpn(body);
+  if (!ipn) throw new BadRequestException("Invalid IPN payload");
+  const donation = await this.donationRepo.findOne({ where: { transferCode: ipn.invoiceNumber } });
+  if (!donation) { /* ghi audit "donation.sepay.unmatched" */ return { success: true, applied: false }; }
+  const paid = ipn.notificationType === "ORDER_PAID" && ipn.orderStatus === "CAPTURED";
+  const amountMatches = ipn.currency === "VND"
+    && Math.round(ipn.amount) === Math.round(Number(donation.amount));
+  if (!paid || !amountMatches) { /* ghi audit amount-mismatch | ignored */ return { success: true, applied: false }; }
+  const result = await this.applyPaymentResult(
+    { donationId: donation.id, status: "completed",
+      transactionId: `SEPAY-${ipn.transactionId}`.slice(0, 255), timestamp: Date.now() },
+    "sepay-ipn",
+  );
+  return { success: true, applied: result.status === DonationStatus.COMPLETED };
+}
+\end{lstlisting}
+
+\subsection*{A.2 Khóa tác vụ định kỳ khi chạy nhiều bản backend}
+
+Decorator \texttt{@ExclusiveJob} (Khối lệnh~\ref{lst:lock}) bọc phương thức của tác vụ: chỉ bản backend giành được khóa mới chạy lượt đó. Câu lệnh SQL chỉ ghi đè chủ khóa khi khóa đã hết hạn, sau đó tiến trình đọc lại cột \path{locked_by} để biết mình có phải chủ khóa hay không.
+
+\begin{lstlisting}[style=customcode, language=TypeScript, caption={Decorator ExclusiveJob và câu lệnh giành khóa (backend/src/common/scheduler)}, label={lst:lock}]
+const ACQUIRE_SQL = `
+  INSERT INTO scheduler_locks (name, locked_until, locked_by)
+  VALUES (?, DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? SECOND), ?)
+  ON DUPLICATE KEY UPDATE
+    locked_by    = IF(locked_until <= UTC_TIMESTAMP(3), VALUES(locked_by), locked_by),
+    locked_until = IF(locked_until <= UTC_TIMESTAMP(3), VALUES(locked_until), locked_until)`;
+
+async tryAcquire(name: string, leaseSeconds: number): Promise<boolean> {
+  const token = `${this.owner}:${randomUUID()}`.slice(0, 120);
+  try {
+    await this.dataSource.query(ACQUIRE_SQL, [name, Math.max(1, Math.floor(leaseSeconds)), token]);
+    return lockedBy(await this.dataSource.query(OWNER_SQL, [name])) === token;
+  } catch (error) {
+    return false; // loi CSDL: bo luot, an toan hon chay trung tac vu tien
+  }
+}
+
+export function ExclusiveJob(name: string, leaseSeconds: number): MethodDecorator {
+  return (_target, _key, descriptor) => {
+    const original = descriptor.value as unknown as AsyncJob;
+    const wrapped = async function (this: unknown, ...args: never[]) {
+      const lock = SchedulerLockService.current();
+      if (lock && !(await lock.tryAcquire(name, leaseSeconds))) return undefined;
+      return original.apply(this, args);
+    };
+    // chep metadata cua @Cron sang ham boc ...
+    (descriptor as TypedPropertyDescriptor<unknown>).value = wrapped;
+    return descriptor;
+  };
+}
+
+// Su dung:
+@Cron(CronExpression.EVERY_2_MINUTES)
+@ExclusiveJob("pledge.settlement", JOB_LEASE.EVERY_2_MINUTES)
+async settle(): Promise<void> { /* ... */ }
+\end{lstlisting}
+
+\subsection*{A.3 Giải thích dự đoán theo từng chiến dịch}
+
+Khối lệnh~\ref{lst:explain} trích hàm tính mức ảnh hưởng của từng đặc trưng trong dịch vụ AI: thay giá trị của một đặc trưng bằng lưới giá trị tham chiếu, giữ nguyên các đặc trưng khác, lấy trung bình xác suất làm mặt bằng và báo phần chênh lệch.
+
+\begin{lstlisting}[style=customcode, language=Python, caption={Tính yếu tố ảnh hưởng của dự đoán (ai-service/app/services/predictor.py)}, label={lst:explain}]
+def _explain(self, model, vector, names, category_options, category_grid, probability):
+    actual = np.asarray(vector, dtype=float)
+    column = self._category_column(names)
+    factors = []
+    for index, name in enumerate(names):
+        is_category = index == column
+        grid = category_grid if is_category else REFERENCE_GRIDS.get(name)
+        if not grid:
+            continue
+        rows = np.tile(actual, (len(grid), 1))
+        rows[:, index] = grid
+        options = ([(v,) for v in grid] if is_category else [category_options] * len(grid))
+        reference = float(np.mean(self._probabilities(model, rows, column, options)))
+        impact = probability - reference
+        if not math.isfinite(impact) or abs(impact) < MIN_FACTOR_IMPACT:
+            continue
+        helps, hurts = FACTOR_NOTES.get(name, DEFAULT_FACTOR_NOTES)
+        factors.append(Factor(feature=name, label=FEATURE_LABELS.get(name, name),
+                              direction="UP" if impact > 0 else "DOWN",
+                              weight=round(impact, 6), note=helps if impact > 0 else hurts))
+    factors.sort(key=lambda f: abs(f.weight), reverse=True)
+    return factors[:TOP_FACTORS]
+\end{lstlisting}
+
+\subsection*{A.4 Danh sách API chính}
+
+Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp \path{docs/api/openapi.yaml}. Bảng~\ref{tab:api_chinh} liệt kê các API tiêu biểu theo luồng nghiệp vụ.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{1.4cm}|L{5.6cm}|p{7.0cm}|}
+    \caption{Các API chính của backend}
+    \label{tab:api_chinh} \\
+    \hline
+    \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Chức năng, quyền} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Chức năng, quyền} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    POST & \path{/auth/register}, \path{/auth/login} & Đăng ký, đăng nhập; giới hạn tần suất, khóa tạm khi sai nhiều lần \\
+    \hline
+    POST & \path{/auth/google} & Đăng nhập bằng Google (xác minh ID token ở máy chủ) \\
+    \hline
+    POST & \path{/auth/refresh}, \path{/auth/logout}, \path{/auth/logout-all} & Làm mới token xoay vòng; đăng xuất một hoặc mọi thiết bị \\
+    \hline
+    POST & \path{/auth/step-up/request}, \path{/auth/step-up/verify} & Gửi và xác minh OTP cho thao tác nhạy cảm \\
+    \hline
+    GET & \path{/campaigns}, \path{/campaigns/:id} & Danh sách có lọc, sắp xếp, phân trang; chi tiết (hồ sơ chưa phát hành chỉ chủ dự án và quản trị viên) \\
+    \hline
+    POST, PATCH & \path{/campaigns}, \path{/campaigns/:id} & Tạo, sửa chiến dịch (chủ dự án) \\
+    \hline
+    POST & \path{/campaigns/:id/submit}, \path{/campaigns/:id/publish}, \path{/campaigns/:id/cancel} & Gửi duyệt, phát hành, tự hủy (chủ dự án) \\
+    \hline
+    PATCH & \path{/campaigns/:id/moderate} & Duyệt, yêu cầu bổ sung, từ chối, tạm dừng, kết thúc (quản trị viên) \\
+    \hline
+    GET, PUT & \path{/campaigns/:id/payout-account} & Tài khoản nhận giải ngân (chủ dự án, đổi cần OTP) \\
+    \hline
+    GET, POST & \path{/campaigns/:id/milestones}, \path{/milestones/:id/updates} & Mốc tiến độ, báo cáo chi tiêu kèm chứng từ \\
+    \hline
+    GET & \path{/campaigns/:id/progress}, \path{/campaigns/:id/stats} & Tiến độ và điểm minh bạch (công khai); số liệu (chủ dự án, quản trị viên) \\
+    \hline
+    POST & \path{/donations} & Tạo cam kết ủng hộ với khóa idempotency \\
+    \hline
+    POST & \path{/donations/:id/sepay-checkout}, \path{/donations/:id/sepay-sync} & Tạo phiên thanh toán QR; đối soát với SePay khi lỡ IPN \\
+    \hline
+    POST & \path{/payments/sepay/ipn} & Nhận IPN từ SePay (xác thực \texttt{X-Secret-Key}) \\
+    \hline
+    GET & \path{/donations/mine}, \path{/donations/:id/receipt} & Lịch sử ủng hộ, biên nhận điện tử \\
+    \hline
+    PATCH & \path{/refund-requests/:id/bank} & Người ủng hộ bổ sung tài khoản nhận cho hồ sơ hoàn do hệ thống mở (cần OTP) \\
+    \hline
+    PATCH & \path{/admin/refunds/:id/approve}, \path{/admin/refunds/:id/reject} & Duyệt hoặc từ chối hoàn tiền (quản trị viên, cần OTP) \\
+    \hline
+    GET, POST & \path{/admin/disbursements}, \path{/admin/disbursements/:campaignId} & Danh sách chờ giải ngân; ghi nhận giải ngân một lần (quản trị viên, cần OTP) \\
+    \hline
+    GET & \path{/admin/overview}, \path{/admin/risks}, \path{/admin/audit-logs} & Tổng quan, cảnh báo rủi ro, nhật ký kiểm toán (quản trị viên) \\
+    \hline
+    GET, POST & \path{/admin/backup/export}, \path{/admin/backup/restore} & Sao lưu và khôi phục dữ liệu (quản trị viên, cần OTP) \\
+    \hline
+    POST & \path{/ai/recommend}, \path{/ai/estimate}, \path{/ai/events} & Gợi ý dự án; ước lượng khi soạn hồ sơ; ghi hành vi khi đã đồng ý \\
+    \hline
+    GET & \path{/campaigns/:id/prediction} & Dự đoán khả năng thành công (chủ dự án, quản trị viên) \\
+    \hline
+\end{longtable}
+\endgroup
+
+\subsection*{A.5 Hướng dẫn cài đặt và chạy hệ thống}
+
+\textbf{Yêu cầu:} Docker Desktop (hoặc Docker Engine kèm Compose), Git. Để phát triển không dùng Docker cần thêm Node.js 22, Python 3.12, MySQL 8 và Redis 7.
+
+\begin{lstlisting}[style=customcode, language=bash, caption={Chạy toàn bộ hệ thống bằng Docker Compose}, label={lst:docker}]
+git clone <dia chi kho ma nguon> DATN_2627_Website
+cd DATN_2627_Website
+cp .env.example .env            # dien mat khau CSDL, khoa JWT, (tuy chon) SEPAY_*, SMTP_*
+docker compose --env-file .env -f infra/compose.yaml up -d --build
+
+# Tao luoc do va du lieu mau (chay trong container backend)
+docker compose -f infra/compose.yaml exec backend npm run migration:run
+docker compose -f infra/compose.yaml exec backend npm run seed
+
+# Truy cap: http://localhost:8080  (API: http://localhost:8080/api/v1)
+\end{lstlisting}
+
+Các biến môi trường quan trọng: \path{JWT_ACCESS_SECRET}, \path{JWT_REFRESH_SECRET} (khóa ký token); \path{SEPAY_ENV}, \path{SEPAY_MERCHANT_ID}, \path{SEPAY_SECRET_KEY} (cổng thanh toán, để trống thì tắt); \path{SMTP_HOST} (để trống thì email chỉ ghi log); \path{GOOGLE_CLIENT_ID} (để trống thì ẩn đăng nhập Google); \path{STORAGE_DRIVER} (\texttt{local} hoặc \texttt{s3}); \path{AI_SERVICE_URL}, \path{AI_API_KEY}. Khi dùng SePay, khai báo URL IPN \path{https://<tên miền>/api/v1/payments/sepay/ipn} trên trang quản lý của SePay.
+
+\begin{lstlisting}[style=customcode, language=bash, caption={Chạy kiểm thử}, label={lst:test}]
+npm run check                              # typecheck + lint + unit test backend, frontend
+npm run build                              # build backend va frontend
+python -m pytest -q ai-service             # test dich vu AI
+cd backend && npm run test:coverage        # unit test backend kem do phu ma
+\end{lstlisting}
+
+\begin{lstlisting}[style=customcode, language=bash, caption={Triển khai lên AWS bằng Terraform}, label={lst:aws}]
+cd infra/terraform
+terraform init
+terraform apply -target=aws_ecr_repository.frontend -target=aws_ecr_repository.backend \
+                -target=aws_ecr_repository.ai_service   # tao kho image truoc
+# build va day 3 image len ECR (script deploy.ps1), sau do:
+terraform apply                                          # tao toan bo ha tang
+# chay migration va seed bang tac vu ECS mot lan; khi khong dung:
+terraform destroy
+\end{lstlisting}
+
+\textbf{Huấn luyện lại mô hình AI:} mở notebook \path{ai-service/notebooks/train_real_data_colab.ipynb} trên Google Colab, chọn ``Run all''. Notebook tải dữ liệu, huấn luyện, so sánh cấu hình và đóng gói kết quả thành tệp zip; chép các tệp \path{success_*}, \path{fraud_*}, \path{category_similarity.json} vào \path{ai-service/models/} rồi khởi động lại dịch vụ AI. Thư mục \path{ai-service/demo/} có ứng dụng Streamlit để thử dự đoán và xem biểu đồ đánh giá.
+
+\subsection*{A.6 Danh mục dữ liệu huấn luyện}
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Nguồn và cách dùng các bộ dữ liệu huấn luyện}
+    \label{tab:nguon_du_lieu}
+    \begin{tabularx}{\textwidth}{|P{3.2cm}|Y|P{3.6cm}|}
+        \hline
+        \textbf{Bộ dữ liệu} & \textbf{Nhãn và cách chia} & \textbf{Tệp kết quả} \\
+        \hline
+        Kickstarter (Kaggle) & Thành công / thất bại; chia theo ngày phát hành 70/10/20 & Mốc so sánh, đo hệ số thiếu dự án thất bại \\
+        \hline
+        Kickstarter (Web Robots, 10 đợt 2018--2026) & Thành công / thất bại; gộp các đợt, giữ bản mới nhất mỗi dự án; chia 70/10/20 & \path{success_model.pkl}, \path{success_metrics.json}, \path{webrobots_comparison.json} \\
+        \hline
+        IEEE-CIS Fraud Detection & Gian lận / hợp lệ; chia theo thời gian 80/20 & \path{fraud_classifier.pkl}, \path{fraud_score_reference.json} \\
+        \hline
+        DonorsChoose & Lĩnh vực lượt quyên góp kế tiếp; chia theo thời gian 80/20 & \path{category_similarity.json} \\
+        \hline
+        Kiva & Đủ tiền / hết hạn; chia 70/10/20 & Chỉ ghi kết quả thử nghiệm \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsection*{A.7 Danh mục tài liệu và mã nguồn nộp kèm}
+
+\begin{itemize}
+    \item \path{frontend/}, \path{backend/}, \path{ai-service/}, \path{infra/}: mã nguồn và hạ tầng.
+    \item \path{docs/}: tài liệu kỹ thuật (OpenAPI, cơ sở dữ liệu, kiến trúc, kiểm thử).
+    \item \path{Document/00}--\path{06}: đề cương; tài liệu phân tích (SRS, use case, cơ chế AI); thiết kế (ERD, kiến trúc, wireframe); sơ đồ UML; hướng dẫn sử dụng; bộ 204 test case \path{TESTCASE_GOPMAM.xlsx}; kịch bản thuyết trình.
+    \item \path{ai-service/data/datasets/}: bộ dữ liệu gốc kèm nguồn và giấy phép (nộp riêng).
+\end{itemize}

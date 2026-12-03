@@ -7,7 +7,6 @@ import { Campaign } from "../campaigns/entities/campaign.entity";
 import { DonationsModule } from "../donations/donations.module";
 import { Donation } from "../donations/entities/donation.entity";
 import { MediaFile } from "../media/entities/media-file.entity";
-import { AutoRefundService } from "./auto-refund.service";
 import { AdminDisbursementsController } from "./disbursements.controller";
 import { DisbursementsService } from "./disbursements.service";
 import { RefundRequest } from "./entities/refund-request.entity";
@@ -21,6 +20,6 @@ import { FinanceService } from "./finance.service";
     DonationsModule,
   ],
   controllers: [FinanceController, AdminFinanceController, AdminDisbursementsController],
-  providers: [FinanceService, AutoRefundService, DisbursementsService],
+  providers: [FinanceService, DisbursementsService],
 })
 export class FinanceModule {}

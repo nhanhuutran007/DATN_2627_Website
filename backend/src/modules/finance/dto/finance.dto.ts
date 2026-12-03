@@ -18,39 +18,10 @@ import { RefundRequestStatus } from "../entities/refund-request.entity";
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 
-export class CreateRefundRequestDto {
-  @Transform(trim)
-  @IsString()
-  @MinLength(10, { message: "Lý do cần ít nhất 10 ký tự." })
-  @MaxLength(1000)
-  reason!: string;
-
-  /** Ba trường tài khoản nhận hoàn đi cùng nhau; bắt buộc khi khoản ủng hộ qua SePay (kiểm tra ở service). */
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @MinLength(2, { message: "Tên ngân hàng cần ít nhất 2 ký tự." })
-  @MaxLength(100)
-  bankName?: string;
-
-  @IsOptional()
-  @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.replace(/[\s.-]/g, "") : value))
-  @IsString()
-  @Matches(/^\d{6,19}$/, { message: "Số tài khoản chỉ gồm 6–19 chữ số." })
-  bankAccountNumber?: string;
-
-  @IsOptional()
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === "string" ? value.trim().replace(/\s+/g, " ").toUpperCase() : value,
-  )
-  @IsString()
-  @MinLength(3, { message: "Tên chủ tài khoản cần từ 3 đến 70 ký tự." })
-  @MaxLength(70, { message: "Tên chủ tài khoản cần từ 3 đến 70 ký tự." })
-  @Matches(/^[\p{L} ]+$/u, { message: "Tên chủ tài khoản chỉ gồm chữ cái và khoảng trắng, không chứa chữ số." })
-  bankAccountName?: string;
-}
-
-/** Tài khoản nhận hoàn bổ sung cho yêu cầu hoàn do hệ thống tự tạo (khoản qua SePay). */
+/**
+ * Tài khoản ngân hàng (nhận hoàn / nhận giải ngân / mặc định của người dùng). Với hoàn tiền: người ủng hộ
+ * bổ sung cho hồ sơ hoàn do hệ thống tạo — họ không tự mở yêu cầu hoàn (xem chú thích ở FinanceService).
+ */
 export class RefundBankInfoDto {
   @Transform(trim)
   @IsString()

@@ -46,7 +46,7 @@ const LOCKED_STATUSES = [
 /**
  * Trạng thái được đăng cập nhật/đánh dấu hoàn thành mốc: đã phát hành, kể cả sau
  * khi gây quỹ thành công (tiền thường được chi sau thời điểm này). Chiến dịch
- * thất bại/bị hủy không báo cáo chi: người ủng hộ đang được quyền yêu cầu hoàn tiền
+ * thất bại/bị hủy không báo cáo chi: không có tiền được giải ngân (khoản đã thu nếu có chờ admin hoàn)
  * (`ended` sau khi không đạt mục tiêu cũng vậy, xem `assertReportable`).
  */
 const REPORTABLE_STATUSES = [

@@ -19,7 +19,7 @@ export async function grossRaised(donationRepo: Repository<Donation>, campaignId
 /**
  * Chiến dịch đã khép lại mà không đạt mục tiêu: `failed`/`cancelled`, hoặc
  * `ended` (admin đóng sau khi thất bại, hay kết thúc sớm) với tổng gộp < mục tiêu.
- * Người ủng hộ của các chiến dịch này luôn được yêu cầu hoàn tiền.
+ * Cam kết của các chiến dịch này được giải phóng; khoản đã thu (nếu có) được mở hồ sơ hoàn do admin xử lý.
  */
 export async function closedWithoutReachingGoal(
   campaign: Campaign,

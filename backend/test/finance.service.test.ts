@@ -19,7 +19,6 @@ import {
   FinanceService,
   needsManualRefund,
   pseudonym,
-  REFUND_WINDOW_DAYS,
   resolveRange,
 } from "../src/modules/finance/finance.service";
 import { NotificationType } from "../src/modules/notifications/entities/notification.entity";
@@ -153,114 +152,56 @@ describe("FinanceService — hoàn tiền", () => {
     );
   });
 
-  async function pendingRequest() {
-    return service.requestRefund(DONATION_ID, { reason: "Chiến dịch không đạt mục tiêu." }, DONOR);
+  /**
+   * Hồ sơ hoàn do hệ thống tạo (PledgeSettlementService) khi chiến dịch đã thu tiền nhưng bị dừng
+   * trước khi giải ngân. Người ủng hộ không còn tự gửi yêu cầu hoàn (mô hình kiểu Kickstarter).
+   */
+  function systemRequest(bank: { bankName: string; bankAccountNumber: string; bankAccountName: string } | null = null) {
+    const r = {
+      id: `r-${requests.length + 1}`,
+      donationId: DONATION_ID,
+      userId: DONOR.id,
+      reason: "Tự động: chiến dịch bị dừng trước khi giải ngân.",
+      status: RefundRequestStatus.PENDING,
+      bankName: bank?.bankName ?? null,
+      bankAccountNumber: bank?.bankAccountNumber ?? null,
+      bankAccountName: bank?.bankAccountName ?? null,
+    };
+    requests.push(r);
+    return r;
   }
 
-  it("người ủng hộ gửi yêu cầu luôn chờ admin duyệt thủ công, kể cả khi dự án đã thất bại", async () => {
-    campaign.status = CampaignStatus.FAILED;
-    const r = await pendingRequest();
-    equal(r.status, RefundRequestStatus.PENDING);
-    equal(donation.status, DonationStatus.COMPLETED);
+  const BANK = { bankName: "Vietcombank", bankAccountNumber: "0123456789", bankAccountName: "NGUYEN VAN A" };
+
+  it("người ủng hộ không còn tự gửi yêu cầu hoàn (API đã gỡ)", () => {
+    equal((service as unknown as Record<string, unknown>).requestRefund, undefined);
+    equal((service as unknown as Record<string, unknown>).tryAutoRefund, undefined);
   });
 
-  it("hoàn tự động: dự án kết thúc không đạt mục tiêu → hoàn, audit không có admin", async () => {
-    campaign.status = CampaignStatus.FAILED;
-    const r = await pendingRequest();
-    const outcome = await service.tryAutoRefund(r.id);
-    equal(outcome.refunded, true);
-    equal(r.status, RefundRequestStatus.APPROVED);
-    equal(r.reviewedBy, null);
-    ok(String(r.adminNotes).startsWith("Tự động:"));
-    equal(donation.status, DonationStatus.REFUNDED);
-    equal(campaignUpdates, 1);
-    const entry = audit.entries.find((e) => e.action === "refund.auto_approve");
-    ok(entry);
-    equal(entry?.userId, undefined);
-  });
-
-  it("hoàn tự động không áp dụng khi dự án còn chạy hoặc khoản qua SePay → giữ chờ admin", async () => {
-    const active = await pendingRequest();
-    equal((await service.tryAutoRefund(active.id)).refunded, false);
-    equal(active.status, RefundRequestStatus.PENDING);
-    equal(donation.status, DonationStatus.COMPLETED);
-
-    requests.length = 0;
-    campaign.status = CampaignStatus.FAILED;
-    donation.paymentMethod = "sepay";
-    const sepay = await service.requestRefund(
-      DONATION_ID,
-      { reason: "Chiến dịch không đạt mục tiêu.", bankName: "Vietcombank", bankAccountNumber: "0123456789", bankAccountName: "NGUYEN VAN A" },
-      DONOR,
-    );
-    const outcome = await service.tryAutoRefund(sepay.id);
-    equal(outcome.refunded, false);
-    ok(outcome.reason.includes("SePay"));
-    equal(donation.status, DonationStatus.COMPLETED);
-  });
-
-  it("yêu cầu hoàn trong thời hạn khi chiến dịch đang gây quỹ", async () => {
-    const r = await service.requestRefund(DONATION_ID, { reason: "Tôi chuyển nhầm số tiền." }, DONOR);
-    equal(r.status, RefundRequestStatus.PENDING);
-    equal(audit.entries.at(-1)?.action, "refund.request");
-  });
-
-  it("khoản qua SePay bắt buộc tài khoản nhận hoàn; audit chỉ lưu 4 số cuối", async () => {
-    donation.paymentMethod = "sepay";
-    await rejects(service.requestRefund(DONATION_ID, { reason: "Tôi chuyển nhầm số tiền." }, DONOR), BadRequestException);
-    const r = await service.requestRefund(
-      DONATION_ID,
-      { reason: "Tôi chuyển nhầm số tiền.", bankName: "Vietcombank", bankAccountNumber: "0123456789", bankAccountName: "NGUYEN VAN A" },
-      DONOR,
-    );
-    equal(r.bankAccountNumber, "0123456789");
-    equal(r.bankAccountName, "NGUYEN VAN A");
+  it("bổ sung tài khoản nhận hoàn: chỉ chủ khoản, chỉ khi còn chờ; audit chỉ lưu 4 số cuối", async () => {
+    const r = systemRequest();
+    await rejects(service.updateBankInfo(r.id, BANK, OTHER), NotFoundException);
+    const saved = await service.updateBankInfo(r.id, BANK, DONOR);
+    equal(saved.bankAccountNumber, "0123456789");
     const logged = JSON.stringify(audit.entries.at(-1));
     ok(logged.includes("***6789"));
     ok(!logged.includes("0123456789"));
+    r.status = RefundRequestStatus.APPROVED;
+    await rejects(service.updateBankInfo(r.id, BANK, DONOR), ConflictException);
   });
 
-  it("ví demo không cần tài khoản; khai thiếu một phần thì từ chối", async () => {
-    ok(!needsManualRefund("wallet"));
+  it("khoản SePay chưa có tài khoản nhận thì chưa duyệt hoàn được", async () => {
     ok(needsManualRefund("sepay"));
-    await rejects(
-      service.requestRefund(DONATION_ID, { reason: "Tôi chuyển nhầm số tiền.", bankName: "Vietcombank" }, DONOR),
-      BadRequestException,
-    );
-    const r = await service.requestRefund(DONATION_ID, { reason: "Tôi chuyển nhầm số tiền." }, DONOR);
-    equal(r.bankAccountNumber, null);
-  });
-
-  it(`quá ${REFUND_WINDOW_DAYS} ngày khi chiến dịch còn chạy → từ chối; chiến dịch thất bại → được`, async () => {
-    donation.completedAt = new Date(Date.now() - (REFUND_WINDOW_DAYS + 1) * DAY);
-    await rejects(service.requestRefund(DONATION_ID, { reason: "Muốn rút lại khoản ủng hộ." }, DONOR), ConflictException);
-    campaign.status = CampaignStatus.FAILED;
-    const r = await service.requestRefund(DONATION_ID, { reason: "Chiến dịch không đạt mục tiêu." }, DONOR);
-    equal(r.status, RefundRequestStatus.PENDING);
-  });
-
-  it("chiến dịch đã đóng sau khi không đạt mục tiêu → vẫn yêu cầu hoàn được; đã đạt mục tiêu → không", async () => {
-    donation.completedAt = new Date(Date.now() - (REFUND_WINDOW_DAYS + 30) * DAY);
-    campaign.status = CampaignStatus.ENDED;
-    const r = await service.requestRefund(DONATION_ID, { reason: "Chiến dịch đã đóng, không đạt mục tiêu." }, DONOR);
-    equal(r.status, RefundRequestStatus.PENDING);
-    requests.length = 0;
-    // Tổng gộp tính cả khoản đã hoàn: chiến dịch từng đạt mục tiêu thì hoàn bớt cũng không đổi kết quả
-    grossRaised = 1000000;
-    await rejects(service.requestRefund(DONATION_ID, { reason: "Muốn rút lại khoản ủng hộ." }, DONOR), ConflictException);
-  });
-
-  it("không yêu cầu được khoản của người khác, khoản chưa xác nhận hoặc trùng yêu cầu", async () => {
-    await rejects(service.requestRefund(DONATION_ID, { reason: "Không phải khoản của tôi." }, OTHER), NotFoundException);
-    await service.requestRefund(DONATION_ID, { reason: "Yêu cầu lần một hợp lệ." }, DONOR);
-    await rejects(service.requestRefund(DONATION_ID, { reason: "Yêu cầu lần hai bị trùng." }, DONOR), ConflictException);
-    donation.status = DonationStatus.PENDING;
-    await rejects(service.requestRefund(DONATION_ID, { reason: "Khoản chưa xác nhận." }, DONOR), ConflictException);
+    ok(!needsManualRefund("wallet"));
+    donation.paymentMethod = "sepay";
+    const r = systemRequest();
+    await rejects(service.approve(r.id, "Hoàn do chiến dịch bị dừng", ADMIN, { transferReference: "FT1" }), BadRequestException);
+    equal(donation.status, DonationStatus.COMPLETED);
   });
 
   it("duyệt → hoàn tiền, trừ số liệu chiến dịch, trả suất quà, audit, báo 2 bên", async () => {
-    const req = await service.requestRefund(DONATION_ID, { reason: "Tôi chuyển nhầm số tiền." }, DONOR);
-    const approved = await service.approve(req.id, "Xác minh chuyển nhầm", ADMIN);
+    const req = systemRequest();
+    const approved = await service.approve(req.id, "Chiến dịch bị dừng do vi phạm", ADMIN);
     equal(approved.status, RefundRequestStatus.APPROVED);
     equal(donation.status, DonationStatus.REFUNDED);
     ok(donation.refundedAt);
@@ -273,11 +214,11 @@ describe("FinanceService — hoàn tiền", () => {
   });
 
   it("từ chối → báo người ủng hộ kèm lý do, không hoàn tiền", async () => {
-    const req = await service.requestRefund(DONATION_ID, { reason: "Tôi đổi ý không ủng hộ." }, DONOR);
-    const rejected = await service.reject(req.id, "Quá thời hạn đổi ý", ADMIN);
+    const req = systemRequest(BANK);
+    const rejected = await service.reject(req.id, "Đã giải ngân trước khi dừng", ADMIN);
     equal(rejected.status, RefundRequestStatus.REJECTED);
     equal(donation.status, DonationStatus.COMPLETED);
-    ok(notifier.notified.some((n) => n.type === NotificationType.REFUND_REJECTED && n.message.includes("Quá thời hạn")));
+    ok(notifier.notified.some((n) => n.type === NotificationType.REFUND_REJECTED && n.message.includes("Đã giải ngân")));
   });
 
   it("không hoàn 2 lần (đua yêu cầu)", async () => {

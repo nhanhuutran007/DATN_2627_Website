@@ -47,7 +47,7 @@ export const EMAIL_CATEGORIES = [
     group: "account",
     label: "Mã xác minh thao tác (OTP)",
     description:
-      "Mã 6 số trước thao tác nhạy cảm: đổi mật khẩu, yêu cầu hoàn tiền, admin duyệt hoàn/rút tiền, đổi vai trò hoặc xóa tài khoản.",
+      "Mã 6 số trước thao tác nhạy cảm: đổi mật khẩu, khai tài khoản nhận hoàn, admin duyệt hoàn/rút tiền, đổi vai trò hoặc xóa tài khoản.",
     bulk: false,
   },
   {

@@ -1,0 +1,523 @@
+\section{PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG}\label{sec:chuong3}
+
+Chương này trình bày kết quả phân tích yêu cầu và thiết kế hệ thống Góp Mầm: tác nhân và yêu cầu, mô hình use case, các quy trình nghiệp vụ trọng tâm, kiến trúc tổng thể, thiết kế cơ sở dữ liệu, thiết kế các mô-đun AI, thiết kế bảo mật và giao diện. Các sơ đồ UML được vẽ bằng draw.io; sơ đồ ERD được sinh từ lược đồ thật của cơ sở dữ liệu sau khi chạy hết migration.
+
+\subsection{Tác nhân và yêu cầu}
+
+\subsubsection{Các tác nhân của hệ thống}
+
+Hệ thống có năm tác nhân là người và một nhóm hệ thống bên ngoài (Bảng~\ref{tab:tac_nhan}). Về mặt dữ liệu, vai trò được lưu bằng ba giá trị \texttt{user}, \texttt{campaign\_owner} và \texttt{admin}; người đại diện tổ chức là một tài khoản người dùng bình thường được gắn với hồ sơ tổ chức, không phải vai trò riêng. Người dùng không thể tự đăng ký vai trò quản trị viên.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Các tác nhân và nhu cầu chính}
+    \label{tab:tac_nhan}
+    \begin{tabularx}{\textwidth}{|P{3.2cm}|Y|}
+        \hline
+        \textbf{Tác nhân} & \textbf{Nhu cầu và quyền chính} \\
+        \hline
+        Khách truy cập & Xem trang chủ, tìm kiếm và lọc dự án, xem chi tiết dự án, sổ cái công khai, trang tổ chức; đăng ký tài khoản \\
+        \hline
+        Người ủng hộ & Nhận gợi ý cá nhân hóa (khi đồng ý); cam kết ủng hộ, chọn mức quà, thanh toán khi dự án đạt mục tiêu; theo dõi, bình luận, gửi lời động viên; xem biên nhận, yêu cầu hoàn tiền; báo cáo vi phạm \\
+        \hline
+        Chủ dự án & Tạo chiến dịch theo từng bước, gửi duyệt, tự phát hành hoặc hủy; xem số liệu và ước lượng khả năng thành công; quản lý mức quà, bài cập nhật, mốc tiến độ, báo cáo chi tiêu kèm chứng từ; khai báo tài khoản nhận giải ngân \\
+        \hline
+        Người đại diện tổ chức & Đăng ký hồ sơ tổ chức kèm ảnh giấy phép; bổ sung khi được yêu cầu; mời cộng tác viên và phân quyền; theo dõi các chiến dịch gây quỹ cho tổ chức \\
+        \hline
+        Quản trị viên & Xét duyệt chiến dịch và tổ chức; quản lý người dùng, lĩnh vực, dự án nổi bật; xử lý báo cáo vi phạm, bình luận, cảnh báo rủi ro; duyệt hoàn tiền, giải ngân; cấu hình email, chế độ duyệt; xem nhật ký kiểm toán; sao lưu và khôi phục dữ liệu \\
+        \hline
+        Hệ thống bên ngoài & Cổng thanh toán SePay, dịch vụ email, lưu trữ tệp (ổ đĩa cục bộ hoặc Amazon S3), đăng nhập Google, dịch vụ AI \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Yêu cầu chức năng}
+
+Yêu cầu chức năng được nhóm theo phân hệ như Bảng~\ref{tab:yeu_cau_chuc_nang}. Mỗi nhóm tương ứng với một hoặc vài module ở backend và một nhóm trang ở frontend.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{0.9cm}|L{3.3cm}|p{10.0cm}|}
+    \caption{Các nhóm yêu cầu chức năng}
+    \label{tab:yeu_cau_chuc_nang} \\
+    \hline
+    \textbf{Mã} & \textbf{Nhóm chức năng} & \textbf{Nội dung} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Mã} & \textbf{Nhóm chức năng} & \textbf{Nội dung} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    F01 & Tài khoản và phân quyền & Đăng ký, đăng nhập bằng email hoặc Google, xác minh email, quên và đổi mật khẩu; phân quyền theo vai trò và quyền sở hữu; refresh token xoay vòng; đăng xuất khỏi một hoặc mọi thiết bị; OTP qua email cho thao tác nhạy cảm; cài đặt thông báo; xóa tài khoản \\
+    \hline
+    F02 & Chiến dịch & Tạo chiến dịch 9 bước (đối tượng thụ hưởng, lĩnh vực, ảnh và video, câu chuyện, mục tiêu, thời hạn, kế hoạch mốc, mức quà, tài khoản nhận tiền); gửi duyệt; vòng đời theo ma trận trạng thái; chủ dự án tự phát hành (thời gian gây quỹ 7--60 ngày) hoặc tự hủy; bảng số liệu (lượt xem, chuyển đổi, người theo dõi) \\
+    \hline
+    F03 & Tổ chức thụ hưởng & Đăng ký hồ sơ tổ chức; quản trị viên xác minh, yêu cầu bổ sung, từ chối, tạm ngưng; trang tổ chức công khai; gây quỹ cho tổ chức đã xác minh; cộng tác viên với bốn quyền riêng \\
+    \hline
+    F04 & Khám phá và tương tác & Trang chủ với dự án nổi bật, khám phá theo lĩnh vực, tìm kiếm và lọc phía máy chủ; theo dõi, chia sẻ; bình luận và hỏi đáp; lời động viên; bài cập nhật; câu hỏi thường gặp; hộp hỏi đáp hỗ trợ \\
+    \hline
+    F05 & Ủng hộ và thanh toán & Cam kết ủng hộ có khóa chống trùng, chọn mức quà kèm thông tin người nhận; khi chiến dịch đạt mục tiêu, thanh toán qua QR SePay; xác thực IPN và đối soát; biên nhận điện tử; giới hạn số cam kết mở để chống cam kết ảo \\
+    \hline
+    F06 & Hoàn tiền và giải ngân & Hoàn tiền là ngoại lệ do quản trị viên xử lý (chiến dịch bị dừng sau khi đã thu, chưa giải ngân), chuyển khoản thủ công có mã giao dịch thật; giải ngân một lần cho chủ dự án sau khi chiến dịch thành công \\
+    \hline
+    F07 & Tiến độ và minh bạch & Mốc tiến độ có hạn và ngân sách; báo cáo chi tiêu kèm chứng từ, tổng chi không vượt số đã thu; nhắc mốc quá hạn; lịch sử thay đổi kế hoạch công khai; điểm minh bạch \\
+    \hline
+    F08 & Kiểm duyệt & Báo cáo vi phạm chiến dịch và bình luận; hàng đợi xử lý của quản trị viên; bắt buộc ghi chú kết luận; tùy chọn tạm dừng chiến dịch hoặc ẩn bình luận \\
+    \hline
+    F09 & Quản trị & Tổng quan thống kê; sàng lọc hồ sơ tự động; quản lý người dùng, lĩnh vực, dự án nổi bật; cảnh báo rủi ro, dò tài khoản nhân bản; nhật ký kiểm toán; xuất thống kê ẩn danh; cấu hình email, liên hệ, chế độ duyệt; sao lưu và khôi phục \\
+    \hline
+    F10 & Trí tuệ nhân tạo & Gợi ý dự án; dự đoán khả năng thành công kèm giải thích; chấm điểm rủi ro gian lận; ghi nhận hành vi chỉ khi người dùng đồng ý \\
+    \hline
+\end{longtable}
+\endgroup
+
+\subsubsection{Yêu cầu phi chức năng}
+
+\begin{itemize}
+    \item \textbf{Bảo mật:} mật khẩu băm bcrypt; kiểm tra quyền ở máy chủ; xác thực thông báo thanh toán; không lưu thông tin thẻ; giới hạn tần suất các API nhạy cảm; không lộ dữ liệu cá nhân qua API công khai.
+    \item \textbf{Tính đúng dữ liệu tiền:} mỗi giao dịch được ghi nhận đúng một lần; số liệu quỹ chỉ tính từ giao dịch đã xác minh; mọi thay đổi quan trọng có nhật ký kiểm toán (thời điểm, người thực hiện, giá trị trước và sau).
+    \item \textbf{Tính sẵn sàng:} sự cố của dịch vụ AI hoặc Redis không làm gián đoạn chức năng ủng hộ; tác vụ định kỳ chạy đúng một lần mỗi lượt kể cả khi có nhiều bản backend.
+    \item \textbf{Khả năng mở rộng:} backend và frontend không lưu trạng thái phiên, chạy được nhiều bản phía sau bộ cân bằng tải.
+    \item \textbf{Khả dụng:} giao diện tiếng Việt, responsive trên máy tính và điện thoại, có trạng thái đang tải, rỗng, lỗi rõ ràng.
+    \item \textbf{Khả năng bảo trì:} mã nguồn chia theo module nghiệp vụ; tích hợp bên ngoài qua interface; lược đồ dữ liệu chỉ thay đổi qua migration có hoàn tác.
+\end{itemize}
+
+\subsection{Mô hình use case}
+
+Hình~\ref{fig:uc_tong_quat} là sơ đồ use case tổng quát của hệ thống. Các sơ đồ chi tiết theo từng nhóm tác nhân được trình bày ở Hình~\ref{fig:uc01} đến Hình~\ref{fig:uc04}.
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{UC00_TongQuat.png}{Sơ đồ use case tổng quát}{fig:uc_tong_quat}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{UC01_KhachVaNguoiTaiTro.png}{Use case của khách truy cập và người ủng hộ}{fig:uc01}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{UC02_ChuDuAn.png}{Use case của chủ dự án}{fig:uc02}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{UC03_QuanTriVien.png}{Use case của quản trị viên}{fig:uc03}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{UC04_ToChucThuHuong.png}{Use case của tổ chức thụ hưởng}{fig:uc04}
+
+\subsection{Quy trình nghiệp vụ trọng tâm}
+
+\subsubsection{Vòng đời chiến dịch}
+
+Mỗi chiến dịch có mười một trạng thái: nháp, chờ duyệt, cần bổ sung, đã duyệt, bị từ chối, đang gây quỹ, tạm dừng, thành công, không đạt, đã hủy và kết thúc (Hình~\ref{fig:st01}). Mọi chuyển trạng thái đều được kiểm tra ở máy chủ theo ma trận cho phép; chuyển trạng thái ngoài ma trận bị từ chối với mã lỗi 409. Bảng~\ref{tab:chuyen_trang_thai} tóm tắt ai được thực hiện từng bước chuyển.
+
+\hinhngang{ST01_VongDoiChienDich.png}{Sơ đồ trạng thái vòng đời chiến dịch}{fig:st01}
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Các bước chuyển trạng thái chiến dịch}
+    \label{tab:chuyen_trang_thai}
+    \begin{tabularx}{\textwidth}{|L{2.6cm}|L{2.6cm}|L{3.1cm}|Y|}
+        \hline
+        \textbf{Từ trạng thái} & \textbf{Sang trạng thái} & \textbf{Người thực hiện} & \textbf{Điều kiện, ghi chú} \\
+        \hline
+        Nháp & Chờ duyệt & Chủ dự án & Hồ sơ đủ thông tin bắt buộc, có tài khoản nhận tiền, ngày kết thúc hợp lệ; hệ thống chạy sàng lọc tự động \\
+        \hline
+        Chờ duyệt & Đã duyệt \newline Cần bổ sung \newline Bị từ chối & Quản trị viên (hoặc tự duyệt hồ sơ rủi ro thấp khi bật) & Phản hồi trong 24--48 giờ; từ chối, yêu cầu bổ sung phải ghi lý do; hệ thống không tự từ chối \\
+        \hline
+        Cần bổ sung \newline Bị từ chối & Chờ duyệt & Chủ dự án & Sửa hồ sơ rồi gửi lại \\
+        \hline
+        Đã duyệt & Đang gây quỹ & Chủ dự án (nút ``Phát hành'') & Chưa công khai trước khi phát hành; gây quỹ 7--60 ngày tính từ lúc phát hành \\
+        \hline
+        Đang gây quỹ \newline Tạm dừng & Tạm dừng \newline Đang gây quỹ & Quản trị viên & Khi có căn cứ, ví dụ báo cáo vi phạm đã xác nhận \\
+        \hline
+        Đang gây quỹ & Thành công \newline Không đạt & Tác vụ \texttt{campaign.expiry} & Khi hết hạn, so tổng cam kết hợp lệ với mục tiêu \\
+        \hline
+        Đang gây quỹ & Kết thúc & Quản trị viên & Kết thúc sớm \\
+        \hline
+        Thành công \newline Không đạt & Kết thúc & Quản trị viên & Chiến dịch thất bại chỉ đóng khi đã xử lý hết hồ sơ hoàn tiền \\
+        \hline
+        Chờ duyệt \newline Đã duyệt \newline Đang gây quỹ & Đã hủy & Chủ dự án & Phải ghi lý do; không hủy khi đã có khoản đã hoặc đang chờ thanh toán, hay khi còn dưới 3 ngày mà đạt từ 80\% mục tiêu; cam kết được giải phóng \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Quy trình tạo, gửi duyệt và xét duyệt chiến dịch được mô tả bằng sơ đồ hoạt động ở Hình~\ref{fig:ad03} và Hình~\ref{fig:ad04}.
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{AD03_TaoVaGuiDuyetChienDich.png}{Sơ đồ hoạt động tạo và gửi duyệt chiến dịch}{fig:ad03}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{AD04_XetDuyetChienDich.png}{Sơ đồ hoạt động xét duyệt chiến dịch}{fig:ad04}
+
+\subsubsection{Ủng hộ theo mô hình tất cả hoặc không}
+
+Luồng ủng hộ được tách thành hai giai đoạn. Ở giai đoạn \emph{cam kết}, người ủng hộ chọn số tiền và mức quà; hệ thống tạo bản ghi ủng hộ với khóa idempotency và trạng thái \texttt{pledged}, tính vào tiến độ nhưng chưa thu tiền. Để chống cam kết ảo, mỗi tài khoản chỉ có một cam kết mở trên mỗi chiến dịch, tối đa năm chiến dịch cùng lúc (hai với tài khoản dưới 30 ngày tuổi) và phải xác minh email. Ở giai đoạn \emph{thanh toán}, khi chiến dịch hết hạn và đạt mục tiêu, tác vụ \texttt{pledge.settlement} chuyển cam kết sang \texttt{awaiting\_payment} và gửi email kèm mã QR SePay; người ủng hộ có bảy ngày để chuyển khoản. IPN của SePay được xác thực khóa bí mật, đối chiếu mã chuyển khoản và số tiền trước khi đổi trạng thái sang \texttt{completed}. Cam kết quá hạn thanh toán chuyển sang \texttt{expired} và bị trừ khỏi số đã huy động; chiến dịch không đạt thì mọi cam kết chuyển sang \texttt{released}. Các trạng thái giao dịch được thể hiện ở Hình~\ref{fig:st02}; luồng cam kết và tất toán ở Hình~\ref{fig:sd05} và Hình~\ref{fig:sd06}; luồng thanh toán qua SePay ở Hình~\ref{fig:sd12}.
+
+Thiết kế này tuân theo nguyên tắc thanh toán không dùng tiền mặt qua trung gian thanh toán được cấp phép \citep{nd52_2024}: nền tảng không giữ tiền, không lưu thông tin thẻ; tiền đi thẳng từ người ủng hộ vào tài khoản thu của nền tảng qua cổng SePay \citep{sepay_docs}, sau đó được giải ngân một lần cho chủ dự án.
+
+\hinhngang{ST02_TrangThaiGiaoDich.png}{Sơ đồ trạng thái giao dịch ủng hộ}{fig:st02}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{SD05_TaiTroDuAn.png}{Sơ đồ tuần tự cam kết ủng hộ}{fig:sd05}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{SD06_TatToanCamKet.png}{Sơ đồ tuần tự tất toán cam kết khi chiến dịch khép lại}{fig:sd06}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{SD12_TaiTroQuaSePay.png}{Sơ đồ tuần tự thanh toán qua SePay}{fig:sd12}
+
+\subsubsection{Hoàn tiền và giải ngân}
+
+Chính sách hoàn tiền theo mô hình Kickstarter \citep{kickstarter_rules}: vì tiền chỉ được thu khi chiến dịch đạt mục tiêu, người ủng hộ không tự yêu cầu hoàn tiền. Trước khi chiến dịch kết thúc, họ có thể rút cam kết; chiến dịch không đạt hoặc bị hủy thì cam kết tự được giải phóng mà không trừ tiền. Hoàn tiền chỉ là nghiệp vụ ngoại lệ khi tiền đã thu nhưng chưa giải ngân, chẳng hạn quản trị viên dừng một chiến dịch gian lận sau khi đã thu: hệ thống mở hồ sơ hoàn cho từng khoản, người ủng hộ bổ sung tài khoản nhận (cần OTP), quản trị viên chuyển khoản trả lại rồi nhập mã giao dịch thật làm bằng chứng, vì SePay không có API chi tiền. Khi chiến dịch thành công, quản trị viên giải ngân \emph{đúng một lần} vào tài khoản nhận tiền mà chủ dự án đã khai báo; sau giải ngân, khoản ủng hộ của chiến dịch không còn được hoàn (Hình~\ref{fig:ad06}, Hình~\ref{fig:ad14}).
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{AD06_HoanTien.png}{Sơ đồ hoạt động hoàn tiền (ngoại lệ do quản trị viên xử lý)}{fig:ad06}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{AD14_GiaiNganChoChuDuAn.png}{Sơ đồ hoạt động giải ngân cho chủ dự án}{fig:ad14}
+
+\subsubsection{Minh bạch tiến độ và chi tiêu}
+
+Chủ dự án lập kế hoạch các mốc (tên, hạn, ngân sách, kết quả đầu ra). Mỗi báo cáo chi tiêu phải kèm ít nhất một ảnh chứng từ do chính chủ dự án tải lên, mỗi chứng từ chỉ dùng một lần, và tổng chi không được vượt số tiền đã thu. Sau khi phát hành, mọi thay đổi hạn hoặc ngân sách của mốc phải ghi lý do, được lưu thành lịch sử công khai và thông báo cho người ủng hộ. Tác vụ \texttt{milestone.overdue} đánh dấu mốc chậm tiến độ và nhắc chủ dự án (Hình~\ref{fig:ad08}).
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{AD08_CapNhatTienDo.png}{Sơ đồ hoạt động cập nhật tiến độ}{fig:ad08}
+
+\subsubsection{Xác minh tổ chức thụ hưởng}
+
+Tổ chức chỉ xuất hiện công khai và nhận chiến dịch sau khi quản trị viên đối chiếu giấy phép. Các trạng thái gồm chờ xác minh, cần bổ sung, đã xác minh, bị từ chối và tạm ngưng; mọi quyết định khác ``xác minh'' phải ghi lý do từ 10 ký tự; quản trị viên không được tự xét tổ chức mình đại diện. Sau khi xác minh, thông tin pháp lý bị khóa và ảnh giấy phép không bao giờ lộ ra API công khai (Hình~\ref{fig:ad13}).
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{AD13_XacMinhToChucVaGayQuyChoToChuc.png}{Sơ đồ hoạt động xác minh tổ chức và gây quỹ cho tổ chức}{fig:ad13}
+
+\subsection{Kiến trúc hệ thống}
+
+\subsubsection{Kiến trúc tổng thể}
+
+Hệ thống gồm ba thành phần ứng dụng độc lập giao tiếp qua REST API có phiên bản (\texttt{/api/v1}), đặt sau một reverse proxy (Hình~\ref{fig:kt01}):
+
+\begin{itemize}
+    \item \textbf{Frontend} (Next.js): render phía máy chủ các trang công khai để tối ưu SEO, giao diện người dùng và trang quản trị.
+    \item \textbf{Backend} (NestJS): toàn bộ nghiệp vụ, xác thực, phân quyền, giao dịch, thông báo, tác vụ định kỳ và nhật ký kiểm toán.
+    \item \textbf{Dịch vụ AI} (FastAPI): chỉ làm nhiệm vụ suy luận; không truy cập cơ sở dữ liệu, backend gửi kèm dữ liệu tối thiểu cần thiết trong mỗi yêu cầu.
+\end{itemize}
+
+Nguyên tắc xuyên suốt là \emph{nghiệp vụ và trạng thái tiền chỉ nằm ở backend}: frontend chỉ ẩn hoặc hiện giao diện và không được tin cậy; AI chỉ hỗ trợ và luôn có phương án dự phòng.
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{KT01_KienTrucTongThe.png}{Kiến trúc tổng thể của nền tảng Góp Mầm}{fig:kt01}
+
+\subsubsection{Công nghệ sử dụng}
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Công nghệ sử dụng theo từng tầng}
+    \label{tab:cong_nghe}
+    \begin{tabularx}{\textwidth}{|P{2.3cm}|P{4.0cm}|Y|}
+        \hline
+        \textbf{Tầng} & \textbf{Công nghệ} & \textbf{Lý do lựa chọn} \\
+        \hline
+        Frontend & Next.js 16, React 19, TypeScript & SSR và App Router tốt cho SEO trang dự án; cùng ngôn ngữ với backend \\
+        \hline
+        Backend & NestJS 12, TypeORM, class-validator & Module và tiêm phụ thuộc; guard, pipe, interceptor có sẵn cho phân quyền, kiểm tra đầu vào \\
+        \hline
+        Xác thực & JWT, bcrypt, google-auth-library & JWT không trạng thái; xác minh ID token Google phía máy chủ \\
+        \hline
+        Dịch vụ AI & Python 3.12, FastAPI, scikit-learn, pandas, NumPy & API suy luận nhẹ; huấn luyện ngoại tuyến trên Google Colab \\
+        \hline
+        Cơ sở dữ liệu & MySQL 8.4 & Giao dịch ACID cho dữ liệu tiền; tương thích MariaDB \\
+        \hline
+        Bộ nhớ đệm & Redis 7 & Bộ đếm giới hạn tần suất dùng chung giữa các bản backend \\
+        \hline
+        Thanh toán & SePay (QR chuyển khoản, IPN, API tra cứu đơn) & Phù hợp chuyển khoản nội địa; có môi trường sandbox \\
+        \hline
+        Email, lưu trữ & SMTP (Nodemailer), ổ đĩa cục bộ hoặc Amazon S3 & Đổi nhà cung cấp bằng biến môi trường \\
+        \hline
+        Hạ tầng & Docker Compose, Nginx, Terraform, AWS (ALB, ECS Fargate, RDS, S3, ECR) & Cùng một bộ image chạy từ máy cá nhân tới đám mây; hạ tầng mô tả bằng mã \\
+        \hline
+        Tài liệu API & OpenAPI 3 & Hợp đồng giữa frontend và backend \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Kiến trúc backend}
+
+Backend tổ chức theo module nghiệp vụ, mỗi module theo các lớp Controller $\rightarrow$ Service $\rightarrow$ Repository $\rightarrow$ Entity (Hình~\ref{fig:kt02}). Yêu cầu đi qua guard xác thực và phân quyền, pipe kiểm tra DTO, rồi tới controller; service chứa nghiệp vụ, ghi nhật ký kiểm toán và gọi tích hợp bên ngoài qua interface. Bảng~\ref{tab:module_backend} liệt kê 20 module.
+
+\hinhngang{KT02_PhanLopBackend.png}{Kiến trúc phân lớp của backend}{fig:kt02}
+
+\begingroup
+\small
+\begin{longtable}{|P{3.0cm}|p{11.0cm}|}
+    \caption{Các module nghiệp vụ của backend}
+    \label{tab:module_backend} \\
+    \hline
+    \textbf{Module} & \textbf{Trách nhiệm chính} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Module} & \textbf{Trách nhiệm chính} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    \texttt{auth} & Đăng ký, đăng nhập JWT, refresh token xoay vòng, đăng nhập Google, xác minh email, đặt lại mật khẩu, OTP cho thao tác nhạy cảm \\
+    \hline
+    \texttt{users} & Hồ sơ, thông tin liên hệ công khai, tài khoản ngân hàng mặc định, khóa/mở và xóa tài khoản (ẩn danh hóa) \\
+    \hline
+    \texttt{campaigns} & Vòng đời chiến dịch, ma trận trạng thái, sàng lọc hồ sơ, phát hành, tự hủy, tài khoản nhận tiền, giải ngân, thống kê lượt xem \\
+    \hline
+    \texttt{campaign-faqs} & Câu hỏi thường gặp do chủ dự án soạn \\
+    \hline
+    \texttt{categories} & Lĩnh vực chiến dịch và ảnh đại diện \\
+    \hline
+    \texttt{donations} & Cam kết ủng hộ, idempotency, tất toán, IPN SePay, đối soát, hết hạn đơn, sổ cái công khai \\
+    \hline
+    \texttt{finance} & Hoàn tiền (thủ công và tự động), biên nhận, báo cáo đối soát, xuất CSV \\
+    \hline
+    \texttt{rewards} & Mức quà, món quà kèm theo, hạn chọn quà, người nhận quà \\
+    \hline
+    \texttt{progress} & Mốc tiến độ, báo cáo chi tiêu kèm chứng từ, lịch sử thay đổi kế hoạch, điểm minh bạch \\
+    \hline
+    \texttt{posts} & Bài cập nhật đánh số, công khai hoặc chỉ người ủng hộ, lượt thích \\
+    \hline
+    \texttt{organizations} & Hồ sơ và xác minh tổ chức, cộng tác viên và phân quyền \\
+    \hline
+    \texttt{comments} & Bình luận, hỏi đáp theo luồng \\
+    \hline
+    \texttt{follows} & Theo dõi dự án, nhắc khi dự án sắp kết thúc \\
+    \hline
+    \texttt{moderation} & Báo cáo vi phạm và hàng đợi xử lý \\
+    \hline
+    \texttt{notifications} & Thông báo trong ứng dụng (gộp theo chiến dịch) và email \\
+    \hline
+    \texttt{media} & Tải ảnh, video; kiểm tra loại theo nội dung tệp và dung lượng; dấu vân ảnh chứng từ \\
+    \hline
+    \texttt{ai} & Proxy tới dịch vụ AI: gợi ý, dự đoán, ghi hành vi khi người dùng đồng ý \\
+    \hline
+    \texttt{admin} & Tổng quan, cảnh báo rủi ro, dự án nổi bật, quản lý người dùng, nhật ký kiểm toán, sao lưu và khôi phục \\
+    \hline
+    \texttt{support} & Liên hệ hỗ trợ, cấu hình email theo loại, chế độ duyệt tự động \\
+    \hline
+    \texttt{health} & Kiểm tra trạng thái cho Docker và bộ cân bằng tải \\
+    \hline
+\end{longtable}
+\endgroup
+
+Các tích hợp bên ngoài (thanh toán, email, lưu trữ, đăng nhập Google, AI) nằm trong thư mục \texttt{integrations/} dưới dạng interface, mỗi interface có ít nhất một bản giả lập để phát triển và kiểm thử mà không cần dịch vụ thật. Nhờ đó có thể đổi nhà cung cấp chỉ bằng biến môi trường, ví dụ \texttt{STORAGE\_DRIVER=local} hoặc \texttt{s3}.
+
+\subsubsection{Tác vụ định kỳ}
+
+Bảy tác vụ định kỳ chạy trong backend (Bảng~\ref{tab:cron}). Khi backend chạy nhiều bản phía sau bộ cân bằng tải, mỗi tác vụ được bọc bởi decorator \texttt{@ExclusiveJob}: trước khi chạy, tiến trình phải giành được khóa có thời hạn thuê cùng tên trong bảng \texttt{scheduler\_locks}, nên mỗi lượt chỉ một bản xử lý. Nếu không đọc được khóa do lỗi cơ sở dữ liệu, tiến trình bỏ qua lượt đó, vì chạy trùng một tác vụ liên quan đến tiền nguy hiểm hơn chạy trễ một chu kỳ. Các tác vụ đều dùng cập nhật có điều kiện để không xung đột với thao tác đồng thời của người dùng.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Các tác vụ định kỳ trong backend}
+    \label{tab:cron}
+    \begin{tabularx}{\textwidth}{|P{5.0cm}|P{2.0cm}|Y|}
+        \hline
+        \textbf{Tác vụ} & \textbf{Chu kỳ} & \textbf{Công việc} \\
+        \hline
+        \texttt{campaign.expiry} & 2 phút & Chiến dịch hết hạn chuyển sang Thành công hoặc Không đạt \\
+        \hline
+        \texttt{pledge.settlement} & 2 phút & Đạt mục tiêu: chuyển cam kết sang chờ thanh toán, gửi email kèm QR, nhắc trước hạn, hết hạn cam kết quá hạn. Không đạt: giải phóng cam kết \\
+        \hline
+        \texttt{donation.expiry} & 10 phút & Đơn khởi tạo quá 30 phút chuyển sang Hết hạn \\
+        \hline
+        \texttt{follow.ending-reminders} & 1 giờ & Nhắc người theo dõi khi dự án còn dưới 48 giờ \\
+        \hline
+        \texttt{milestone.overdue} & 1 giờ & Đánh dấu mốc chậm tiến độ, nhắc chủ dự án \\
+        \hline
+        \texttt{risk-alert.scan} & 6 giờ & Quét chiến dịch và tài khoản, tạo cảnh báo rủi ro \\
+        \hline
+        \texttt{notification.retention} & 03:00 hằng ngày & Xóa thông báo quá 90 ngày \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsection{Thiết kế cơ sở dữ liệu}
+
+Cơ sở dữ liệu MySQL 8.4 gồm 36 bảng nghiệp vụ với 55 khóa ngoại, chia thành bảy nhóm (Bảng~\ref{tab:nhom_thuc_the}). Thiết kế tuân theo các nguyên tắc:
+
+\begin{itemize}
+    \item Khóa chính dạng UUID, tránh lộ số lượng bản ghi và thuận tiện khi gộp dữ liệu.
+    \item Xóa mềm cho dữ liệu quan trọng; tài khoản bị xóa được ẩn danh hóa, chỉ giữ định danh dạng băm để chống tạo lại tài khoản lạm dụng.
+    \item Lược đồ chỉ thay đổi qua migration có thứ tự và có hàm hoàn tác, không dùng chế độ tự đồng bộ của ORM.
+    \item Dữ liệu nhạy cảm (tài khoản ngân hàng, địa chỉ nhận quà) tách bảng riêng quan hệ một -- một để không lộ qua API công khai.
+    \item Số liệu quỹ không lưu thành bộ đếm do người dùng nhập mà tính từ bảng \texttt{donations} theo trạng thái đã xác minh.
+\end{itemize}
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Các nhóm thực thể của cơ sở dữ liệu}
+    \label{tab:nhom_thuc_the}
+    \begin{tabularx}{\textwidth}{|P{3.4cm}|Y|}
+        \hline
+        \textbf{Nhóm} & \textbf{Thực thể} \\
+        \hline
+        Tài khoản và bảo mật & users, user\_\allowbreak{}bank\_\allowbreak{}accounts, account\_\allowbreak{}tombstones, email\_\allowbreak{}verification\_\allowbreak{}tokens, password\_\allowbreak{}reset\_\allowbreak{}tokens, revoked\_\allowbreak{}tokens, step\_\allowbreak{}up\_\allowbreak{}codes \\
+        \hline
+        Tổ chức thụ hưởng & organizations, organization\_\allowbreak{}members \\
+        \hline
+        Chiến dịch và tiến độ & campaigns, categories, campaign\_\allowbreak{}payout\_\allowbreak{}accounts, campaign\_\allowbreak{}screenings, campaign\_\allowbreak{}view\_\allowbreak{}daily, milestones, milestone\_\allowbreak{}updates, milestone\_\allowbreak{}update\_\allowbreak{}attachments, milestone\_\allowbreak{}revisions, reward\_\allowbreak{}tiers, reward\_\allowbreak{}recipients, media\_\allowbreak{}files \\
+        \hline
+        Tài chính & donations, refund\_\allowbreak{}requests, campaign\_\allowbreak{}disbursements \\
+        \hline
+        Cộng đồng & campaign\_\allowbreak{}posts, campaign\_\allowbreak{}post\_\allowbreak{}likes, campaign\_\allowbreak{}comments, campaign\_\allowbreak{}faqs, campaign\_\allowbreak{}follows \\
+        \hline
+        Kiểm duyệt và rủi ro & reports, risk\_\allowbreak{}alerts \\
+        \hline
+        AI và hệ thống & behavior\_\allowbreak{}events, notifications, audit\_\allowbreak{}logs, platform\_\allowbreak{}settings, scheduler\_\allowbreak{}locks \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Sơ đồ ERD vật lý ở Hình~\ref{fig:erd} thể hiện đủ 36 bảng, các cột và quan hệ khóa ngoại theo ký hiệu chân chim. Mô hình quan hệ lõi theo ký hiệu Chen ở Hình~\ref{fig:mo_hinh_quan_he} tập trung vào 14 thực thể của luồng gây quỹ, ủng hộ, hoàn tiền và giải ngân. Sơ đồ lớp thực thể và lớp dịch vụ ở Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02}. Ba sơ đồ toàn cảnh này có nhiều bảng nhỏ nên chủ yếu dùng để xem các nhóm và đường quan hệ; để đọc rõ từng cột và từng phương thức, mỗi bảng hoặc lớp được tách khỏi sơ đồ, giữ nguyên nội dung và xếp lại theo nhóm nghiệp vụ trên các trang riêng: ERD ở Hình~\ref{fig:erd_ct1}--\ref{fig:erd_ct5}, lớp thực thể ở Hình~\ref{fig:cd01_ct1}--\ref{fig:cd01_ct5} và lớp dịch vụ ở Hình~\ref{fig:cd02_ct1}--\ref{fig:cd02_ct5}.
+
+\hinhngang[PK: khóa chính; FK: khóa ngoại; UQ: thuộc chỉ mục duy nhất; NN: NOT NULL. Đầu $\|$ là đúng một, $\circ|$ là không hoặc một, chân chim là nhiều. Bảng migrations của TypeORM không vẽ.]{ERD_GopMam.png}{Sơ đồ ERD vật lý của hệ thống}{fig:erd}
+\hinhtrang{ERD_ChiTiet_1.png}{Chi tiết ERD – nhóm định danh và bảo mật}{fig:erd_ct1}
+\hinhtrang{ERD_ChiTiet_2.png}{Chi tiết ERD – nhóm tổ chức thụ hưởng và chiến dịch}{fig:erd_ct2}
+\hinhtrang{ERD_ChiTiet_3.png}{Chi tiết ERD – nhóm chiến dịch và tài chính}{fig:erd_ct3}
+\hinhtrang{ERD_ChiTiet_4.png}{Chi tiết ERD – nhóm tài chính và cộng đồng}{fig:erd_ct4}
+\hinhtrang{ERD_ChiTiet_5.png}{Chi tiết ERD – nhóm vận hành, AI và hệ thống}{fig:erd_ct5}
+\FloatBarrier
+\sodongang{content/chen}{Mô hình quan hệ lõi theo ký hiệu Chen}{fig:mo_hinh_quan_he}
+\hinhngang[Mỗi lớp \guillemotleft entity\guillemotright{} ánh xạ một bảng cùng tên dạng số nhiều; mọi lớp kế thừa BaseEntity (createdAt, updatedAt được lược bỏ).]{CD01_LopThucThe.png}{Sơ đồ lớp thực thể}{fig:cd01}
+\hinhtrang{CD01_ChiTiet_1.png}{Chi tiết lớp thực thể – tài khoản và bảo mật}{fig:cd01_ct1}
+\hinhtrang{CD01_ChiTiet_2.png}{Chi tiết lớp thực thể – tổ chức, lĩnh vực và chiến dịch}{fig:cd01_ct2}
+\hinhtrang{CD01_ChiTiet_3.png}{Chi tiết lớp thực thể – mức quà, tiến độ và tệp}{fig:cd01_ct3}
+\hinhtrang{CD01_ChiTiet_4.png}{Chi tiết lớp thực thể – tài chính và cộng đồng}{fig:cd01_ct4}
+\hinhtrang{CD01_ChiTiet_5.png}{Chi tiết lớp thực thể – cộng đồng, vận hành và hệ thống}{fig:cd01_ct5}
+\FloatBarrier
+\hinhngang{CD02_TangDichVuVaTichHop.png}{Sơ đồ lớp tầng dịch vụ và tích hợp}{fig:cd02}
+\hinhtrang{CD02_ChiTiet_1.png}{Chi tiết lớp dịch vụ – tài khoản, bảo mật và chiến dịch}{fig:cd02_ct1}
+\hinhtrang{CD02_ChiTiet_2.png}{Chi tiết lớp dịch vụ – chiến dịch, tiến độ và cộng đồng}{fig:cd02_ct2}
+\hinhtrang{CD02_ChiTiet_3.png}{Chi tiết lớp dịch vụ – ủng hộ, tài chính và tổ chức}{fig:cd02_ct3}
+\hinhtrang{CD02_ChiTiet_4.png}{Chi tiết lớp dịch vụ – tổ chức, quản trị và nền tảng}{fig:cd02_ct4}
+\hinhtrang{CD02_ChiTiet_5.png}{Chi tiết lớp dịch vụ – nền tảng và cổng tích hợp}{fig:cd02_ct5}
+
+\subsection{Thiết kế các mô-đun trí tuệ nhân tạo}
+
+\subsubsection{Nguyên tắc chung}
+
+Ba mô-đun AI chạy trong dịch vụ riêng và tuân theo cùng một hợp đồng: mỗi kết quả trả về kèm \emph{phiên bản mô hình}, \emph{giải thích} và cờ \texttt{fallback} cho biết có dùng phương án dự phòng hay không. Backend gọi AI với thời gian chờ ngắn (3 giây); khi AI lỗi hoặc chậm, backend dùng phương án dự phòng không dùng AI, và chức năng ủng hộ không bao giờ phụ thuộc vào AI. Mô hình được huấn luyện ngoại tuyến trên Google Colab bằng một notebook, sinh ra tệp mô hình (\texttt{.pkl}) cùng tệp chỉ số đánh giá (\texttt{.json}); dịch vụ AI chỉ nạp các tệp này để suy luận. Bảng~\ref{tab:ai_endpoint} liệt kê các API của dịch vụ AI.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Các API của dịch vụ AI}
+    \label{tab:ai_endpoint}
+    \begin{tabularx}{\textwidth}{|P{3.9cm}|Y|P{3.8cm}|}
+        \hline
+        \textbf{Endpoint} & \textbf{Chức năng} & \textbf{Dự phòng} \\
+        \hline
+        \texttt{/api/v1/recommend} & Gợi ý dự án theo sở thích và hành vi & Xếp hạng theo độ phổ biến \\
+        \hline
+        \texttt{/api/v1/predict} & Xác suất chiến dịch đạt mục tiêu, yếu tố ảnh hưởng & Công thức log-odds từ tỷ lệ nền \\
+        \hline
+        \texttt{/api/v1/fraud} & Điểm rủi ro gian lận và lý do & Chỉ dùng luật nghiệp vụ \\
+        \hline
+        \texttt{/health} & Trạng thái nạp từng mô hình (\texttt{ready} hoặc \texttt{degraded}) & -- \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Dự đoán khả năng thành công}
+
+Bài toán được phát biểu là phân loại nhị phân: với một chiến dịch, ước lượng xác suất chiến dịch đạt mục tiêu khi hết hạn. Vì mục đích là giúp chủ dự án điều chỉnh hồ sơ \emph{trước khi phát hành}, mô hình chỉ dùng các đặc trưng có sẵn lúc tạo chiến dịch, không dùng số tiền đã nhận hay số người ủng hộ (tránh rò rỉ nhãn). Bảng~\ref{tab:dac_trung_du_doan} liệt kê bảy đặc trưng của mô hình đang dùng.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Các đặc trưng của mô hình dự đoán thành công}
+    \label{tab:dac_trung_du_doan}
+    \begin{tabularx}{\textwidth}{|P{4.7cm}|Y|}
+        \hline
+        \textbf{Đặc trưng} & \textbf{Ý nghĩa và cách lấy ở Góp Mầm} \\
+        \hline
+        \texttt{ks\_category\_id} & Nhóm lĩnh vực (15 nhóm của Kickstarter); lĩnh vực của Góp Mầm được ánh xạ theo từ khóa trong tên lĩnh vực \\
+        \hline
+        \texttt{goal\_amount} & Mục tiêu gây quỹ (quy đổi về cùng đơn vị) \\
+        \hline
+        \texttt{duration\_days} & Số ngày gây quỹ (tối đa 60) \\
+        \hline
+        \texttt{name\_words} & Số từ trong tên chiến dịch \\
+        \hline
+        \texttt{launch\_month}, \texttt{launch\_weekday} & Tháng và thứ phát hành (theo giờ Việt Nam) \\
+        \hline
+        \texttt{owner\_campaign\_count} & Thứ tự của chiến dịch trong các chiến dịch \emph{đã phát hành} của chủ dự án; bản nháp, hồ sơ chờ duyệt hoặc bị từ chối không được tính để tránh tăng điểm bằng cách tạo nhiều bản nháp \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Mô hình là HistGradientBoosting, trong đó lĩnh vực được khai báo là đặc trưng phân loại. Kết quả được giải thích theo \emph{từng chiến dịch}: với mỗi đặc trưng, dịch vụ thay giá trị hiện tại bằng một lưới giá trị tham chiếu (giữ nguyên các đặc trưng khác), lấy trung bình xác suất trên lưới làm mặt bằng, rồi báo phần chênh lệch giữa xác suất hiện tại và mặt bằng dưới dạng ``+5 điểm'' hoặc ``$-$8 điểm''. Xác suất luôn được hiển thị kèm mức so với tỷ lệ thành công nền của dữ liệu huấn luyện, thay vì đọc như ngưỡng đậu/rớt 50\%. Kết quả dự đoán chỉ hiển thị cho chủ dự án (kèm gợi ý cải thiện) và quản trị viên (nhãn ``chỉ tham khảo''), không công khai để tránh ảnh hưởng tới người ủng hộ. Khi không nạp được mô hình, dịch vụ dùng công thức dự phòng cộng các hiệu chỉnh log-odds đơn giản (mục tiêu, thời hạn) vào tỷ lệ nền (Hình~\ref{fig:sd09}).
+
+Ngoài mô hình học từ Kickstarter, dịch vụ có một lớp tự học từ các chiến dịch đã kết thúc trên chính Góp Mầm với ba yếu tố nội dung mà Kickstarter không có (có video, có từ ba ảnh, câu chuyện từ 300 từ). Lớp này là hồi quy logistic có phạt, học phần chênh lệch so với mô hình gốc, chỉ hoạt động khi mỗi nhóm có ít nhất 15 dự án và ảnh hưởng bị chặn trong khoảng $\pm 0{,}75$ log-odds.
+
+\hinhngang{SD09_DuDoanThanhCong.png}{Sơ đồ tuần tự dự đoán khả năng thành công}{fig:sd09}
+
+\subsubsection{Phát hiện gian lận}
+
+Điểm rủi ro được tính bằng hai tầng. Tầng \emph{luật nghiệp vụ} gồm các luật cho giao dịch (tần suất ủng hộ của một tài khoản trong một giờ, tỷ lệ thanh toán thất bại, thiết bị dùng chung nhiều tài khoản, độ lệch số tiền tính bằng z-score trên thang log, đổi quốc gia IP, tài khoản mới tạo, đổi hồ sơ đột ngột) và các luật cho tính toàn vẹn cam kết (người ủng hộ trùng IP hoặc trùng tài khoản ngân hàng với chủ dự án, nhiều người ủng hộ chung IP, tài khoản mới chỉ ủng hộ một chiến dịch, cam kết dồn dập, tỷ lệ bỏ cam kết cao). Mỗi luật cho điểm trong $[0, 1]$; điểm luật $r$ là giá trị lớn nhất. Tầng \emph{học máy} là mô hình HistGradientBoosting có giám sát; điểm của mô hình được đổi thành phân vị $m$ so với phân phối điểm trên tập huấn luyện. Điểm cuối cùng:
+\begin{equation}
+    \text{risk} = \max\left(0{,}75\, r + 0{,}25\, m,\; r\right)
+\end{equation}
+nghĩa là mô hình chỉ có thể nâng điểm chứ không làm giảm mức cảnh báo của một luật rõ ràng. Mức rủi ro là cao khi $\text{risk} \ge 0{,}7$, trung bình khi $\text{risk} \ge 0{,}35$. Lý do cảnh báo chỉ liệt kê các luật có điểm từ 0,3 trở lên, cộng lý do ``mô hình xếp vào nhóm 10\% rủi ro nhất'' khi đúng như vậy. Cảnh báo được lưu vào bảng \texttt{risk\_alerts} để quản trị viên xem xét; hệ thống không tự khóa tài khoản hay hủy giao dịch (Hình~\ref{fig:ad11}).
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{AD11_CanhBaoRuiRo.png}{Sơ đồ hoạt động cảnh báo rủi ro}{fig:ad11}
+
+\subsubsection{Gợi ý dự án}
+
+Hệ gợi ý chỉ xếp hạng các chiến dịch đang gây quỹ, còn hạn và không phải của chính người xem. Hành vi của người dùng (xem, tìm kiếm, theo dõi, ủng hộ với trọng số lần lượt 1, 2, 3, 5) được nhân hệ số suy giảm theo thứ tự thời gian $1/(1 + 0{,}05\,i)$ rồi cộng dồn thành vector quan tâm theo lĩnh vực, chuẩn hóa về $[0, 1]$. Điểm của mỗi ứng viên là tổng có trọng số:
+\begin{equation}
+    s = 0{,}20\, q_c + 0{,}15\, \hat{v} + 0{,}10\, \hat{b} + 0{,}05\, \hat{d} + 0{,}10\, \hat{p} + 0{,}35\, \text{sim}(c, H)
+\end{equation}
+trong đó $q_c$ là mức quan tâm tới lĩnh vực $c$ của ứng viên; $\hat{v}, \hat{b}, \hat{d}$ là lượt xem, số người ủng hộ, số ngày còn lại đã chuẩn hóa; $\hat{p}$ là mức hoàn thiện hồ sơ; $\text{sim}(c, H)$ bằng 1 nếu lĩnh vực đã có trong lịch sử của người dùng, ngược lại là độ tương đồng lớn nhất giữa $c$ và các lĩnh vực trong lịch sử. Ma trận tương đồng giữa các lĩnh vực được học từ hành vi quyên góp thật trên DonorsChoose. Mỗi gợi ý kèm lý do, ví dụ ``Người ủng hộ lĩnh vực Giáo dục cũng thường ủng hộ lĩnh vực Y tế''. Hành vi chỉ được ghi khi người dùng bật đồng ý cá nhân hóa; rút lại đồng ý thì lịch sử bị xóa. Khi chưa có dữ liệu hoặc AI lỗi, hệ thống trả danh sách phổ biến (Hình~\ref{fig:sd08}).
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{SD08_GoiYDuAnAI.png}{Sơ đồ tuần tự gợi ý dự án có phương án dự phòng}{fig:sd08}
+
+\subsubsection{Sàng lọc hồ sơ tự động}
+
+Khi chủ dự án gửi duyệt, backend chạy bốn bước kiểm tra bằng luật: đủ thông tin bắt buộc; giấy tờ và xác minh (email chủ dự án, giấy phép tổ chức); nội dung cấm theo từ khóa đã bỏ dấu; và chấm điểm rủi ro 0--100 dựa trên lịch sử chủ dự án (từng bị từ chối, từng có báo cáo vi phạm được xác nhận, từng có chiến dịch thành công). Hồ sơ được xếp mức thấp ($<25$), trung bình ($<55$) hoặc cao. Quản trị viên chọn một trong hai chế độ: duyệt tay tất cả (mặc định, hệ thống chỉ chấm điểm để xếp thứ tự) hoặc tự duyệt hồ sơ rủi ro thấp. Hệ thống không bao giờ tự từ chối.
+
+\subsection{Thiết kế bảo mật}
+
+Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{tab:bao_mat}, đối chiếu với các nhóm rủi ro của OWASP Top 10 \citep{owasp_top10_2021}.
+
+\begingroup
+\small
+\begin{longtable}{|P{2.8cm}|p{11.2cm}|}
+    \caption{Các biện pháp bảo mật theo lớp}
+    \label{tab:bao_mat} \\
+    \hline
+    \textbf{Lớp} & \textbf{Biện pháp} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Lớp} & \textbf{Biện pháp} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    Xác thực & Mật khẩu băm bcrypt, chính sách mật khẩu mạnh kiểm tra ở cả trình duyệt và máy chủ; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ thu hồi mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút \\
+    \hline
+    Xác minh bổ sung & OTP qua email (header \texttt{X-Step-Up-Token}) trước thao tác nhạy cảm: đổi mật khẩu, khai tài khoản nhận hoàn, đổi tài khoản ngân hàng, xóa tài khoản; phía quản trị: duyệt hoàn tiền, giải ngân, sao lưu, đổi vai trò và xóa người dùng \\
+    \hline
+    Phân quyền & Theo vai trò, theo quyền sở hữu và theo quyền cộng tác viên tổ chức; kiểm tra ở máy chủ bằng \texttt{JwtAuthGuard}, \texttt{RolesGuard}; hồ sơ chưa phát hành chỉ chủ dự án và quản trị viên xem được \\
+    \hline
+    Dữ liệu đầu vào & DTO và \texttt{ValidationPipe}; ORM tham số hóa truy vấn chống SQL injection; HTML mô tả được làm sạch ở máy chủ; JSON-LD nhúng trang được thoát ký tự để chống XSS; kiểm tra loại tệp theo nội dung và dung lượng \\
+    \hline
+    HTTP & \texttt{helmet}; CORS giới hạn nguồn; giới hạn tần suất bằng Redis (tự lùi về bộ nhớ trong khi Redis lỗi); xác thực bằng Bearer token nên không cần chống CSRF dựa trên cookie \\
+    \hline
+    Thanh toán & IPN SePay xác thực \texttt{X-Secret-Key}, đối chiếu mã chuyển khoản và số tiền; đối soát bằng API tra cứu khi lỡ IPN; idempotency key; cập nhật có điều kiện; giải ngân duy nhất; không lưu thông tin thẻ \\
+    \hline
+    Dữ liệu cá nhân & Không trả mật khẩu băm ra API; email và số điện thoại chỉ ở API người dùng và quản trị; tài khoản ngân hàng, địa chỉ nhận quà ở bảng riêng; hành vi chỉ ghi khi đồng ý; tệp thống kê xuất ra được ẩn danh \\
+    \hline
+    Nội bộ & Dịch vụ AI yêu cầu header \texttt{X-AI-Key}; trên AWS chỉ bộ cân bằng tải được gọi vào các task, chỉ các task được gọi vào RDS \\
+    \hline
+    Truy vết & Nhật ký kiểm toán ghi thời điểm, người thực hiện, giá trị trước và sau; mã yêu cầu \texttt{X-Request-ID} đi xuyên suốt \\
+    \hline
+    Bí mật & Nằm trong biến môi trường; kho mã nguồn chỉ có \texttt{.env.example} với giá trị giữ chỗ \\
+    \hline
+\end{longtable}
+\endgroup
+
+\subsection{Thiết kế giao diện}
+
+Giao diện được thiết kế theo hướng tối giản, tập trung vào thao tác ủng hộ và thông tin minh bạch, tham khảo bố cục của các nền tảng gây quỹ phổ biến. Frontend có 29 trang, chia thành bốn nhóm:
+
+\begin{itemize}
+    \item \textbf{Trang công khai:} trang chủ, khám phá theo lĩnh vực (\texttt{/du-an}), tìm kiếm (\texttt{/tim-kiem}), chi tiết dự án (\texttt{/du-an/[slug]}), danh bạ và trang tổ chức, bắt đầu gây quỹ, gây quỹ cho tổ chức, liên hệ, chính sách bảo mật.
+    \item \textbf{Trang tài khoản:} đăng nhập, đăng ký, quên và đặt lại mật khẩu, xác minh email, cài đặt tài khoản và thông báo.
+    \item \textbf{Trang người dùng đã đăng nhập:} ủng hộ (\texttt{/du-an/[slug]/ung-ho}), biên nhận, trang của tôi (\texttt{/dashboard}), tạo chiến dịch (\texttt{/tao-chien-dich}), gợi ý cho bạn, đăng ký và quản lý tổ chức.
+    \item \textbf{Trang quản trị:} \texttt{/admin} với 11 mục, một số mục gộp nhiều tab để thanh điều hướng gọn.
+\end{itemize}
+
+Wireframe của các trang chính được trình bày từ Hình~\ref{fig:w01} đến Hình~\ref{fig:w07}.
+
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{W01_TrangChu.png}{Wireframe trang chủ}{fig:w01}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{W02_DanhSachDuAn.png}{Wireframe trang danh sách dự án}{fig:w02}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{W03_ChiTietDuAn.png}{Wireframe trang chi tiết dự án}{fig:w03}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{W04_DangNhap.png}{Wireframe trang đăng nhập}{fig:w04}
+\hinh[width=\textwidth,height=0.8\textheight,keepaspectratio]{W07_TaoChienDich.png}{Wireframe trang tạo chiến dịch}{fig:w07}

@@ -1,0 +1,115 @@
+\section{GIỚI THIỆU ĐỀ TÀI}\label{sec:chuong1}
+
+\subsection{Lý do chọn đề tài}
+
+Gây quỹ cộng đồng (crowdfunding) là hình thức huy động nguồn lực tài chính từ nhiều cá nhân, mỗi người đóng góp một khoản nhỏ, thông qua một nền tảng trực tuyến. Thay vì phụ thuộc vào một nhà đầu tư hay một nhà tài trợ lớn, chủ dự án trình bày ý tưởng, đặt mục tiêu tài chính và thời hạn, rồi kêu gọi cộng đồng ủng hộ. Mô hình này không chỉ tạo ra nguồn vốn mà còn giúp chủ dự án kiểm chứng nhu cầu thực tế và lan tỏa giá trị xã hội của dự án \citep{mollick2014dynamics,belleflamme2014crowdfunding}. Trên thế giới, các nền tảng như Kickstarter (gây quỹ cho dự án sáng tạo, khởi nghiệp) và GoFundMe (gây quỹ cho mục đích cá nhân, xã hội) đã trở nên phổ biến.
+
+Tại Việt Nam, hoạt động quyên góp trực tuyến chủ yếu diễn ra qua mạng xã hội và chuyển khoản trực tiếp vào tài khoản cá nhân. Cách làm này dễ tiếp cận nhưng bộc lộ nhiều hạn chế, thể hiện qua bốn nhóm vấn đề chính:
+
+\begin{itemize}
+    \item \textbf{Người ủng hộ} khó tìm được dự án phù hợp với mối quan tâm khi số lượng lời kêu gọi ngày càng nhiều, và khó kiểm chứng số tiền đã đóng góp được sử dụng ra sao.
+    \item \textbf{Chủ dự án} thiếu công cụ để đánh giá chất lượng hồ sơ và khả năng đạt mục tiêu trước khi phát hành, cũng như thiếu một kênh chuẩn để báo cáo tiến độ và chi tiêu.
+    \item \textbf{Ban quản trị nền tảng} phải xử lý rủi ro từ thông tin sai lệch, hồ sơ giả mạo và giao dịch bất thường, trong khi không thể kiểm tra thủ công mọi chiến dịch.
+    \item \textbf{Việc sử dụng quỹ} sau khi gây quỹ thường thiếu minh bạch, làm giảm niềm tin của cộng đồng vào hoạt động thiện nguyện và khởi nghiệp nói chung.
+\end{itemize}
+
+Bên cạnh đó, khung pháp lý về vận động, tiếp nhận và sử dụng nguồn đóng góp tự nguyện \citep{nd93_2021}, về giao dịch điện tử \citep{luat_gddt_2023} và về bảo vệ dữ liệu cá nhân \citep{nd13_2023} đặt ra yêu cầu ngày càng rõ về công khai, minh bạch và bảo mật thông tin. Một nền tảng gây quỹ được thiết kế bài bản, có quy trình xét duyệt, sổ cái giao dịch công khai, chứng từ chi tiêu và nhật ký kiểm toán sẽ đáp ứng tốt hơn các yêu cầu này so với việc quyên góp rời rạc.
+
+Mặt khác, sự phát triển của học máy cho phép hỗ trợ cả ba nhóm người dùng nói trên: gợi ý dự án phù hợp cho người ủng hộ, ước lượng khả năng thành công để chủ dự án điều chỉnh hồ sơ, và phát hiện giao dịch bất thường để quản trị viên ưu tiên kiểm tra. Các nghiên cứu trên dữ liệu Kickstarter cho thấy khả năng thành công của một chiến dịch có thể dự đoán được một phần từ thông tin có sẵn lúc tạo chiến dịch \citep{etter2013launch,greenberg2013crowdfunding}. Tuy nhiên, AI chỉ nên đóng vai trò hỗ trợ, còn quyết định cuối cùng phải thuộc về con người \citep{amershi2019guidelines}.
+
+Xuất phát từ những lý do trên, nhóm chọn đề tài ``\detaiday''. Sản phẩm của đề tài là nền tảng web có tên \textbf{Góp Mầm}.
+
+\subsection{Mục tiêu của đề tài}
+
+\subsubsection{Mục tiêu tổng quát}
+
+Phân tích, thiết kế và triển khai một hệ thống web gây quỹ cộng đồng hỗ trợ toàn bộ vòng đời của một chiến dịch: khởi tạo, xét duyệt, kêu gọi cam kết ủng hộ, thanh toán khi đạt mục tiêu, giải ngân, cập nhật tiến độ, minh bạch nguồn quỹ và báo cáo. Hệ thống hoạt động theo kiến trúc nhiều thành phần, tích hợp các mô-đun AI độc lập, có dữ liệu truy vết được và kết quả AI đo lường được.
+
+\subsubsection{Mục tiêu cụ thể}
+
+\begin{enumerate}[leftmargin=1.25cm]
+    \item Xây dựng cổng thông tin cho phép khách truy cập và người ủng hộ khám phá, tìm kiếm, theo dõi và ủng hộ các dự án xã hội hoặc khởi nghiệp.
+    \item Cung cấp không gian quản lý để chủ dự án tạo hồ sơ chiến dịch theo từng bước, gửi xét duyệt, tự phát hành, theo dõi số liệu, đăng bài cập nhật và báo cáo chi tiêu kèm chứng từ; cho phép tổ chức xã hội đăng ký, được xác minh và nhận gây quỹ từ cộng đồng.
+    \item Hiện thực luồng ủng hộ theo mô hình ``tất cả hoặc không'' với cổng thanh toán thật (SePay), bảo đảm tính đúng của giao dịch: chống xử lý trùng, xác thực thông báo thanh toán, đối soát, hoàn tiền và giải ngân.
+    \item Xây dựng bảng điều khiển quản trị: xét duyệt chiến dịch và tổ chức, quản lý người dùng, xử lý báo cáo vi phạm, cảnh báo rủi ro, hoàn tiền, giải ngân, cấu hình hệ thống và nhật ký kiểm toán.
+    \item Phát triển ba mô-đun AI: gợi ý dự án, dự đoán xác suất chiến dịch đạt mục tiêu và phát hiện giao dịch bất thường; mỗi mô-đun được huấn luyện trên dữ liệu có nhãn thật, có giải thích kết quả và phương án dự phòng.
+    \item Kiểm thử và đánh giá hệ thống theo tiêu chí phần mềm (đúng chức năng, phân quyền, bảo mật, khả năng triển khai) và tiêu chí mô hình (khả năng xếp hạng, độ tin cậy của xác suất, so sánh với phương án nền).
+    \item Đóng gói hệ thống bằng Docker và triển khai được lên hạ tầng đám mây AWS có cân bằng tải.
+\end{enumerate}
+
+\subsection{Đối tượng và phạm vi nghiên cứu}
+
+\subsubsection{Đối tượng nghiên cứu}
+
+\begin{itemize}
+    \item Quy trình gây quỹ cộng đồng trực tuyến cho dự án xã hội và khởi nghiệp, đặc biệt là mô hình ``tất cả hoặc không'' (all-or-nothing) và các yêu cầu về minh bạch sử dụng quỹ.
+    \item Dữ liệu chiến dịch, dữ liệu giao dịch và dữ liệu hành vi người dùng.
+    \item Các phương pháp học máy cho bài toán gợi ý, phân loại nhị phân có ước lượng xác suất và phát hiện bất thường.
+    \item Các công nghệ xây dựng ứng dụng web nhiều thành phần: Next.js, NestJS, FastAPI, MySQL, Redis, Docker, Terraform và AWS.
+\end{itemize}
+
+\subsubsection{Phạm vi nghiên cứu}
+
+Phạm vi của đề tài được xác định như Bảng~\ref{tab:pham_vi}.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Phạm vi của đề tài}
+    \label{tab:pham_vi}
+    \begin{tabularx}{\textwidth}{|Y|Y|}
+        \hline
+        \multicolumn{1}{|c|}{\textbf{Trong phạm vi}} & \multicolumn{1}{c|}{\textbf{Ngoài phạm vi}} \\
+        \hline
+        Website responsive dùng trên máy tính và thiết bị di động, giao diện tiếng Việt, đơn vị VND & Ứng dụng di động native, đa ngôn ngữ, đa tiền tệ \\
+        \hline
+        Toàn bộ vòng đời chiến dịch, từ bản nháp đến kết thúc & Đầu tư cổ phần (equity crowdfunding), cho vay ngang hàng \\
+        \hline
+        Thanh toán qua QR chuyển khoản của cổng SePay, IPN có xác thực, đối soát & Lưu trữ thông tin thẻ ngân hàng; chi tiền tự động qua API ngân hàng \\
+        \hline
+        Giải ngân một lần và hoàn tiền do quản trị viên thực hiện, ghi mã chuyển khoản thật & Ký quỹ và giải ngân tự động theo mốc tiến độ \\
+        \hline
+        Xác minh tổ chức bằng giấy phép do quản trị viên đối chiếu & eKYC, tra cứu tự động cơ sở dữ liệu đăng ký của cơ quan nhà nước \\
+        \hline
+        Ba mô-đun AI hỗ trợ ra quyết định, kiểm duyệt có con người tham gia & AI tự động khóa, từ chối hoặc xóa \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Hệ thống phục vụ bốn nhóm người dùng: khách truy cập, người ủng hộ, chủ dự án (cá nhân hoặc người đại diện tổ chức) và quản trị viên. Một tài khoản có thể đồng thời ủng hộ dự án khác và làm chủ dự án của mình.
+
+\subsection{Phương pháp nghiên cứu}
+
+Đề tài kết hợp bốn nhóm phương pháp:
+
+\begin{itemize}
+    \item \textbf{Nghiên cứu lý thuyết và khảo sát:} tìm hiểu mô hình gây quỹ cộng đồng và các nền tảng tiêu biểu (Kickstarter, GoFundMe) để xác định quy trình nghiệp vụ, cơ chế ``tất cả hoặc không'' và yêu cầu minh bạch; xác định tác nhân, yêu cầu chức năng, phi chức năng và đặc tả use case.
+    \item \textbf{Phát triển phần mềm theo mô hình lặp và tăng trưởng:} mỗi vòng lặp hoàn thành trọn một nhóm chức năng theo thứ tự cơ sở dữ liệu, API, giao diện, kiểm thử. Phân tích thiết kế hướng đối tượng bằng UML, thiết kế cơ sở dữ liệu bằng ERD, thiết kế giao diện bằng wireframe, mô tả API theo chuẩn OpenAPI. Mã nguồn được quản lý bằng Git; hệ thống được đóng gói bằng Docker và hạ tầng đám mây được mô tả bằng Terraform.
+    \item \textbf{Xây dựng và đánh giá mô hình học máy:} sử dụng các bộ dữ liệu công khai có nhãn thật (Kickstarter, IEEE-CIS Fraud Detection, DonorsChoose, Kiva); chia tập huấn luyện, chọn cấu hình và kiểm tra \emph{theo thời gian} để tránh rò rỉ thông tin từ tương lai; so sánh với các phương án nền; đánh giá bằng ROC-AUC, PR-AUC, Brier score, sai số hiệu chuẩn và Hit@K.
+    \item \textbf{Kiểm thử và đánh giá hệ thống:} unit test tự động cho backend, frontend và dịch vụ AI kèm đo độ phủ mã; kiểm thử chức năng thủ công theo bộ test case cho từng mô-đun; kiểm thử phân quyền theo ma trận endpoint và vai trò; kiểm tra bảo mật và kiểm thử triển khai trên Docker Compose và AWS.
+\end{itemize}
+
+Đề cương ban đầu dự kiến dùng Java Spring Boot cho backend. Trong quá trình thực hiện, nhóm chuyển sang NestJS để frontend và backend dùng chung hệ sinh thái TypeScript, giảm số ngôn ngữ phải duy trì, trong khi vẫn giữ nguyên ranh giới nghiệp vụ và kiến trúc nhiều lớp. Quyết định này được ghi lại trong bản ghi quyết định kiến trúc ADR-001 của dự án.
+
+\subsection{Ý nghĩa thực tiễn và bố cục báo cáo}
+
+\subsubsection{Ý nghĩa thực tiễn}
+
+\begin{itemize}
+    \item Đối với người ủng hộ: có một kênh ủng hộ an toàn, chỉ phải trả tiền khi dự án đạt mục tiêu, theo dõi được tiến độ và chứng từ chi tiêu của từng dự án.
+    \item Đối với chủ dự án và tổ chức xã hội: có công cụ trình bày dự án, ước lượng khả năng thành công trước khi phát hành, quản lý mức quà, báo cáo tiến độ và nhận giải ngân.
+    \item Đối với ban quản trị: có quy trình xét duyệt, sàng lọc tự động, cảnh báo rủi ro và nhật ký kiểm toán để kiểm soát chất lượng chiến dịch và ngăn gian lận.
+    \item Về học thuật: đề tài minh họa cách đưa mô hình học máy huấn luyện trên dữ liệu công khai vào một hệ thống thực tế theo hướng có trách nhiệm (giải thích được, có phiên bản, có dự phòng, con người quyết định), đồng thời nêu rõ giới hạn khi chuyển mô hình sang bối cảnh Việt Nam.
+\end{itemize}
+
+\subsubsection{Bố cục báo cáo}
+
+Ngoài phần mở đầu, tài liệu tham khảo và phụ lục, báo cáo gồm năm chương:
+
+\begin{itemize}
+    \item \textbf{Chương 1 -- Giới thiệu đề tài:} lý do chọn đề tài, mục tiêu, đối tượng, phạm vi và phương pháp nghiên cứu.
+    \item \textbf{Chương 2 -- Cơ sở lý thuyết:} mô hình gây quỹ cộng đồng, công nghệ xây dựng hệ thống web, bảo mật ứng dụng, các phương pháp học máy và thước đo đánh giá, các nghiên cứu và nền tảng liên quan.
+    \item \textbf{Chương 3 -- Phân tích và thiết kế hệ thống:} tác nhân, yêu cầu, use case, quy trình nghiệp vụ, kiến trúc, cơ sở dữ liệu, thiết kế các mô-đun AI, bảo mật và giao diện.
+    \item \textbf{Chương 4 -- Triển khai, kiểm thử và đánh giá:} kết quả xây dựng chức năng, giao diện, kết quả huấn luyện mô hình AI, kiểm thử và triển khai.
+    \item \textbf{Chương 5 -- Kết luận và hướng phát triển:} kết quả đạt được, hạn chế và hướng phát triển của đề tài.
+\end{itemize}

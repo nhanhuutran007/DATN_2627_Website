@@ -29,7 +29,7 @@ export const STEP_UP_REQUIRED_CODE = "step_up_required";
 
 const ACTION_LABELS: Record<StepUpPurpose, string> = {
   [StepUpPurpose.CHANGE_PASSWORD]: "đổi mật khẩu",
-  [StepUpPurpose.REFUND_REQUEST]: "gửi yêu cầu hoàn tiền",
+  [StepUpPurpose.REFUND_REQUEST]: "lưu tài khoản nhận hoàn tiền",
   [StepUpPurpose.ADMIN_REFUND]: "xử lý hoàn tiền",
   [StepUpPurpose.ADMIN_BACKUP]: "sao lưu hoặc khôi phục dữ liệu",
   [StepUpPurpose.ADMIN_USERS]: "đổi vai trò hoặc xóa tài khoản",

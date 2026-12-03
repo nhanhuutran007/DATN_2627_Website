@@ -21,8 +21,8 @@ import { ExclusiveJob, JOB_LEASE } from "../../common/scheduler/exclusive-job.de
 const BATCH_SIZE = 100;
 const DAY_MS = 86_400_000;
 
-/** Lý do của yêu cầu hoàn do hệ thống tự tạo (khoản trả ngay của chiến dịch thất bại). */
-export const AUTO_REFUND_REASON = "Tự động: chiến dịch kết thúc không đạt mục tiêu hoặc bị hủy.";
+/** Lý do ghi trên hồ sơ hoàn do hệ thống tạo (khoản đã thu của chiến dịch bị dừng trước khi giải ngân). */
+export const AUTO_REFUND_REASON = "Tự động: chiến dịch bị dừng hoặc hủy sau khi đã thu tiền, chưa giải ngân.";
 
 /** Chiến dịch chắc chắn không đạt (không tính `ended`: xét theo số tiền, xem `outcomeOf`). */
 const FAILED_STATUSES = [CampaignStatus.FAILED, CampaignStatus.CANCELLED, CampaignStatus.REJECTED];
@@ -185,11 +185,12 @@ export class PledgeSettlementService {
   }
 
   /**
-   * Khoản đã thu ngay (SePay, hoặc khoản ví demo cũ trước khi có cam kết) của chiến dịch
-   * thất bại/bị hủy: tạo sẵn yêu cầu hoàn để người ủng hộ không phải tự gửi. Khoản SePay
-   * cần tài khoản nhận hoàn → người ủng hộ được báo để bổ sung. Không tạo lại nếu khoản
-   * đã từng có yêu cầu (kể cả bị từ chối). `ended` không tự tạo (khó biết chắc kết quả
-   * sau khi đã trừ tiền); người ủng hộ vẫn tự yêu cầu được như trước.
+   * HOÀN TIỀN NGOẠI LỆ — trường hợp duy nhất hệ thống tự mở hồ sơ hoàn (xem chính sách ở FinanceService).
+   * Với cam kết, chiến dịch không đạt chỉ cần giải phóng (`released`), không có tiền để hoàn. Hồ sơ hoàn chỉ
+   * cần khi tiền ĐÃ THU (`completed`) mà chiến dịch bị chuyển sang thất bại/hủy/từ chối trước khi giải ngân,
+   * ví dụ admin dừng chiến dịch gian lận. Hệ thống chỉ tạo hồ sơ `pending`, KHÔNG tự hoàn: admin kiểm tra,
+   * chuyển khoản trả lại rồi duyệt (hoặc từ chối). Khoản SePay cần tài khoản nhận → báo người ủng hộ bổ sung.
+   * Không tạo lại nếu khoản đã từng có hồ sơ (kể cả bị từ chối). `ended` không tự tạo; admin hoàn trực tiếp nếu cần.
    */
   private async createAutoRefundRequests(result: SettlementResult): Promise<void> {
     const candidates = await this.donationRepo
@@ -229,8 +230,8 @@ export class PledgeSettlementService {
           type: NotificationType.SYSTEM,
           title: needsBank ? "Bổ sung tài khoản để nhận hoàn tiền" : "Khoản ủng hộ sẽ được hoàn",
           message: needsBank
-            ? `Chiến dịch "${donation.campaign.title}" không đạt mục tiêu. Hệ thống đã tạo yêu cầu hoàn ${Number(donation.amount).toLocaleString("vi-VN")} ₫ cho bạn — vui lòng bổ sung tài khoản ngân hàng nhận hoàn ở biên nhận.`
-            : `Chiến dịch "${donation.campaign.title}" không đạt mục tiêu. Hệ thống đã tạo yêu cầu hoàn ${Number(donation.amount).toLocaleString("vi-VN")} ₫ cho bạn, quản trị viên sẽ xử lý sớm.`,
+            ? `Chiến dịch "${donation.campaign.title}" đã dừng trước khi giải ngân. Hệ thống đã tạo hồ sơ hoàn ${Number(donation.amount).toLocaleString("vi-VN")} ₫ cho bạn — vui lòng bổ sung tài khoản ngân hàng nhận hoàn ở biên nhận.`
+            : `Chiến dịch "${donation.campaign.title}" đã dừng trước khi giải ngân. Hệ thống đã tạo hồ sơ hoàn ${Number(donation.amount).toLocaleString("vi-VN")} ₫ cho bạn, quản trị viên sẽ xử lý sớm.`,
           link: `/bien-nhan/${donation.id}`,
           relatedId: saved.id,
           email: true,

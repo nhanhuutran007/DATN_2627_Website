@@ -1,0 +1,100 @@
+\babel@toc {vietnamese}{}\relax 
+\contentsline {section}{DANH MỤC HÌNH VẼ}{x}{section*.1}%
+\contentsline {section}{DANH MỤC BẢNG BIỂU}{xii}{section*.2}%
+\contentsline {section}{DANH MỤC CÁC CHỮ VIẾT TẮT}{xiii}{section*.3}%
+\contentsline {section}{\numberline {1}GIỚI THIỆU ĐỀ TÀI}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Lý do chọn đề tài}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Mục tiêu của đề tài}{2}{subsection.1.2}%
+\contentsline {subsubsection}{\numberline {1.2.1}Mục tiêu tổng quát}{2}{subsubsection.1.2.1}%
+\contentsline {subsubsection}{\numberline {1.2.2}Mục tiêu cụ thể}{2}{subsubsection.1.2.2}%
+\contentsline {subsection}{\numberline {1.3}Đối tượng và phạm vi nghiên cứu}{3}{subsection.1.3}%
+\contentsline {subsubsection}{\numberline {1.3.1}Đối tượng nghiên cứu}{3}{subsubsection.1.3.1}%
+\contentsline {subsubsection}{\numberline {1.3.2}Phạm vi nghiên cứu}{4}{subsubsection.1.3.2}%
+\contentsline {subsection}{\numberline {1.4}Phương pháp nghiên cứu}{4}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}Ý nghĩa thực tiễn và bố cục báo cáo}{5}{subsection.1.5}%
+\contentsline {subsubsection}{\numberline {1.5.1}Ý nghĩa thực tiễn}{5}{subsubsection.1.5.1}%
+\contentsline {subsubsection}{\numberline {1.5.2}Bố cục báo cáo}{6}{subsubsection.1.5.2}%
+\contentsline {section}{\numberline {2}CƠ SỞ LÝ THUYẾT}{7}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Gây quỹ cộng đồng}{7}{subsection.2.1}%
+\contentsline {subsubsection}{\numberline {2.1.1}Khái niệm và các hình thức}{7}{subsubsection.2.1.1}%
+\contentsline {subsubsection}{\numberline {2.1.2}Mô hình ``giữ tất cả'' và ``tất cả hoặc không''}{7}{subsubsection.2.1.2}%
+\contentsline {subsubsection}{\numberline {2.1.3}Vòng đời chiến dịch và yêu cầu minh bạch}{8}{subsubsection.2.1.3}%
+\contentsline {subsection}{\numberline {2.2}Kiến trúc và công nghệ xây dựng ứng dụng web}{9}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Kiến trúc client -- server và REST API}{9}{subsubsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}Next.js và render phía máy chủ}{9}{subsubsection.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}NestJS và kiến trúc nhiều lớp}{9}{subsubsection.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.2.4}FastAPI cho dịch vụ AI}{10}{subsubsection.2.2.4}%
+\contentsline {subsubsection}{\numberline {2.2.5}Cơ sở dữ liệu và bộ nhớ đệm}{10}{subsubsection.2.2.5}%
+\contentsline {subsubsection}{\numberline {2.2.6}Container hóa và hạ tầng dưới dạng mã}{11}{subsubsection.2.2.6}%
+\contentsline {subsection}{\numberline {2.3}Bảo mật và tính đúng của giao dịch}{11}{subsection.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}Xác thực bằng JSON Web Token}{11}{subsubsection.2.3.1}%
+\contentsline {subsubsection}{\numberline {2.3.2}Xác thực thông báo thanh toán}{11}{subsubsection.2.3.2}%
+\contentsline {subsubsection}{\numberline {2.3.3}Idempotency, cập nhật có điều kiện và khóa phân tán}{12}{subsubsection.2.3.3}%
+\contentsline {subsubsection}{\numberline {2.3.4}Các rủi ro bảo mật ứng dụng web}{12}{subsubsection.2.3.4}%
+\contentsline {subsection}{\numberline {2.4}Học máy cho các bài toán của đề tài}{13}{subsection.2.4}%
+\contentsline {subsubsection}{\numberline {2.4.1}Hồi quy logistic}{13}{subsubsection.2.4.1}%
+\contentsline {subsubsection}{\numberline {2.4.2}Cây quyết định và các phương pháp tổ hợp}{13}{subsubsection.2.4.2}%
+\contentsline {subsubsection}{\numberline {2.4.3}Phát hiện bất thường và phát hiện gian lận}{14}{subsubsection.2.4.3}%
+\contentsline {subsubsection}{\numberline {2.4.4}Hệ gợi ý}{14}{subsubsection.2.4.4}%
+\contentsline {subsubsection}{\numberline {2.4.5}Chia dữ liệu theo thời gian}{14}{subsubsection.2.4.5}%
+\contentsline {subsubsection}{\numberline {2.4.6}Thước đo đánh giá mô hình phân loại}{15}{subsubsection.2.4.6}%
+\contentsline {subsubsection}{\numberline {2.4.7}AI có trách nhiệm và con người trong vòng quyết định}{16}{subsubsection.2.4.7}%
+\contentsline {subsection}{\numberline {2.5}Các nghiên cứu và nền tảng liên quan}{16}{subsection.2.5}%
+\contentsline {subsubsection}{\numberline {2.5.1}Các nghiên cứu dự đoán thành công của chiến dịch}{16}{subsubsection.2.5.1}%
+\contentsline {subsubsection}{\numberline {2.5.2}So sánh với các nền tảng hiện có}{17}{subsubsection.2.5.2}%
+\contentsline {section}{\numberline {3}PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG}{18}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Tác nhân và yêu cầu}{18}{subsection.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}Các tác nhân của hệ thống}{18}{subsubsection.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}Yêu cầu chức năng}{18}{subsubsection.3.1.2}%
+\contentsline {subsubsection}{\numberline {3.1.3}Yêu cầu phi chức năng}{19}{subsubsection.3.1.3}%
+\contentsline {subsection}{\numberline {3.2}Mô hình use case}{21}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Quy trình nghiệp vụ trọng tâm}{26}{subsection.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}Vòng đời chiến dịch}{26}{subsubsection.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}Ủng hộ theo mô hình tất cả hoặc không}{26}{subsubsection.3.3.2}%
+\contentsline {subsubsection}{\numberline {3.3.3}Hoàn tiền và giải ngân}{28}{subsubsection.3.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.4}Minh bạch tiến độ và chi tiêu}{31}{subsubsection.3.3.4}%
+\contentsline {subsubsection}{\numberline {3.3.5}Xác minh tổ chức thụ hưởng}{31}{subsubsection.3.3.5}%
+\contentsline {subsection}{\numberline {3.4}Kiến trúc hệ thống}{37}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}Kiến trúc tổng thể}{37}{subsubsection.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.2}Công nghệ sử dụng}{38}{subsubsection.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.4.3}Kiến trúc backend}{38}{subsubsection.3.4.3}%
+\contentsline {subsubsection}{\numberline {3.4.4}Tác vụ định kỳ}{40}{subsubsection.3.4.4}%
+\contentsline {subsection}{\numberline {3.5}Thiết kế cơ sở dữ liệu}{41}{subsection.3.5}%
+\contentsline {subsection}{\numberline {3.6}Thiết kế các mô-đun trí tuệ nhân tạo}{62}{subsection.3.6}%
+\contentsline {subsubsection}{\numberline {3.6.1}Nguyên tắc chung}{62}{subsubsection.3.6.1}%
+\contentsline {subsubsection}{\numberline {3.6.2}Dự đoán khả năng thành công}{62}{subsubsection.3.6.2}%
+\contentsline {subsubsection}{\numberline {3.6.3}Phát hiện gian lận}{63}{subsubsection.3.6.3}%
+\contentsline {subsubsection}{\numberline {3.6.4}Gợi ý dự án}{64}{subsubsection.3.6.4}%
+\contentsline {subsubsection}{\numberline {3.6.5}Sàng lọc hồ sơ tự động}{66}{subsubsection.3.6.5}%
+\contentsline {subsection}{\numberline {3.7}Thiết kế bảo mật}{67}{subsection.3.7}%
+\contentsline {subsection}{\numberline {3.8}Thiết kế giao diện}{68}{subsection.3.8}%
+\contentsline {section}{\numberline {4}TRIỂN KHAI, KIỂM THỬ VÀ ĐÁNH GIÁ}{74}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Môi trường phát triển và quy mô mã nguồn}{74}{subsection.4.1}%
+\contentsline {subsubsection}{\numberline {4.1.1}Công cụ và môi trường}{74}{subsubsection.4.1.1}%
+\contentsline {subsubsection}{\numberline {4.1.2}Quy mô sản phẩm}{75}{subsubsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.2}Kết quả các phân hệ chức năng}{75}{subsection.4.2}%
+\contentsline {subsubsection}{\numberline {4.2.1}Phân hệ khách truy cập và người ủng hộ}{75}{subsubsection.4.2.1}%
+\contentsline {subsubsection}{\numberline {4.2.2}Phân hệ chủ dự án}{77}{subsubsection.4.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.3}Phân hệ tổ chức thụ hưởng}{79}{subsubsection.4.2.3}%
+\contentsline {subsubsection}{\numberline {4.2.4}Phân hệ quản trị}{79}{subsubsection.4.2.4}%
+\contentsline {subsubsection}{\numberline {4.2.5}Hiện thực các cơ chế bảo đảm tính đúng}{81}{subsubsection.4.2.5}%
+\contentsline {subsection}{\numberline {4.3}Huấn luyện và đánh giá các mô hình AI}{82}{subsection.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}Dữ liệu huấn luyện}{82}{subsubsection.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.2}Mô hình dự đoán khả năng thành công}{83}{subsubsection.4.3.2}%
+\contentsline {subsubsection}{\numberline {4.3.3}Mô hình phát hiện gian lận}{86}{subsubsection.4.3.3}%
+\contentsline {subsubsection}{\numberline {4.3.4}Mô hình gợi ý}{86}{subsubsection.4.3.4}%
+\contentsline {subsection}{\numberline {4.4}Kiểm thử}{87}{subsection.4.4}%
+\contentsline {subsubsection}{\numberline {4.4.1}Kiểm thử tự động}{87}{subsubsection.4.4.1}%
+\contentsline {subsubsection}{\numberline {4.4.2}Kiểm thử thủ công theo test case}{88}{subsubsection.4.4.2}%
+\contentsline {subsubsection}{\numberline {4.4.3}Kiểm thử phân quyền và bảo mật}{89}{subsubsection.4.4.3}%
+\contentsline {subsection}{\numberline {4.5}Triển khai}{90}{subsection.4.5}%
+\contentsline {subsubsection}{\numberline {4.5.1}Triển khai bằng Docker Compose}{90}{subsubsection.4.5.1}%
+\contentsline {subsubsection}{\numberline {4.5.2}Triển khai trên AWS}{90}{subsubsection.4.5.2}%
+\contentsline {subsection}{\numberline {4.6}Đánh giá mức độ đáp ứng mục tiêu}{92}{subsection.4.6}%
+\contentsline {section}{\numberline {5}KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{93}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Kết quả đạt được}{93}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Hạn chế}{94}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Hướng phát triển}{95}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Kết luận chung}{95}{subsection.5.4}%
+\contentsline {section}{TÀI LIỆU THAM KHẢO}{96}{subsection.5.4}%
+\contentsline {section}{PHỤ LỤC}{98}{section*.83}%

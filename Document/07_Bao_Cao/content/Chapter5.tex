@@ -1,0 +1,37 @@
+\section{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}\label{sec:chuong5}
+
+\subsection{Kết quả đạt được}
+
+Đề tài đã xây dựng hoàn chỉnh nền tảng gây quỹ cộng đồng Góp Mầm, hỗ trợ trọn vòng đời một chiến dịch từ tạo hồ sơ, xét duyệt, phát hành, cam kết ủng hộ, thanh toán, giải ngân đến báo cáo tiến độ và hoàn tiền. Các kết quả chính gồm:
+
+\begin{itemize}
+    \item \textbf{Về nghiệp vụ:} hiện thực mô hình ``tất cả hoặc không'' với cổng thanh toán SePay thật: người ủng hộ chỉ cam kết, khi chiến dịch đạt mục tiêu mới thanh toán bằng QR chuyển khoản; chiến dịch không đạt thì cam kết được giải phóng. Vòng đời chiến dịch được kiểm soát bằng ma trận trạng thái ở máy chủ, quản trị viên chỉ duyệt và chủ dự án tự phát hành. Nền tảng hỗ trợ tổ chức thụ hưởng được xác minh cùng cộng tác viên, mức quà, bài cập nhật, bình luận, theo dõi và báo cáo vi phạm.
+    \item \textbf{Về minh bạch và truy vết:} số liệu quỹ chỉ tính từ giao dịch đã xác minh; sổ cái giao dịch công khai; mỗi khoản chi phải kèm chứng từ và tổng chi không vượt số đã thu; thay đổi kế hoạch sau khi phát hành được lưu lịch sử công khai; mọi thay đổi quan trọng được ghi nhật ký kiểm toán với giá trị trước và sau.
+    \item \textbf{Về kỹ thuật:} kiến trúc ba thành phần (Next.js, NestJS, FastAPI) với 20 module nghiệp vụ, 36 bảng dữ liệu quản lý bằng migration có hoàn tác; giao dịch được bảo đảm bằng khóa idempotency, cập nhật có điều kiện, xác thực IPN và đối soát; tám tác vụ định kỳ có khóa phân tán để chạy an toàn trên nhiều bản backend; bảo mật nhiều lớp gồm refresh token xoay vòng, OTP cho thao tác nhạy cảm, phân quyền theo vai trò và quyền sở hữu, giới hạn tần suất.
+    \item \textbf{Về trí tuệ nhân tạo:} ba mô-đun được huấn luyện trên dữ liệu công khai có nhãn thật, đánh giá bằng cách chia dữ liệu theo thời gian và so sánh với phương án nền. Mô hình dự đoán thành công đạt ROC-AUC 0,856 trên 334.567 dự án Kickstarter, mô hình phát hiện gian lận đạt ROC-AUC 0,718 và tập trung gian lận vào nhóm rủi ro cao nhất gấp khoảng 2,6 lần ngẫu nhiên. Mọi kết quả AI kèm giải thích, phiên bản mô hình và phương án dự phòng; AI chỉ hỗ trợ, con người ra quyết định.
+    \item \textbf{Về kiểm thử và triển khai:} 860 unit test tự động đều đạt, độ phủ dòng lệnh của unit test backend 89,1\% trên các tệp được kiểm thử; bộ 204 test case thủ công với 171 trường hợp đạt; hệ thống chạy bằng Docker Compose và đã triển khai thử trên AWS với cân bằng tải, tự co giãn 2--4 bản cho frontend và backend.
+\end{itemize}
+
+\subsection{Hạn chế}
+
+\begin{itemize}
+    \item \textbf{Dữ liệu AI:} các mô hình học từ dữ liệu của nền tảng nước ngoài (Kickstarter, DonorsChoose) và giao dịch thẻ thương mại điện tử (IEEE-CIS), khác thị trường và loại hình gây quỹ xã hội tại Việt Nam. Bộ Web Robots thiếu dự án thất bại; việc bù bằng hệ số 1,63 giả định mức thiếu không đổi qua các năm. Xác suất dự đoán còn lạc quan 7--12 điểm phần trăm trong khoảng giữa. Kickstarter không có lĩnh vực Môi trường và Y tế nên các lĩnh vực này được chấm bằng trung bình các lĩnh vực đã học. Gợi ý theo lĩnh vực mới ngang mốc ``phổ biến nhất''.
+    \item \textbf{Thanh toán:} SePay không có API chi tiền nên hoàn tiền và giải ngân phải chuyển khoản thủ công rồi ghi mã giao dịch; chưa có ký quỹ và giải ngân theo mốc tiến độ.
+    \item \textbf{Xác minh:} tổ chức được xác minh bằng ảnh giấy phép do quản trị viên đối chiếu; chống trùng ảnh chỉ so khớp từng byte nên ảnh chụp lại hoặc cắt, nén khác đi vẫn qua được. Chưa có eKYC cho chủ dự án.
+    \item \textbf{Kiểm thử:} chưa có kiểm thử đầu -- cuối tự động; một số test case của luồng ủng hộ và thanh toán cần cập nhật và chạy lại theo luồng cam kết mới; độ phủ mã chưa tính các controller.
+    \item \textbf{Vận hành:} Redis và dịch vụ AI trên AWS chỉ chạy một bản; tác vụ định kỳ và gửi email chạy trong tiến trình backend, chưa có hàng đợi thông điệp; mô hình AI phải huấn luyện lại thủ công trên Colab.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+
+\begin{itemize}
+    \item \textbf{Thanh toán và giải ngân:} tích hợp cổng có API chi hộ và hoàn tiền (ví điện tử, cổng thẻ nội địa) để tự động hóa hoàn tiền; ký quỹ và giải ngân theo từng mốc tiến độ đã được xác nhận chứng từ.
+    \item \textbf{Xác minh danh tính:} tích hợp eKYC qua nhà cung cấp chuyên nghiệp cho chủ dự án; dùng mô hình học sâu đã huấn luyện sẵn để phát hiện ảnh giấy phép và chứng từ gần trùng (ảnh chụp lại, cắt, nén).
+    \item \textbf{AI:} khi nền tảng tích lũy đủ dữ liệu thật, huấn luyện lại mô hình trên dữ liệu Góp Mầm và theo dõi trôi dữ liệu; tiếp tục hiệu chỉnh xác suất; đánh giá công bằng giữa các nhóm lĩnh vực; phân tích mạng lưới giao dịch để phát hiện nhóm tài khoản thông đồng; phân loại nội dung mô tả bằng mô hình ngôn ngữ thay cho luật từ khóa.
+    \item \textbf{Kiểm thử và vận hành:} bổ sung kiểm thử đầu -- cuối tự động và quy trình tích hợp liên tục; tách tác vụ định kỳ và gửi email ra worker riêng với hàng đợi thông điệp; dùng dịch vụ Redis được quản lý; giám sát và cảnh báo tập trung.
+    \item \textbf{Trải nghiệm:} thông báo đẩy, email tóm tắt định kỳ cho người theo dõi; ứng dụng di động; đa ngôn ngữ và đa tiền tệ; luồng ``nhận trang tổ chức'' cho các tổ chức có sẵn trong danh bạ.
+\end{itemize}
+
+\subsection{Kết luận chung}
+
+Đề tài cho thấy có thể xây dựng một nền tảng gây quỹ cộng đồng minh bạch, truy vết được: tiền chỉ được thu khi dự án đạt mục tiêu, mọi con số sinh từ giao dịch đã xác minh và mọi thay đổi quan trọng đều để lại dấu vết. Các mô-đun AI được huấn luyện trên dữ liệu có nhãn thật, mang lại giá trị hỗ trợ cụ thể nhưng có giới hạn rõ ràng; AI chỉ hỗ trợ, có giải thích và dự phòng, còn con người giữ quyền quyết định.

@@ -54,6 +54,9 @@ services:
       DB_USERNAME: ${MYSQL_USER:-crowdfunding_app}
       DB_PASSWORD: ${MYSQL_PASSWORD:-local-only-change-me}
       DB_DATABASE: ${MYSQL_DATABASE:-crowdfunding}
+      # TLS tới MySQL (chứng chỉ tự sinh của MySQL 8, không xác minh CA). mysql2 bản mới không cho
+      # xác thực caching_sha2_password qua kết nối không mã hóa sau khi MySQL khởi động lại.
+      DB_SSL: ${DB_SSL:-true}
       REDIS_URL: redis://redis:6379
       # Gốc service, không kèm /api/v1: ai.gateway.ts tự nối "/api/v1/..."
       AI_SERVICE_URL: http://ai-service:8000

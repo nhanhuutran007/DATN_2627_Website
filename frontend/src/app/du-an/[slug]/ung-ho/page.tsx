@@ -127,8 +127,8 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
           <div>
             <h2>Góp Mầm minh bạch khoản ủng hộ của bạn</h2>
             <p>
-              Số tiền chỉ được cộng vào dự án khi giao dịch được xác nhận và hiện trong sổ cái công khai. Nếu có vấn đề,
-              bạn có thể gửi yêu cầu hoàn tiền từ trang biên nhận để quản trị viên xem xét.
+              Số tiền chỉ được cộng vào dự án khi giao dịch được xác nhận và hiện trong sổ cái công khai. Dự án không đạt
+              mục tiêu thì cam kết tự hủy, bạn không bị trừ tiền.
             </p>
           </div>
         </aside>

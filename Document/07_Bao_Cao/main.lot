@@ -1,0 +1,26 @@
+\babel@toc {vietnamese}{}\relax 
+\contentsline {table}{\numberline {1.1}{\ignorespaces Phạm vi của đề tài}}{4}{table.caption.4}%
+\contentsline {table}{\numberline {2.1}{\ignorespaces So sánh Góp Mầm với các nền tảng gây quỹ hiện có}}{17}{table.2.1}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Các nhóm yêu cầu chức năng}}{18}{table.3.2}%
+\contentsline {table}{\numberline {3.1}{\ignorespaces Các tác nhân và nhu cầu chính}}{20}{table.caption.5}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Các bước chuyển trạng thái chiến dịch}}{27}{table.caption.12}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Công nghệ sử dụng theo từng tầng}}{38}{table.caption.24}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Các module nghiệp vụ của backend}}{39}{table.3.5}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Các tác vụ định kỳ trong backend}}{41}{table.caption.26}%
+\contentsline {table}{\numberline {3.7}{\ignorespaces Các nhóm thực thể của cơ sở dữ liệu}}{42}{table.caption.27}%
+\contentsline {table}{\numberline {3.8}{\ignorespaces Các API của dịch vụ AI}}{62}{table.caption.47}%
+\contentsline {table}{\numberline {3.9}{\ignorespaces Các đặc trưng của mô hình dự đoán thành công}}{63}{table.caption.48}%
+\contentsline {table}{\numberline {3.10}{\ignorespaces Các biện pháp bảo mật theo lớp}}{67}{table.3.10}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Các dịch vụ trong Docker Compose}}{74}{table.caption.57}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Quy mô sản phẩm}}{75}{table.caption.58}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Các bộ dữ liệu dùng để huấn luyện}}{82}{table.caption.73}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces So sánh các cấu hình mô hình dự đoán thành công}}{83}{table.caption.74}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Mức quan trọng hoán vị của các đặc trưng}}{85}{table.caption.76}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Kết quả mô hình phát hiện gian lận trên tập kiểm tra}}{86}{table.caption.78}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Kết quả đánh giá gợi ý theo lĩnh vực}}{87}{table.caption.79}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces Kết quả kiểm thử tự động}}{87}{table.caption.80}%
+\contentsline {table}{\numberline {4.9}{\ignorespaces Kết quả kiểm thử thủ công theo nhóm}}{88}{table.4.9}%
+\contentsline {table}{\numberline {4.10}{\ignorespaces Tài nguyên AWS được tạo bằng Terraform}}{91}{table.caption.82}%
+\contentsline {table}{\numberline {4.11}{\ignorespaces Mức độ đáp ứng các mục tiêu của đề tài}}{92}{table.4.11}%
+\contentsline {table}{\numberline {A.1}{\ignorespaces Các API chính của backend}}{101}{table.5.1}%
+\contentsline {table}{\numberline {A.2}{\ignorespaces Nguồn và cách dùng các bộ dữ liệu huấn luyện}}{104}{table.caption.84}%

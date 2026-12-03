@@ -24,7 +24,6 @@ import { StepUpPurpose } from "../auth/entities/step-up-code.entity";
 import { USER_PRIVATE_GROUP, User, UserRole } from "../users/entities/user.entity";
 import {
   AutoRefundSummaryQueryDto,
-  CreateRefundRequestDto,
   DirectRefundDto,
   RefundBankInfoDto,
   ReconciliationQueryDto,
@@ -39,25 +38,20 @@ import { FinanceService } from "./finance.service";
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
-  /** Người ủng hộ yêu cầu hoàn một khoản của mình (admin duyệt); kèm tài khoản nhận nên cần mã OTP. */
-  @Post("donations/:id/refund-request")
-  @UseGuards(NonAdminGuard, RateLimitGuard, StepUpGuard)
-  @RequireStepUp(StepUpPurpose.REFUND_REQUEST)
-  @RateLimit({ limit: 5, windowMs: 60 * 60_000, keyPrefix: "refund-request" })
-  requestRefund(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: CreateRefundRequestDto,
-    @GetCurrentUser() user: User,
-  ) {
-    return this.financeService.requestRefund(id, dto, user);
-  }
+  /*
+   * Không có API "người ủng hộ tự yêu cầu hoàn tiền" (đã gỡ `POST /donations/:id/refund-request`).
+   * Theo mô hình Kickstarter: trước khi chiến dịch kết thúc thì hủy cam kết; chiến dịch không đạt thì
+   * cam kết tự được giải phóng, không trừ tiền. Hoàn tiền chỉ còn là nghiệp vụ ngoại lệ do admin xử lý
+   * (xem chú thích đầu FinanceService). Người ủng hộ chỉ xem hồ sơ hoàn của mình và bổ sung tài khoản nhận.
+   */
 
+  /** Hồ sơ hoàn tiền của chính người dùng (do hệ thống tạo hoặc từ trước khi đổi chính sách). */
   @Get("refund-requests/mine")
   listMine(@GetCurrentUser() user: User) {
     return this.financeService.listMine(user);
   }
 
-  /** Bổ sung tài khoản nhận hoàn cho yêu cầu hệ thống tự tạo (chiến dịch thất bại); cần mã OTP. */
+  /** Bổ sung tài khoản nhận hoàn cho hồ sơ hệ thống tạo (khoản SePay của chiến dịch bị dừng trước giải ngân); cần mã OTP. */
   @Patch("refund-requests/:id/bank")
   @UseGuards(NonAdminGuard, RateLimitGuard, StepUpGuard)
   @RequireStepUp(StepUpPurpose.REFUND_REQUEST)
@@ -83,7 +77,7 @@ export class AdminFinanceController {
     return this.financeService.adminList(query);
   }
 
-  /** Theo dõi hoàn tiền tự động khi dự án không đạt mục tiêu (cam kết về ví, khoản tự hoàn, số chờ duyệt tay). */
+  /** Theo dõi cam kết được giải phóng khi dự án không đạt mục tiêu và số hồ sơ hoàn đang chờ admin xử lý. */
   @Get("refunds/auto-summary")
   autoRefundSummary(@Query() query: AutoRefundSummaryQueryDto) {
     return this.financeService.autoRefundSummary(query);
@@ -119,7 +113,10 @@ export class AdminFinanceController {
     return this.financeService.reject(id, dto.adminNotes, admin);
   }
 
-  /** Admin hoàn trực tiếp (vd. phát hiện gian lận), bắt buộc lý do. */
+  /**
+   * Admin hoàn trực tiếp một khoản đã thu (ngoại lệ: chiến dịch gian lận/vi phạm bị dừng trước khi giải ngân,
+   * khoản bị ghi nhận trùng...). Bắt buộc lý do, OTP; khoản SePay bắt buộc mã chuyển khoản thật.
+   */
   @Post("donations/:id/refund")
   @UseGuards(StepUpGuard)
   @RequireStepUp(StepUpPurpose.ADMIN_REFUND)

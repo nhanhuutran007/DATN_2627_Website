@@ -2171,11 +2171,12 @@ paths:
   /admin/refunds/auto-summary:
     get:
       operationId: adminAutoRefundSummary
-      summary: Theo dõi hoàn tiền tự động khi dự án không đạt mục tiêu (chỉ admin)
+      summary: Theo dõi cam kết được giải phóng và hồ sơ hoàn chờ xử lý (chỉ admin)
       description: >-
-        Hoàn tiền tự động không có cấu hình: khi chiến dịch hết hạn không đạt mục tiêu hoặc bị hủy, khoản cam kết
-        được trả về ví Góp Mầm (`released`) và khoản đã thu qua ví/cổng có API được tự hoàn (cron 10 phút, audit
-        `refund.auto_approve`). Yêu cầu do người ủng hộ gửi, khoản SePay và rút tiền ví luôn chờ admin duyệt thủ công.
+        Chính sách hoàn tiền thu gọn theo mô hình Kickstarter: chiến dịch không đạt mục tiêu hoặc bị hủy thì cam kết
+        được giải phóng (`released`), không trừ tiền nên không cần hoàn. Không có API người ủng hộ tự yêu cầu hoàn và
+        không có tác vụ tự hoàn tiền. Hồ sơ hoàn chỉ được hệ thống mở cho khoản đã thu của chiến dịch bị dừng trước khi
+        giải ngân; admin duyệt thủ công. `autoRefunds` chỉ còn số liệu lịch sử của cơ chế tự hoàn trước đây.
       security:
         - bearerAuth: []
       parameters:
@@ -3515,48 +3516,14 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           description: Khoản ủng hộ chưa xác nhận
-  /donations/{id}/refund-request:
-    post:
-      operationId: requestRefund
-      x-step-up-purpose: refund_request  # cần header X-Step-Up-Token, xem /auth/step-up/verify
-      summary: Người ủng hộ yêu cầu hoàn một khoản của mình
-      description: >-
-        Được yêu cầu khi chiến dịch thất bại/bị hủy, hoặc trong 7 ngày sau khi ủng hộ nếu chiến dịch
-        còn đang gây quỹ (409 nếu không đủ điều kiện hoặc đã có yêu cầu chờ xử lý). Admin duyệt.
-        Rate limit 5 lần/giờ/IP. Ghi audit `refund.request` (số tài khoản chỉ lưu 4 số cuối).
-        Khoản qua SePay bắt buộc khai tài khoản nhận hoàn (400 nếu thiếu) vì SePay không có API hoàn tiền —
-        admin chuyển khoản trả lại thủ công. Ba trường tài khoản phải đi cùng nhau.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: "#/components/parameters/IdPath"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [reason]
-              properties:
-                reason: { type: string, minLength: 10, maxLength: 1000 }
-                bankName: { type: string, minLength: 2, maxLength: 100 }
-                bankAccountNumber: { type: string, pattern: "^\\d{6,19}$", description: Bỏ khoảng trắng/dấu chấm/gạch ngang trước khi kiểm tra }
-                bankAccountName: { type: string, minLength: 2, maxLength: 100, description: Chuẩn hóa chữ in hoa }
-      responses:
-        "201":
-          description: Đã tạo yêu cầu (pending)
-        "400":
-          description: Khoản qua SePay chưa khai đủ tài khoản nhận hoàn
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: Không đủ điều kiện hoặc trùng yêu cầu
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
   /refund-requests/mine:
     get:
       operationId: listMyRefundRequests
-      summary: Yêu cầu hoàn tiền của tôi
+      summary: Hồ sơ hoàn tiền của tôi
+      description: >-
+        Hồ sơ do hệ thống mở khi chiến dịch bị dừng sau khi đã thu tiền (chưa giải ngân), hoặc hồ sơ cũ.
+        Người ủng hộ không tự tạo yêu cầu hoàn (đã gỡ `POST /donations/{id}/refund-request`); khoản SePay
+        bổ sung tài khoản nhận qua `PATCH /refund-requests/{id}/bank` (OTP `refund_request`).
       security:
         - bearerAuth: []
       responses:

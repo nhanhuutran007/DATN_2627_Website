@@ -1,0 +1,209 @@
+\section{CƠ SỞ LÝ THUYẾT}\label{sec:chuong2}
+
+Chương này trình bày các kiến thức nền tảng mà đề tài sử dụng: mô hình gây quỹ cộng đồng, kiến trúc và công nghệ xây dựng ứng dụng web, các kỹ thuật bảo mật và bảo đảm tính đúng của giao dịch, các phương pháp học máy cùng thước đo đánh giá, và cuối cùng là các nền tảng, nghiên cứu liên quan.
+
+\subsection{Gây quỹ cộng đồng}
+
+\subsubsection{Khái niệm và các hình thức}
+
+Gây quỹ cộng đồng là việc một cá nhân hoặc tổ chức kêu gọi nhiều người đóng góp, mỗi người một khoản tương đối nhỏ, thông qua một nền tảng trực tuyến, để thực hiện một dự án cụ thể \citep{mollick2014dynamics}. Theo quyền lợi mà người đóng góp nhận lại, có bốn hình thức chính \citep{belleflamme2014crowdfunding}:
+
+\begin{itemize}
+    \item \textbf{Quyên góp (donation-based):} người ủng hộ không nhận lại lợi ích vật chất, thường gặp ở các dự án từ thiện, xã hội.
+    \item \textbf{Đổi quà (reward-based):} người ủng hộ nhận sản phẩm, quà tặng hoặc trải nghiệm tương ứng với mức ủng hộ; thường gặp ở dự án sáng tạo, khởi nghiệp.
+    \item \textbf{Cho vay (lending-based):} người đóng góp cho vay và nhận lại gốc, có thể kèm lãi.
+    \item \textbf{Góp vốn (equity-based):} người đóng góp nhận cổ phần của doanh nghiệp.
+\end{itemize}
+
+Góp Mầm kết hợp hai hình thức đầu: chiến dịch xã hội có thể chỉ nhận ủng hộ, còn chiến dịch khởi nghiệp có thể kèm các mức quà. Hai hình thức cho vay và góp vốn liên quan tới quy định về chứng khoán, tín dụng nên nằm ngoài phạm vi đề tài.
+
+\subsubsection{Mô hình ``giữ tất cả'' và ``tất cả hoặc không''}
+
+Theo cách xử lý số tiền khi chiến dịch kết thúc, có hai mô hình \citep{cumming2020crowdfunding}:
+
+\begin{itemize}
+    \item \textbf{Giữ tất cả (keep-it-all):} chủ dự án nhận toàn bộ số tiền đã huy động dù có đạt mục tiêu hay không. GoFundMe áp dụng mô hình này.
+    \item \textbf{Tất cả hoặc không (all-or-nothing):} người ủng hộ chỉ cam kết; tiền chỉ được thu khi chiến dịch đạt mục tiêu trước hạn, nếu không thì cam kết bị hủy và không ai mất tiền. Kickstarter áp dụng mô hình này \citep{kickstarter_rules}.
+\end{itemize}
+
+Mô hình tất cả hoặc không giảm rủi ro cho người ủng hộ, vì một dự án thiếu vốn sẽ không phải thực hiện dở dang, và tạo động lực để chủ dự án đặt mục tiêu thực tế. \citet{cumming2020crowdfunding} cho thấy các chiến dịch theo mô hình này có xu hướng đặt mục tiêu cao hơn nhưng lại có tỷ lệ thành công cao hơn, vì cam kết không thu tiền đóng vai trò như một tín hiệu đáng tin cậy về chất lượng dự án. Góp Mầm chọn mô hình tất cả hoặc không: người ủng hộ cam kết khi chiến dịch đang gây quỹ và chỉ chuyển khoản khi chiến dịch đạt mục tiêu.
+
+\subsubsection{Vòng đời chiến dịch và yêu cầu minh bạch}
+
+Một chiến dịch gây quỹ thường trải qua các giai đoạn: soạn hồ sơ, nền tảng xét duyệt, phát hành và kêu gọi trong một khoảng thời gian giới hạn, chốt kết quả khi hết hạn, thu tiền và giải ngân, thực hiện dự án và báo cáo cho người ủng hộ. Khoảng thời gian gây quỹ thường giới hạn (Kickstarter cho phép tối đa 60 ngày) để tạo cảm giác cấp bách và tránh chiến dịch kéo dài không hiệu quả.
+
+Minh bạch là yếu tố quyết định niềm tin. Ở Việt Nam, Nghị định 93/2021/NĐ-CP yêu cầu tổ chức, cá nhân vận động đóng góp tự nguyện phải công khai thông tin tiếp nhận, phân phối và sử dụng nguồn đóng góp \citep{nd93_2021}. Một nền tảng gây quỹ vì vậy cần: số liệu huy động sinh từ giao dịch đã xác minh chứ không do người dùng tự nhập; sổ cái giao dịch công khai; báo cáo chi tiêu kèm chứng từ; và nhật ký kiểm toán cho mọi thay đổi quan trọng.
+
+\subsection{Kiến trúc và công nghệ xây dựng ứng dụng web}
+
+\subsubsection{Kiến trúc client -- server và REST API}
+
+Ứng dụng web hiện đại thường tách thành phần giao diện (client) và phần xử lý nghiệp vụ (server) giao tiếp qua giao diện lập trình ứng dụng (API). REST là phong cách kiến trúc trong đó mỗi tài nguyên được định danh bằng URL, thao tác qua các phương thức HTTP chuẩn (GET, POST, PATCH, DELETE) và mỗi yêu cầu mang đủ thông tin để xử lý mà máy chủ không cần lưu trạng thái phiên \citep{fielding2000rest}. Tính không lưu trạng thái cho phép chạy nhiều bản máy chủ phía sau một bộ cân bằng tải để mở rộng theo chiều ngang.
+
+Khi hệ thống gồm nhiều thành phần với ngôn ngữ và vòng đời khác nhau, việc tách thành các dịch vụ độc lập có ranh giới rõ ràng giúp mỗi thành phần được phát triển, triển khai và mở rộng riêng \citep{newman2021microservices}. Đề tài không theo kiến trúc vi dịch vụ đầy đủ mà chỉ tách ba thành phần: giao diện, backend nghiệp vụ và dịch vụ AI. Dịch vụ AI viết bằng Python được tách riêng vì hệ sinh thái học máy của Python đầy đủ nhất, đồng thời sự cố của AI không làm gián đoạn nghiệp vụ chính.
+
+\subsubsection{Next.js và render phía máy chủ}
+
+Next.js là framework xây dựng trên React \citep{nextjs_docs}. Ngoài render phía trình duyệt, Next.js hỗ trợ render phía máy chủ (SSR): HTML của trang được tạo sẵn trên máy chủ rồi gửi về trình duyệt. SSR giúp trang hiển thị nhanh hơn ở lần tải đầu và cho phép công cụ tìm kiếm đọc được nội dung, rất quan trọng với trang chi tiết dự án cần được chia sẻ và tìm thấy. Next.js dùng cơ chế App Router: mỗi thư mục trong \texttt{app/} là một đường dẫn, kèm các tệp đặc biệt cho bố cục, trang tải và trang lỗi.
+
+\subsubsection{NestJS và kiến trúc nhiều lớp}
+
+NestJS là framework Node.js viết bằng TypeScript, tổ chức ứng dụng thành các module, mỗi module gồm controller, service và provider được kết nối bằng cơ chế tiêm phụ thuộc (dependency injection) \citep{nestjs_docs}. Mỗi yêu cầu đi qua chuỗi thành phần có sẵn của framework:
+
+\begin{itemize}
+    \item \textbf{Guard:} quyết định yêu cầu có được xử lý hay không, dùng cho xác thực và phân quyền.
+    \item \textbf{Pipe:} kiểm tra và chuyển đổi dữ liệu đầu vào theo đối tượng truyền dữ liệu (DTO) khai báo bằng \texttt{class-validator}.
+    \item \textbf{Interceptor:} bọc quanh việc xử lý, ví dụ lọc các trường nhạy cảm trước khi trả về.
+    \item \textbf{Controller -- Service -- Repository:} controller nhận yêu cầu HTTP, service chứa nghiệp vụ, repository truy cập cơ sở dữ liệu qua ORM.
+\end{itemize}
+
+TypeORM là thư viện ánh xạ đối tượng -- quan hệ (ORM) cho TypeScript, cho phép khai báo bảng dưới dạng lớp thực thể và thay đổi lược đồ cơ sở dữ liệu bằng migration có thứ tự, có hàm hoàn tác \citep{typeorm_docs}. ORM sinh truy vấn có tham số nên hạn chế được tấn công chèn mã SQL.
+
+\subsubsection{FastAPI cho dịch vụ AI}
+
+FastAPI là framework web Python dựa trên chuẩn ASGI, dùng chú thích kiểu (type hints) và thư viện Pydantic để kiểm tra dữ liệu vào ra và tự sinh tài liệu OpenAPI \citep{fastapi_docs}. FastAPI phù hợp để đóng gói mô hình scikit-learn \citep{pedregosa2011sklearn} thành các API suy luận nhẹ.
+
+\subsubsection{Cơ sở dữ liệu và bộ nhớ đệm}
+
+MySQL là hệ quản trị cơ sở dữ liệu quan hệ hỗ trợ giao dịch ACID qua engine InnoDB, phù hợp với dữ liệu tiền cần tính nhất quán cao. Redis là kho dữ liệu khóa -- giá trị trong bộ nhớ, thường dùng làm bộ đệm và bộ đếm; trong đề tài, Redis giữ bộ đếm giới hạn tần suất dùng chung giữa các bản backend.
+
+\subsubsection{Container hóa và hạ tầng dưới dạng mã}
+
+Docker đóng gói ứng dụng cùng môi trường chạy thành image; Docker Compose khởi động nhiều container cùng mạng nội bộ chỉ bằng một tệp cấu hình \citep{docker_compose_docs}. Trên AWS, Amazon ECS Fargate chạy container mà không cần quản lý máy chủ \citep{aws_ecs_docs}; Application Load Balancer phân phối yêu cầu tới các bản đang chạy; Amazon RDS cung cấp MySQL được quản lý. Terraform mô tả toàn bộ hạ tầng dưới dạng mã (IaC), cho phép tạo, thay đổi và hủy hạ tầng một cách lặp lại được \citep{terraform_docs}.
+
+\subsection{Bảo mật và tính đúng của giao dịch}
+
+\subsubsection{Xác thực bằng JSON Web Token}
+
+JSON Web Token (JWT) là chuỗi gồm phần đầu, phần nội dung và chữ ký, cho phép máy chủ xác minh danh tính người dùng mà không lưu phiên \citep{rfc7519_jwt}. Hệ thống thường dùng hai loại token: access token có thời hạn ngắn đi kèm mỗi yêu cầu, và refresh token có thời hạn dài hơn để xin access token mới. Kỹ thuật \emph{xoay vòng refresh token} cấp refresh token mới mỗi lần làm mới và vô hiệu token cũ; nếu một token cũ bị dùng lại, đó là dấu hiệu token bị đánh cắp và hệ thống thu hồi mọi phiên của tài khoản. Với thao tác nhạy cảm (đổi mật khẩu, hoàn tiền, giải ngân), hệ thống yêu cầu \emph{xác minh bổ sung} (step-up authentication) bằng mã dùng một lần (OTP) gửi qua email.
+
+Mật khẩu không được lưu dạng gốc mà được băm bằng bcrypt, một hàm băm chậm có muối (salt), làm cho việc dò mật khẩu bằng vét cạn trở nên tốn kém.
+
+\subsubsection{Xác thực thông báo thanh toán}
+
+Cổng thanh toán báo kết quả cho nền tảng qua thông báo thanh toán tức thời (IPN) hoặc webhook gửi tới một URL công khai. Vì bất kỳ ai cũng có thể gửi yêu cầu tới URL này, nền tảng phải xác minh nguồn gốc thông báo: bằng chữ ký HMAC tính trên nội dung với khóa bí mật chung \citep{rfc2104_hmac}, hoặc bằng khóa bí mật gửi kèm trong header như cách SePay thực hiện \citep{sepay_docs}. Ngoài ra, nền tảng phải đối chiếu số tiền và mã đơn với dữ liệu của mình, không tin vào trạng thái do trình duyệt gửi lên.
+
+\subsubsection{Idempotency, cập nhật có điều kiện và khóa phân tán}
+
+Trong hệ thống phân tán, một yêu cầu có thể bị gửi lại (người dùng bấm hai lần, mạng chập chờn, cổng thanh toán gửi IPN lặp). Các kỹ thuật sau giúp mỗi giao dịch chỉ được ghi nhận đúng một lần \citep{kleppmann2017ddia}:
+
+\begin{itemize}
+    \item \textbf{Khóa idempotency:} client gửi kèm một khóa duy nhất cho mỗi thao tác; máy chủ gặp lại khóa đã xử lý thì trả về kết quả cũ thay vì tạo bản ghi mới.
+    \item \textbf{Cập nhật có điều kiện:} câu lệnh cập nhật chỉ đổi trạng thái khi bản ghi vẫn đang ở trạng thái mong đợi (ví dụ \texttt{UPDATE \ldots{} WHERE status = 'pending'}); khi hai tiến trình xử lý đồng thời, chỉ một tiến trình cập nhật thành công.
+    \item \textbf{Khóa có thời hạn thuê (lease):} khi nhiều bản ứng dụng cùng chạy tác vụ định kỳ, mỗi lượt chỉ bản nào giành được khóa mới được chạy; khóa tự hết hạn sau một khoảng thời gian để không bị kẹt khi tiến trình giữ khóa gặp sự cố.
+\end{itemize}
+
+\subsubsection{Các rủi ro bảo mật ứng dụng web}
+
+Danh sách OWASP Top 10 tổng hợp các nhóm rủi ro phổ biến nhất của ứng dụng web, gồm kiểm soát truy cập sai, lỗi mã hóa, tấn công chèn mã (SQL injection, XSS), thiết kế không an toàn, cấu hình sai, thành phần có lỗ hổng, lỗi xác thực, lỗi toàn vẹn dữ liệu, thiếu ghi log và giám sát, giả mạo yêu cầu phía máy chủ \citep{owasp_top10_2021}. Đáng chú ý là \emph{kiểm soát truy cập sai} đứng đầu danh sách: mọi kiểm tra quyền phải thực hiện ở máy chủ theo vai trò và quyền sở hữu, việc ẩn nút trên giao diện chỉ phục vụ trải nghiệm. Ngoài ra, việc xử lý dữ liệu cá nhân phải tuân thủ Nghị định 13/2023/NĐ-CP, trong đó có nguyên tắc thu thập tối thiểu và chỉ xử lý khi có sự đồng ý của chủ thể dữ liệu \citep{nd13_2023}.
+
+\subsection{Học máy cho các bài toán của đề tài}
+
+Đề tài có ba bài toán học máy: dự đoán xác suất một chiến dịch đạt mục tiêu (phân loại nhị phân có ước lượng xác suất), phát hiện giao dịch bất thường (phân loại nhị phân với dữ liệu mất cân bằng) và gợi ý dự án (xếp hạng).
+
+\subsubsection{Hồi quy logistic}
+
+Hồi quy logistic ước lượng xác suất lớp dương bằng cách đưa tổ hợp tuyến tính của các đặc trưng qua hàm sigmoid:
+\begin{equation}
+    P(y = 1 \mid \mathbf{x}) = \sigma(\mathbf{w}^\top \mathbf{x} + b) = \frac{1}{1 + e^{-(\mathbf{w}^\top \mathbf{x} + b)}}
+\end{equation}
+Mô hình đơn giản, dễ giải thích và thường được dùng làm phương án nền để so sánh. Hạn chế của mô hình là chỉ biểu diễn được quan hệ tuyến tính trên thang log-odds, trong khi quan hệ giữa mục tiêu vốn, thời hạn và khả năng thành công thường phi tuyến.
+
+\subsubsection{Cây quyết định và các phương pháp tổ hợp}
+
+Cây quyết định chia không gian đặc trưng thành các vùng bằng chuỗi điều kiện, nắm bắt tốt quan hệ phi tuyến và tương tác giữa các đặc trưng nhưng dễ quá khớp. Hai cách tổ hợp nhiều cây phổ biến là:
+
+\begin{itemize}
+    \item \textbf{Rừng ngẫu nhiên (Random Forest):} huấn luyện nhiều cây độc lập trên các mẫu bootstrap và tập con đặc trưng ngẫu nhiên, rồi lấy trung bình dự đoán \citep{breiman2001rf}.
+    \item \textbf{Tăng cường gradient (Gradient Boosting):} xây dựng các cây \emph{tuần tự}, mỗi cây mới học phần sai số còn lại của các cây trước theo hướng giảm gradient của hàm mất mát \citep{friedman2001gbm}:
+    \begin{equation}
+        F_m(\mathbf{x}) = F_{m-1}(\mathbf{x}) + \eta \, h_m(\mathbf{x}), \qquad h_m \approx -\left.\frac{\partial L(y, F)}{\partial F}\right|_{F = F_{m-1}}
+    \end{equation}
+    trong đó $\eta$ là tốc độ học và $h_m$ là cây thứ $m$.
+\end{itemize}
+
+\textbf{HistGradientBoosting} của scikit-learn là một bản tăng cường gradient lấy cảm hứng từ LightGBM \citep{ke2017lightgbm}: các giá trị đặc trưng liên tục được gom vào tối đa 255 khoảng (histogram) trước khi tìm điểm chia, nhờ đó huấn luyện nhanh trên hàng trăm nghìn mẫu, hỗ trợ trực tiếp giá trị thiếu và đặc trưng phân loại. Đây là mô hình chính của đề tài cho cả dự đoán thành công và phát hiện gian lận.
+
+\subsubsection{Phát hiện bất thường và phát hiện gian lận}
+
+Phát hiện gian lận có thể tiếp cận theo hai hướng \citep{bolton2002fraud}. Hướng \emph{không giám sát} tìm các điểm khác biệt với số đông mà không cần nhãn, ví dụ Isolation Forest cô lập điểm bất thường bằng các phép chia ngẫu nhiên \citep{liu2008iforest}. Hướng \emph{có giám sát} học từ các giao dịch đã được gán nhãn gian lận. Điểm bất thường thống kê không nhất thiết trùng với gian lận thật, nên khi có dữ liệu có nhãn, mô hình có giám sát thường tốt hơn. Trong thực tế, mô hình học máy được kết hợp với luật nghiệp vụ do chuyên gia đặt ra, và mọi cảnh báo đều do con người xem xét trước khi xử lý.
+
+\subsubsection{Hệ gợi ý}
+
+Hệ gợi ý xếp hạng các mục mà người dùng có khả năng quan tâm \citep{ricci2015recsys}. Ba cách tiếp cận cơ bản gồm: \emph{lọc theo nội dung} (gợi ý mục giống với những gì người dùng đã quan tâm), \emph{lọc cộng tác} (dựa trên hành vi của những người dùng tương tự) và \emph{gợi ý theo độ phổ biến}. Hệ gợi ý trong thực tế thường kết hợp nhiều tín hiệu, có trọng số giảm dần theo thời gian để ưu tiên hành vi gần đây, và luôn có phương án dự phòng là danh sách phổ biến khi chưa đủ dữ liệu về người dùng (vấn đề khởi đầu lạnh).
+
+\subsubsection{Chia dữ liệu theo thời gian}
+
+Với dữ liệu có yếu tố thời gian, việc chia ngẫu nhiên tập huấn luyện và kiểm tra có thể làm rò rỉ thông tin từ tương lai, khiến kết quả đánh giá lạc quan hơn thực tế. Đề tài luôn sắp dữ liệu theo thời gian: phần cũ nhất để huấn luyện, phần kế tiếp để chọn cấu hình (tập kiểm định), phần mới nhất để kiểm tra. Kiểm định chéo cũng được thực hiện theo thời gian (time-series cross-validation), trong đó mỗi lượt chỉ dùng dữ liệu quá khứ để dự đoán dữ liệu tương lai.
+
+\subsubsection{Thước đo đánh giá mô hình phân loại}
+
+\begin{itemize}
+    \item \textbf{ROC-AUC:} diện tích dưới đường cong ROC (tỷ lệ dương thật theo tỷ lệ dương giả khi thay đổi ngưỡng), bằng xác suất một mẫu dương ngẫu nhiên được chấm điểm cao hơn một mẫu âm ngẫu nhiên \citep{fawcett2006roc}. Giá trị 0,5 tương đương đoán ngẫu nhiên, 1 là xếp hạng hoàn hảo.
+    \item \textbf{PR-AUC:} diện tích dưới đường cong độ chính xác -- độ phủ. Với dữ liệu mất cân bằng như gian lận (khoảng 3,5\% giao dịch), PR-AUC phản ánh chất lượng tốt hơn ROC-AUC; mốc so sánh là tỷ lệ lớp dương \citep{saito2015pr}.
+    \item \textbf{Brier score:} sai số bình phương trung bình giữa xác suất dự đoán $p_i$ và nhãn thật $y_i$, càng nhỏ càng tốt \citep{brier1950verification}:
+    \begin{equation}
+        \text{Brier} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2
+    \end{equation}
+    \item \textbf{Sai số hiệu chuẩn kỳ vọng (ECE):} chia các dự đoán vào $M$ khoảng xác suất $B_m$, rồi lấy trung bình có trọng số độ chênh giữa tỷ lệ thực tế $\text{acc}(B_m)$ và xác suất dự đoán trung bình $\text{conf}(B_m)$ \citep{guo2017calibration}:
+    \begin{equation}
+        \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
+    \end{equation}
+    Một mô hình được hiệu chuẩn tốt khi trong các chiến dịch được dự đoán 70\%, khoảng 70\% thực sự thành công. Khi xác suất bị lệch, có thể hiệu chỉnh bằng hồi quy isotonic hoặc hàm sigmoid (phương pháp Platt) \citep{niculescu2005predicting}.
+    \item \textbf{Mức quan trọng hoán vị (permutation importance):} đo mức giảm hiệu năng khi xáo trộn ngẫu nhiên giá trị của một đặc trưng, cho biết mô hình dựa vào đặc trưng đó đến đâu \citep{breiman2001rf}.
+\end{itemize}
+
+Với hệ gợi ý, đề tài dùng \textbf{Hit@K} (tỷ lệ trường hợp mục đúng nằm trong $K$ mục đầu) và \textbf{MRR} (trung bình nghịch đảo thứ hạng của mục đúng):
+\begin{equation}
+    \text{Hit@}K = \frac{1}{|U|}\sum_{u \in U} \mathbb{1}\left[\text{rank}_u \le K\right], \qquad
+    \text{MRR} = \frac{1}{|U|}\sum_{u \in U} \frac{1}{\text{rank}_u}
+\end{equation}
+
+\subsubsection{AI có trách nhiệm và con người trong vòng quyết định}
+
+Hướng dẫn tương tác người -- AI khuyến nghị hệ thống phải cho người dùng biết AI làm được gì, mức độ chắc chắn ra sao, giải thích vì sao đưa ra kết quả và cho phép con người sửa hoặc bỏ qua kết quả đó \citep{amershi2019guidelines}. Trong một nền tảng tài chính cộng đồng, kết quả sai của AI có thể gây thiệt hại cho chủ dự án (bị từ chối oan) hoặc người ủng hộ (bị gợi ý dự án gian lận). Vì vậy đề tài áp dụng nguyên tắc: AI chỉ hỗ trợ, mọi quyết định khóa, từ chối hoặc tạm dừng đều do quản trị viên xác nhận; kết quả AI luôn kèm giải thích, phiên bản mô hình và phương án dự phòng không dùng AI.
+
+\subsection{Các nghiên cứu và nền tảng liên quan}
+
+\subsubsection{Các nghiên cứu dự đoán thành công của chiến dịch}
+
+\citet{mollick2014dynamics} phân tích hơn 48.000 dự án Kickstarter và cho thấy các yếu tố như mục tiêu vốn, thời hạn gây quỹ, việc có video giới thiệu và mạng lưới quan hệ của chủ dự án đều liên quan tới khả năng thành công; mục tiêu càng cao và thời hạn càng dài thì khả năng thành công càng giảm. \citet{greenberg2013crowdfunding} dùng các đặc trưng tĩnh có sẵn lúc phát hành (mục tiêu, thời hạn, lĩnh vực, độ dài mô tả) để dự đoán kết quả với độ chính xác khoảng 68\%. \citet{etter2013launch} bổ sung dữ liệu động (số tiền theo thời gian, tương tác mạng xã hội) và đạt độ chính xác trên 76\% chỉ sau vài giờ đầu của chiến dịch. \citet{mitra2014language} chỉ ra rằng ngôn ngữ trong phần mô tả dự án cũng mang tín hiệu dự đoán đáng kể.
+
+Các nghiên cứu này cho thấy bài toán có thể giải ở mức hữu ích nhưng không thể chính xác tuyệt đối. Đề tài chỉ dùng thông tin có sẵn \emph{trước khi phát hành} (vì mục đích là giúp chủ dự án điều chỉnh hồ sơ), huấn luyện trên dữ liệu Kickstarter quy mô lớn hơn \citep{kaggle_kickstarter,webrobots_kickstarter}, chia dữ liệu theo thời gian và báo cáo thêm các thước đo về độ tin cậy của xác suất (Brier, ECE) thay vì chỉ độ chính xác.
+
+\subsubsection{So sánh với các nền tảng hiện có}
+
+Bảng~\ref{tab:so_sanh_nen_tang} so sánh Góp Mầm với hai nền tảng tiêu biểu và hình thức quyên góp qua mạng xã hội phổ biến tại Việt Nam. Nền tảng quốc tế chưa hỗ trợ thanh toán nội địa, còn quyên góp qua mạng xã hội thiếu xét duyệt và giải trình; Góp Mầm hướng tới khoảng trống này.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{2.5cm}|L{2.6cm}|L{2.7cm}|L{2.4cm}|L{3.6cm}|}
+    \caption{So sánh Góp Mầm với các nền tảng gây quỹ hiện có}
+    \label{tab:so_sanh_nen_tang} \\
+    \hline
+    \textbf{Tiêu chí} & \textbf{Kickstarter} & \textbf{GoFundMe} & \textbf{Mạng xã hội} & \textbf{Góp Mầm} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tiêu chí} & \textbf{Kickstarter} & \textbf{GoFundMe} & \textbf{Mạng xã hội} & \textbf{Góp Mầm} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    Loại dự án & Sáng tạo, khởi nghiệp & Cá nhân, xã hội, tổ chức & Chủ yếu từ thiện & Xã hội và khởi nghiệp, gây quỹ cho tổ chức \\
+    \hline
+    Mô hình thu tiền & Tất cả hoặc không & Giữ tất cả & Chuyển khoản ngay & Tất cả hoặc không, thanh toán QR khi đạt mục tiêu \\
+    \hline
+    Xét duyệt trước khi phát hành & Có & Không bắt buộc & Không & Có, kèm sàng lọc tự động theo luật \\
+    \hline
+    Minh bạch sử dụng quỹ & Bài cập nhật do chủ dự án tự viết & Cam kết hoàn tiền khi gian lận \citep{gofundme_guarantee} & Sao kê tài khoản (nếu có) & Sổ cái công khai, mốc tiến độ, khoản chi kèm chứng từ, điểm minh bạch \\
+    \hline
+    Xác minh tổ chức thụ hưởng & Không áp dụng & Có (tổ chức từ thiện) & Không & Có, quản trị viên đối chiếu giấy phép \\
+    \hline
+    Hỗ trợ bằng AI & Không công bố cho người dùng & Không công bố cho người dùng & Không & Gợi ý dự án, dự đoán thành công, cảnh báo gian lận, có giải thích \\
+    \hline
+    Thanh toán nội địa Việt Nam & Không & Không & Có & Có (QR chuyển khoản qua SePay) \\
+    \hline
+\end{longtable}
+\endgroup

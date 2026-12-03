@@ -1,0 +1,71 @@
+This is BibTeX, Version 0.99e
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+Reallocating 'name_of_file' (item size: 1) to 8 items.
+The style file: apacite.bst
+Reallocating 'name_of_file' (item size: 1) to 21 items.
+A level-1 auxiliary file: content/Chapter1.aux
+Reallocating 'name_of_file' (item size: 1) to 21 items.
+A level-1 auxiliary file: content/Chapter2.aux
+Reallocating 'name_of_file' (item size: 1) to 21 items.
+A level-1 auxiliary file: content/Chapter3.aux
+Reallocating 'name_of_file' (item size: 1) to 21 items.
+A level-1 auxiliary file: content/Chapter4.aux
+Reallocating 'name_of_file' (item size: 1) to 21 items.
+A level-1 auxiliary file: content/Chapter5.aux
+Reallocating 'name_of_file' (item size: 1) to 16 items.
+Reallocating 'glb_str_end' (item size: 4) to 20 items.
+Reallocating 'glb_str_ptr' (item size: 4) to 20 items.
+Reallocating 'global_strs' (item size: 1) to 4000000 items.
+Reallocating 'singl_function' (item size: 4) to 100 items.
+Reallocating 'wiz_functions' (item size: 4) to 6000 items.
+Reallocating 'singl_function' (item size: 4) to 100 items.
+Reallocating 'singl_function' (item size: 4) to 100 items.
+Reallocating 'wiz_functions' (item size: 4) to 9000 items.
+Reallocating 'singl_function' (item size: 4) to 100 items.
+Database file #1: tailieuthamkhao.bib
+apacite.bst [2013/07/21 v6.03 APA bibliography style]
+Warning--No address in rfc7519_jwt
+Warning--No address in rfc2104_hmac
+You've used 44 entries,
+            6951 wiz_defined-function locations,
+            1497 strings with 18177 characters,
+and the built_in function-call counts, 75168 in all, are:
+= -- 9469
+> -- 648
+< -- 3278
++ -- 3067
+- -- 127
+* -- 4372
+:= -- 12997
+add.period$ -- 192
+call.type$ -- 44
+change.case$ -- 756
+chr.to.int$ -- 0
+cite$ -- 90
+duplicate$ -- 1934
+empty$ -- 3201
+format.name$ -- 978
+if$ -- 14943
+int.to.chr$ -- 0
+int.to.str$ -- 132
+missing$ -- 0
+newline$ -- 1050
+num.names$ -- 352
+pop$ -- 2381
+preamble$ -- 1
+purify$ -- 176
+quote$ -- 0
+skip$ -- 4603
+stack$ -- 0
+substring$ -- 3426
+swap$ -- 1090
+text.length$ -- 165
+text.prefix$ -- 0
+top$ -- 1
+type$ -- 4096
+warning$ -- 2
+while$ -- 349
+width$ -- 0
+write$ -- 1248
+(There were 2 warnings)

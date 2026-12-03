@@ -105,14 +105,10 @@ export function fetchReceipt(donationId: string): Promise<DonationReceipt> {
   return api.get<DonationReceipt>(`/donations/${encodeURIComponent(donationId)}/receipt`);
 }
 
-export function requestRefund(
-  donationId: string,
-  input: { reason: string } & Partial<RefundBankAccount>,
-): Promise<RefundRequest> {
-  return api.post<RefundRequest>(`/donations/${encodeURIComponent(donationId)}/refund-request`, input);
-}
+// Không có hàm "người ủng hộ yêu cầu hoàn tiền": đã gỡ theo chính sách kiểu Kickstarter (hủy cam kết
+// trước hạn thay cho hoàn tiền; hoàn chỉ là ngoại lệ do admin xử lý trước khi giải ngân).
 
-/** Bổ sung tài khoản nhận hoàn cho yêu cầu hệ thống tự tạo (chiến dịch không đạt mục tiêu); cần OTP. */
+/** Bổ sung tài khoản nhận hoàn cho hồ sơ hệ thống tạo (chiến dịch bị dừng sau khi đã thu tiền); cần OTP. */
 export function updateRefundBank(requestId: string, input: RefundBankAccount): Promise<RefundRequest> {
   return api.patch<RefundRequest>(`/refund-requests/${encodeURIComponent(requestId)}/bank`, input);
 }

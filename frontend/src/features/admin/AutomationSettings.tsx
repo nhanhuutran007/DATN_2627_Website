@@ -123,9 +123,10 @@ function refundLabel(event: AutoRefundEvent): { text: string; tone: string } {
 const money = (value: number) => `${Math.round(value).toLocaleString("vi-VN")}\u00A0₫`;
 
 /**
- * Theo dõi hoàn tiền tự động (đặt ở mục "Hoàn tiền"): khi dự án hết hạn mà không đạt mục tiêu hoặc bị hủy,
- * hệ thống tự hủy khoản cam kết (không trừ tiền) hoặc hoàn khoản đã thu. Không có nút bật/tắt — các yêu cầu
- * hoàn tiền khác đều do admin kiểm tra và duyệt thủ công ở danh sách bên dưới.
+ * Theo dõi ở mục "Hoàn tiền" (chính sách thu gọn kiểu Kickstarter): dự án không đạt mục tiêu hoặc bị hủy thì
+ * cam kết được giải phóng, không trừ tiền nên không phải hoàn. Hệ thống không còn tự hoàn tiền; hồ sơ hoàn
+ * chỉ mở cho khoản đã thu của chiến dịch bị dừng trước khi giải ngân và do admin xử lý ở danh sách bên dưới.
+ * Dòng "Hoàn qua cổng thanh toán" trong bảng chỉ là lịch sử của cơ chế tự hoàn trước đây.
  */
 export function RefundAutoMonitor({ refreshKey = 0 }: { refreshKey?: number }) {
   const [summary, setSummary] = useState<AutoRefundSummary | null>(null);
@@ -136,7 +137,7 @@ export function RefundAutoMonitor({ refreshKey = 0 }: { refreshKey?: number }) {
     let active = true;
     fetchAutoRefundSummary(dateRangeParams(range))
       .then((value) => active && setSummary(value))
-      .catch((err: unknown) => active && setError(errorText(err, "Không tải được số liệu hoàn tiền tự động.")));
+      .catch((err: unknown) => active && setError(errorText(err, "Không tải được số liệu cam kết.")));
     return () => {
       active = false;
     };
@@ -147,10 +148,10 @@ export function RefundAutoMonitor({ refreshKey = 0 }: { refreshKey?: number }) {
       <div className="card-heading">
         <div>
           <p className="eyebrow">Theo dõi</p>
-          <h2 id="refund-monitor-title">Hoàn tiền tự động khi dự án không đạt mục tiêu</h2>
+          <h2 id="refund-monitor-title">Cam kết được giải phóng khi dự án không đạt</h2>
         </div>
         <div className="risk-heading-actions">
-          <DateRangeFilter label="Lọc theo thời điểm hoàn" value={range} onChange={setRange} />
+          <DateRangeFilter label="Lọc theo thời điểm" value={range} onChange={setRange} />
         </div>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -163,26 +164,21 @@ export function RefundAutoMonitor({ refreshKey = 0 }: { refreshKey?: number }) {
               <dd><b>{money(summary.releasedPledges.amount)}</b></dd>
               <dd className="stat-meta">{summary.releasedPledges.count.toLocaleString("vi-VN")} khoản</dd>
             </div>
-            <div>
-              <dt>Khoản đã thu được tự hoàn</dt>
-              <dd><b>{money(summary.autoRefunds.amount)}</b></dd>
-              <dd className="stat-meta">{summary.autoRefunds.count.toLocaleString("vi-VN")} khoản</dd>
-            </div>
             <div className={summary.pendingManual > 0 ? "is-attention" : undefined}>
-              <dt>Chờ admin duyệt thủ công</dt>
+              <dt>Hồ sơ hoàn chờ xử lý</dt>
               <dd><b>{summary.pendingManual.toLocaleString("vi-VN")}</b></dd>
-              <dd className="stat-meta">yêu cầu hoàn tiền đang chờ</dd>
+              <dd className="stat-meta">chiến dịch bị dừng trước giải ngân</dd>
             </div>
           </dl>
           {summary.recent.length === 0 ? (
             <p className="table-muted">
-              {hasDateRange(range) ? "Không có khoản nào được hoàn tự động trong khoảng thời gian này." : "Chưa có khoản nào được hoàn tự động."}
+              {hasDateRange(range) ? "Không có cam kết nào được giải phóng trong khoảng thời gian này." : "Chưa có cam kết nào được giải phóng."}
             </p>
           ) : (
             <div className="table-scroll">
               <table>
                 <thead>
-                  <tr><th>Thời điểm</th><th>Dự án</th><th>Người ủng hộ</th><th className="num">Số tiền</th><th>Hình thức hoàn</th></tr>
+                  <tr><th>Thời điểm</th><th>Dự án</th><th>Người ủng hộ</th><th className="num">Số tiền</th><th>Xử lý</th></tr>
                 </thead>
                 <tbody>
                   {summary.recent.map((event) => (

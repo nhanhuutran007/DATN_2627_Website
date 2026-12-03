@@ -1,6 +1,7 @@
 /**
  * Câu hỏi thường gặp cho hộp hỗ trợ ở góc màn hình. Câu trả lời soạn sẵn, phải khớp nghiệp vụ thật
- * (thời hạn hoàn tiền: REFUND_WINDOW_DAYS ở finance.service; đơn chờ: DONATION_PENDING_TTL_MINUTES;
+ * (hoàn tiền: xem CHÍNH SÁCH HOÀN TIỀN ở finance.service — không có yêu cầu hoàn do người ủng hộ gửi;
+ * đơn chờ: DONATION_PENDING_TTL_MINUTES;
  * khóa đăng nhập: MAX_LOGIN_ATTEMPTS, LOGIN_LOCK_MINUTES ở users.service; mức tối thiểu: MIN_AMOUNT
  * ở DonationPanel).
  */
@@ -108,9 +109,10 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     id: "hoan-tien",
     question: "Tôi có thể yêu cầu hoàn tiền không?",
+    // Chính sách kiểu Kickstarter: hủy cam kết thay cho hoàn tiền; hoàn chỉ là ngoại lệ do quản trị viên xử lý.
     answer:
-      "Có. Bạn gửi yêu cầu hoàn tiền từ trang biên nhận trong vòng 7 ngày sau khi ủng hộ, hoặc bất cứ lúc nào nếu chiến dịch không đạt mục tiêu hay bị hủy. Nếu bạn thanh toán qua SePay, hãy nhập tài khoản ngân hàng nhận hoàn để quản trị viên chuyển khoản trả lại. Quản trị viên sẽ xem xét và thông báo kết quả cho bạn.",
-    link: { href: "/dashboard#ung-ho-cua-toi", label: "Mở danh sách biên nhận" },
+      "Góp Mầm gây quỹ theo kiểu tất cả hoặc không nên thường không cần hoàn tiền. Trước khi dự án kết thúc, bạn có thể rút cam kết trong mục Khoản ủng hộ của tôi. Nếu dự án không đạt mục tiêu hoặc bị hủy, cam kết tự hủy và bạn không bị trừ đồng nào. Khi dự án đã thành công và bạn đã thanh toán, Góp Mầm không hoàn tiền theo yêu cầu. Trường hợp ngoại lệ: nếu dự án bị dừng (ví dụ vi phạm) sau khi đã thu tiền nhưng chưa giải ngân, hệ thống tự tạo hồ sơ hoàn và quản trị viên chuyển trả cho bạn.",
+    link: { href: "/dashboard#ung-ho-cua-toi", label: "Mở khoản ủng hộ của tôi" },
     keywords: [
       "hoan tien", "tra lai", "rut tien", "refund", "huy ung ho", "lay lai tien", "doi lai tien",
       "khong dat muc tieu", "bi huy",

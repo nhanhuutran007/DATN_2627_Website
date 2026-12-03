@@ -18,9 +18,8 @@ import { AuditService, truncateForAudit } from "../../common/audit/audit.service
 import { rangeFilter, vnDateRange, vnDayEnd, vnDayStart } from "../../common/query/range";
 import type { PaymentGateway } from "../../integrations/payment/payment.gateway";
 import type { CardPledgeGateway } from "../../integrations/payment/stripe";
-import { closedWithoutReachingGoal } from "../campaigns/campaign-outcome";
 import { CampaignDisbursement } from "../campaigns/entities/campaign-disbursement.entity";
-import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
+import { Campaign } from "../campaigns/entities/campaign.entity";
 import { COUNTED_DONATION_STATUSES, Donation, DonationStatus, RefundMethod } from "../donations/entities/donation.entity";
 import { MediaFile, MediaPurpose } from "../media/entities/media-file.entity";
 import { MEDIA_URL_PREFIX } from "../media/media.service";
@@ -37,11 +36,6 @@ import {
   RefundQueryDto,
 } from "./dto/finance.dto";
 import { RefundRequest, RefundRequestStatus } from "./entities/refund-request.entity";
-
-/** Người ủng hộ tự yêu cầu hoàn trong khoảng này nếu chiến dịch còn đang gây quỹ. */
-export const REFUND_WINDOW_DAYS = 7;
-
-export type AutoRefundOutcome = { refunded: boolean; reason: string };
 
 export type AutoRefundEvent = {
   /** `pledge_released`: cam kết bị hủy khi dự án không đạt; `auto_refund`: khoản đã thu được tự hoàn. */
@@ -63,18 +57,9 @@ export type AutoRefundSummary = {
   recent: AutoRefundEvent[];
 };
 
-const WINDOW_REFUNDABLE = [CampaignStatus.ACTIVE, CampaignStatus.PAUSED, CampaignStatus.APPROVED];
-
 const DAY_MS = 86_400_000;
 
 export type RefundRequestList = { items: RefundRequest[]; total: number; offset: number; limit: number };
-
-export type RefundRequestInput = {
-  reason: string;
-  bankName?: string;
-  bankAccountNumber?: string;
-  bankAccountName?: string;
-};
 
 /** Thông tin chuyển khoản hoàn thủ công do admin nhập khi hoàn khoản qua SePay. */
 export type ManualTransferInput = { transferReference?: string; proofMediaId?: string };
@@ -116,9 +101,23 @@ export function resolveRange(query: { from?: string; to?: string }, now = new Da
 }
 
 /**
- * Hoàn tiền (người ủng hộ yêu cầu → admin duyệt, hoặc admin hoàn trực tiếp) và
- * đối soát. Mọi thao tác tiền có audit; số liệu chiến dịch luôn khớp sổ giao dịch.
+ * CHÍNH SÁCH HOÀN TIỀN (thu gọn theo mô hình Kickstarter, 12/2026)
+ *
+ * Góp Mầm gây quỹ "tất cả hoặc không": người ủng hộ chỉ cam kết, tiền chỉ được thu (QR SePay) sau khi
+ * chiến dịch đạt mục tiêu. Vì vậy hoàn tiền KHÔNG còn là quyền người ủng hộ tự yêu cầu:
+ *  - Trước khi chiến dịch kết thúc: người ủng hộ tự hủy cam kết (chưa trừ tiền nên không cần hoàn).
+ *  - Chiến dịch không đạt mục tiêu / bị hủy: cam kết tự được giải phóng (`released`), không trừ tiền.
+ *  - Chiến dịch thành công: giống Kickstarter, nền tảng không hoàn tiền theo yêu cầu.
+ *
+ * Hoàn tiền chỉ còn là nghiệp vụ NGOẠI LỆ do admin thực hiện, khi tiền đã vào tài khoản nhưng chưa giải ngân:
+ *  1. Chiến dịch bị dừng (gian lận, vi phạm) sau khi đã thu tiền → `PledgeSettlementService` tự tạo hồ sơ
+ *     hoàn cho từng khoản, admin duyệt (chuyển khoản trả lại, nhập mã giao dịch thật) hoặc từ chối.
+ *  2. Sự cố thanh toán (khoản bị ghi nhận trùng...) → admin hoàn trực tiếp (`refundDonation`).
+ * Đã giải ngân cho chủ dự án thì không hoàn qua hệ thống được. Mọi thao tác cần OTP và ghi audit.
+ *
+ * Đã gỡ: API người ủng hộ tự yêu cầu hoàn (quy tắc 7 ngày) và tác vụ định kỳ tự động hoàn tiền.
  */
+// Hoàn tiền ngoại lệ do admin xử lý + đối soát; mọi thao tác tiền có audit.
 @Injectable()
 export class FinanceService {
   private readonly logger = new Logger(FinanceService.name);
@@ -145,133 +144,11 @@ export class FinanceService {
     private readonly disbursementRepo: Repository<CampaignDisbursement> | null = null,
   ) {}
 
-  // ---------- Yêu cầu hoàn tiền ----------
-
-  async requestRefund(donationId: string, input: RefundRequestInput, user: User, now = new Date()): Promise<RefundRequest> {
-    const { reason } = input;
-    const donation = await this.donationRepo.findOne({ where: { id: donationId } });
-    if (!donation || donation.userId !== user.id) {
-      throw new NotFoundException("Donation not found");
-    }
-    if (donation.status !== DonationStatus.COMPLETED) {
-      throw new ConflictException("Chỉ yêu cầu hoàn được khoản ủng hộ đã xác nhận.");
-    }
-    const campaign = await this.campaignRepo.findOne({ where: { id: donation.campaignId } });
-    if (!campaign) {
-      throw new NotFoundException("Campaign not found");
-    }
-    const completedAt = donation.completedAt ? new Date(donation.completedAt).getTime() : 0;
-    const withinWindow = now.getTime() - completedAt <= REFUND_WINDOW_DAYS * DAY_MS;
-    // Chiến dịch khép lại mà không đạt mục tiêu (thất bại, bị hủy, hoặc đã đóng sau
-    // đó): luôn được yêu cầu hoàn, không giới hạn 7 ngày.
-    const eligible =
-      (WINDOW_REFUNDABLE.includes(campaign.status) && withinWindow) ||
-      (await closedWithoutReachingGoal(campaign, this.donationRepo));
-    if (!eligible) {
-      throw new ConflictException(
-        `Chỉ yêu cầu hoàn trong ${REFUND_WINDOW_DAYS} ngày sau khi ủng hộ, hoặc khi chiến dịch không đạt mục tiêu/bị hủy.`,
-      );
-    }
-    const open = await this.refundRepo.findOne({ where: { donationId, status: RefundRequestStatus.PENDING } });
-    if (open) {
-      throw new ConflictException("Khoản ủng hộ này đã có yêu cầu hoàn tiền đang chờ xử lý.");
-    }
-    const bankFields = [input.bankName, input.bankAccountNumber, input.bankAccountName];
-    const hasBank = bankFields.every(Boolean);
-    if (!hasBank && (bankFields.some(Boolean) || needsManualRefund(donation.paymentMethod))) {
-      throw new BadRequestException(
-        "Vui lòng nhập đủ ngân hàng, số tài khoản và tên chủ tài khoản để nhận lại tiền chuyển khoản.",
-      );
-    }
-    const saved = await this.refundRepo.save(
-      this.refundRepo.create({
-        donationId,
-        userId: user.id,
-        reason,
-        status: RefundRequestStatus.PENDING,
-        bankName: hasBank ? input.bankName : null,
-        bankAccountNumber: hasBank ? input.bankAccountNumber : null,
-        bankAccountName: hasBank ? input.bankAccountName : null,
-      }),
-    );
-    await this.auditService.record({
-      userId: user.id,
-      action: "refund.request",
-      entity: "refund_request",
-      entityId: saved.id,
-      newValues: {
-        donationId,
-        amount: Number(donation.amount),
-        reason: truncateForAudit(reason),
-        bankAccount: hasBank && input.bankAccountNumber ? `${input.bankName} ${maskAccount(input.bankAccountNumber)}` : null,
-      },
-    });
-    return saved;
-  }
+  // ---------- Hồ sơ hoàn tiền (chỉ admin xử lý, xem CHÍNH SÁCH HOÀN TIỀN phía trên lớp) ----------
 
   /**
-   * Hoàn tiền tự động theo kết quả dự án: chỉ khi chiến dịch kết thúc không đạt mục tiêu hoặc bị hủy,
-   * khoản đã thu qua ví Góp Mầm/cổng có API được hoàn ngay (khoản ví về lại ví Góp Mầm). Khoản cam kết
-   * (`pledged`) không qua đây — `PledgeSettlementService` trả thẳng về ví khi chiến dịch không đạt.
-   * Mọi trường hợp khác — người ủng hộ tự yêu cầu khi dự án còn chạy, khoản SePay cần chuyển khoản tay —
-   * giữ `pending` để admin kiểm tra thông tin và duyệt thủ công.
-   */
-  async tryAutoRefund(requestId: string, now = new Date()): Promise<AutoRefundOutcome> {
-    const request = await this.refundRepo.findOne({ where: { id: requestId } });
-    if (!request || request.status !== RefundRequestStatus.PENDING) {
-      return { refunded: false, reason: "Yêu cầu không còn chờ xử lý." };
-    }
-    const donation = await this.donationRepo.findOne({ where: { id: request.donationId } });
-    if (!donation || donation.status !== DonationStatus.COMPLETED) {
-      return { refunded: false, reason: "Khoản ủng hộ không còn ở trạng thái hoàn được." };
-    }
-    if (needsManualRefund(donation.paymentMethod)) {
-      return { refunded: false, reason: "Khoản qua SePay: admin kiểm tra tài khoản nhận và chuyển khoản hoàn thủ công." };
-    }
-    const campaign = await this.campaignRepo.findOne({ where: { id: donation.campaignId } });
-    const campaignFailed = campaign ? await closedWithoutReachingGoal(campaign, this.donationRepo) : false;
-    if (!campaignFailed) {
-      return { refunded: false, reason: "Dự án chưa kết thúc thất bại: admin kiểm tra và duyệt thủ công." };
-    }
-
-    const notes = "Tự động: chiến dịch kết thúc không đạt mục tiêu hoặc bị hủy.";
-    await this.refundDonation(donation.id, notes, null, { viaRequest: true });
-    request.status = RefundRequestStatus.APPROVED;
-    request.adminNotes = notes;
-    request.reviewedBy = null;
-    request.reviewedAt = now;
-    await this.refundRepo.save(request);
-    await this.auditService.record({
-      action: "refund.auto_approve",
-      entity: "refund_request",
-      entityId: request.id,
-      oldValues: { status: RefundRequestStatus.PENDING },
-      newValues: { status: RefundRequestStatus.APPROVED, adminNotes: notes, amount: Number(donation.amount) },
-    });
-    return { refunded: true, reason: notes };
-  }
-
-  /** Quét yêu cầu đang chờ (hệ thống tạo khi chiến dịch thất bại) để tự hoàn khoản đủ điều kiện. */
-  async processPendingAutoRefunds(limit = 50, now = new Date()): Promise<number> {
-    const pending = await this.refundRepo.find({
-      where: { status: RefundRequestStatus.PENDING },
-      order: { createdAt: "ASC" },
-      take: limit,
-    });
-    let refunded = 0;
-    for (const request of pending) {
-      try {
-        if ((await this.tryAutoRefund(request.id, now)).refunded) refunded += 1;
-      } catch (error) {
-        this.logger.error(`Không tự hoàn được yêu cầu ${request.id}: ${(error as Error).message}`);
-      }
-    }
-    return refunded;
-  }
-
-  /**
-   * Theo dõi hoàn tiền tự động cho admin: cam kết đã trả về ví (dự án không đạt mục tiêu), khoản đã thu
-   * được hệ thống tự hoàn, và số yêu cầu còn chờ admin duyệt thủ công; kèm các sự kiện gần nhất.
+   * Theo dõi cho admin: cam kết được giải phóng khi dự án không đạt mục tiêu (không trừ tiền) và số hồ sơ
+   * hoàn đang chờ xử lý. `autoRefunds` chỉ còn số liệu lịch sử của cơ chế tự hoàn trước đây (đã gỡ).
    */
   async autoRefundSummary(range: { from?: string; to?: string } = {}, limit = 15): Promise<AutoRefundSummary> {
     // Lọc theo thời điểm hoàn: cam kết được nhả (updatedAt) / yêu cầu được tự duyệt (reviewedAt).
@@ -368,8 +245,8 @@ export class FinanceService {
   }
 
   /**
-   * Người ủng hộ bổ sung tài khoản nhận hoàn cho yêu cầu đang chờ (thường là yêu cầu
-   * hệ thống tự tạo khi chiến dịch không đạt mục tiêu, vì SePay không có API hoàn).
+   * Người ủng hộ bổ sung tài khoản nhận hoàn cho hồ sơ đang chờ do hệ thống tạo (chiến dịch bị dừng
+   * sau khi đã thu tiền). SePay không có API hoàn nên admin cần tài khoản này để chuyển khoản trả lại.
    */
   async updateBankInfo(
     id: string,
