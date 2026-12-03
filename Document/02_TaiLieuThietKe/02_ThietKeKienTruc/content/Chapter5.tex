@@ -4,7 +4,7 @@ Hệ thống có hai môi trường chạy dùng chung một bộ Docker image: 
 
 \subsection{Triển khai bằng Docker Compose}
 
-File \texttt{infra/compose.yaml} khởi động sáu dịch vụ (Bảng~\ref{tab:compose}). Thứ tự khởi động dựa trên healthcheck: MySQL, Redis và dịch vụ AI sẵn sàng trước, sau đó tới backend, frontend và cuối cùng là Nginx.
+File \texttt{infra/compose.yaml} khởi động bảy dịch vụ (Bảng~\ref{tab:compose}), chạy bằng lệnh \texttt{docker compose --env-file .env -f infra/compose.yaml up -d}. Migration không tự chạy khi build lại; sau khi cập nhật mã cần chạy \texttt{npm run migration:run} trong container backend. Sơ đồ triển khai của cả hai môi trường ở Hình~\ref{fig:trien_khai_aws}. Thứ tự khởi động dựa trên healthcheck: MySQL, Redis và dịch vụ AI sẵn sàng trước, sau đó tới backend, frontend và cuối cùng là Nginx.
 
 \begin{table}[htbp]
     \centering
@@ -27,6 +27,8 @@ File \texttt{infra/compose.yaml} khởi động sáu dịch vụ (Bảng~\ref{ta
         \hline
         \texttt{redis} & redis:7-alpine & 6379 & Bật AOF, volume \texttt{redis\_data} \\
         \hline
+        \texttt{phpmyadmin} & phpmyadmin & 8081 & Công cụ quản trị CSDL cho môi trường phát triển \\
+        \hline
     \end{tabularx}
 \end{table}
 
@@ -36,40 +38,8 @@ Thư mục \texttt{infra/terraform/} mô tả hạ tầng tại vùng \texttt{ap
 
 \begin{figure}[htbp]
     \centering
-    \resizebox{\textwidth}{!}{%
-    \begin{tikzpicture}[
-        font=\scriptsize,
-        >=stealth,
-        task/.style={draw=orange!80!black, fill=orange!6, rounded corners, align=center, minimum height=1.0cm, text width=2.6cm},
-        svc/.style={draw=black!70, rounded corners, align=center, minimum height=1.0cm, text width=2.6cm},
-        call/.style={->, draw=black!70, line width=0.6pt}
-    ]
-        \node[svc] (user) at (0,5.2) {\textbf{Người dùng}};
-        \node[svc, text width=6.5cm] (alb) at (0,3.8) {\textbf{Application Load Balancer} (HTTP/HTTPS, ACM)\\\texttt{/api/v1/*} $\rightarrow$ backend, còn lại $\rightarrow$ frontend};
-
-        \node[task] (fe) at (-4.5,1.8) {\textbf{Frontend}\\0.25 vCPU, 512 MB};
-        \node[task] (be) at (-1.5,1.8) {\textbf{Backend}\\0.5 vCPU, 1 GB};
-        \node[task] (ai) at (1.5,1.8) {\textbf{AI Service}\\0.5 vCPU, 1 GB};
-        \node[task] (rd) at (4.5,1.8) {\textbf{Redis}\\0.25 vCPU, 512 MB};
-
-        \node[svc] (rds) at (-3.0,-0.4) {\textbf{RDS MySQL 8.4}\\t4g.micro};
-        \node[svc] (s3) at (0,-0.4) {\textbf{S3}\\Ảnh tải lên};
-        \node[svc] (ecr) at (3.0,-0.4) {\textbf{ECR}\\3 kho image};
-
-        \begin{scope}[on background layer]
-            \node[draw=black!50, dashed, rounded corners, fit=(fe)(rd), inner sep=0.35cm, label={[font=\scriptsize, anchor=south east]north east:ECS Fargate -- Cloud Map DNS nội bộ}] (ecs) {};
-        \end{scope}
-
-        \draw[call] (user) -- (alb);
-        \draw[call] (alb.south) ++(-1.5,0) |- ++(0,-0.6) -| (fe.north);
-        \draw[call] (alb.south) ++(0.5,0) |- ++(0,-0.6) -| (be.north);
-        \draw[call] (be) -- (ai);
-        \draw[call] (be.south) ++(-0.4,0) |- ++(0,-0.6) -| (rds.north);
-        \draw[call] (be.south) ++(0.2,0) |- ++(0,-0.9) -| (s3.north);
-        \draw[call] (be.south) ++(0.8,0) -- ++(0,-0.2) -| (rd.south);
-    \end{tikzpicture}%
-    }
-    \caption{Sơ đồ triển khai trên AWS}
+    \includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{image/KT03_TrienKhai.png}
+    \caption{Mô hình triển khai Docker Compose và AWS (KT03)}
     \label{fig:trien_khai_aws}
 \end{figure}
 
@@ -86,11 +56,13 @@ Thư mục \texttt{infra/terraform/} mô tả hạ tầng tại vùng \texttt{ap
         \hline
         Application Load Balancer & HTTP và HTTPS (chứng chỉ ACM); \texttt{/api/v1/*} chuyển tới backend, còn lại tới frontend \\
         \hline
-        ECS Fargate & 4 service, mỗi service 1 task: frontend 0.25 vCPU/512 MB, backend 0.5 vCPU/1 GB, AI 0.5 vCPU/1 GB, Redis 0.25 vCPU/512 MB \\
+        ECS Fargate & 4 service: frontend 0.25 vCPU/512 MB và backend 0.5 vCPU/1 GB tự co giãn 2--4 task; AI 0.5 vCPU/1 GB và Redis 0.25 vCPU/512 MB mỗi service 1 task \\
+        \hline
+        Application Auto Scaling & Theo dõi CPU trung bình 60\% và \texttt{ALBRequestCountPerTarget} 1000 cho frontend, backend; chỉ số nào cần nhiều task hơn thì được áp dụng \\
         \hline
         Cloud Map & DNS nội bộ cho \texttt{backend}, \texttt{ai}, \texttt{redis}; dịch vụ AI không mở ra load balancer \\
         \hline
-        RDS & MySQL 8.4, lớp \texttt{t4g.micro}, \texttt{publicly\_accessible = false} \\
+        RDS & MySQL 8.4, lớp \texttt{db.t4g.micro}, kết nối SSL, \texttt{publicly\_accessible = false} \\
         \hline
         S3 & Bucket lưu ảnh, chặn truy cập công khai, mã hóa phía máy chủ; backend truy cập qua IAM task role \\
         \hline
@@ -122,7 +94,7 @@ Kiến trúc ưu tiên tính đúng của dữ liệu tiền và khả năng tru
         \hline
         Tính sẵn sàng & AI có dự phòng hai lớp; giới hạn tần suất tự lùi về bộ nhớ trong khi Redis lỗi; healthcheck cho Docker và load balancer \\
         \hline
-        Khả năng mở rộng & Frontend, backend và AI không lưu trạng thái phiên nên có thể tăng số task; ảnh lưu trên S3 không phụ thuộc ổ đĩa cục bộ \\
+        Khả năng mở rộng & Frontend và backend tự co giãn 2--4 task theo tải; job định kỳ an toàn khi nhiều task nhờ khóa \texttt{scheduler\_locks}; ảnh, video lưu trên S3 không phụ thuộc ổ đĩa cục bộ \\
         \hline
         Khả năng bảo trì & Module nghiệp vụ độc lập; tích hợp qua interface; migration có rollback; OpenAPI làm hợp đồng giữa các thành phần \\
         \hline
@@ -136,12 +108,12 @@ Kiến trúc ưu tiên tính đúng của dữ liệu tiền và khả năng tru
 \subsection{Hạn chế và hướng mở rộng}
 
 \begin{itemize}
-    \item Mỗi service trên AWS chỉ có một task và chưa cấu hình tự động mở rộng. Hướng mở rộng: bật ECS Service Auto Scaling theo CPU hoặc số yêu cầu.
     \item Redis chạy dưới dạng task Fargate thay vì ElastiCache; khởi động lại thì mất bộ đếm giới hạn tần suất.
-    \item Tác vụ định kỳ chạy trong mọi instance backend. Khi tăng số task cần thêm khóa phân tán hoặc tách thành một worker riêng.
-    \item File mô hình \texttt{.pkl} không nằm trong Git nên môi trường mới chạy bằng luật dự phòng cho tới khi huấn luyện lại.
+    \item Dịch vụ AI chỉ chạy một task, chưa tự co giãn; khi AI chậm, backend dùng phương án dự phòng.
+    \item Job định kỳ vẫn chạy trong process backend (có khóa thuê); khối lượng lớn hơn nên tách thành worker riêng.
+    \item Mô hình AI huấn luyện ngoại tuyến; muốn cập nhật phải huấn luyện lại và đưa file mô hình mới vào kho mã.
     \item Chưa có hàng đợi thông điệp; email được gửi trực tiếp từ process backend.
-    \item Hoàn tiền các khoản qua SePay phải chuyển khoản thủ công vì SePay không cung cấp API hoàn tiền.
+    \item Hoàn tiền và giải ngân các khoản qua SePay phải chuyển khoản thủ công vì SePay không cung cấp API chi tiền.
 \end{itemize}
 
 \subsection{Kết luận}

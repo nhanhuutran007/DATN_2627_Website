@@ -1,6 +1,6 @@
 \section{MỐI QUAN HỆ (RELATIONSHIPS)}\label{sec:chuong3}
 
-Hệ thống có 37 quan hệ có khóa ngoại: 36 quan hệ 1-N và 1 quan hệ 1-1 (quan hệ số 31 trong Bảng~\ref{tab:quan_he}). ``Bắt buộc'' nghĩa là cột khóa ngoại NOT NULL.
+Hệ thống có 55 quan hệ có khóa ngoại: 49 quan hệ 1-N và 6 quan hệ 1-1 (các quan hệ số 31, 38, 43, 45, 46, 47 trong Bảng~\ref{tab:quan_he}). ``Bắt buộc'' nghĩa là cột khóa ngoại NOT NULL.
 
 {\small
 \begin{longtable}{|c|P{3.6cm}|P{4.9cm}|p{4.4cm}|}
@@ -74,7 +74,7 @@ Hệ thống có 37 quan hệ có khóa ngoại: 36 quan hệ 1-N và 1 quan h�
     \hline
     30 & \textbf{MILESTONE\_\allowbreak{}UPDATES - MILESTONE\_\allowbreak{}UPDATE\_\allowbreak{}ATTACHMENTS} \newline 1-N (One-to-Many) & milestone\_\allowbreak{}update\_\allowbreak{}attachments.milestone\_\allowbreak{}update\_\allowbreak{}id $\rightarrow$ milestone\_\allowbreak{}updates.id (ON DELETE CASCADE) & Một bài cập nhật có nhiều chứng từ chi tiêu \newline \textit{Bắt buộc:} Bắt buộc \\
     \hline
-    31 & \textbf{MEDIA\_\allowbreak{}FILES - MILESTONE\_\allowbreak{}UPDATE\_\allowbreak{}ATTACHMENTS} \newline 1-1 hoặc 1-0 (One-to-One/Zero) & milestone\_\allowbreak{}update\_\allowbreak{}attachments.media\_\allowbreak{}file\_\allowbreak{}id $\rightarrow$ media\_\allowbreak{}files.id (UNIQUE) & Mỗi tệp chứng từ gắn với tối đa một khoản chi \newline \textit{Bắt buộc:} Bắt buộc phía chứng từ; tệp có thể không gắn với chứng từ nào \newline \textit{Lưu ý:} Đây là quan hệ 1-1 duy nhất của hệ thống, ngăn dùng một hóa đơn cho nhiều khoản chi \\
+    31 & \textbf{MEDIA\_\allowbreak{}FILES - MILESTONE\_\allowbreak{}UPDATE\_\allowbreak{}ATTACHMENTS} \newline 1-1 hoặc 1-0 (One-to-One/Zero) & milestone\_\allowbreak{}update\_\allowbreak{}attachments.media\_\allowbreak{}file\_\allowbreak{}id $\rightarrow$ media\_\allowbreak{}files.id (UNIQUE) & Mỗi tệp chứng từ gắn với tối đa một khoản chi \newline \textit{Bắt buộc:} Bắt buộc phía chứng từ; tệp có thể không gắn với chứng từ nào \newline \textit{Lưu ý:} UNIQUE trên media\_\allowbreak{}file\_\allowbreak{}id ngăn dùng một hóa đơn cho nhiều khoản chi \\
     \hline
     32 & \textbf{MILESTONES - MILESTONE\_\allowbreak{}REVISIONS} \newline 1-N (One-to-Many) & milestone\_\allowbreak{}revisions.milestone\_\allowbreak{}id $\rightarrow$ milestones.id (ON DELETE CASCADE) & Một mốc có nhiều lần sửa sau khi chiến dịch phát hành \newline \textit{Bắt buộc:} Bắt buộc \\
     \hline
@@ -88,12 +88,48 @@ Hệ thống có 37 quan hệ có khóa ngoại: 36 quan hệ 1-N và 1 quan h�
     \hline
     37 & \textbf{USERS - STEP\_\allowbreak{}UP\_\allowbreak{}CODES (Xác minh OTP)} \newline 1-N (One-to-Many) & step\_\allowbreak{}up\_\allowbreak{}codes.user\_\allowbreak{}id $\rightarrow$ users.id (ON DELETE CASCADE) & Mỗi lần yêu cầu thao tác nhạy cảm tạo một mã OTP mới \newline \textit{Bắt buộc:} Bắt buộc \\
     \hline
+    38 & \textbf{USERS - USER\_\allowbreak{}BANK\_\allowbreak{}ACCOUNTS (Tài khoản mặc định)} \newline 1-1 (One-to-One) & user\_\allowbreak{}bank\_\allowbreak{}accounts.user\_\allowbreak{}id $\rightarrow$ users.id (ON DELETE CASCADE) & Mỗi người dùng có tối đa một tài khoản ngân hàng mặc định \newline \textit{Bắt buộc:} Không bắt buộc phía USERS; khóa chính của bảng con \newline \textit{Lưu ý:} Khóa chính chính là khóa ngoại \\
+    \hline
+    39 & \textbf{USERS - ACCOUNT\_\allowbreak{}TOMBSTONES (Dấu vết xóa)} \newline 1-N (One-to-Many) & account\_\allowbreak{}tombstones.user\_\allowbreak{}id $\rightarrow$ users.id & Một tài khoản đã xóa để lại dấu vết định danh dạng băm \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    40 & \textbf{ORGANIZATIONS - ORGANIZATION\_\allowbreak{}MEMBERS} \newline 1-N (One-to-Many) & organization\_\allowbreak{}members.organization\_\allowbreak{}id $\rightarrow$ organizations.id (ON DELETE CASCADE) & Một tổ chức có nhiều cộng tác viên \newline \textit{Bắt buộc:} Bắt buộc \newline \textit{Lưu ý:} Cùng quan hệ 41 hiện thực quan hệ M-N giữa USERS và ORGANIZATIONS; UNIQUE (organization\_\allowbreak{}id, user\_\allowbreak{}id) \\
+    \hline
+    41 & \textbf{USERS - ORGANIZATION\_\allowbreak{}MEMBERS (Cộng tác viên)} \newline 1-N (One-to-Many) & organization\_\allowbreak{}members.user\_\allowbreak{}id $\rightarrow$ users.id (ON DELETE CASCADE) & Một người dùng cộng tác với nhiều tổ chức \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    42 & \textbf{USERS - ORGANIZATION\_\allowbreak{}MEMBERS (Người mời)} \newline 1-N (One-to-Many) & organization\_\allowbreak{}members.invited\_\allowbreak{}by $\rightarrow$ users.id & Người đại diện mời nhiều cộng tác viên \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    43 & \textbf{CAMPAIGNS - CAMPAIGN\_\allowbreak{}PAYOUT\_\allowbreak{}ACCOUNTS (Nhận tiền qua)} \newline 1-1 (One-to-One) & campaign\_\allowbreak{}payout\_\allowbreak{}accounts.campaign\_\allowbreak{}id $\rightarrow$ campaigns.id (ON DELETE CASCADE) & Mỗi chiến dịch có một tài khoản nhận tiền \newline \textit{Bắt buộc:} Bắt buộc phía tài khoản; chiến dịch nháp có thể chưa khai báo \newline \textit{Lưu ý:} Khóa chính chính là khóa ngoại \\
+    \hline
+    44 & \textbf{USERS - CAMPAIGN\_\allowbreak{}PAYOUT\_\allowbreak{}ACCOUNTS (Người cập nhật)} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}payout\_\allowbreak{}accounts.updated\_\allowbreak{}by $\rightarrow$ users.id & Người khai báo hoặc sửa tài khoản nhận tiền \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    45 & \textbf{CAMPAIGNS - CAMPAIGN\_\allowbreak{}SCREENINGS (Sàng lọc)} \newline 1-1 (One-to-One) & campaign\_\allowbreak{}screenings.campaign\_\allowbreak{}id $\rightarrow$ campaigns.id (UNIQUE) (ON DELETE CASCADE) & Mỗi chiến dịch giữ một kết quả sàng lọc mới nhất \newline \textit{Bắt buộc:} Bắt buộc phía kết quả sàng lọc \\
+    \hline
+    46 & \textbf{DONATIONS - REWARD\_\allowbreak{}RECIPIENTS (Người nhận quà)} \newline 1-1 (One-to-One) & reward\_\allowbreak{}recipients.donation\_\allowbreak{}id $\rightarrow$ donations.id (ON DELETE CASCADE) & Khoản ủng hộ chọn quà cần giao có một bản ghi người nhận \newline \textit{Bắt buộc:} Không bắt buộc phía DONATIONS \newline \textit{Lưu ý:} Khóa chính chính là khóa ngoại \\
+    \hline
+    47 & \textbf{CAMPAIGNS - CAMPAIGN\_\allowbreak{}DISBURSEMENTS (Được giải ngân)} \newline 1-1 (One-to-One) & campaign\_\allowbreak{}disbursements.campaign\_\allowbreak{}id $\rightarrow$ campaigns.id (UNIQUE) (ON DELETE CASCADE) & Mỗi chiến dịch thành công được giải ngân tối đa một lần \newline \textit{Bắt buộc:} Không bắt buộc phía CAMPAIGNS (chỉ chiến dịch đã giải ngân) \newline \textit{Lưu ý:} UNIQUE đảm bảo giải ngân một lần \\
+    \hline
+    48 & \textbf{USERS - CAMPAIGN\_\allowbreak{}DISBURSEMENTS (Người giải ngân)} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}disbursements.disbursed\_\allowbreak{}by $\rightarrow$ users.id & Một quản trị viên thực hiện nhiều lần giải ngân \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    49 & \textbf{CAMPAIGNS - CAMPAIGN\_\allowbreak{}POSTS (Đăng tin)} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}posts.campaign\_\allowbreak{}id $\rightarrow$ campaigns.id (ON DELETE CASCADE) & Một chiến dịch có nhiều bài cập nhật \newline \textit{Bắt buộc:} Bắt buộc \newline \textit{Lưu ý:} UNIQUE (campaign\_\allowbreak{}id, number) \\
+    \hline
+    50 & \textbf{USERS - CAMPAIGN\_\allowbreak{}POSTS (Tác giả)} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}posts.author\_\allowbreak{}id $\rightarrow$ users.id & Một người dùng đăng nhiều bài cập nhật \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    51 & \textbf{CAMPAIGN\_\allowbreak{}POSTS - CAMPAIGN\_\allowbreak{}POST\_\allowbreak{}LIKES} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}post\_\allowbreak{}likes.post\_\allowbreak{}id $\rightarrow$ campaign\_\allowbreak{}posts.id (ON DELETE CASCADE) & Một bài cập nhật có nhiều lượt thích \newline \textit{Bắt buộc:} Bắt buộc \newline \textit{Lưu ý:} Cùng quan hệ 52 tạo quan hệ M-N giữa USERS và CAMPAIGN\_\allowbreak{}POSTS \\
+    \hline
+    52 & \textbf{USERS - CAMPAIGN\_\allowbreak{}POST\_\allowbreak{}LIKES} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}post\_\allowbreak{}likes.user\_\allowbreak{}id $\rightarrow$ users.id (ON DELETE CASCADE) & Một người dùng thích nhiều bài \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    53 & \textbf{CAMPAIGN\_\allowbreak{}POSTS - CAMPAIGN\_\allowbreak{}COMMENTS (Bình luận bài)} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}comments.post\_\allowbreak{}id $\rightarrow$ campaign\_\allowbreak{}posts.id (ON DELETE CASCADE) & Một bài cập nhật có nhiều bình luận \newline \textit{Bắt buộc:} Không bắt buộc (NULL là bình luận chung của chiến dịch) \\
+    \hline
+    54 & \textbf{CAMPAIGNS - CAMPAIGN\_\allowbreak{}FAQS} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}faqs.campaign\_\allowbreak{}id $\rightarrow$ campaigns.id (ON DELETE CASCADE) & Một chiến dịch có nhiều câu hỏi thường gặp \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    55 & \textbf{USERS - PLATFORM\_\allowbreak{}SETTINGS (Người cập nhật)} \newline 1-N (One-to-Many) & platform\_\allowbreak{}settings.updated\_\allowbreak{}by $\rightarrow$ users.id (ON DELETE SET NULL) & Một quản trị viên sửa nhiều mục cấu hình \newline \textit{Bắt buộc:} Không bắt buộc (NULL khi tài khoản đã xóa) \\
+    \hline
 \end{longtable}
 }
 
 \subsection{Tham chiếu logic (không có khóa ngoại)}
 
-Năm cột trong Bảng~\ref{tab:tham_chieu_logic} trỏ tới bảng khác nhưng cố ý không đặt khóa ngoại.
+Sáu cột trong Bảng~\ref{tab:tham_chieu_logic} trỏ tới bảng khác nhưng cố ý không đặt khóa ngoại.
 
 \begin{table}[htbp]
     \centering
@@ -113,6 +149,8 @@ Năm cột trong Bảng~\ref{tab:tham_chieu_logic} trỏ tới bảng khác như
         notifications.related\_\allowbreak{}id & Chiến dịch, khoản ủng hộ, bình luận, mốc... theo type & Tham chiếu đa hình \\
         \hline
         campaigns.category & categories.name & Lưu tên danh mục; đổi tên được đồng bộ ở tầng dịch vụ \\
+        \hline
+        account\_\allowbreak{}tombstones.reused\_\allowbreak{}by & users.id & Chỉ để đối chiếu; không ràng buộc vòng đời tài khoản mới \\
         \hline
     \end{tabularx}
 \end{table}

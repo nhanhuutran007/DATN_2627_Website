@@ -83,29 +83,28 @@ Các trang được nối với nhau theo năm luồng chính (Hình~\ref{fig:di
         \node[pg] (home) at (0,0) {\texttt{/}\\Trang chủ};
         \node[pg] (list) at (3.2,0.9) {\texttt{/du-an}\\\texttt{/tim-kiem}};
         \node[key] (detail) at (6.6,0) {\texttt{/du-an/[slug]}\\Chi tiết dự án};
-        \node[key] (donate) at (10.2,0) {\texttt{/du-an/[slug]/ung-ho}\\Form ủng hộ};
+        \node[key] (donate) at (10.2,0) {\texttt{/du-an/[slug]/ung-ho}\\Cam kết ủng hộ};
         \node[pg] (receipt) at (13.6,0) {\texttt{/bien-nhan/[id]}\\Biên nhận};
         \node[gate] (login) at (10.2,-1.8) {\texttt{/dang-nhap?next=\ldots}};
-        \node[pg] (sepay) at (13.6,-1.8) {Trang QR SePay};
+        \node[pg] (sepay) at (13.6,-1.8) {Trang QR SePay\\(khi đạt mục tiêu)};
         \draw[call] (home) -- (list);
         \draw[call] (home) -- node[below] {băng chuyền} (detail);
         \draw[call] (list) -- (detail);
         \draw[call] (detail) -- (donate);
-        \draw[call] (donate) -- node[above] {ví demo} (receipt);
         \draw[call] (donate) -- node[left] {chưa đăng nhập} (login);
         \draw[call] (login.north east) to[bend right=20] (donate.south east);
-        \draw[call] (donate.east) ++(0,-0.2) -- (sepay.north west);
+        \draw[call] (donate.east) ++(0,-0.2) -- node[above, sloped, font=\tiny] {email yêu cầu thanh toán} (sepay.north west);
         \draw[call] (sepay) -- node[right] {quay về} (receipt);
 
         % Luồng tạo chiến dịch
         \node[pg] (guide) at (0,-3.6) {\texttt{/bat-dau-gay-quy}};
-        \node[key] (wizard) at (3.6,-3.6) {\texttt{/tao-chien-dich}\\Wizard 8 bước};
+        \node[key] (wizard) at (3.6,-3.6) {\texttt{/tao-chien-dich}\\Wizard 9 bước};
         \node[pg] (dash) at (7.2,-3.6) {\texttt{/dashboard}};
         \node[pg] (review) at (10.6,-3.6) {\texttt{/admin/cho-duyet}};
         \draw[call] (guide) -- (wizard);
         \draw[call] (wizard) -- node[above] {gửi duyệt} (dash);
         \draw[call] (dash) -- node[above] {chờ duyệt} (review);
-        \draw[call] (review.north) |- node[pos=0.75, above] {duyệt: công khai} (detail.south |- 0,-2.7) -- (detail.south);
+        \draw[call] (review.north) |- node[pos=0.75, above] {duyệt, chủ dự án bấm Phát hành} (detail.south |- 0,-2.7) -- (detail.south);
 
         % Luồng tổ chức
         \node[pg] (fororg) at (0,-5.4) {\texttt{/danh-cho-to-chuc}};
@@ -175,7 +174,7 @@ Mã nguồn backend nằm trong \texttt{backend/src/} (Bảng~\ref{tab:backend_d
         \hline
         \texttt{app.module.ts} & Module gốc, khai báo mọi module nghiệp vụ và kết nối cơ sở dữ liệu \\
         \hline
-        \texttt{modules/} & 18 module nghiệp vụ (Bảng~\ref{tab:module_backend}) \\
+        \texttt{modules/} & 20 module nghiệp vụ (Bảng~\ref{tab:module_backend}) \\
         \hline
         \texttt{common/} & Thành phần dùng chung: nhật ký kiểm toán, giới hạn tần suất, decorator, filter, interceptor, validator \\
         \hline
@@ -207,7 +206,7 @@ Mọi module trong \texttt{modules/} theo cùng một khuôn file, ứng với c
         \hline
         \texttt{donations.module.ts} & -- & Gom controller, service, entity và khai báo phụ thuộc với NestJS \\
         \hline
-        \texttt{sepay-ipn.controller.ts}, \texttt{donation-expiry.service.ts} & Controller, Service & File riêng cho phần đặc thù của module: nhận IPN SePay, tác vụ định kỳ hết hạn đơn chờ \\
+        \texttt{sepay-ipn.controller.ts}, \texttt{donation-expiry.service.ts} & Controller, Service & File riêng cho phần đặc thù của module: nhận IPN SePay, các job hết hạn đơn và tất toán cam kết \\
         \hline
     \end{tabularx}
 \end{table}
@@ -216,7 +215,7 @@ Guard dùng chung cho mọi module nằm trong \texttt{modules/auth/guards/}: \t
 
 \subsubsection{Các module nghiệp vụ}
 
-Backend gồm 18 module, trách nhiệm của từng module được nêu trong Bảng~\ref{tab:module_backend}.
+Backend gồm 20 module, trách nhiệm của từng module được nêu trong Bảng~\ref{tab:module_backend}.
 
 \begin{longtable}{|P{3.2cm}|p{10.6cm}|}
     \caption{Các module nghiệp vụ của backend}
@@ -229,39 +228,43 @@ Backend gồm 18 module, trách nhiệm của từng module được nêu trong 
     \textbf{Module} & \textbf{Trách nhiệm chính} \\
     \hline
     \endhead
-    \texttt{auth} & Đăng ký, đăng nhập JWT, refresh token xoay vòng, đăng nhập Google, xác minh email, đặt lại mật khẩu, OTP cho thao tác nhạy cảm \\
+    \texttt{auth} & Đăng ký, đăng nhập JWT, refresh token xoay vòng, đăng nhập Google, xác minh email, đặt lại mật khẩu, OTP cho thao tác nhạy cảm (\texttt{StepUpGuard}) \\
     \hline
-    \texttt{users} & Hồ sơ, vai trò, khóa và mở tài khoản \\
+    \texttt{users} & Hồ sơ, thông tin liên hệ của chủ dự án, tài khoản ngân hàng mặc định, khóa/mở và xóa tài khoản (ẩn danh hóa, lưu dấu vết định danh dạng băm) \\
     \hline
-    \texttt{campaigns} & Vòng đời chiến dịch, ma trận chuyển trạng thái, cron chốt chiến dịch, thống kê lượt xem \\
+    \texttt{campaigns} & Vòng đời chiến dịch, ma trận chuyển trạng thái, sàng lọc hồ sơ khi gửi duyệt, chủ dự án tự phát hành và tự hủy, tài khoản nhận tiền, job \texttt{campaign.expiry}, thống kê lượt xem \\
     \hline
-    \texttt{categories} & Lĩnh vực chiến dịch do quản trị viên quản lý \\
+    \texttt{campaign-faqs} & Câu hỏi thường gặp do chủ dự án soạn \\
     \hline
-    \texttt{donations} & Tạo giao dịch với idempotency key, nhận IPN SePay, sổ cái công khai, cron hết hạn đơn chờ quá 30 phút \\
+    \texttt{categories} & Lĩnh vực chiến dịch và ảnh đại diện do quản trị viên quản lý \\
     \hline
-    \texttt{payments} & Webhook ví demo có chữ ký HMAC, chống phát lại \\
+    \texttt{donations} & Cam kết ủng hộ với idempotency key, giới hạn số lần bỏ cam kết, tất toán khi chiến dịch đạt mục tiêu (job \texttt{pledge.settlement}), nhận IPN SePay, hết hạn đơn (\texttt{donation.expiry}), sổ cái công khai \\
     \hline
-    \texttt{finance} & Hoàn tiền, đối soát, biên nhận điện tử, xuất CSV \\
+    \texttt{finance} & Hoàn tiền (tự hoàn theo cấu hình, job \texttt{finance.auto-refund}), giải ngân một lần cho chủ dự án, biên nhận, xuất CSV \\
     \hline
-    \texttt{rewards} & Mức quà tặng và số suất còn lại \\
+    \texttt{rewards} & Mức quà, món quà kèm theo, hạn chọn quà và danh sách người nhận quà \\
     \hline
-    \texttt{progress} & Mốc tiến độ, bài cập nhật, chứng từ chi tiêu, lịch sử thay đổi kế hoạch, cron nhắc mốc quá hạn \\
+    \texttt{progress} & Mốc tiến độ, báo cáo chi tiêu kèm chứng từ, lịch sử thay đổi kế hoạch, job \texttt{milestone.overdue} \\
     \hline
-    \texttt{organizations} & Hồ sơ và xác minh tổ chức thụ hưởng \\
+    \texttt{posts} & Bài cập nhật dự án (đánh số, công khai hoặc chỉ người ủng hộ), lượt thích \\
     \hline
-    \texttt{comments} & Bình luận và hỏi đáp theo luồng \\
+    \texttt{organizations} & Hồ sơ và xác minh tổ chức thụ hưởng; mời cộng tác viên và phân quyền (sửa hồ sơ, đăng cập nhật, báo cáo tiến độ, quản lý quà) \\
     \hline
-    \texttt{follows} & Theo dõi dự án \\
+    \texttt{comments} & Bình luận và hỏi đáp theo luồng, bình luận trên bài cập nhật \\
+    \hline
+    \texttt{follows} & Theo dõi dự án, job \texttt{follow.ending-reminders} nhắc dự án sắp kết thúc \\
     \hline
     \texttt{moderation} & Báo cáo vi phạm và hàng đợi xử lý \\
     \hline
-    \texttt{notifications} & Thông báo trong ứng dụng và email \\
+    \texttt{notifications} & Thông báo trong ứng dụng (gộp theo chiến dịch) và email; job \texttt{notification.retention} dọn thông báo cũ \\
     \hline
-    \texttt{media} & Tải ảnh lên, kiểm tra loại và dung lượng \\
+    \texttt{media} & Tải ảnh, video lên; kiểm tra loại, dung lượng; dấu vân ảnh chứng từ để phát hiện trùng \\
     \hline
     \texttt{ai} & Gợi ý dự án, dự đoán khả năng thành công, ghi hành vi khi người dùng đồng ý \\
     \hline
-    \texttt{admin} & Dashboard, cảnh báo rủi ro, dự án nổi bật, sao lưu và khôi phục dữ liệu \\
+    \texttt{admin} & Dashboard, cảnh báo rủi ro (job \texttt{risk-alert.scan}), cam kết ảo, dự án nổi bật, quản lý người dùng, sao lưu và khôi phục dữ liệu \\
+    \hline
+    \texttt{support} & Liên hệ, cấu hình email theo loại, chế độ duyệt và tự hoàn tiền (\texttt{platform\_settings}) \\
     \hline
     \texttt{health} & Kiểm tra trạng thái sống cho Docker và load balancer \\
     \hline
@@ -276,6 +279,8 @@ Thư mục \texttt{src/common/} chứa các thành phần dùng chung cho mọi 
     \item \texttt{rate-limit}: giới hạn tần suất dựa trên Redis, tự lùi về bộ nhớ trong khi Redis lỗi.
     \item \texttt{html}: làm sạch HTML mô tả chiến dịch trước khi lưu.
     \item \texttt{validators}: kiểm tra mật khẩu mạnh và URL ảnh hợp lệ.
+    \item \texttt{scheduler}: decorator \texttt{@ExclusiveJob} và dịch vụ khóa thuê trên bảng \texttt{scheduler\_locks}, bảo đảm mỗi job chỉ chạy trên một bản backend.
+    \item \texttt{identity-hash}: băm định danh (email, số điện thoại, số tài khoản) để lưu dấu vết tài khoản đã xóa mà không giữ dữ liệu gốc.
 \end{itemize}
 
 \subsection{Dịch vụ AI}
@@ -332,7 +337,7 @@ Cấu trúc thư mục của dịch vụ AI được trình bày trong Bảng~\r
     \end{tabularx}
 \end{table}
 
-File mô hình \texttt{.pkl} không được đưa vào Git, vì vậy một môi trường mới sẽ chạy bằng luật dự phòng cho tới khi mô hình được huấn luyện lại và đặt vào thư mục \texttt{models/}.
+Các file mô hình dùng khi chạy (\texttt{.pkl}) và chỉ số đánh giá (\texttt{.json}) được đưa vào Git, nên môi trường mới chạy ngay bằng mô hình đã huấn luyện. Mô hình dự đoán thành công hiện dùng là HistGradientBoosting phiên bản \texttt{2026.12-real.3}, học trên dữ liệu Kickstarter của 15 lĩnh vực có trọng số theo độ mới; khi không nạp được mô hình, dịch vụ mới lùi về luật dự phòng.
 
 \subsection{Cơ sở dữ liệu và bộ nhớ đệm}
 
@@ -343,9 +348,10 @@ MySQL 8.4 lưu toàn bộ dữ liệu nghiệp vụ; chi tiết từng bảng đ
     \item Xóa mềm cho các dữ liệu quan trọng để có thể truy vết.
     \item Schema chỉ thay đổi qua migration có thứ tự và có rollback, không dùng chế độ tự đồng bộ của ORM.
     \item Tương thích cả MySQL 8 và MariaDB để có thể đưa lên hosting thông thường.
+    \item 36 bảng nghiệp vụ, 55 khóa ngoại; dữ liệu ngân hàng và địa chỉ nhận quà tách bảng riêng (1-1) để không lộ qua API công khai.
 \end{itemize}
 
-Redis 7 chỉ giữ bộ đếm giới hạn tần suất. Mất dữ liệu Redis không làm mất dữ liệu nghiệp vụ.
+Redis 7 chỉ giữ bộ đếm giới hạn tần suất. Mất dữ liệu Redis không làm mất dữ liệu nghiệp vụ. Khóa điều phối job định kỳ đặt trong MySQL (không phải Redis) để không phụ thuộc thêm thành phần.
 
 \subsection{Tích hợp bên ngoài}\label{sec:tich_hop}
 
@@ -360,11 +366,13 @@ Mỗi tích hợp nằm trong \texttt{backend/src/integrations/} dưới dạng 
         \hline
         \textbf{Gateway} & \textbf{Bản triển khai} & \textbf{Cấu hình chuyển đổi} \\
         \hline
-        \texttt{PaymentGateway} & \texttt{DemoWalletGateway} (sandbox), SePay & \texttt{SEPAY\_ENV}, \texttt{SEPAY\_MERCHANT\_ID}; môi trường production tự tắt ví demo \\
+        \texttt{SepayGateway} & Tạo form thanh toán QR, xác thực IPN (\texttt{X-Secret-Key}), tra cứu đơn & \texttt{SEPAY\_ENV} (sandbox / production), \texttt{SEPAY\_MERCHANT\_ID}, \texttt{SEPAY\_SECRET\_KEY} \\
+        \hline
+        \texttt{PaymentGateway}, \texttt{CardPledgeGateway} & \texttt{DemoWalletGateway}, \texttt{StripeGateway} & Chỉ còn để đọc và hoàn tiền dữ liệu cũ; khoản ủng hộ mới chỉ đi qua SePay \\
         \hline
         \texttt{StorageGateway} & \texttt{LocalStorageGateway}, \texttt{S3StorageGateway} & \texttt{STORAGE\_DRIVER=local} hoặc \texttt{s3} \\
         \hline
-        \texttt{EmailGateway} & SMTP qua Nodemailer hoặc chỉ ghi log & Để trống \texttt{SMTP\_HOST} thì chỉ ghi log \\
+        \texttt{EmailGateway} & \texttt{PolicyEmailGateway} (lọc theo 16 loại email quản trị viên bật/tắt) bọc SMTP qua Nodemailer hoặc chỉ ghi log & Để trống \texttt{SMTP\_HOST} thì chỉ ghi log \\
         \hline
         \texttt{GoogleIdentityGateway} & Xác minh ID token Google & Để trống \texttt{GOOGLE\_CLIENT\_ID} thì ẩn nút Google \\
         \hline

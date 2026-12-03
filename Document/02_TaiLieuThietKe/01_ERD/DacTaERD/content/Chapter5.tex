@@ -12,7 +12,7 @@
     \item risk\_\allowbreak{}alerts.entity\_\allowbreak{}id, audit\_\allowbreak{}logs.entity\_\allowbreak{}id, notifications.related\_\allowbreak{}id trỏ tới nhiều bảng tùy cột loại đi kèm nên không đặt khóa ngoại; tính toàn vẹn do tầng ứng dụng đảm bảo.
     \item audit\_\allowbreak{}logs.user\_\allowbreak{}id cố ý không có khóa ngoại để nhật ký không bị mất hay chặn khi xóa tài khoản.
     \item campaigns.category lưu tên danh mục thay vì categories.id; tắt danh mục không làm chiến dịch cũ mất danh mục.
-    \item organizations.category và users.organization chỉ là văn bản ghi tự do để hiển thị, không phải tham chiếu (không tính vào 5 tham chiếu logic).
+    \item organizations.category và users.organization chỉ là văn bản ghi tự do để hiển thị, không phải tham chiếu (không tính vào 6 tham chiếu logic).
 \end{itemize}
 
 \subsection{Nhiều khóa ngoại cùng trỏ về USERS}
@@ -26,6 +26,7 @@
 
 \begin{itemize}
     \item milestone\_\allowbreak{}update\_\allowbreak{}attachments.media\_\allowbreak{}file\_\allowbreak{}id vừa là khóa ngoại vừa UNIQUE nên mỗi tệp chỉ làm chứng từ cho tối đa một khoản chi.
+    \item user\_\allowbreak{}bank\_\allowbreak{}accounts, campaign\_\allowbreak{}payout\_\allowbreak{}accounts và reward\_\allowbreak{}recipients dùng luôn khóa ngoại làm khóa chính; campaign\_\allowbreak{}screenings và campaign\_\allowbreak{}disbursements đặt UNIQUE trên campaign\_\allowbreak{}id (giải ngân đúng một lần). Tách các bảng này để dữ liệu ngân hàng và địa chỉ không lộ qua API công khai.
     \item campaign\_\allowbreak{}view\_\allowbreak{}daily dùng khóa chính ghép (campaign\_\allowbreak{}id, view\_\allowbreak{}date): mỗi lượt xem chỉ tăng views của đúng một dòng bằng INSERT ... ON DUPLICATE KEY UPDATE.
 \end{itemize}
 
@@ -35,23 +36,25 @@
     \item created\_\allowbreak{}at, updated\_\allowbreak{}at mặc định CURRENT\_\allowbreak{}TIMESTAMP(6); updated\_\allowbreak{}at tự cập nhật
     \item campaigns.status mặc định draft; donations.status, refund\_\allowbreak{}requests.status, reports.status, organizations.status mặc định pending; risk\_\allowbreak{}alerts.status mặc định open
     \item users.role mặc định user; users.ai\_\allowbreak{}tracking\_\allowbreak{}consent mặc định 0 (người dùng phải chủ động bật)
+    \item donations.status mặc định pending nhưng luồng hiện hành tạo thẳng pledged; organization\_\allowbreak{}members.status mặc định pending; campaigns.is\_\allowbreak{}simulated mặc định 0
     \item donations.currency mặc định VND; campaigns.is\_\allowbreak{}featured mặc định 0; categories.is\_\allowbreak{}active mặc định 1
 \end{itemize}
 
 \subsection{Toàn vẹn giao dịch}
 
 \begin{itemize}
-    \item donations.idempotency\_\allowbreak{}key, transaction\_\allowbreak{}id và transfer\_\allowbreak{}code UNIQUE chống ghi nhận trùng khi webhook gửi lại và bảo đảm mỗi giao dịch ngân hàng chỉ khớp một đơn.
+    \item donations.idempotency\_\allowbreak{}key, transaction\_\allowbreak{}id và transfer\_\allowbreak{}code UNIQUE chống ghi nhận trùng khi IPN SePay gửi lại và bảo đảm mỗi giao dịch ngân hàng chỉ khớp một đơn.
     \item Hoàn tiền (cả phía người ủng hộ và quản trị viên) yêu cầu mã OTP còn hạn trong step\_\allowbreak{}up\_\allowbreak{}codes; mã chỉ dùng một lần và bị vô hiệu sau 5 lần nhập sai.
-    \item campaigns.current\_\allowbreak{}amount chỉ cộng từ khoản ủng hộ đã xác minh.
+    \item campaigns.current\_\allowbreak{}amount chỉ tính các khoản pledged, awaiting\_\allowbreak{}payment, completed (và charge\_\allowbreak{}failed của dữ liệu cũ); khoản expired, released, cancelled, refunded bị trừ ra trong cùng giao dịch.
+    \item Mọi job định kỳ chạy dưới khóa scheduler\_\allowbreak{}locks nên khi backend chạy nhiều bản, mỗi lượt chỉ một tiến trình xử lý; cập nhật trạng thái dùng điều kiện (UPDATE ... WHERE status = ...) để chạy lại không ghi trùng.
     \item CHECK trên reward\_\allowbreak{}tiers chặn vượt số suất quà.
 \end{itemize}
 
 \subsection{Xóa mềm và xóa dây chuyền}
 
 \begin{itemize}
-    \item Xóa mềm (deleted\_\allowbreak{}at): campaign\_\allowbreak{}comments, reward\_\allowbreak{}tiers, media\_\allowbreak{}files, organizations.
-    \item ON DELETE CASCADE: các bảng token (kể cả step\_\allowbreak{}up\_\allowbreak{}codes), campaign\_\allowbreak{}follows, campaign\_\allowbreak{}view\_\allowbreak{}daily, milestone\_\allowbreak{}update\_\allowbreak{}attachments (tệp gốc vẫn còn), milestone\_\allowbreak{}revisions. Các bảng nghiệp vụ khác không cascade để tránh mất dữ liệu tài chính.
+    \item Xóa mềm (deleted\_\allowbreak{}at): campaign\_\allowbreak{}comments, reward\_\allowbreak{}tiers, media\_\allowbreak{}files, organizations, users (tài khoản xóa được ẩn danh hóa, giữ lại để không mất lịch sử giao dịch).
+    \item ON DELETE CASCADE: các bảng token (kể cả step\_\allowbreak{}up\_\allowbreak{}codes), campaign\_\allowbreak{}follows, campaign\_\allowbreak{}view\_\allowbreak{}daily, milestone\_\allowbreak{}update\_\allowbreak{}attachments (tệp gốc vẫn còn), milestone\_\allowbreak{}revisions, user\_\allowbreak{}bank\_\allowbreak{}accounts, organization\_\allowbreak{}members, các bảng con của chiến dịch (payout, screening, disbursement, posts, faqs) và reward\_\allowbreak{}recipients; platform\_\allowbreak{}settings.updated\_\allowbreak{}by dùng SET NULL. Các bảng nghiệp vụ khác không cascade để tránh mất dữ liệu tài chính.
 \end{itemize}
 
 \subsection{Tổng kết}
@@ -59,8 +62,8 @@
 Hệ thống Góp Mầm được thiết kế với:
 
 \begin{itemize}
-    \item 24 thực thể chia 6 nhóm, quản lý đầy đủ quy trình từ tài khoản, chiến dịch, ủng hộ đến giải ngân, hoàn tiền và gây quỹ cho tổ chức đã xác minh
-    \item 37 mối quan hệ có khóa ngoại (36 quan hệ 1-N, 1 quan hệ 1-1) và 5 tham chiếu logic, bảo đảm toàn vẹn dữ liệu
+    \item 36 thực thể chia 7 nhóm, quản lý đầy đủ quy trình từ tài khoản, chiến dịch, cam kết ủng hộ, thanh toán SePay đến giải ngân một lần, hoàn tiền và gây quỹ cho tổ chức đã xác minh
+    \item 55 mối quan hệ có khóa ngoại (49 quan hệ 1-N, 6 quan hệ 1-1) và 6 tham chiếu logic, bảo đảm toàn vẹn dữ liệu
     \item Minh bạch giải ngân nhờ chứng từ chi tiêu, nhắc mốc quá hạn và lịch sử thay đổi kế hoạch công khai
     \item An toàn giao dịch nhờ idempotency key, ràng buộc UNIQUE, CHECK và nhật ký kiểm toán
     \item Khả năng mở rộng qua migration có thứ tự và rollback, cho phép bổ sung loại thông báo, trạng thái, danh mục và mô-đun AI mà không phá vỡ dữ liệu cũ

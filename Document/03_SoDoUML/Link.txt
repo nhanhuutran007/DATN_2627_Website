@@ -22,17 +22,19 @@ UC04_ToChucThuHuong        - Phân rã: Tổ chức thụ hưởng              
 ----------------------------------------------------------
 AD01_DangKyVaXacMinhEmail     - Đăng ký tài khoản và xác minh email     Link:
 AD02_DangNhap                 - Đăng nhập (khóa tạm sau 5 lần sai)      Link:
-AD03_TaoVaGuiDuyetChienDich   - Tạo chiến dịch 8 bước, gửi xét duyệt    Link:
-AD04_XetDuyetChienDich        - Xét duyệt và phát hành chiến dịch       Link:
-AD05_TaiTroDuAn               - Tài trợ qua ví demo (idempotency)       Link:
+AD03_TaoVaGuiDuyetChienDich   - Tạo chiến dịch 9 bước, TK nhận tiền, sàng lọcLink:
+AD04_XetDuyetChienDich        - Xét duyệt; chủ dự án phát hành          Link:
+AD05_TaiTroDuAn               - Cam kết ủng hộ (trả sau khi đạt mục tiêu)Link:
 AD06_HoanTien                 - Hoàn tiền (OTP, hoàn thủ công SePay)    Link:
 AD07_BaoCaoViPham             - Báo cáo vi phạm và xử lý                Link:
 AD08_CapNhatTienDo            - Cập nhật tiến độ, minh bạch quỹ         Link:
-AD09_TuDongChotChienDich      - Cron chốt chiến dịch hết hạn            Link:
+AD09_TuDongChotChienDich      - Chốt chiến dịch hết hạn, tất toán cam kếtLink:
 AD10_GoiYDuAnAI               - Gợi ý dự án AI + phương án dự phòng     Link:
 AD11_CanhBaoRuiRo             - Quét và xử lý cảnh báo rủi ro gian lận  Link:
-AD12_TaiTroQuaSePay           - Tài trợ qua SePay (QR, IPN, đối soát)   Link:
+AD12_TaiTroQuaSePay           - Thanh toán cam kết qua SePay (QR, IPN)  Link:
 AD13_XacMinhToChucVaGayQuyChoToChuc - Xác minh tổ chức, gây quỹ cho tổ chức  Link:
+AD14_GiaiNganChoChuDuAn       - Giải ngân một lần cho chủ dự án (OTP)   Link:
+AD15_HuyChienDichCuaChuDuAn   - Chủ dự án hủy chiến dịch                Link:
 
 
 ----------------------------------------------------------
@@ -40,23 +42,24 @@ AD13_XacMinhToChucVaGayQuyChoToChuc - Xác minh tổ chức, gây quỹ cho tổ
 ----------------------------------------------------------
 SD01_DangNhap                 - Đăng nhập                               Link:
 SD02_DangKyVaXacMinhEmail     - Đăng ký và xác minh email               Link:
-SD03_TaoVaGuiDuyetChienDich   - Tạo chiến dịch và gửi xét duyệt         Link:
-SD04_XetDuyetChienDich        - Quản trị viên xét duyệt chiến dịch      Link:
-SD05_TaiTroDuAn               - Tài trợ và xác nhận thanh toán ví demo  Link:
-SD06_WebhookThanhToan         - Webhook ví demo (HMAC, chống replay)    Link:
+SD03_TaoVaGuiDuyetChienDich   - Tạo chiến dịch, TK nhận tiền, gửi duyệt Link:
+SD04_XetDuyetChienDich        - Xét duyệt và phát hành chiến dịch       Link:
+SD05_TaiTroDuAn               - Cam kết ủng hộ (chưa thu tiền)          Link:
+SD06_TatToanCamKet            - Tất toán cam kết khi chiến dịch khép lạiLink:
 SD07_HoanTien                 - Hoàn tiền (OTP, hoàn thủ công SePay)    Link:
 SD08_GoiYDuAnAI               - Gợi ý dự án (AI có dự phòng)            Link:
 SD09_DuDoanThanhCong          - Dự đoán khả năng thành công             Link:
 SD10_BaoCaoViPham             - Báo cáo vi phạm và xử lý                Link:
 SD11_TuDongChotChienDich      - Tự động chốt chiến dịch hết hạn         Link:
-SD12_TaiTroQuaSePay           - Tài trợ qua SePay và xử lý IPN          Link:
+SD12_TaiTroQuaSePay           - Thanh toán cam kết qua SePay, xử lý IPN Link:
 SD13_XacMinhToChuc            - Đăng ký và xác minh tổ chức thụ hưởng   Link:
+SD14_GiaiNganChoChuDuAn       - Giải ngân một lần cho chủ dự án         Link:
 
 
 ----------------------------------------------------------
 4. CLASS DIAGRAM      (ảnh lưu tại: 04_ClassDiagram/)
 ----------------------------------------------------------
-CD01_LopThucThe               - Lớp thực thể (domain model, 24 entity)  Link:
+CD01_LopThucThe               - Lớp thực thể (domain model, 36 entity)  Link:
 CD02_TangDichVuVaTichHop      - Tầng service + gateway tích hợp         Link:
 
 
@@ -64,4 +67,4 @@ CD02_TangDichVuVaTichHop      - Tầng service + gateway tích hợp         Lin
 5. STATE DIAGRAM      (ảnh lưu tại: 05_StateDiagram/)
 ----------------------------------------------------------
 ST01_VongDoiChienDich         - Vòng đời trạng thái chiến dịch          Link:
-ST02_TrangThaiGiaoDich        - Trạng thái giao dịch tài trợ            Link:
+ST02_TrangThaiGiaoDich        - Trạng thái cam kết / giao dịch ủng hộ   Link:

@@ -2,7 +2,7 @@
 
 \subsection{Các kênh giao tiếp}
 
-Mọi giao tiếp giữa các thành phần là HTTP/REST đồng bộ, trừ hai trường hợp: webhook/IPN do cổng thanh toán chủ động gọi về backend và các tác vụ định kỳ chạy bên trong backend. Bảng~\ref{tab:kenh_giao_tiep} liệt kê từng kênh cùng cách xác thực.
+Mọi giao tiếp giữa các thành phần là HTTP/REST đồng bộ, trừ hai trường hợp: IPN do SePay chủ động gọi về backend và các tác vụ định kỳ chạy bên trong backend. Bảng~\ref{tab:kenh_giao_tiep} liệt kê từng kênh cùng cách xác thực.
 
 \begin{table}[htbp]
     \centering
@@ -27,11 +27,9 @@ Mọi giao tiếp giữa các thành phần là HTTP/REST đồng bộ, trừ ha
         \hline
         Backend & Redis & RESP qua ioredis & Mạng nội bộ \\
         \hline
-        Ví demo & Backend & Webhook & Chữ ký HMAC, timestamp lệch tối đa 5 phút \\
-        \hline
         SePay & Backend (\texttt{/api/v1/payments/ sepay/ipn}) & IPN & \texttt{X-Secret-Key}, đối chiếu số tiền \\
         \hline
-        Backend & SePay & REST tra cứu đơn & Khóa merchant \\
+        Backend & SePay & Tạo form thanh toán QR, REST tra cứu đơn & Khóa merchant \\
         \hline
         Backend & SMTP, S3, Google & SMTP, HTTPS & Thông tin xác thực trong biến môi trường \\
         \hline
@@ -40,7 +38,7 @@ Mọi giao tiếp giữa các thành phần là HTTP/REST đồng bộ, trừ ha
 
 \subsection{Tác vụ định kỳ}
 
-Ba tác vụ định kỳ chạy trong process backend bằng \texttt{@nestjs/schedule} (Bảng~\ref{tab:cron}). Các tác vụ đều cập nhật dữ liệu có điều kiện, chỉ đổi trạng thái khi bản ghi vẫn ở trạng thái mong đợi tại thời điểm ghi, để không xung đột với thao tác đồng thời của người dùng hay quản trị viên.
+Tám tác vụ định kỳ chạy trong process backend bằng \texttt{@nestjs/schedule} (Bảng~\ref{tab:cron}). Mỗi tác vụ được bọc bởi \texttt{@ExclusiveJob}: trước khi chạy, tiến trình phải giành được khóa thuê cùng tên trong bảng \texttt{scheduler\_locks}, nên khi backend chạy nhiều task trên AWS, mỗi lượt chỉ một task xử lý. Các tác vụ đều cập nhật dữ liệu có điều kiện, chỉ đổi trạng thái khi bản ghi vẫn ở trạng thái mong đợi tại thời điểm ghi, để không xung đột với thao tác đồng thời của người dùng hay quản trị viên.
 
 \begin{table}[htbp]
     \centering
@@ -49,13 +47,23 @@ Ba tác vụ định kỳ chạy trong process backend bằng \texttt{@nestjs/sc
     \label{tab:cron}
     \begin{tabularx}{\textwidth}{|P{4.4cm}|P{2.2cm}|X|}
         \hline
-        \textbf{Tác vụ} & \textbf{Chu kỳ} & \textbf{Công việc} \\
+        \textbf{Tên job} & \textbf{Chu kỳ} & \textbf{Công việc} \\
         \hline
-        \texttt{CampaignExpiryService} & Mỗi giờ & Chiến dịch đang gây quỹ đã hết hạn chuyển sang Thành công hoặc Không đạt mục tiêu \\
+        \texttt{campaign.expiry} & 2 phút & Chiến dịch đang gây quỹ đã hết hạn chuyển sang Thành công hoặc Không đạt mục tiêu \\
         \hline
-        \texttt{DonationExpiryService} & Mỗi 10 phút & Giao dịch chờ thanh toán quá 30 phút chuyển sang Hết hạn \\
+        \texttt{pledge.settlement} & 2 phút & Chiến dịch đạt mục tiêu: chuyển cam kết sang chờ thanh toán và gửi email kèm QR; nhắc một lần trước hạn; quá hạn thì hết hạn cam kết và trừ khỏi số đã huy động. Chiến dịch không đạt: giải phóng cam kết \\
         \hline
-        \texttt{MilestoneOverdueService} & Mỗi giờ & Đánh dấu mốc chậm tiến độ và nhắc chủ dự án \\
+        \texttt{donation.expiry} & 10 phút & Khoản ủng hộ khởi tạo (pending) chưa thành cam kết quá 30 phút chuyển sang Hết hạn \\
+        \hline
+        \texttt{finance.auto-refund} & 10 phút & Tự hoàn các yêu cầu hoàn đủ điều kiện theo cấu hình của quản trị viên; khoản SePay hoặc vượt hạn mức vẫn chờ duyệt tay \\
+        \hline
+        \texttt{follow.ending-reminders} & 1 giờ & Nhắc người theo dõi khi dự án sắp kết thúc (mỗi người một lần) \\
+        \hline
+        \texttt{milestone.overdue} & 1 giờ & Đánh dấu mốc chậm tiến độ và nhắc chủ dự án \\
+        \hline
+        \texttt{risk-alert.scan} & 6 giờ & Quét chiến dịch và tài khoản, tạo cảnh báo rủi ro từ AI, luật và chứng từ trùng \\
+        \hline
+        \texttt{notification.retention} & 03:00 hằng ngày & Xóa thông báo đã đọc quá hạn lưu trữ \\
         \hline
     \end{tabularx}
 \end{table}
@@ -129,19 +137,26 @@ Hàm \texttt{apiFetch()} ở bước 3 dùng chung cho mọi yêu cầu nên cá
     \item \textbf{Lỗi nghiệp vụ:} các mã lỗi khác được chuyển thành \texttt{ApiError} có mã HTTP và thông báo, để component hiển thị cho người dùng.
 \end{itemize}
 
-Luồng ủng hộ ở Mục~\ref{sec:luong_tai_tro} cũng đi qua đúng sáu bước này. Điểm khác là bước 5 tách thành hai pha: tạo đơn ở trạng thái chờ thanh toán, sau đó chỉ cộng tiền khi cổng thanh toán xác nhận.
+Luồng ủng hộ ở Mục~\ref{sec:luong_tai_tro} cũng đi qua đúng sáu bước này. Điểm khác là bước 5 tách thành hai pha: tạo cam kết (chưa thu tiền), sau đó khi chiến dịch đạt mục tiêu mới yêu cầu thanh toán và chỉ ghi nhận đã thu khi SePay xác nhận.
 
 \subsection{Luồng nghiệp vụ trọng tâm}
 
-\subsubsection{Tài trợ và xác nhận thanh toán}\label{sec:luong_tai_tro}
+\subsubsection{Cam kết ủng hộ và tất toán qua SePay}\label{sec:luong_tai_tro}
 
-Đây là luồng quan trọng nhất về mặt kiến trúc vì liên quan trực tiếp tới tiền. Trình duyệt không bao giờ tự báo thanh toán thành công. Backend chỉ đổi trạng thái giao dịch sau khi xác minh lời gọi từ cổng thanh toán: chữ ký HMAC với ví demo, khóa \texttt{X-Secret-Key} và đối chiếu số tiền với IPN của SePay. Nếu IPN bị lỡ, backend tra cứu lại đơn qua API của SePay. Idempotency key ngăn tạo trùng giao dịch khi người dùng bấm gửi nhiều lần. Trình tự chi tiết được thể hiện trong Hình~\ref{fig:sd_tai_tro}.
+Đây là luồng quan trọng nhất về mặt kiến trúc vì liên quan trực tiếp tới tiền. Trình duyệt không bao giờ tự báo thanh toán thành công. Luồng chia hai giai đoạn. \textbf{Cam kết} (Hình~\ref{fig:sd_tai_tro}): người ủng hộ chọn số tiền và quà, backend tạo khoản ở trạng thái \texttt{pledged}, cộng ngay vào số đã huy động; idempotency key ngăn tạo trùng khi bấm gửi nhiều lần, và người từng bỏ cam kết quá số lần cho phép bị chặn. \textbf{Tất toán} (Hình~\ref{fig:sd_tat_toan}): job \texttt{pledge.settlement} phát hiện chiến dịch đạt mục tiêu, chuyển các cam kết sang \texttt{awaiting\_payment} và gửi email kèm QR SePay. Backend chỉ chuyển sang \texttt{completed} sau khi xác minh IPN (khóa \texttt{X-Secret-Key}, đối chiếu mã chuyển khoản và số tiền); nếu IPN bị lỡ, backend tra cứu lại đơn qua API SePay. Quá hạn không trả thì cam kết hết hạn và bị trừ khỏi số đã huy động; chiến dịch không đạt thì mọi cam kết được giải phóng mà không thu tiền.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{image/SD05_TaiTroDuAn.png}
-    \caption{Sơ đồ tuần tự luồng tài trợ và xác nhận thanh toán (SD05)}
+    \caption{Sơ đồ tuần tự luồng cam kết ủng hộ (SD05)}
     \label{fig:sd_tai_tro}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{image/SD06_TatToanCamKet.png}
+    \caption{Sơ đồ tuần tự luồng tất toán cam kết khi chiến dịch khép lại (SD06)}
+    \label{fig:sd_tat_toan}
 \end{figure}
 
 \subsubsection{Gợi ý dự án và phương án dự phòng AI}
@@ -162,7 +177,7 @@ Nhờ vậy tính năng nghiệp vụ không phụ thuộc vào việc AI sẵn 
     \label{fig:sd_goi_y}
 \end{figure}
 
-Các luồng còn lại (đăng ký, đăng nhập, xét duyệt chiến dịch, hoàn tiền, báo cáo vi phạm, tự động chốt chiến dịch) được mô tả trong bộ sơ đồ tuần tự SD01--SD11.
+Các luồng còn lại (đăng ký, đăng nhập, tạo và xét duyệt chiến dịch, hoàn tiền, dự đoán thành công, báo cáo vi phạm, tự động chốt chiến dịch, thanh toán qua SePay, xác minh tổ chức, giải ngân) được mô tả trong bộ sơ đồ tuần tự SD01--SD14.
 
 \subsection{Thiết kế bảo mật}
 
@@ -181,19 +196,19 @@ Mọi kiểm tra quyền và trạng thái tiền đều nằm ở backend. Các
     \endhead
     Xác thực & Mật khẩu băm bcrypt; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ vô hiệu mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút \\
     \hline
-    Xác minh bổ sung & Mã OTP qua email trước thao tác nhạy cảm: đổi mật khẩu, yêu cầu hoàn tiền, quản trị viên duyệt hoàn tiền và xuất danh sách tài khoản nhận hoàn \\
+    Xác minh bổ sung & Mã OTP qua email (\texttt{StepUpGuard}, header \texttt{X-Step-Up-Token}) trước thao tác nhạy cảm: đổi mật khẩu, yêu cầu hoàn tiền, đổi tài khoản ngân hàng mặc định, đổi tài khoản nhận tiền của chiến dịch, xóa tài khoản; phía quản trị viên: duyệt hoàn tiền, sao lưu, quản lý người dùng, giải ngân \\
     \hline
-    Phân quyền & Theo vai trò (\texttt{user}, \texttt{campaign\_owner}, \texttt{admin}) và theo quyền sở hữu, kiểm tra ở máy chủ bằng \texttt{JwtAuthGuard}, \texttt{RolesGuard}; không thể tự đăng ký vai trò quản trị viên \\
+    Phân quyền & Theo vai trò (\texttt{user}, \texttt{campaign\_owner}, \texttt{admin}), theo quyền sở hữu và theo quyền cộng tác viên của tổ chức (\texttt{editProfile}, \texttt{postUpdates}, \texttt{reportProgress}, \texttt{manageRewards}), kiểm tra ở máy chủ bằng \texttt{JwtAuthGuard}, \texttt{RolesGuard}; không thể tự đăng ký vai trò quản trị viên \\
     \hline
     Dữ liệu đầu vào & DTO và \texttt{ValidationPipe}; ORM tham số hóa truy vấn chống SQL injection; HTML mô tả được làm sạch ở máy chủ; kiểm tra loại và dung lượng ảnh tải lên \\
     \hline
     HTTP & \texttt{helmet}; CORS giới hạn nguồn qua \texttt{CORS\_ORIGINS}; \texttt{trust proxy} theo số lớp proxy; giới hạn tần suất bằng Redis \\
     \hline
-    Thanh toán & Webhook ký HMAC, chống phát lại bằng timestamp; IPN SePay xác thực khóa và đối chiếu số tiền; idempotency key; cập nhật có điều kiện chống xử lý trùng; không lưu thông tin thẻ \\
+    Thanh toán & IPN SePay xác thực khóa \texttt{X-Secret-Key}, đối chiếu mã chuyển khoản và số tiền, tra cứu lại đơn khi lỡ IPN; giải ngân đúng một lần (UNIQUE) và chặn hoàn tiền sau giải ngân; idempotency key; cập nhật có điều kiện chống xử lý trùng; không lưu thông tin thẻ \\
     \hline
     Nội bộ & Dịch vụ AI yêu cầu header \texttt{X-AI-Key}, so sánh hằng thời gian; trên AWS chỉ load balancer được gọi vào các task \\
     \hline
-    Dữ liệu cá nhân & Không trả \texttt{passwordHash} ra API; ảnh giấy phép tổ chức không lộ ra API công khai; hành vi chỉ được ghi khi người dùng đồng ý, rút lại thì xóa; file thống kê xuất ra đã ẩn danh \\
+    Dữ liệu cá nhân & Không trả \texttt{passwordHash} ra API; email, số điện thoại chỉ ở nhóm \texttt{user:private}; tài khoản ngân hàng và địa chỉ nhận quà ở bảng riêng; tài khoản xóa được ẩn danh hóa, chỉ giữ định danh dạng băm; ảnh giấy phép tổ chức không lộ ra API công khai; hành vi chỉ được ghi khi người dùng đồng ý, rút lại thì xóa; file thống kê xuất ra đã ẩn danh \\
     \hline
     Giao diện & Tham số \texttt{next} sau đăng nhập chỉ nhận đường dẫn nội bộ (\texttt{safeNext()}) để chống chuyển hướng mở; trạng thái thanh toán sau khi quay về từ SePay được tải lại từ máy chủ, không đọc từ URL; việc ẩn nút chỉ phục vụ trải nghiệm, quyền được kiểm tra lại ở backend \\
     \hline

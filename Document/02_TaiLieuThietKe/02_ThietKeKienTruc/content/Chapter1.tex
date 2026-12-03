@@ -41,6 +41,8 @@ Các thuật ngữ chuyên môn dùng trong tài liệu được giải thích t
         \hline
         Webhook / IPN & Lời gọi từ cổng thanh toán về backend để báo kết quả giao dịch \\
         \hline
+        Cam kết trước, trả sau & Người ủng hộ cam kết số tiền khi chiến dịch đang gây quỹ; chỉ khi chiến dịch đạt mục tiêu mới chuyển khoản (QR SePay) \\
+        \hline
         Idempotency key & Khóa do client gửi kèm để một yêu cầu tạo giao dịch gửi lại nhiều lần chỉ được xử lý một lần \\
         \hline
         Fallback & Phương án dự phòng khi mô hình AI hoặc dịch vụ AI không sẵn sàng \\
@@ -48,6 +50,10 @@ Các thuật ngữ chuyên môn dùng trong tài liệu được giải thích t
         Reverse proxy & Máy chủ trung gian nhận mọi yêu cầu từ người dùng rồi chuyển tới dịch vụ phù hợp \\
         \hline
         Cron & Tác vụ chạy định kỳ theo lịch trong backend \\
+        \hline
+        Khóa thuê (lease) & Bản ghi trong \texttt{scheduler\_locks} giữ quyền chạy một job trong một khoảng thời gian, để khi có nhiều bản backend chỉ một bản chạy job \\
+        \hline
+        Step-up OTP & Mã một lần gửi qua email, bắt buộc trước thao tác nhạy cảm dù người dùng đã đăng nhập \\
         \hline
         Human-in-the-loop & Kết quả AI chỉ là gợi ý, quyết định cuối cùng do con người đưa ra \\
         \hline
@@ -59,8 +65,9 @@ Các thuật ngữ chuyên môn dùng trong tài liệu được giải thích t
 \begin{itemize}
     \item Đặc tả yêu cầu phần mềm: \url{Document/01_TaiLieuPhanTich/01_SRS/SRS_GopMam.docx}.
     \item Danh sách Actor và Đặc tả Use Case: \url{Document/01_TaiLieuPhanTich/}.
-    \item Đặc tả ERD và mô hình quan hệ: \url{Document/02_TaiLieuThietKe/01_ERD/}, \url{docs/database/schema.dbml}.
-    \item Sơ đồ UML (Use Case, Activity, Sequence, Class): \url{Document/03_SoDoUML/}.
+    \item Đặc tả ERD và mô hình quan hệ: \url{Document/02_TaiLieuThietKe/01_ERD/} (ERD vật lý 36 bảng sinh từ schema thật).
+    \item Sơ đồ UML (Use Case, Activity, Sequence, State, Class): \url{Document/03_SoDoUML/}.
+    \item Sơ đồ kiến trúc KT01--KT03 (bản draw.io chỉnh sửa được): \url{Document/02_TaiLieuThietKe/02_KienTrucHeThong/}.
     \item Hợp đồng API OpenAPI 3: \url{docs/api/openapi.yaml}.
     \item ADR-001 -- chọn NestJS cho backend: \url{docs/architecture/adr-001-backend-stack.md}.
 \end{itemize}

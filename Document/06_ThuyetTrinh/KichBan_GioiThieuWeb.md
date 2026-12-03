@@ -24,7 +24,7 @@
   | 3 | `admin@gopmam.com` | Quản trị viên |
   Mật khẩu chung: `Test@123`.
 - [ ] Mở sẵn hộp thư (hoặc log backend) để lấy **mã OTP** khi demo thao tác nhạy cảm của admin.
-- [ ] Nếu Docker đang cấu hình SePay production thì **ví demo bị tắt** → hoặc đổi về sandbox để demo ủng hộ bằng ví demo, hoặc chuẩn bị sẵn 1 khoản nhỏ quét QR SePay thật.
+- [ ] Chuẩn bị sẵn 1 chiến dịch **đã đạt mục tiêu** có khoản cam kết ở trạng thái **chờ thanh toán** (để demo quét QR SePay một khoản nhỏ), và 1 chiến dịch đang gây quỹ để demo cam kết mới.
 - [ ] Mở sẵn: README, file `TESTCASE_GOPMAM.xlsx` (sheet `ThongKe`), sơ đồ kiến trúc, notebook Colab (phòng khi thầy hỏi AI).
 - [ ] Zoom trình duyệt hợp lý cho máy chiếu (web đã tự hiển thị 90% trên laptop).
 
@@ -58,11 +58,11 @@
 | # | Tác nhân | Là ai | Làm được gì |
 |---|---|---|---|
 | 1 | **Khách truy cập** | Chưa đăng nhập | Xem trang chủ, khám phá theo lĩnh vực, tìm kiếm + lọc dự án, xem chi tiết dự án, sổ cái giao dịch công khai, nhật ký chi tiêu, danh bạ tổ chức; đăng ký tài khoản |
-| 2 | **Người ủng hộ** (`user`) | Tài khoản đã đăng nhập | Ủng hộ (ví demo / SePay), chọn quà, gửi lời động viên, theo dõi dự án, bình luận – hỏi đáp, báo cáo vi phạm, nhận gợi ý AI cá nhân hóa (khi đồng ý), xem biên nhận, lịch sử ủng hộ, yêu cầu hoàn tiền |
-| 3 | **Chủ dự án** (`campaign_owner`) | Người tạo chiến dịch | Tạo chiến dịch 8 bước, gửi duyệt, sửa khi bị yêu cầu bổ sung, quản lý mốc tiến độ, mức quà, đăng cập nhật + khai chi kèm chứng từ, xem số liệu (lượt xem, chuyển đổi, người theo dõi), xem ước lượng AI kèm gợi ý cải thiện. **Một chủ dự án vẫn có thể ủng hộ dự án khác** |
+| 2 | **Người ủng hộ** (`user`) | Tài khoản đã đăng nhập | Cam kết ủng hộ (trả sau bằng QR SePay khi dự án đạt mục tiêu), rút cam kết trước hạn, chọn quà, gửi lời động viên, theo dõi dự án, bình luận – hỏi đáp, báo cáo vi phạm, nhận gợi ý AI cá nhân hóa (khi đồng ý), xem biên nhận, lịch sử ủng hộ, yêu cầu hoàn tiền |
+| 3 | **Chủ dự án** (`campaign_owner`) | Người tạo chiến dịch | Tạo chiến dịch 9 bước, gửi duyệt, sửa khi bị yêu cầu bổ sung, tự bấm phát hành khi được duyệt, hủy chiến dịch (có điều kiện), khai tài khoản nhận tiền, quản lý mốc tiến độ, mức quà, đăng cập nhật + khai chi kèm chứng từ, xem số liệu (lượt xem, chuyển đổi, người theo dõi), xem ước lượng AI kèm gợi ý cải thiện. **Một chủ dự án vẫn có thể ủng hộ dự án khác** |
 | 4 | **Người đại diện tổ chức** | Là tài khoản thường, **không phải vai trò riêng** | Đăng ký hồ sơ tổ chức kèm ảnh giấy phép, bổ sung khi được yêu cầu, cập nhật logo/sứ mệnh/liên hệ, theo dõi các chiến dịch gây quỹ cho tổ chức |
-| 5 | **Quản trị viên** (`admin`) | Ban vận hành nền tảng | Duyệt – kích hoạt – tạm dừng – kết thúc chiến dịch; xác minh tổ chức; quản lý người dùng; xử lý báo cáo vi phạm, bình luận; xem cảnh báo rủi ro AI; duyệt hoàn tiền, đối soát; quản lý lĩnh vực, dự án nổi bật, liên hệ hỗ trợ; nhật ký kiểm toán; sao lưu/khôi phục |
-| 6 | **Hệ thống ngoài** | Dịch vụ bên thứ ba | Cổng thanh toán (ví demo sandbox, **SePay** QR chuyển khoản), dịch vụ email, lưu trữ tệp (local/Amazon S3), đăng nhập Google, và **AI service** |
+| 5 | **Quản trị viên** (`admin`) | Ban vận hành nền tảng | Duyệt – tạm dừng – kết thúc chiến dịch; giải ngân một lần (OTP); xác minh tổ chức; quản lý người dùng; xử lý báo cáo vi phạm, bình luận; xem cảnh báo rủi ro AI; duyệt hoàn tiền, đối soát; quản lý lĩnh vực, dự án nổi bật, liên hệ hỗ trợ; nhật ký kiểm toán; sao lưu/khôi phục |
+| 6 | **Hệ thống ngoài** | Dịch vụ bên thứ ba | Cổng thanh toán **SePay** (QR chuyển khoản, IPN), dịch vụ email, lưu trữ tệp (local/Amazon S3), đăng nhập Google, và **AI service** |
 
 > *"Có hai điểm em muốn nhấn mạnh về phân quyền:"*
 > - *"Người dùng **không thể tự đăng ký làm admin** — vai trò admin chỉ do admin khác cấp, và phải xác thực bằng mã OTP."*
@@ -120,12 +120,12 @@
 
 ### 5.3. Người ủng hộ (≈ 3 phút) — Cửa sổ 1, `user1@gopmam.com`
 
-`[DEMO]` Trên trang dự án bấm **Ủng hộ** → trang `/du-an/[slug]/ung-ho`: chọn số tiền, chọn mức quà (nhập người nhận quà), viết lời động viên, chọn phương thức thanh toán → thanh toán.
+`[DEMO]` Trên trang dự án bấm **Ủng hộ** → trang `/du-an/[slug]/ung-ho`: chọn số tiền, chọn mức quà (nhập người nhận quà), viết lời động viên → **Cam kết ủng hộ** (chưa trừ tiền).
 > *"Trang ủng hộ là trang riêng toàn màn hình. Người ủng hộ chọn số tiền, có thể chọn **mức quà** — khi chọn quà phải nhập họ tên, điện thoại, địa chỉ nhận, và thông tin này chỉ chủ dự án và admin xem được. Có thể gửi **lời động viên công khai**."*
 >
-> *"Thanh toán có 2 kênh: **ví demo** để thử nghiệm và **cổng SePay** quét QR chuyển khoản — nhóm đã thử với **tiền thật**. Trạng thái giao dịch chỉ đổi khi server **xác minh** phản hồi từ cổng: chữ ký HMAC với ví demo, khóa bí mật và đối chiếu số tiền với SePay. Nếu lỡ mất thông báo IPN, hệ thống tự **đối soát** bằng API tra cứu của SePay. Mỗi giao dịch có idempotency key nên bấm 2 lần không bị trừ tiền 2 lần. Đơn chờ quá 30 phút tự hết hạn, và người dùng có thể hủy."*
+> *"Góp Mầm theo mô hình **tất cả hoặc không**: người ủng hộ chỉ **cam kết**, khoản cam kết được tính ngay vào tiến độ nhưng chưa thu tiền. Khi chiến dịch **đạt mục tiêu**, hệ thống gửi email mời thanh toán; người ủng hộ có **7 ngày** để quét **QR SePay** (nhắc khi còn 2 ngày) — nhóm đã thử với **tiền thật**. Quá hạn thì khoản đó hết hạn và bị trừ khỏi tiến độ; chiến dịch không đạt hoặc bị hủy thì mọi cam kết được **nhả**, không ai mất tiền. Trạng thái chỉ đổi khi server **xác minh** IPN của SePay (khóa bí mật, đúng mã chuyển khoản, đúng số tiền); lỡ mất IPN thì hệ thống tự **đối soát** bằng API tra cứu. Mỗi cam kết có idempotency key, và có giới hạn số cam kết đang mở cùng số lần bỏ không trả để chống cam kết ảo."*
 
-`[DEMO]` Màn hình thành công → **Biên nhận** `/bien-nhan/[id]` → quay lại trang dự án thấy sổ cái + lời động viên vừa gửi.
+`[DEMO]` Màn hình cam kết thành công → quay lại trang dự án thấy tiến độ tăng + lời động viên. Sang chiến dịch đã đạt mục tiêu → khoản **chờ thanh toán** → **Thanh toán ngay** → quét QR → **Biên nhận** `/bien-nhan/[id]`.
 
 `[DEMO]` Bấm **Theo dõi** dự án; viết một câu **hỏi đáp**; mở menu **Báo cáo chiến dịch** (chỉ cho xem form, có thể không gửi).
 > *"Người ủng hộ có thể theo dõi dự án để nhận thông báo cập nhật, đặt câu hỏi cho chủ dự án, và **báo cáo vi phạm** nếu thấy dấu hiệu bất thường — hệ thống chặn tự báo cáo dự án của mình và báo cáo trùng."*
@@ -134,14 +134,14 @@
 > *"Ở Trang của tôi, người ủng hộ thấy tổng số đã đóng góp, lịch sử ủng hộ, các dự án đang theo dõi, và **dự án được AI gợi ý** kèm lý do gợi ý. Lưu ý: hệ thống chỉ ghi nhận hành vi để cá nhân hóa khi người dùng **chủ động đồng ý**; rút lại đồng ý thì lịch sử hành vi bị xóa."*
 
 `[DEMO]` Ở một khoản ủng hộ → **Yêu cầu hoàn tiền** (cho thấy hộp nhập OTP, không cần gửi thật).
-> *"Người ủng hộ có thể yêu cầu hoàn tiền trong 7 ngày, hoặc **bất cứ lúc nào nếu chiến dịch kết thúc mà không đạt mục tiêu**. Đây là thao tác nhạy cảm nên phải nhập **mã OTP gửi qua email**. Với khoản qua SePay, người dùng khai thêm tài khoản nhận hoàn."*
+> *"Khoản đã thanh toán có thể yêu cầu hoàn trong 7 ngày, nếu chiến dịch **chưa giải ngân**; chiến dịch không đạt thì cam kết được nhả nên không phát sinh tiền cần hoàn. Đây là thao tác nhạy cảm nên phải nhập **mã OTP gửi qua email**. Với khoản qua SePay, người dùng khai thêm tài khoản nhận hoàn."*
 
 `[DEMO]` Chuông thông báo + `/thong-bao`, trang **Cài đặt** `/ho-so` (hồ sơ, ảnh đại diện, thông tin liên hệ công khai, tùy chọn thông báo, đồng ý AI).
 
 ### 5.4. Chủ dự án (≈ 3 phút) — Cửa sổ 2, `owner2@gopmam.com`
 
-`[DEMO]` Bấm **Tạo chiến dịch** → wizard 8 bước (chỉ lướt qua các bước, không cần tạo hết).
-> *"Chủ dự án tạo chiến dịch qua **8 bước toàn màn hình**: gây quỹ cho mình hay cho một tổ chức đã xác minh, lĩnh vực, địa điểm, mục tiêu tiền và thời gian, câu chuyện soạn bằng trình soạn thảo định dạng — HTML được làm sạch ở server để chống XSS —, ảnh bìa, kế hoạch theo mốc với ngân sách từng mốc, mức quà tặng, rồi xem lại và gửi duyệt."*
+`[DEMO]` Bấm **Tạo chiến dịch** → wizard 9 bước (chỉ lướt qua các bước, không cần tạo hết).
+> *"Chủ dự án tạo chiến dịch qua **9 bước toàn màn hình**: gây quỹ cho mình hay cho một tổ chức đã xác minh, lĩnh vực, địa điểm, mục tiêu tiền và thời gian, câu chuyện soạn bằng trình soạn thảo định dạng — HTML được làm sạch ở server để chống XSS —, ảnh bìa, kế hoạch theo mốc với ngân sách từng mốc, mức quà tặng, tài khoản nhận tiền (xác thực OTP), rồi xem lại và gửi duyệt. Khi gửi duyệt hệ thống **sàng lọc** hồ sơ (điểm rủi ro, khuyến nghị) cho admin; được duyệt thì chủ dự án tự bấm **Phát hành** để bắt đầu gây quỹ 7–60 ngày."*
 
 `[DEMO]` Vào `/dashboard` → mục chiến dịch của tôi: chỉ ra các trạng thái (nháp, chờ duyệt, cần bổ sung, đang gây quỹ…), nút **Sửa** ở hồ sơ cần bổ sung.
 > *"Vòng đời chiến dịch: **Bản nháp → Chờ duyệt → (Cần bổ sung ⇄ Chờ duyệt) → Đã duyệt → Đang gây quỹ → Tạm dừng / Thành công / Không đạt → Kết thúc**. Mọi chuyển trạng thái đều kiểm tra theo ma trận ở server. Khi admin yêu cầu bổ sung, chủ dự án bấm Sửa, xem lý do của admin rồi gửi lại. Khi hết hạn, một **job tự động** chốt chiến dịch thành công hoặc không đạt và gửi thông báo."*
@@ -184,7 +184,7 @@
 
 **Nhóm Tài chính**
 
-`[DEMO]` **Giao dịch** (lọc giao dịch bị gắn cờ), **Hoàn tiền** (duyệt → nhập OTP; với SePay nhập mã chuyển khoản thật), **Đối soát** (chọn 7 ngày / 30 ngày / tháng này, xuất CSV).
+`[DEMO]` **Giao dịch** (lọc giao dịch bị gắn cờ), **Hoàn tiền** (duyệt → nhập OTP; nhập mã chuyển khoản thật), **Giải ngân** (chuyển một lần cho chủ dự án vào tài khoản nhận tiền đã khai, nhập OTP + mã giao dịch + chứng từ; sau giải ngân không hoàn tiền được nữa), **Đối soát** (chọn 7 ngày / 30 ngày / tháng này, xuất CSV).
 > *"SePay không có API hoàn tiền, nên khoản qua SePay được hoàn **thủ công**: admin xuất danh sách kèm tài khoản nhận, chuyển khoản trả lại rồi nhập mã giao dịch thật làm bằng chứng. Báo cáo đối soát tính ranh giới ngày theo giờ Việt Nam."*
 
 **Nhóm Hệ thống**
@@ -202,7 +202,7 @@
 
 | Mô-đun | Dữ liệu huấn luyện | Phương pháp | Kết quả | Ai dùng | Dự phòng |
 |---|---|---|---|---|---|
-| **Dự đoán khả năng thành công** | ~332.000 dự án Kickstarter | Gradient Boosting, 6 đặc trưng có sẵn lúc tạo chiến dịch (lĩnh vực, mục tiêu, thời gian, số từ trong tên, tháng & thứ bắt đầu) | ROC-AUC **0,708** (Logistic Regression 0,679; Random Forest 0,701) | Chủ dự án, admin | Không hiện điểm, không chặn nghiệp vụ |
+| **Dự đoán khả năng thành công** | ~332.000 dự án Kickstarter | HistGradientBoosting (15 nhóm lĩnh vực, ưu tiên dữ liệu gần đây), 6 đặc trưng có sẵn lúc tạo chiến dịch (lĩnh vực, mục tiêu, thời gian, số từ trong tên, tháng & thứ bắt đầu) + tự hiệu chỉnh theo dự án Góp Mầm đã kết thúc | ROC-AUC **0,728**, Accuracy 66,7% (Logistic Regression 0,693; lớp đa số 0,5) | Chủ dự án, admin | Không hiện điểm, không chặn nghiệp vụ |
 | **Phát hiện gian lận** | ~590.000 giao dịch có nhãn (IEEE-CIS) | 2 tầng: luật nghiệp vụ + HistGradientBoosting (25% điểm) | ROC-AUC **0,718**; top 1% rủi ro có tỷ lệ gian lận **gấp 2,6 lần** ngẫu nhiên | Admin | Chỉ dùng luật |
 | **Gợi ý dự án** | 3,55 triệu lượt quyên góp (DonorsChoose) | Lọc nội dung + tín hiệu hành vi (xem, theo dõi, ủng hộ), độ tương đồng lĩnh vực học từ dữ liệu thật | Hit@2 **0,722** | Người ủng hộ | Danh sách phổ biến |
 
@@ -229,7 +229,7 @@
 
 > *"Về kiểm thử:"*
 > - *"Unit test tự động: **backend 554 test, frontend 36 test, AI service 34 test**, tất cả đều đạt. Độ phủ backend đạt **89% dòng lệnh** trên các file nghiệp vụ được test."*
-> - *"Bộ **198 test case thủ công** chia 14 nhóm module: chức năng, phân quyền, bảo mật, giao diện, tích hợp, phi chức năng. Đợt 14–16/11 đã chạy 171 test case, **164 Pass, 5 Fail, 2 Blocked**. Ngày 17/11 nhóm đã sửa toàn bộ 5 lỗi Fail — ví dụ lỗi người ngoài xem được hồ sơ chưa phát hành, thiếu nút Sửa cho hồ sơ cần bổ sung — cùng các góp ý trong test case đạt, và đang chạy lại."*
+> - *"Bộ **204 test case thủ công** (bản 02/12 viết lại/thêm 23 ca cho luồng cam kết trả sau, đang chờ chạy lại) chia 14 nhóm module: chức năng, phân quyền, bảo mật, giao diện, tích hợp, phi chức năng. Đợt 14–16/11 đã chạy 171 test case, **164 Pass, 5 Fail, 2 Blocked**. Ngày 17/11 nhóm đã sửa toàn bộ 5 lỗi Fail — ví dụ lỗi người ngoài xem được hồ sơ chưa phát hành, thiếu nút Sửa cho hồ sơ cần bổ sung — cùng các góp ý trong test case đạt, và đang chạy lại."*
 > - *"Ngoài ra đã kiểm thử ma trận phân quyền 38 endpoint × 4 vai trò."*
 
 ---
@@ -238,7 +238,7 @@
 
 > *"Hạn chế hiện tại:"*
 > - *"Mô hình AI học trên dữ liệu nước ngoài, cần huấn luyện lại khi có dữ liệu thật của nền tảng — notebook đã sẵn sàng để huấn luyện lại không cần sửa code."*
-> - *"Chưa có giải ngân thực tế cho chủ dự án hay chuyển tiền trực tiếp cho tổ chức; hoàn tiền SePay phải làm thủ công."*
+> - *"Giải ngân và hoàn tiền là chuyển khoản thủ công (admin nhập mã giao dịch làm bằng chứng) vì SePay chỉ hỗ trợ nhận tiền; giải ngân một lần, chưa chia theo mốc."*
 > - *"Xác minh tổ chức vẫn đối chiếu giấy phép bằng mắt, chưa tra cứu cơ sở dữ liệu nhà nước."*
 > - *"Chưa có kiểm thử đầu-cuối tự động; còn một số test case nhóm tương tác cộng đồng chưa chạy."*
 >
@@ -257,9 +257,9 @@
 | Câu hỏi | Gợi ý trả lời |
 |---|---|
 | **Làm sao đảm bảo tiền được dùng đúng mục đích?** | Số liệu quỹ sinh từ giao dịch đã xác minh (không nhập tay); mỗi khoản chi bắt buộc ảnh chứng từ, tổng chi ≤ số đã huy động, chặn dùng lại ảnh; mốc quá hạn bị đánh dấu công khai; đổi kế hoạch phải ghi lý do và lưu lịch sử; điểm minh bạch 0–100; người ủng hộ có thể báo cáo vi phạm, admin có thể tạm dừng. Giới hạn: chưa có ký quỹ/giải ngân theo mốc — là hướng phát triển. |
-| **Làm sao tránh xử lý giao dịch 2 lần?** | Idempotency key khi tạo giao dịch; webhook kiểm tra chữ ký + timestamp chống phát lại; cập nhật có điều kiện (chỉ đổi khi đang `pending`) nên 2 webhook đến cùng lúc chỉ một cái thành công. |
+| **Làm sao tránh xử lý giao dịch 2 lần?** | Idempotency key khi tạo cam kết; IPN SePay kiểm tra khóa bí mật, mã chuyển khoản và số tiền; cập nhật có điều kiện (chỉ đổi khi đang `awaiting_payment`) nên 2 IPN đến cùng lúc chỉ một cái thành công. |
 | **Nếu mất IPN của SePay?** | Màn hình chờ tự gọi đối soát định kỳ, admin có nút "Đối soát SePay" gọi API tra cứu đơn; chỉ ghi nhận khi trạng thái CAPTURED và đúng số tiền. |
-| **ROC-AUC 0,708 có thấp không?** | Chỉ dùng thông tin có lúc tạo chiến dịch (không dùng dữ liệu sau khi phát hành để tránh rò rỉ nhãn); so với các mốc LR 0,679, RF 0,701 thì tốt hơn; thử 21 đặc trưng đạt 0,725 nhưng cần quốc gia — không áp dụng được ở VN nên không triển khai. Kết quả là xác suất tham khảo, không phải ngưỡng đậu/rớt. |
+| **ROC-AUC 0,728 có thấp không?** | Chỉ dùng thông tin có lúc tạo chiến dịch (không dùng dữ liệu sau khi phát hành để tránh rò rỉ nhãn); so với các mốc lớp đa số 0,5, LR 0,693 thì tốt hơn, kiểm định chéo theo thời gian 0,696 ± 0,017; đặc trưng quốc gia bị loại vì không áp dụng được ở VN. Kết quả là xác suất tham khảo, không phải ngưỡng đậu/rớt. |
 | **Tại sao AI không tự khóa tài khoản gian lận?** | Nguyên tắc human-in-the-loop: mô hình có cảnh báo sai; cáo buộc gian lận ảnh hưởng uy tín người thật → AI chỉ tạo cảnh báo có bằng chứng, admin quyết định, mọi quyết định ghi nhật ký kiểm toán. |
 | **Lĩnh vực Y tế / Môi trường không có trong Kickstarter thì sao?** | Chấm bằng trung bình các lĩnh vực đã học và hiển thị ghi chú rõ (`caveats`). |
 | **Vì sao chủ dự án và người ủng hộ là 2 vai trò mà một người vẫn làm được cả hai?** | Vai trò quy định quyền tạo/quản lý chiến dịch; mọi tài khoản đăng nhập đều ủng hộ được. Người đại diện tổ chức không phải vai trò riêng mà là quan hệ tài khoản ↔ tổ chức. |
@@ -272,5 +272,5 @@
 - **Trang trắng / 502** sau khi build lại backend → `docker compose restart nginx`.
 - **Không nhận được OTP** → xem log backend / hộp thư cấu hình SMTP; nếu không kịp, chỉ trình bày hộp nhập OTP rồi chuyển phần.
 - **AI service tắt** → nói luôn: *"Đây chính là phương án dự phòng — gợi ý chuyển sang danh sách phổ biến, dự đoán không hiển thị, thanh toán vẫn chạy bình thường."*
-- **Thanh toán SePay chậm** → chuyển sang ví demo, hoặc mở một biên nhận có sẵn trong seed.
+- **Thanh toán SePay chậm** → bấm đối soát SePay, hoặc mở một biên nhận có sẵn trong seed.
 - Luôn có sẵn ảnh chụp màn hình các trang chính (từ báo cáo giữa kỳ) để trình bày nếu mạng/Docker lỗi.
