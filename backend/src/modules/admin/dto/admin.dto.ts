@@ -245,3 +245,14 @@ export class ExportRangeQueryDto {
   @IsDateString()
   to?: string;
 }
+
+/** Số tháng cho phép xem trên biểu đồ dòng tiền của trang tổng quan. */
+export const OVERVIEW_MONTH_OPTIONS = [3, 6, 12, 24] as const;
+
+export class AdminOverviewQueryDto {
+  /** Số tháng gần nhất (tính cả tháng hiện tại) cho biểu đồ tài trợ. Mặc định 6. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn(OVERVIEW_MONTH_OPTIONS)
+  months?: number;
+}

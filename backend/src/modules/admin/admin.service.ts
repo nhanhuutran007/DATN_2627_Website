@@ -160,7 +160,7 @@ export class AdminService {
     };
   }
 
-  async getOverview(): Promise<Record<string, unknown>> {
+  async getOverview(months = 6): Promise<Record<string, unknown>> {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -252,7 +252,7 @@ export class AdminService {
 
     const monthly: Array<{ month: string; raised: number; donations: number }> =
       [];
-    for (let back = 5; back >= 0; back -= 1) {
+    for (let back = months - 1; back >= 0; back -= 1) {
       const start = new Date(now.getFullYear(), now.getMonth() - back, 1);
       const end = new Date(now.getFullYear(), now.getMonth() - back + 1, 1);
       const inMonth = completed.filter((donation) => {

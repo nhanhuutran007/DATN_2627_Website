@@ -41,6 +41,8 @@ import {
   fetchAdminOverview,
   fetchAdminRisks,
   fetchAdminUsers,
+  OVERVIEW_MONTH_OPTIONS,
+  type OverviewMonths,
   generateRiskWarnings,
   MAX_FEATURED,
   moderateCampaign,
@@ -396,6 +398,8 @@ export function AdminDashboard() {
   const showing = (sectionSlug: string, tabSlug: string) => view === sectionSlug && tab === tabSlug;
 
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [chartMonths, setChartMonths] = useState<OverviewMonths>(6);
+  const [chartLoading, setChartLoading] = useState(false);
   const [campaigns, setCampaigns] = useState<AdminCampaign[]>([]);
   const [donations, setDonations] = useState<AdminDonation[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -533,9 +537,21 @@ export function AdminDashboard() {
   async function reloadOverview() {
     void refreshNavCounts();
     try {
-      setOverview(await fetchAdminOverview());
+      setOverview(await fetchAdminOverview(chartMonths));
     } catch {
       // dữ liệu tổng quan có thể cũ hơn một nhịp; không làm gián đoạn thao tác
+    }
+  }
+
+  async function changeChartMonths(months: OverviewMonths) {
+    setChartMonths(months);
+    setChartLoading(true);
+    try {
+      setOverview(await fetchAdminOverview(months));
+    } catch (err) {
+      showActionError(err, "Không tải được biểu đồ dòng tiền");
+    } finally {
+      setChartLoading(false);
     }
   }
 
@@ -1298,7 +1314,7 @@ export function AdminDashboard() {
   // Hàng chờ duyệt thì cột "Đã huy động" luôn 0 đ: thay bằng ngày gửi duyệt
   const awaitingReview = campaignFilter.status === "pending";
   const maxMonthly = Math.max(1, ...(overview?.monthly ?? []).map((entry) => entry.raised));
-  // Tổng của biểu đồ chỉ cộng 6 tháng đang hiển thị, không lấy tổng toàn thời gian
+  // Tổng của biểu đồ chỉ cộng số tháng đang hiển thị, không lấy tổng toàn thời gian
   const monthlyTotal = (overview?.monthly ?? []).reduce((sum, entry) => sum + entry.raised, 0);
 
   return (
@@ -1441,13 +1457,24 @@ export function AdminDashboard() {
           <div className="admin-primary-grid">
             <section className="admin-card admin-chart-card">
               <div className="card-heading">
-                <div><p className="eyebrow">Dòng tiền đã xác minh</p><h2>Tài trợ theo tháng (6 tháng)</h2></div>
+                <div><p className="eyebrow">Dòng tiền đã xác minh</p><h2>Tài trợ theo tháng ({chartMonths} tháng)</h2></div>
+                <select
+                  className="filter-button"
+                  aria-label="Chọn số tháng hiển thị trên biểu đồ"
+                  value={chartMonths}
+                  disabled={chartLoading}
+                  onChange={(event) => void changeChartMonths(Number(event.target.value) as OverviewMonths)}
+                >
+                  {OVERVIEW_MONTH_OPTIONS.map((months) => (
+                    <option key={months} value={months}>{months} tháng gần nhất</option>
+                  ))}
+                </select>
               </div>
               <div className="admin-chart-summary">
                 <strong>{overview ? money(monthlyTotal) : "—"}</strong>
                 <span><i /> Tài trợ thành công</span>
               </div>
-              <div className="admin-month-bars" aria-label="Biểu đồ tài trợ theo tháng">
+              <div className="admin-month-bars" aria-label="Biểu đồ tài trợ theo tháng" aria-busy={chartLoading} style={chartLoading ? { opacity: 0.5 } : undefined}>
                 {(overview?.monthly ?? []).map((entry) => (
                   <div className="bar-row" key={entry.month}>
                     <span>{entry.month.slice(5, 7)}/{entry.month.slice(2, 4)}</span>

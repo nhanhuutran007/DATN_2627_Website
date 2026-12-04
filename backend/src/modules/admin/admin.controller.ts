@@ -33,6 +33,7 @@ import { ContentService } from "./content.service";
 import {
   AdminCampaignQueryDto,
   AdminDonationQueryDto,
+  AdminOverviewQueryDto,
   AdminUserQueryDto,
   ExportRangeQueryDto,
   PledgeResetDto,
@@ -106,8 +107,8 @@ export class AdminController {
   }
 
   @Get("overview")
-  overview() {
-    return this.adminService.getOverview();
+  overview(@Query() query: AdminOverviewQueryDto) {
+    return this.adminService.getOverview(query.months);
   }
 
   /** Số việc cần xử lý cho badge trên sidebar. */

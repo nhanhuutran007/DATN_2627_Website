@@ -334,8 +334,12 @@ export function fetchAdminNavCounts(): Promise<AdminNavCounts> {
   return api.get<AdminNavCounts>("/admin/nav-counts");
 }
 
-export async function fetchAdminOverview(): Promise<AdminOverview> {
-  return api.get<AdminOverview>("/admin/overview");
+/** Số tháng chọn được cho biểu đồ dòng tiền (khớp backend `OVERVIEW_MONTH_OPTIONS`). */
+export const OVERVIEW_MONTH_OPTIONS = [3, 6, 12, 24] as const;
+export type OverviewMonths = (typeof OVERVIEW_MONTH_OPTIONS)[number];
+
+export async function fetchAdminOverview(months: OverviewMonths = 6): Promise<AdminOverview> {
+  return api.get<AdminOverview>(`/admin/overview?${toParams({ months })}`);
 }
 
 export async function fetchAdminCampaigns(query: {
