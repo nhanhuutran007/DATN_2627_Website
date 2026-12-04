@@ -40,7 +40,7 @@ async handleSepayIpn(body: unknown, secretKey: string | undefined): Promise<Sepa
 
 \subsection*{A.2 Khóa tác vụ định kỳ khi chạy nhiều bản backend}
 
-Decorator \texttt{@ExclusiveJob} (Khối lệnh~\ref{lst:lock}) bọc phương thức của tác vụ: chỉ bản backend giành được khóa mới chạy lượt đó. Câu lệnh SQL chỉ ghi đè chủ khóa khi khóa đã hết hạn, sau đó tiến trình đọc lại cột \path{locked_by} để biết mình có phải chủ khóa hay không.
+Decorator \texttt{@ExclusiveJob} (Khối lệnh~\ref{lst:lock}) bọc phương thức của tác vụ: chỉ bản backend giành được khóa mới chạy lượt đó. Câu lệnh SQL chỉ ghi đè chủ khóa khi khóa đã hết hạn, sau đó tiến trình đọc lại cột \path{locked_by} để biết mình có phải chủ khóa hay không; chỉ tiến trình giữ khóa mới chạy tác vụ.
 
 \begin{lstlisting}[style=customcode, language=TypeScript, caption={Decorator ExclusiveJob và câu lệnh giành khóa (backend/src/common/scheduler)}, label={lst:lock}]
 const ACQUIRE_SQL = `
@@ -116,7 +116,7 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{|P{1.4cm}|L{5.6cm}|p{7.0cm}|}
+\begin{longtable}{|P{1.6cm}|L{5.9cm}|L{6.5cm}|}
     \caption{Các API chính của backend}
     \label{tab:api_chinh} \\
     \hline
@@ -135,19 +135,19 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
     \hline
     POST & \path{/auth/refresh}, \path{/auth/logout}, \path{/auth/logout-all} & Làm mới token xoay vòng; đăng xuất một hoặc mọi thiết bị \\
     \hline
-    POST & \path{/auth/step-up/request}, \path{/auth/step-up/verify} & Gửi và xác minh OTP cho thao tác nhạy cảm \\
+    POST & \path{/auth/step-up/request}, \path{/auth/step-up/verify} & Gửi, xác minh OTP cho thao tác nhạy cảm \\
     \hline
     GET & \path{/campaigns}, \path{/campaigns/:id} & Danh sách có lọc, sắp xếp, phân trang; chi tiết (hồ sơ chưa phát hành chỉ chủ dự án và quản trị viên) \\
     \hline
-    POST, PATCH & \path{/campaigns}, \path{/campaigns/:id} & Tạo, sửa chiến dịch (chủ dự án) \\
+    POST\newline PATCH & \path{/campaigns}, \path{/campaigns/:id} & Tạo, sửa chiến dịch (chủ dự án) \\
     \hline
     POST & \path{/campaigns/:id/submit}, \path{/campaigns/:id/publish}, \path{/campaigns/:id/cancel} & Gửi duyệt, phát hành, tự hủy (chủ dự án) \\
     \hline
     PATCH & \path{/campaigns/:id/moderate} & Duyệt, yêu cầu bổ sung, từ chối, tạm dừng, kết thúc (quản trị viên) \\
     \hline
-    GET, PUT & \path{/campaigns/:id/payout-account} & Tài khoản nhận giải ngân (chủ dự án, đổi cần OTP) \\
+    GET\newline PUT & \path{/campaigns/:id/payout-account} & Tài khoản nhận giải ngân (chủ dự án; đổi tài khoản cần OTP) \\
     \hline
-    GET, POST & \path{/campaigns/:id/milestones}, \path{/milestones/:id/updates} & Mốc tiến độ, báo cáo chi tiêu kèm chứng từ \\
+    GET\newline POST & \path{/campaigns/:id/milestones}, \path{/milestones/:id/updates} & Mốc tiến độ; báo cáo chi kèm chứng từ \\
     \hline
     GET & \path{/campaigns/:id/progress}, \path{/campaigns/:id/stats} & Tiến độ và điểm minh bạch (công khai); số liệu (chủ dự án, quản trị viên) \\
     \hline
@@ -163,11 +163,11 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
     \hline
     PATCH & \path{/admin/refunds/:id/approve}, \path{/admin/refunds/:id/reject} & Duyệt hoặc từ chối hoàn tiền (quản trị viên, cần OTP) \\
     \hline
-    GET, POST & \path{/admin/disbursements}, \path{/admin/disbursements/:campaignId} & Danh sách chờ giải ngân; ghi nhận giải ngân một lần (quản trị viên, cần OTP) \\
+    GET\newline POST & \path{/admin/disbursements}, \path{/admin/disbursements/:campaignId} & Danh sách chờ giải ngân; ghi nhận giải ngân một lần (quản trị viên, cần OTP) \\
     \hline
     GET & \path{/admin/overview}, \path{/admin/risks}, \path{/admin/audit-logs} & Tổng quan, cảnh báo rủi ro, nhật ký kiểm toán (quản trị viên) \\
     \hline
-    GET, POST & \path{/admin/backup/export}, \path{/admin/backup/restore} & Sao lưu và khôi phục dữ liệu (quản trị viên, cần OTP) \\
+    GET\newline POST & \path{/admin/backup/export}, \path{/admin/backup/restore} & Sao lưu và khôi phục dữ liệu (quản trị viên, cần OTP) \\
     \hline
     POST & \path{/ai/recommend}, \path{/ai/estimate}, \path{/ai/events} & Gợi ý dự án; ước lượng khi soạn hồ sơ; ghi hành vi khi đã đồng ý \\
     \hline
@@ -193,7 +193,7 @@ docker compose -f infra/compose.yaml exec backend npm run seed
 # Truy cap: http://localhost:8080  (API: http://localhost:8080/api/v1)
 \end{lstlisting}
 
-Các biến môi trường quan trọng: \path{JWT_ACCESS_SECRET}, \path{JWT_REFRESH_SECRET} (khóa ký token); \path{SEPAY_ENV}, \path{SEPAY_MERCHANT_ID}, \path{SEPAY_SECRET_KEY} (cổng thanh toán, để trống thì tắt); \path{SMTP_HOST} (để trống thì email chỉ ghi log); \path{GOOGLE_CLIENT_ID} (để trống thì ẩn đăng nhập Google); \path{STORAGE_DRIVER} (\texttt{local} hoặc \texttt{s3}); \path{AI_SERVICE_URL}, \path{AI_API_KEY}. Khi dùng SePay, khai báo URL IPN \path{https://<tên miền>/api/v1/payments/sepay/ipn} trên trang quản lý của SePay.
+Các biến môi trường quan trọng: \path{JWT_ACCESS_SECRET}, \path{JWT_REFRESH_SECRET} (khóa ký token); \path{SEPAY_ENV}, \path{SEPAY_MERCHANT_ID}, \path{SEPAY_SECRET_KEY} (cổng thanh toán, để trống thì tắt); \path{SMTP_HOST} (để trống thì email chỉ ghi log); \path{GOOGLE_CLIENT_ID} (để trống thì ẩn đăng nhập Google); \path{STORAGE_DRIVER} (\texttt{local} hoặc \texttt{s3}); \path{AI_SERVICE_URL}, \path{AI_API_KEY}. Khai báo URL IPN \path{https://<tên miền>/api/v1/payments/sepay/ipn} trên trang quản lý của SePay.
 
 \begin{lstlisting}[style=customcode, language=bash, caption={Chạy kiểm thử}, label={lst:test}]
 npm run check                              # typecheck + lint + unit test backend, frontend
@@ -222,19 +222,19 @@ terraform destroy
     \small
     \caption{Nguồn và cách dùng các bộ dữ liệu huấn luyện}
     \label{tab:nguon_du_lieu}
-    \begin{tabularx}{\textwidth}{|P{3.2cm}|Y|P{3.6cm}|}
+    \begin{tabularx}{\textwidth}{|P{3.0cm}|Y|L{5.4cm}|}
         \hline
         \textbf{Bộ dữ liệu} & \textbf{Nhãn và cách chia} & \textbf{Tệp kết quả} \\
         \hline
-        Kickstarter (Kaggle) & Thành công / thất bại; chia theo ngày phát hành 70/10/20 & Mốc so sánh, đo hệ số thiếu dự án thất bại \\
+        Kickstarter (Kaggle) & Thành công / thất bại; chia theo ngày phát hành 70/10/20 & Chỉ dùng làm mốc so sánh và đo hệ số thiếu dự án thất bại \\
         \hline
-        Kickstarter (Web Robots, 10 đợt 2018--2026) & Thành công / thất bại; gộp các đợt, giữ bản mới nhất mỗi dự án; chia 70/10/20 & \path{success_model.pkl}, \path{success_metrics.json}, \path{webrobots_comparison.json} \\
+        Kickstarter (Web Robots, 10 đợt 2018--2026) & Thành công / thất bại; gộp các đợt, giữ bản mới nhất mỗi dự án; chia 70/10/20 & {\small\path{success_model.pkl}\newline \path{success_metrics.json}\newline \path{webrobots_comparison.json}} \\
         \hline
-        IEEE-CIS Fraud Detection & Gian lận / hợp lệ; chia theo thời gian 80/20 & \path{fraud_classifier.pkl}, \path{fraud_score_reference.json} \\
+        IEEE-CIS Fraud Detection & Gian lận / hợp lệ; chia theo thời gian 80/20 & {\small\path{fraud_classifier.pkl}\newline \path{fraud_score_reference.json}} \\
         \hline
-        DonorsChoose & Lĩnh vực lượt quyên góp kế tiếp; chia theo thời gian 80/20 & \path{category_similarity.json} \\
+        DonorsChoose & Lĩnh vực của lượt quyên góp kế tiếp; chia theo thời gian 80/20 & {\small\path{category_similarity.json}} \\
         \hline
-        Kiva & Đủ tiền / hết hạn; chia 70/10/20 & Chỉ ghi kết quả thử nghiệm \\
+        Kiva & Đủ tiền / hết hạn; chia 70/10/20 & Chỉ ghi số liệu thử nghiệm \\
         \hline
     \end{tabularx}
 \end{table}
@@ -245,5 +245,5 @@ terraform destroy
     \item \path{frontend/}, \path{backend/}, \path{ai-service/}, \path{infra/}: mã nguồn và hạ tầng.
     \item \path{docs/}: tài liệu kỹ thuật (OpenAPI, cơ sở dữ liệu, kiến trúc, kiểm thử).
     \item \path{Document/00}--\path{06}: đề cương; tài liệu phân tích (SRS, use case, cơ chế AI); thiết kế (ERD, kiến trúc, wireframe); sơ đồ UML; hướng dẫn sử dụng; bộ 204 test case \path{TESTCASE_GOPMAM.xlsx}; kịch bản thuyết trình.
-    \item \path{ai-service/data/datasets/}: bộ dữ liệu gốc kèm nguồn và giấy phép (nộp riêng).
+    \item \path{ai-service/data/datasets/}: bộ dữ liệu gốc kèm nguồn và giấy phép (nộp riêng do dung lượng lớn).
 \end{itemize}

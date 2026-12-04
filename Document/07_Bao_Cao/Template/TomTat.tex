@@ -1,4 +1,4 @@
-\section*{XÂY DỰNG WEBSITE GÂY QUỸ CỘNG ĐỒNG CHO CÁC DỰ ÁN XÃ HỘI/KHỞI NGHIỆP, \demota\\[6pt]TÓM TẮT}
+\section*{\tendetai\\[6pt]TÓM TẮT}
 
 Gây quỹ cộng đồng giúp cá nhân, nhóm khởi nghiệp và tổ chức xã hội huy động nguồn lực từ nhiều người ủng hộ thay vì phụ thuộc vào một nhà tài trợ lớn. Tuy vậy, người ủng hộ khó tìm được dự án phù hợp và khó kiểm chứng tiền được dùng ra sao, chủ dự án thiếu công cụ đánh giá hồ sơ trước khi phát hành, còn ban quản trị phải xử lý thông tin sai lệch và giao dịch bất thường. Đề tài xây dựng nền tảng Góp Mầm, hỗ trợ trọn vòng đời một chiến dịch gây quỹ: tạo hồ sơ, xét duyệt, phát hành, cam kết ủng hộ, thanh toán, giải ngân, báo cáo tiến độ có chứng từ và hoàn tiền, kèm ba mô-đun trí tuệ nhân tạo đóng vai trò hỗ trợ ra quyết định.
 
@@ -6,6 +6,6 @@ Hệ thống gồm ba thành phần độc lập giao tiếp qua REST API: giao 
 
 Ba mô-đun AI được huấn luyện trên dữ liệu công khai có nhãn thật và đánh giá bằng cách chia tập theo thời gian. Mô hình dự đoán khả năng thành công (HistGradientBoosting, bảy đặc trưng có sẵn lúc tạo chiến dịch) học từ 334.567 dự án Kickstarter đạt ROC-AUC 0,856 và PR-AUC 0,940 trên tập kiểm tra, cao hơn bản chỉ dùng bộ dữ liệu Kaggle (0,796 trên cùng tập). Mô hình phát hiện gian lận học từ 590.540 giao dịch IEEE-CIS đạt ROC-AUC 0,718, kết hợp với luật nghiệp vụ và chỉ tạo cảnh báo để quản trị viên xác nhận. Gợi ý dự án dùng độ tương đồng lĩnh vực học từ 3,55 triệu lượt quyên góp DonorsChoose. Mọi kết quả AI kèm giải thích, phiên bản mô hình và phương án dự phòng không dùng AI.
 
-Hệ thống được kiểm thử bằng 744 unit test backend, 37 unit test frontend, 73 test của dịch vụ AI và bộ 204 test case thủ công; độ phủ dòng lệnh của unit test backend là 89,1\% trên các tệp được kiểm thử. Ứng dụng chạy bằng Docker Compose và đã được triển khai thử trên AWS bằng Terraform với cân bằng tải và tự co giãn 2--4 bản cho frontend và backend. Kết quả cho thấy có thể xây dựng một nền tảng gây quỹ minh bạch, truy vết được, trong đó AI hỗ trợ con người ra quyết định thay vì tự động kết luận.
+Hệ thống được kiểm thử bằng 744 unit test backend, 37 unit test frontend, 73 test của dịch vụ AI và bộ 204 test case thủ công; độ phủ dòng lệnh của unit test backend là 89,1\% trên các tệp được kiểm thử. Ứng dụng chạy bằng Docker Compose và đã được triển khai thử trên AWS bằng Terraform với cân bằng tải và tự co giãn 2--4 bản cho frontend và backend. Kết quả cho thấy có thể xây dựng một nền tảng gây quỹ minh bạch, truy vết được, trong đó AI chỉ đóng vai trò hỗ trợ con người.
 
 \newpage

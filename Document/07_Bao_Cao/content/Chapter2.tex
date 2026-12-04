@@ -11,22 +11,22 @@ Gây quỹ cộng đồng là việc một cá nhân hoặc tổ chức kêu g�
 \begin{itemize}
     \item \textbf{Quyên góp (donation-based):} người ủng hộ không nhận lại lợi ích vật chất, thường gặp ở các dự án từ thiện, xã hội.
     \item \textbf{Đổi quà (reward-based):} người ủng hộ nhận sản phẩm, quà tặng hoặc trải nghiệm tương ứng với mức ủng hộ; thường gặp ở dự án sáng tạo, khởi nghiệp.
-    \item \textbf{Cho vay (lending-based):} người đóng góp cho vay và nhận lại gốc, có thể kèm lãi.
+    \item \textbf{Cho vay (lending-based):} người đóng góp cho vay và nhận lại gốc kèm lãi.
     \item \textbf{Góp vốn (equity-based):} người đóng góp nhận cổ phần của doanh nghiệp.
 \end{itemize}
 
 Góp Mầm kết hợp hai hình thức đầu: chiến dịch xã hội có thể chỉ nhận ủng hộ, còn chiến dịch khởi nghiệp có thể kèm các mức quà. Hai hình thức cho vay và góp vốn liên quan tới quy định về chứng khoán, tín dụng nên nằm ngoài phạm vi đề tài.
 
-\subsubsection{Mô hình ``giữ tất cả'' và ``tất cả hoặc không''}
+\subsubsection{Mô hình ``giữ tất cả'' và ``tất cả hoặc không''}\label{sec:tat_ca_hoac_khong}
 
 Theo cách xử lý số tiền khi chiến dịch kết thúc, có hai mô hình \citep{cumming2020crowdfunding}:
 
 \begin{itemize}
-    \item \textbf{Giữ tất cả (keep-it-all):} chủ dự án nhận toàn bộ số tiền đã huy động dù có đạt mục tiêu hay không. GoFundMe áp dụng mô hình này.
-    \item \textbf{Tất cả hoặc không (all-or-nothing):} người ủng hộ chỉ cam kết; tiền chỉ được thu khi chiến dịch đạt mục tiêu trước hạn, nếu không thì cam kết bị hủy và không ai mất tiền. Kickstarter áp dụng mô hình này \citep{kickstarter_rules}.
+    \item \textbf{Giữ tất cả (keep-it-all):} chủ dự án nhận toàn bộ số tiền đã huy động dù có đạt mục tiêu hay không; mô hình này phổ biến ở các nền tảng gây quỹ từ thiện, cá nhân (ví dụ GoFundMe).
+    \item \textbf{Tất cả hoặc không (all-or-nothing):} người ủng hộ chỉ cam kết; tiền chỉ được thu khi chiến dịch đạt mục tiêu trước hạn, nếu không thì cam kết bị hủy và không ai mất tiền; đây là mô hình thường gặp ở các nền tảng gây quỹ cho dự án sáng tạo, khởi nghiệp (ví dụ Kickstarter \citep{kickstarter_rules}).
 \end{itemize}
 
-Mô hình tất cả hoặc không giảm rủi ro cho người ủng hộ, vì một dự án thiếu vốn sẽ không phải thực hiện dở dang, và tạo động lực để chủ dự án đặt mục tiêu thực tế. \citet{cumming2020crowdfunding} cho thấy các chiến dịch theo mô hình này có xu hướng đặt mục tiêu cao hơn nhưng lại có tỷ lệ thành công cao hơn, vì cam kết không thu tiền đóng vai trò như một tín hiệu đáng tin cậy về chất lượng dự án. Góp Mầm chọn mô hình tất cả hoặc không: người ủng hộ cam kết khi chiến dịch đang gây quỹ và chỉ chuyển khoản khi chiến dịch đạt mục tiêu.
+Mô hình tất cả hoặc không giảm rủi ro cho người ủng hộ, vì một dự án thiếu vốn sẽ không phải thực hiện dở dang, và tạo động lực để chủ dự án đặt mục tiêu thực tế. \citet{cumming2020crowdfunding} cho thấy các chiến dịch theo mô hình này có xu hướng đặt mục tiêu cao hơn nhưng lại có tỷ lệ thành công cao hơn, vì cam kết không thu tiền đóng vai trò như một tín hiệu đáng tin cậy về chất lượng dự án. Từ các phân tích trên, nhóm chọn mô hình tất cả hoặc không cho Góp Mầm và điều chỉnh cho phù hợp với điều kiện thanh toán trong nước: vì chuyển khoản ngân hàng không thể ``giữ chỗ'' trước như thẻ tín dụng, người ủng hộ chỉ ghi nhận cam kết khi chiến dịch đang gây quỹ và được gửi mã QR để chuyển khoản sau khi chiến dịch đạt mục tiêu.
 
 \subsubsection{Vòng đời chiến dịch và yêu cầu minh bạch}
 
@@ -51,9 +51,9 @@ Next.js là framework xây dựng trên React \citep{nextjs_docs}. Ngoài render
 NestJS là framework Node.js viết bằng TypeScript, tổ chức ứng dụng thành các module, mỗi module gồm controller, service và provider được kết nối bằng cơ chế tiêm phụ thuộc (dependency injection) \citep{nestjs_docs}. Mỗi yêu cầu đi qua chuỗi thành phần có sẵn của framework:
 
 \begin{itemize}
-    \item \textbf{Guard:} quyết định yêu cầu có được xử lý hay không, dùng cho xác thực và phân quyền.
+    \item \textbf{Guard:} quyết định yêu cầu có được xử lý hay không, dùng cho xác thực và phân quyền theo vai trò (JWT, RolesGuard).
     \item \textbf{Pipe:} kiểm tra và chuyển đổi dữ liệu đầu vào theo đối tượng truyền dữ liệu (DTO) khai báo bằng \texttt{class-validator}.
-    \item \textbf{Interceptor:} bọc quanh việc xử lý, ví dụ lọc các trường nhạy cảm trước khi trả về.
+    \item \textbf{Interceptor:} bọc quanh việc xử lý, ví dụ ẩn các trường nhạy cảm (mật khẩu đã băm, trạng thái khóa) trước khi trả kết quả cho máy khách.
     \item \textbf{Controller -- Service -- Repository:} controller nhận yêu cầu HTTP, service chứa nghiệp vụ, repository truy cập cơ sở dữ liệu qua ORM.
 \end{itemize}
 
@@ -89,7 +89,7 @@ Trong hệ thống phân tán, một yêu cầu có thể bị gửi lại (ngư
 
 \begin{itemize}
     \item \textbf{Khóa idempotency:} client gửi kèm một khóa duy nhất cho mỗi thao tác; máy chủ gặp lại khóa đã xử lý thì trả về kết quả cũ thay vì tạo bản ghi mới.
-    \item \textbf{Cập nhật có điều kiện:} câu lệnh cập nhật chỉ đổi trạng thái khi bản ghi vẫn đang ở trạng thái mong đợi (ví dụ \texttt{UPDATE \ldots{} WHERE status = 'pending'}); khi hai tiến trình xử lý đồng thời, chỉ một tiến trình cập nhật thành công.
+    \item \textbf{Cập nhật có điều kiện:} câu lệnh cập nhật chỉ đổi trạng thái khi bản ghi vẫn đang ở trạng thái mong đợi (ví dụ \texttt{UPDATE \ldots{} WHERE status = 'pending'}); khi hai tiến trình xử lý đồng thời, chỉ một tiến trình cập nhật thành công, tiến trình còn lại thấy số dòng bị ảnh hưởng bằng 0 và bỏ qua.
     \item \textbf{Khóa có thời hạn thuê (lease):} khi nhiều bản ứng dụng cùng chạy tác vụ định kỳ, mỗi lượt chỉ bản nào giành được khóa mới được chạy; khóa tự hết hạn sau một khoảng thời gian để không bị kẹt khi tiến trình giữ khóa gặp sự cố.
 \end{itemize}
 
@@ -107,14 +107,14 @@ Hồi quy logistic ước lượng xác suất lớp dương bằng cách đưa 
 \begin{equation}
     P(y = 1 \mid \mathbf{x}) = \sigma(\mathbf{w}^\top \mathbf{x} + b) = \frac{1}{1 + e^{-(\mathbf{w}^\top \mathbf{x} + b)}}
 \end{equation}
-Mô hình đơn giản, dễ giải thích và thường được dùng làm phương án nền để so sánh. Hạn chế của mô hình là chỉ biểu diễn được quan hệ tuyến tính trên thang log-odds, trong khi quan hệ giữa mục tiêu vốn, thời hạn và khả năng thành công thường phi tuyến.
+Mô hình đơn giản, dễ giải thích và thường được dùng làm phương án nền để so sánh. Hạn chế của mô hình là chỉ biểu diễn được quan hệ tuyến tính trên thang log-odds, trong khi quan hệ giữa mục tiêu, thời hạn và khả năng thành công phi tuyến.
 
 \subsubsection{Cây quyết định và các phương pháp tổ hợp}
 
 Cây quyết định chia không gian đặc trưng thành các vùng bằng chuỗi điều kiện, nắm bắt tốt quan hệ phi tuyến và tương tác giữa các đặc trưng nhưng dễ quá khớp. Hai cách tổ hợp nhiều cây phổ biến là:
 
 \begin{itemize}
-    \item \textbf{Rừng ngẫu nhiên (Random Forest):} huấn luyện nhiều cây độc lập trên các mẫu bootstrap và tập con đặc trưng ngẫu nhiên, rồi lấy trung bình dự đoán \citep{breiman2001rf}.
+    \item \textbf{Rừng ngẫu nhiên (Random Forest):} huấn luyện nhiều cây độc lập trên các mẫu bootstrap và tập con đặc trưng ngẫu nhiên, rồi lấy trung bình dự đoán của các cây để giảm phương sai \citep{breiman2001rf}.
     \item \textbf{Tăng cường gradient (Gradient Boosting):} xây dựng các cây \emph{tuần tự}, mỗi cây mới học phần sai số còn lại của các cây trước theo hướng giảm gradient của hàm mất mát \citep{friedman2001gbm}:
     \begin{equation}
         F_m(\mathbf{x}) = F_{m-1}(\mathbf{x}) + \eta \, h_m(\mathbf{x}), \qquad h_m \approx -\left.\frac{\partial L(y, F)}{\partial F}\right|_{F = F_{m-1}}
@@ -140,7 +140,7 @@ Với dữ liệu có yếu tố thời gian, việc chia ngẫu nhiên tập hu
 
 \begin{itemize}
     \item \textbf{ROC-AUC:} diện tích dưới đường cong ROC (tỷ lệ dương thật theo tỷ lệ dương giả khi thay đổi ngưỡng), bằng xác suất một mẫu dương ngẫu nhiên được chấm điểm cao hơn một mẫu âm ngẫu nhiên \citep{fawcett2006roc}. Giá trị 0,5 tương đương đoán ngẫu nhiên, 1 là xếp hạng hoàn hảo.
-    \item \textbf{PR-AUC:} diện tích dưới đường cong độ chính xác -- độ phủ. Với dữ liệu mất cân bằng như gian lận (khoảng 3,5\% giao dịch), PR-AUC phản ánh chất lượng tốt hơn ROC-AUC; mốc so sánh là tỷ lệ lớp dương \citep{saito2015pr}.
+    \item \textbf{PR-AUC:} diện tích dưới đường cong độ chính xác -- độ phủ. Với dữ liệu mất cân bằng như gian lận (khoảng 3,5\% giao dịch), PR-AUC phản ánh chất lượng tốt hơn ROC-AUC; mốc so sánh là tỷ lệ lớp dương, tức điểm của một bộ phân loại đoán ngẫu nhiên \citep{saito2015pr}.
     \item \textbf{Brier score:} sai số bình phương trung bình giữa xác suất dự đoán $p_i$ và nhãn thật $y_i$, càng nhỏ càng tốt \citep{brier1950verification}:
     \begin{equation}
         \text{Brier} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2
@@ -149,7 +149,7 @@ Với dữ liệu có yếu tố thời gian, việc chia ngẫu nhiên tập hu
     \begin{equation}
         \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
     \end{equation}
-    Một mô hình được hiệu chuẩn tốt khi trong các chiến dịch được dự đoán 70\%, khoảng 70\% thực sự thành công. Khi xác suất bị lệch, có thể hiệu chỉnh bằng hồi quy isotonic hoặc hàm sigmoid (phương pháp Platt) \citep{niculescu2005predicting}.
+    Một mô hình được hiệu chuẩn tốt khi trong các chiến dịch được dự đoán 70\%, khoảng 70\% thực sự thành công. Khi xác suất bị lệch, có thể hiệu chỉnh bằng hồi quy isotonic hoặc hàm sigmoid \citep{niculescu2005predicting}.
     \item \textbf{Mức quan trọng hoán vị (permutation importance):} đo mức giảm hiệu năng khi xáo trộn ngẫu nhiên giá trị của một đặc trưng, cho biết mô hình dựa vào đặc trưng đó đến đâu \citep{breiman2001rf}.
 \end{itemize}
 
@@ -161,7 +161,7 @@ Với hệ gợi ý, đề tài dùng \textbf{Hit@K} (tỷ lệ trường hợp 
 
 \subsubsection{AI có trách nhiệm và con người trong vòng quyết định}
 
-Hướng dẫn tương tác người -- AI khuyến nghị hệ thống phải cho người dùng biết AI làm được gì, mức độ chắc chắn ra sao, giải thích vì sao đưa ra kết quả và cho phép con người sửa hoặc bỏ qua kết quả đó \citep{amershi2019guidelines}. Trong một nền tảng tài chính cộng đồng, kết quả sai của AI có thể gây thiệt hại cho chủ dự án (bị từ chối oan) hoặc người ủng hộ (bị gợi ý dự án gian lận). Vì vậy đề tài áp dụng nguyên tắc: AI chỉ hỗ trợ, mọi quyết định khóa, từ chối hoặc tạm dừng đều do quản trị viên xác nhận; kết quả AI luôn kèm giải thích, phiên bản mô hình và phương án dự phòng không dùng AI.
+Hướng dẫn tương tác người -- AI khuyến nghị hệ thống phải cho người dùng biết AI làm được gì, mức độ chắc chắn ra sao, giải thích vì sao đưa ra kết quả và cho phép con người sửa hoặc bỏ qua kết quả đó \citep{amershi2019guidelines}. Trong một nền tảng tài chính cộng đồng, kết quả sai của AI có thể gây thiệt hại cho chủ dự án (bị từ chối oan) hoặc người ủng hộ (bị gợi ý dự án gian lận). Vì vậy đề tài áp dụng nguyên tắc: AI chỉ hỗ trợ, mọi quyết định khóa, từ chối hoặc tạm dừng đều do quản trị viên xác nhận; kết quả AI luôn kèm giải thích, phiên bản mô hình và phương án dự phòng không dùng AI khi dịch vụ AI gặp sự cố.
 
 \subsection{Các nghiên cứu và nền tảng liên quan}
 
@@ -173,12 +173,12 @@ Các nghiên cứu này cho thấy bài toán có thể giải ở mức hữu �
 
 \subsubsection{So sánh với các nền tảng hiện có}
 
-Bảng~\ref{tab:so_sanh_nen_tang} so sánh Góp Mầm với hai nền tảng tiêu biểu và hình thức quyên góp qua mạng xã hội phổ biến tại Việt Nam. Nền tảng quốc tế chưa hỗ trợ thanh toán nội địa, còn quyên góp qua mạng xã hội thiếu xét duyệt và giải trình; Góp Mầm hướng tới khoảng trống này.
+Bảng~\ref{tab:so_sanh_nen_tang} so sánh Góp Mầm với hai nền tảng tiêu biểu \citep{kickstarter_rules,gofundme_guarantee} và hình thức quyên góp qua mạng xã hội phổ biến tại Việt Nam. Nền tảng quốc tế chưa hỗ trợ thanh toán nội địa, còn quyên góp qua mạng xã hội thiếu xét duyệt và giải trình; Góp Mầm hướng tới khoảng trống này với thanh toán QR nội địa và sổ cái công khai.
 
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{|L{2.5cm}|L{2.6cm}|L{2.7cm}|L{2.4cm}|L{3.6cm}|}
+\begin{longtable}{|P{2.8cm}|P{2.7cm}|P{2.8cm}|P{2.3cm}|P{3.3cm}|}
     \caption{So sánh Góp Mầm với các nền tảng gây quỹ hiện có}
     \label{tab:so_sanh_nen_tang} \\
     \hline
@@ -191,19 +191,19 @@ Bảng~\ref{tab:so_sanh_nen_tang} so sánh Góp Mầm với hai nền tảng ti�
     \endhead
     \hline
     \endfoot
-    Loại dự án & Sáng tạo, khởi nghiệp & Cá nhân, xã hội, tổ chức & Chủ yếu từ thiện & Xã hội và khởi nghiệp, gây quỹ cho tổ chức \\
+    Loại dự án & Sáng tạo, khởi nghiệp & Cá nhân, xã hội & Từ thiện & Xã hội, khởi\newline nghiệp, tổ chức \\
     \hline
-    Mô hình thu tiền & Tất cả hoặc không & Giữ tất cả & Chuyển khoản ngay & Tất cả hoặc không, thanh toán QR khi đạt mục tiêu \\
+    Mô hình thu tiền & Tất cả hoặc không & Giữ tất cả & Chuyển khoản ngay & Tất cả hoặc không, trả bằng QR \\
     \hline
-    Xét duyệt trước khi phát hành & Có & Không bắt buộc & Không & Có, kèm sàng lọc tự động theo luật \\
+    Xét duyệt trước khi phát hành & Có & Không bắt buộc & Không & Có, kèm sàng\newline lọc tự động \\
     \hline
-    Minh bạch sử dụng quỹ & Bài cập nhật do chủ dự án tự viết & Cam kết hoàn tiền khi gian lận \citep{gofundme_guarantee} & Sao kê tài khoản (nếu có) & Sổ cái công khai, mốc tiến độ, khoản chi kèm chứng từ, điểm minh bạch \\
+    Minh bạch sử dụng quỹ & Bài cập nhật của chủ dự án & Cam kết hoàn\newline tiền khi gian lận & Sao kê (nếu có) & Sổ cái công khai, chứng từ chi tiêu \\
     \hline
-    Xác minh tổ chức thụ hưởng & Không áp dụng & Có (tổ chức từ thiện) & Không & Có, quản trị viên đối chiếu giấy phép \\
+    Xác minh tổ chức thụ hưởng & Không áp dụng & Có, với tổ chức từ thiện & Không & Có, đối chiếu\newline giấy phép \\
     \hline
-    Hỗ trợ bằng AI & Không công bố cho người dùng & Không công bố cho người dùng & Không & Gợi ý dự án, dự đoán thành công, cảnh báo gian lận, có giải thích \\
+    Hỗ trợ bằng AI & Không công bố & Không công bố & Không & Gợi ý, dự đoán, cảnh báo gian lận \\
     \hline
-    Thanh toán nội địa Việt Nam & Không & Không & Có & Có (QR chuyển khoản qua SePay) \\
+    Thanh toán nội địa Việt Nam & Không & Không & Có & Có, QR qua SePay \\
     \hline
 \end{longtable}
 \endgroup

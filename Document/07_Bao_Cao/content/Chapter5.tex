@@ -15,8 +15,8 @@
 \subsection{Hạn chế}
 
 \begin{itemize}
-    \item \textbf{Dữ liệu AI:} các mô hình học từ dữ liệu của nền tảng nước ngoài (Kickstarter, DonorsChoose) và giao dịch thẻ thương mại điện tử (IEEE-CIS), khác thị trường và loại hình gây quỹ xã hội tại Việt Nam. Bộ Web Robots thiếu dự án thất bại; việc bù bằng hệ số 1,63 giả định mức thiếu không đổi qua các năm. Xác suất dự đoán còn lạc quan 7--12 điểm phần trăm trong khoảng giữa. Kickstarter không có lĩnh vực Môi trường và Y tế nên các lĩnh vực này được chấm bằng trung bình các lĩnh vực đã học. Gợi ý theo lĩnh vực mới ngang mốc ``phổ biến nhất''.
-    \item \textbf{Thanh toán:} SePay không có API chi tiền nên hoàn tiền và giải ngân phải chuyển khoản thủ công rồi ghi mã giao dịch; chưa có ký quỹ và giải ngân theo mốc tiến độ.
+    \item \textbf{Dữ liệu AI:} các mô hình học từ dữ liệu của nền tảng nước ngoài (Kickstarter, DonorsChoose) và giao dịch thẻ thương mại điện tử (IEEE-CIS), khác thị trường và loại hình gây quỹ xã hội tại Việt Nam. Bộ Web Robots thiếu dự án thất bại; việc bù bằng hệ số 1,63 giả định mức thiếu không đổi qua các năm. Xác suất dự đoán còn lạc quan 7--12 điểm phần trăm trong khoảng giữa. Kickstarter không có lĩnh vực Môi trường và Y tế nên các lĩnh vực này được chấm bằng trung bình các lĩnh vực đã học. Gợi ý theo lĩnh vực mới ngang mốc ``phổ biến nhất'' và cần thêm dữ liệu hành vi thật để cải thiện.
+    \item \textbf{Thanh toán:} SePay không có API chi tiền nên hoàn tiền và giải ngân phải chuyển khoản thủ công rồi ghi mã giao dịch; chưa có ký quỹ và giải ngân từng phần theo mốc tiến độ đã cam kết.
     \item \textbf{Xác minh:} tổ chức được xác minh bằng ảnh giấy phép do quản trị viên đối chiếu; chống trùng ảnh chỉ so khớp từng byte nên ảnh chụp lại hoặc cắt, nén khác đi vẫn qua được. Chưa có eKYC cho chủ dự án.
     \item \textbf{Kiểm thử:} chưa có kiểm thử đầu -- cuối tự động; một số test case của luồng ủng hộ và thanh toán cần cập nhật và chạy lại theo luồng cam kết mới; độ phủ mã chưa tính các controller.
     \item \textbf{Vận hành:} Redis và dịch vụ AI trên AWS chỉ chạy một bản; tác vụ định kỳ và gửi email chạy trong tiến trình backend, chưa có hàng đợi thông điệp; mô hình AI phải huấn luyện lại thủ công trên Colab.
@@ -27,7 +27,7 @@
 \begin{itemize}
     \item \textbf{Thanh toán và giải ngân:} tích hợp cổng có API chi hộ và hoàn tiền (ví điện tử, cổng thẻ nội địa) để tự động hóa hoàn tiền; ký quỹ và giải ngân theo từng mốc tiến độ đã được xác nhận chứng từ.
     \item \textbf{Xác minh danh tính:} tích hợp eKYC qua nhà cung cấp chuyên nghiệp cho chủ dự án; dùng mô hình học sâu đã huấn luyện sẵn để phát hiện ảnh giấy phép và chứng từ gần trùng (ảnh chụp lại, cắt, nén).
-    \item \textbf{AI:} khi nền tảng tích lũy đủ dữ liệu thật, huấn luyện lại mô hình trên dữ liệu Góp Mầm và theo dõi trôi dữ liệu; tiếp tục hiệu chỉnh xác suất; đánh giá công bằng giữa các nhóm lĩnh vực; phân tích mạng lưới giao dịch để phát hiện nhóm tài khoản thông đồng; phân loại nội dung mô tả bằng mô hình ngôn ngữ thay cho luật từ khóa.
+    \item \textbf{AI:} khi nền tảng tích lũy đủ dữ liệu thật, huấn luyện lại mô hình trên dữ liệu Góp Mầm và theo dõi trôi dữ liệu; tiếp tục hiệu chỉnh xác suất; đánh giá công bằng giữa các nhóm lĩnh vực; phân tích mạng lưới giao dịch để phát hiện nhóm tài khoản thông đồng; phân loại nội dung mô tả bằng mô hình ngôn ngữ thay cho luật từ khóa, giúp nhận diện cả các cách diễn đạt lách luật.
     \item \textbf{Kiểm thử và vận hành:} bổ sung kiểm thử đầu -- cuối tự động và quy trình tích hợp liên tục; tách tác vụ định kỳ và gửi email ra worker riêng với hàng đợi thông điệp; dùng dịch vụ Redis được quản lý; giám sát và cảnh báo tập trung.
     \item \textbf{Trải nghiệm:} thông báo đẩy, email tóm tắt định kỳ cho người theo dõi; ứng dụng di động; đa ngôn ngữ và đa tiền tệ; luồng ``nhận trang tổ chức'' cho các tổ chức có sẵn trong danh bạ.
 \end{itemize}

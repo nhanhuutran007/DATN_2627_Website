@@ -270,10 +270,12 @@
 \newcommand{\mon}{ĐỒ ÁN TỐT NGHIỆP}
 \newcommand{\chuyennganh}{MẠNG MÁY TÍNH VÀ TRUYỀN THÔNG DỮ LIỆU}
 % Tên đề tài theo đăng ký, dùng chung cho trang bìa và trang phụ bìa:
-% \de và \demota là hai phần của tên đề tài đầy đủ, cùng cỡ chữ 22pt đậm trên bìa/phụ bìa.
-\newcommand{\de}{XÂY DỰNG WEBSITE GÂY QUỸ\\CỘNG ĐỒNG CHO CÁC DỰ ÁN\\XÃ HỘI/KHỞI NGHIỆP}
+% \de và \demota là hai phần của tên đề tài đầy đủ. Trên bìa/phụ bìa in liền thành MỘT đoạn (\tendetai),
+% dấu ~ giữ các từ ghép (DỰ~ÁN, TIẾN~ĐỘ...) không bị tách sang hai dòng.
+\newcommand{\de}{XÂY~DỰNG WEBSITE GÂY~QUỸ CỘNG~ĐỒNG CHO CÁC DỰ~ÁN XÃ~HỘI/KHỞI~NGHIỆP}
 % Phần sau của tên đề tài, in hoa giống phần tên chính (bìa, phụ bìa, tóm tắt)
-\newcommand{\demota}{CHO PHÉP NGƯỜI DÙNG ĐĂNG DỰ ÁN, KÊU GỌI TÀI TRỢ VÀ THEO DÕI TIẾN ĐỘ. HỆ THỐNG TÍCH HỢP AI ĐỂ GỢI Ý DỰ ÁN PHÙ HỢP VỚI SỞ THÍCH NGƯỜI DÙNG, DỰ ĐOÁN KHẢ NĂNG THÀNH CÔNG CỦA CHIẾN DỊCH VÀ PHÁT HIỆN HÀNH VI GIAN LẬN}
+\newcommand{\demota}{CHO PHÉP NGƯỜI~DÙNG ĐĂNG DỰ~ÁN, KÊU~GỌI TÀI~TRỢ VÀ THEO~DÕI TIẾN~ĐỘ. HỆ~THỐNG TÍCH~HỢP AI ĐỂ GỢI~Ý DỰ~ÁN PHÙ~HỢP VỚI SỞ~THÍCH NGƯỜI~DÙNG, DỰ~ĐOÁN KHẢ~NĂNG THÀNH~CÔNG CỦA CHIẾN~DỊCH VÀ PHÁT~HIỆN HÀNH~VI GIAN~LẬN}
+\newcommand{\tendetai}{\de, \demota}
 % Tên đề tài đầy đủ trong một câu, dùng trong phần thân báo cáo
 \newcommand{\detaiday}{Xây dựng website gây quỹ cộng đồng cho các dự án xã hội/khởi nghiệp, cho phép người dùng đăng dự án, kêu gọi tài trợ và theo dõi tiến độ. Hệ thống tích hợp AI để gợi ý dự án phù hợp với sở thích người dùng, dự đoán khả năng thành công của chiến dịch và phát hiện hành vi gian lận}
 \newcommand{\gvhd}{ThS. DƯƠNG HỮU PHƯỚC}
@@ -314,7 +316,7 @@
 \newcommand{\hinhngang}[4][]{%
   \begin{sidewaysfigure}
     \centering
-    \includegraphics[width=\textheight,height=0.86\textwidth,keepaspectratio]{image/#2}
+    \includegraphics[width=\textheight,height=0.9\textwidth,keepaspectratio]{image/#2}
     \if\relax\detokenize{#1}\relax\else\par\vspace{3pt}{\footnotesize\itshape #1\par}\fi
     \caption{#3}
     \label{#4}

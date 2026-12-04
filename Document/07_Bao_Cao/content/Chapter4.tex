@@ -1,6 +1,6 @@
 \section{TRIỂN KHAI, KIỂM THỬ VÀ ĐÁNH GIÁ}\label{sec:chuong4}
 
-Chương này trình bày kết quả hiện thực hệ thống theo thiết kế ở Chương~\ref{sec:chuong3}: môi trường phát triển, các phân hệ chức năng đã hoàn thành, quá trình huấn luyện và đánh giá các mô hình AI, kết quả kiểm thử và triển khai, cuối cùng là đánh giá mức độ đáp ứng mục tiêu.
+Chương này trình bày kết quả hiện thực hệ thống theo thiết kế ở Chương~\ref{sec:chuong3}: môi trường phát triển, các phân hệ chức năng đã hoàn thành, quá trình huấn luyện và đánh giá các mô hình AI, kết quả kiểm thử và triển khai, cuối cùng là đánh giá mức độ đáp ứng các mục tiêu đã đặt ra ở Chương 1.
 
 \subsection{Môi trường phát triển và quy mô mã nguồn}
 
@@ -13,13 +13,13 @@ Hệ thống được phát triển trên Windows 11, mã nguồn quản lý b�
     \small
     \caption{Các dịch vụ trong Docker Compose}
     \label{tab:compose}
-    \begin{tabularx}{\textwidth}{|P{2.3cm}|P{4.1cm}|P{1.3cm}|Y|}
+    \begin{tabularx}{\textwidth}{|P{2.3cm}|P{4.7cm}|P{1.3cm}|Y|}
         \hline
         \textbf{Dịch vụ} & \textbf{Image / build} & \textbf{Cổng} & \textbf{Ghi chú} \\
         \hline
-        \texttt{nginx} & nginx:1.27-alpine & 8080 & \texttt{/} tới frontend, \texttt{/api/} tới backend; phân giải lại tên dịch vụ khi container được tạo lại \\
+        \texttt{nginx} & nginx:1.27-alpine & 8080 & \texttt{/} tới frontend, \texttt{/api/} tới backend; tự phân giải lại tên khi container được tạo lại \\
         \hline
-        \texttt{frontend} & \texttt{frontend/Dockerfile} & 3000 & Next.js chạy chế độ production, SSR gọi backend qua mạng nội bộ \\
+        \texttt{frontend} & \texttt{frontend/Dockerfile} & 3000 & Chế độ production; SSR gọi backend qua mạng nội bộ \\
         \hline
         \texttt{backend} & \texttt{backend/Dockerfile} & 4000 & Healthcheck \texttt{/api/v1/health}; volume lưu ảnh tải lên \\
         \hline
@@ -29,27 +29,27 @@ Hệ thống được phát triển trên Windows 11, mã nguồn quản lý b�
         \hline
         \texttt{redis} & redis:7-alpine & 6379 & Bộ đếm giới hạn tần suất \\
         \hline
-        \texttt{phpmyadmin} & phpmyadmin & 8888 & Công cụ quản trị CSDL cho môi trường phát triển, chỉ mở ở \texttt{127.0.0.1} \\
+        \texttt{phpmyadmin} & phpmyadmin & 8888 & Quản trị CSDL khi phát triển, chỉ mở ở \texttt{127.0.0.1} \\
         \hline
     \end{tabularx}
 \end{table}
 
 \subsubsection{Quy mô sản phẩm}
 
-Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tại thời điểm hoàn thành báo cáo (03/12/2026).
+Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 03/12/2026.
 
 \begin{table}[!htbp]
     \centering
     \small
     \caption{Quy mô sản phẩm}
     \label{tab:quy_mo}
-    \begin{tabularx}{\textwidth}{|Y|P{3.0cm}|}
+    \begin{tabularx}{\textwidth}{|Y|P{5.2cm}|}
         \hline
         \textbf{Hạng mục} & \textbf{Số lượng} \\
         \hline
         Module nghiệp vụ của backend & 20 \\
         \hline
-        Endpoint REST của backend (theo khai báo trong controller) & khoảng 185 \\
+        Endpoint REST (khai báo trong controller) & khoảng 185 \\
         \hline
         Trang giao diện (route Next.js) & 29 \\
         \hline
@@ -117,7 +117,7 @@ Trang quản trị có 11 mục chia ba nhóm trên thanh điều hướng, kèm
 
 \subsubsection{Hiện thực các cơ chế bảo đảm tính đúng}
 
-Một số cơ chế kỹ thuật quan trọng được hiện thực như sau (trích đoạn mã ở Phụ lục):
+Một số cơ chế kỹ thuật được hiện thực như sau (trích đoạn mã ở Phụ lục):
 
 \begin{itemize}
     \item \textbf{Xử lý IPN của SePay} (Khối lệnh~\ref{lst:ipn}): từ chối khi sai khóa bí mật; không tìm thấy đơn hoặc số tiền không khớp thì chỉ ghi nhật ký kiểm toán, không đổi trạng thái; chỉ thông báo \texttt{ORDER\_PAID} với trạng thái \texttt{CAPTURED} và đúng số tiền mới được áp dụng. Nếu IPN bị lỡ, người ủng hộ hoặc quản trị viên có thể đối soát bằng API tra cứu đơn của SePay.
@@ -136,19 +136,19 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
     \small
     \caption{Các bộ dữ liệu dùng để huấn luyện}
     \label{tab:du_lieu_ai}
-    \begin{tabularx}{\textwidth}{|P{3.5cm}|P{2.8cm}|Y|}
+    \begin{tabularx}{\textwidth}{|P{5.0cm}|P{3.8cm}|Y|}
         \hline
         \textbf{Bộ dữ liệu} & \textbf{Quy mô} & \textbf{Dùng cho} \\
         \hline
-        Kickstarter -- Kaggle \citep{kaggle_kickstarter} & 331.675 dự án đã kết thúc (2009--2017) & Dự đoán thành công (bản trước), đo độ thiếu dự án thất bại của bộ Web Robots \\
+        Kickstarter -- Kaggle \citep{kaggle_kickstarter} & 331.675 dự án\newline (2009--2017) & Dự đoán thành công (bản trước); đo độ thiếu dự án thất bại của Web Robots \\
         \hline
-        Kickstarter -- Web Robots \citep{webrobots_kickstarter} & 334.567 dự án (2009--2026), 10 đợt thu thập & Dự đoán thành công (bản đang dùng) \\
+        Kickstarter -- Web Robots \citep{webrobots_kickstarter} & 334.567 dự án, 10 đợt\newline (2009--2026) & Dự đoán thành công\newline (bản đang dùng) \\
         \hline
         IEEE-CIS Fraud Detection \citep{kaggle_ieee_cis} & 590.540 giao dịch, 3,5\% gian lận & Phát hiện gian lận \\
         \hline
-        DonorsChoose \citep{kaggle_donorschoose} & 3,55 triệu lượt quyên góp & Độ tương đồng lĩnh vực cho gợi ý \\
+        DonorsChoose \citep{kaggle_donorschoose} & 3,55 triệu lượt\newline quyên góp & Độ tương đồng lĩnh\newline vực cho gợi ý \\
         \hline
-        Kiva \citep{kaggle_kiva} & 655.196 khoản vay (2014--2017) & Thử nghiệm dự đoán cho dự án sinh kế \\
+        Kiva \citep{kaggle_kiva} & 655.196 khoản vay\newline (2014--2017) & Thử nghiệm dự đoán\newline cho dự án sinh kế \\
         \hline
     \end{tabularx}
 \end{table}
@@ -157,22 +157,22 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
 
 \textbf{Quy trình.} Dữ liệu được sắp theo ngày phát hành: 70\% đầu (234.196 dự án) để huấn luyện, 10\% kế tiếp (33.457) để chọn cấu hình, 20\% cuối (66.914) chỉ dùng để kiểm tra. Bộ Web Robots là ảnh chụp trang khám phá của Kickstarter nên ghi lại dự án thất bại ít hơn dự án thành công. Để bù độ lệch chọn mẫu này, notebook đo tỷ lệ được ghi lại của hai nhóm trên các dự án có trong cả bộ Kaggle (bộ có đủ dự án thất bại), lấy trung vị theo năm được hệ số 1,63, rồi đặt trọng số 1,63 cho mỗi dự án thất bại khi huấn luyện. Sau khi bù, tỷ lệ thành công nền ước lượng là 54,9\%. Các chỉ số Brier và ECE ``đã bù'' được tính với trọng số tương ứng trên tập kiểm tra.
 
-\textbf{So sánh cấu hình.} Năm cấu hình được so trên \emph{cùng một tập kiểm tra} (Bảng~\ref{tab:so_sanh_cau_hinh}). Cấu hình được chọn theo ROC-AUC trên tập kiểm định, không nhìn vào tập kiểm tra.
+\textbf{So sánh cấu hình.} Năm cấu hình được so trên \emph{cùng một tập kiểm tra} (Bảng~\ref{tab:so_sanh_cau_hinh}). Cấu hình được chọn theo ROC-AUC trên tập kiểm định, không nhìn vào tập kiểm tra, nên số liệu kiểm tra không bị lạc quan hóa.
 
 \begin{table}[!htbp]
     \centering
     \small
     \caption{So sánh các cấu hình mô hình dự đoán thành công}
     \label{tab:so_sanh_cau_hinh}
-    \begin{tabularx}{\textwidth}{|Y|P{2.0cm}|P{1.8cm}|P{1.8cm}|P{1.6cm}|}
+    \begin{tabularx}{\textwidth}{|Y|P{2.0cm}|P{2.0cm}|P{2.0cm}|P{1.4cm}|}
         \hline
-        \textbf{Cấu hình} & \textbf{ROC-AUC kiểm định} & \textbf{ROC-AUC kiểm tra} & \textbf{PR-AUC kiểm tra} & \textbf{Brier} \\
+        \textbf{Cấu hình} & \textbf{ROC-AUC\newline kiểm định} & \textbf{ROC-AUC\newline kiểm tra} & \textbf{PR-AUC\newline kiểm tra} & \textbf{Brier} \\
         \hline
         Bản trước \texttt{2026.12-real.3}: chỉ bộ Kaggle, 6 đặc trưng & -- & 0,796 & 0,906 & 0,218 \\
         \hline
         Web Robots, 6 đặc trưng & 0,836 & 0,823 & 0,920 & 0,144 \\
         \hline
-        Web Robots, 6 đặc trưng + có video & 0,835 & 0,800 & 0,904 & 0,154 \\
+        Web Robots, 6 đặc trưng + video & 0,835 & 0,800 & 0,904 & 0,154 \\
         \hline
         \textbf{Web Robots, 6 đặc trưng + số dự án của chủ (được chọn)} & \textbf{0,856} & \textbf{0,850} & \textbf{0,937} & \textbf{0,134} \\
         \hline
@@ -311,7 +311,8 @@ Bộ test case gồm 204 trường hợp chia thành 14 nhóm, bao phủ chức 
 
 \begingroup
 \small
-\begin{longtable}{|P{0.8cm}|L{5.2cm}|P{1.1cm}|P{1.0cm}|P{1.0cm}|P{1.5cm}|P{1.5cm}|}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{0.9cm}|L{6.1cm}|P{1.1cm}|P{1.1cm}|P{1.0cm}|P{1.6cm}|P{1.6cm}|}
     \caption{Kết quả kiểm thử thủ công theo nhóm}
     \label{tab:ket_qua_test_case} \\
     \hline
@@ -327,13 +328,13 @@ Bộ test case gồm 204 trường hợp chia thành 14 nhóm, bao phủ chức 
     1 & Xác thực và phiên đăng nhập & 21 & 20 & 0 & 1 & 0 \\ \hline
     2 & Tài khoản và cài đặt & 10 & 10 & 0 & 0 & 0 \\ \hline
     3 & Chiến dịch và vòng đời & 20 & 12 & 2 & 0 & 6 \\ \hline
-    4 & Khám phá, tìm kiếm và thống kê & 15 & 15 & 0 & 0 & 0 \\ \hline
+    4 & Khám phá, tìm kiếm, thống kê & 15 & 15 & 0 & 0 & 0 \\ \hline
     5 & Ủng hộ & 18 & 9 & 0 & 0 & 9 \\ \hline
-    6 & Thanh toán SePay (QR và IPN) & 13 & 5 & 0 & 0 & 8 \\ \hline
+    6 & Thanh toán SePay (QR, IPN) & 13 & 5 & 0 & 0 & 8 \\ \hline
     7 & Tiến độ và minh bạch & 13 & 12 & 0 & 1 & 0 \\ \hline
-    8 & Hoàn tiền, biên nhận và mức quà & 14 & 10 & 0 & 0 & 4 \\ \hline
-    9 & Bình luận, theo dõi và thông báo & 13 & 13 & 0 & 0 & 0 \\ \hline
-    10 & Báo cáo vi phạm và kiểm duyệt & 10 & 10 & 0 & 0 & 0 \\ \hline
+    8 & Hoàn tiền, biên nhận, mức quà & 14 & 10 & 0 & 0 & 4 \\ \hline
+    9 & Bình luận, theo dõi, thông báo & 13 & 13 & 0 & 0 & 0 \\ \hline
+    10 & Báo cáo vi phạm, kiểm duyệt & 10 & 10 & 0 & 0 & 0 \\ \hline
     11 & Tổ chức thụ hưởng & 11 & 10 & 1 & 0 & 0 \\ \hline
     12 & Quản trị hệ thống & 14 & 14 & 0 & 0 & 0 \\ \hline
     13 & Các mô-đun AI & 13 & 13 & 0 & 0 & 0 \\ \hline
@@ -349,7 +350,7 @@ Tỷ lệ đã chạy là 86,8\% và tỷ lệ đạt trên tổng số là 83,8
     \item \textbf{Lộ hồ sơ chưa phát hành} (lỗi kiểm soát truy cập theo đối tượng): trước đây ai biết mã chiến dịch cũng xem được hồ sơ nháp hoặc chờ duyệt; nay chỉ chủ dự án và quản trị viên xem được, người khác nhận mã 404.
     \item \textbf{Trùng ảnh giấy phép tổ chức:} chặn hai hồ sơ tổ chức còn hiệu lực dùng cùng một ảnh giấy phép, so khớp bằng mã băm SHA-256 của nội dung tệp.
     \item \textbf{Hồ sơ cần bổ sung không sửa được:} thêm nút Sửa mở lại trình tạo chiến dịch với đầy đủ dữ liệu và lý do của quản trị viên.
-    \item \textbf{Ranh giới ngày:} báo cáo đối soát và các tệp xuất tính ngày theo giờ Việt Nam thay vì giờ UTC.
+    \item \textbf{Ranh giới ngày:} báo cáo đối soát và các tệp xuất tính ngày theo giờ Việt Nam thay vì giờ UTC, tránh lệch ngày với giao dịch phát sinh trước 7 giờ sáng.
 \end{itemize}
 
 \subsubsection{Kiểm thử phân quyền và bảo mật}
@@ -373,23 +374,23 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
     \small
     \caption{Tài nguyên AWS được tạo bằng Terraform}
     \label{tab:aws}
-    \begin{tabularx}{\textwidth}{|P{3.6cm}|Y|}
+    \begin{tabularx}{\textwidth}{|P{4.6cm}|Y|}
         \hline
         \textbf{Tài nguyên} & \textbf{Cấu hình} \\
         \hline
-        VPC & 2 public subnet trên 2 vùng sẵn sàng; không dùng NAT Gateway để tiết kiệm chi phí, inbound bị khóa bằng Security Group \\
+        VPC & 2 public subnet trên 2 vùng sẵn sàng; bỏ NAT Gateway để giảm chi phí; Security Group chặn truy cập vào \\
         \hline
-        Application Load Balancer & HTTP và HTTPS (chứng chỉ ACM); \texttt{/api/v1/*} tới backend, còn lại tới frontend \\
+        Application Load Balancer & HTTPS (ACM); \texttt{/api/v1/*} tới backend, còn lại frontend \\
         \hline
-        ECS Fargate & Frontend và backend tự co giãn 2--4 task; dịch vụ AI và Redis mỗi dịch vụ 1 task \\
+        ECS Fargate & Frontend, backend: 2--4 task; AI, Redis: mỗi loại 1 task \\
         \hline
         Application Auto Scaling & Theo CPU trung bình 60\% và số yêu cầu mỗi task \\
         \hline
-        Cloud Map & DNS nội bộ cho backend, AI và Redis; dịch vụ AI không mở ra bộ cân bằng tải \\
+        Cloud Map & DNS nội bộ cho backend, AI, Redis; AI không qua ALB \\
         \hline
-        RDS & MySQL 8.4, lớp \texttt{db.t4g.micro}, kết nối SSL, không truy cập công khai \\
+        RDS & MySQL 8.4, \texttt{db.t4g.micro}, SSL, không mở công khai \\
         \hline
-        S3, ECR, CloudWatch & Lưu ảnh (chặn truy cập công khai, mã hóa); 3 kho image; log tập trung \\
+        S3, ECR, CloudWatch & Ảnh mã hóa, chặn công khai; 3 kho image; log tập trung \\
         \hline
     \end{tabularx}
 \end{table}
@@ -402,7 +403,7 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
 
 \begingroup
 \small
-\begin{longtable}{|P{0.8cm}|L{4.0cm}|p{6.2cm}|L{2.8cm}|}
+\begin{longtable}{|P{0.8cm}|L{4.2cm}|L{6.1cm}|P{2.6cm}|}
     \caption{Mức độ đáp ứng các mục tiêu của đề tài}
     \label{tab:dap_ung_muc_tieu} \\
     \hline
@@ -415,19 +416,21 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \endhead
     \hline
     \endfoot
-    1 & Cổng khám phá, tìm kiếm, theo dõi, ủng hộ & Trang chủ, khám phá, tìm kiếm lọc phía máy chủ, chi tiết dự án ba cột, theo dõi, chia sẻ, bình luận, lời động viên & Hoàn thành \\
+    1 & Cổng khám phá, tìm kiếm, theo dõi, ủng hộ & Trang chủ, khám phá, tìm kiếm có lọc ở máy chủ, chi tiết dự án, theo dõi, chia sẻ, bình luận, lời động viên & Hoàn thành \\
     \hline
-    2 & Không gian chủ dự án và tổ chức & Trình tạo 9 bước, phát hành, số liệu, mức quà, bài cập nhật, tiến độ có chứng từ; tổ chức xác minh, cộng tác viên & Hoàn thành \\
+    2 & Không gian chủ dự án và tổ chức & Trình tạo 9 bước, phát hành, số liệu, mức quà, bài cập nhật, tiến độ kèm chứng từ; xác minh tổ chức, cộng tác viên & Hoàn thành \\
     \hline
     3 & Ủng hộ tất cả hoặc không với cổng thật & Cam kết, tất toán, QR SePay, IPN xác thực, đối soát, hoàn tiền, giải ngân một lần; đã thử với tiền thật & Hoàn thành \\
     \hline
-    4 & Bảng điều khiển quản trị & 11 mục, sàng lọc tự động, cảnh báo rủi ro, nhật ký kiểm toán, sao lưu và khôi phục, cấu hình email & Hoàn thành \\
+    4 & Trang quản trị nền tảng & 11 mục, sàng lọc tự động, cảnh báo rủi ro, nhật ký kiểm toán, sao lưu và khôi phục, cấu hình email & Hoàn thành \\
     \hline
-    5 & Ba mô-đun AI có giải thích, dự phòng & Dự đoán ROC-AUC 0,856; gian lận 0,718; gợi ý Hit@2 0,722; đều có giải thích, phiên bản, dự phòng & Hoàn thành; gợi ý chưa vượt mốc phổ biến \\
+    5 & Ba mô-đun AI có giải thích, dự phòng & Dự đoán ROC-AUC 0,856; gian lận 0,718; gợi ý Hit@2 0,722; đều có giải thích, phiên bản, dự phòng & Hoàn thành \\
     \hline
-    6 & Kiểm thử và đánh giá & 860 test tự động, độ phủ backend 89,1\% dòng; 204 test case, 171 đạt & Phần lớn; còn test case chưa chạy, chưa có E2E \\
+    6 & Kiểm thử và đánh giá & 860 test tự động, độ phủ backend 89,1\% dòng; 204 test case, 171 đạt & Phần lớn \\
     \hline
     7 & Đóng gói và triển khai đám mây & Docker Compose 7 dịch vụ; AWS bằng Terraform, cân bằng tải và tự co giãn 2--4 task & Hoàn thành \\
     \hline
 \end{longtable}
 \endgroup
+
+Nhìn chung, các chức năng đề ra đều đã được hiện thực và chạy được trên cả Docker lẫn AWS. Hai điểm còn hạn chế được nhóm ghi nhận trung thực. Thứ nhất, mô-đun gợi ý mới cho kết quả ngang mốc ``phổ biến nhất'' vì dữ liệu huấn luyện chỉ phản ánh lĩnh vực, chưa có hành vi người dùng thật của Góp Mầm. Thứ hai, bộ test case thủ công còn 27 trường hợp chưa chạy (nhóm chiến dịch, ủng hộ, thanh toán SePay và hoàn tiền) và chưa có bộ kiểm thử đầu cuối tự động; các luồng này hiện được kiểm tra bằng unit test. Đây là cơ sở cho các hướng phát triển ở Chương~5.
