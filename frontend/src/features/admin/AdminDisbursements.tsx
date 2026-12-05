@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useManualRefundDialog } from "@/features/admin/ManualRefundDialog";
+import { adminHref } from "@/features/admin/sections";
 import { ApiError } from "@/lib/api";
 import { disburseCampaign, fetchDisbursements, type DisbursementRow, type DisbursementState } from "@/lib/api/finance";
 import { formatDateTime, formatVnd } from "@/lib/format";
@@ -169,6 +171,12 @@ export function AdminDisbursements() {
                     ) : (
                       <small className="form-error">Chủ dự án chưa khai báo tài khoản nhận tiền.</small>
                     )}
+                    {!row.disbursement && row.openHighRisks > 0 && (
+                      <small className="form-error">
+                        Còn {row.openHighRisks} cảnh báo rủi ro mức Cao chưa xử lý —{" "}
+                        <Link href={adminHref("rui-ro")}>xem xét ở trang Cảnh báo rủi ro</Link> trước khi giải ngân.
+                      </small>
+                    )}
                     {lateExtra > 0 && (
                       <small className="form-error">
                         Có {formatVnd(lateExtra)} thanh toán muộn sau lần giải ngân — cần chuyển bổ sung ngoài hệ thống.
@@ -180,8 +188,14 @@ export function AdminDisbursements() {
                       <button
                         className="resolve"
                         type="button"
-                        disabled={busy === row.campaign.id || !row.payoutAccount}
-                        title={row.payoutAccount ? undefined : "Chờ chủ dự án khai báo tài khoản nhận tiền"}
+                        disabled={busy === row.campaign.id || !row.payoutAccount || row.openHighRisks > 0}
+                        title={
+                          !row.payoutAccount
+                            ? "Chờ chủ dự án khai báo tài khoản nhận tiền"
+                            : row.openHighRisks > 0
+                              ? "Xử lý cảnh báo rủi ro mức Cao trước khi giải ngân"
+                              : undefined
+                        }
                         onClick={() => disburse(row)}
                       >
                         Đã chuyển khoản

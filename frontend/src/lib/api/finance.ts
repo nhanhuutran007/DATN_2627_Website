@@ -216,6 +216,8 @@ export type DisbursementRow = {
   outstandingCount: number;
   payoutAccount: { bankName: string; bankAccountNumber: string; bankAccountName: string; updatedAt: string } | null;
   disbursement: Disbursement | null;
+  /** Cảnh báo rủi ro mức Cao chưa xử lý (chiến dịch hoặc chủ dự án): còn thì backend chặn giải ngân. */
+  openHighRisks: number;
 };
 
 export function fetchDisbursements(state?: DisbursementState): Promise<DisbursementRow[]> {

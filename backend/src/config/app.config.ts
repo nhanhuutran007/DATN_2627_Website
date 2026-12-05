@@ -35,5 +35,38 @@ export function readAppConfig(): AppConfig {
     throw new Error("TRUST_PROXY_HOPS must be a non-negative integer");
   }
 
+  assertProductionSecrets(process.env);
+
   return { corsOrigins, port, trustProxyHops };
+}
+
+const MIN_SECRET_LENGTH = 32;
+/** Giá trị mặc định ghi sẵn trong repo (compose, code): ai đọc mã nguồn cũng biết. */
+const PUBLIC_DEFAULT_MARKERS = ["change-me", "default-secret"];
+
+/**
+ * Production không được chạy bằng khóa mặc định: khóa JWT lộ thì ai cũng tự ký được token (kể cả
+ * admin). Thiếu hoặc yếu thì dừng khởi động thay vì âm thầm dùng `"default-secret"`.
+ */
+export function assertProductionSecrets(env: NodeJS.ProcessEnv): void {
+  if (env.NODE_ENV !== "production") return;
+  const problems: string[] = [];
+  const isPublicDefault = (value: string) => PUBLIC_DEFAULT_MARKERS.some((marker) => value.includes(marker));
+
+  for (const name of ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"] as const) {
+    const value = env[name]?.trim() ?? "";
+    if (!value) problems.push(`${name} chưa được đặt`);
+    else if (isPublicDefault(value)) problems.push(`${name} đang dùng giá trị mặc định`);
+    else if (value.length < MIN_SECRET_LENGTH) problems.push(`${name} phải dài ít nhất ${MIN_SECRET_LENGTH} ký tự`);
+  }
+  if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+    problems.push("JWT_ACCESS_SECRET và JWT_REFRESH_SECRET phải khác nhau");
+  }
+  // Khóa webhook ví demo được phép để trống (webhook khi đó từ chối mọi yêu cầu), nhưng không được là giá trị mặc định.
+  const webhook = env.PAYMENT_WEBHOOK_SECRET?.trim() ?? "";
+  if (webhook && isPublicDefault(webhook)) problems.push("PAYMENT_WEBHOOK_SECRET đang dùng giá trị mặc định");
+
+  if (problems.length > 0) {
+    throw new Error(`Cấu hình bảo mật không hợp lệ cho production: ${problems.join("; ")}.`);
+  }
 }

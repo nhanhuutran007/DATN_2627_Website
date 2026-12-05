@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
+import { RiskAlert } from "../admin/entities/risk-alert.entity";
 import { CampaignDisbursement } from "../campaigns/entities/campaign-disbursement.entity";
 import { CampaignPayoutAccount } from "../campaigns/entities/campaign-payout-account.entity";
 import { Campaign } from "../campaigns/entities/campaign.entity";
@@ -16,7 +17,7 @@ import { FinanceService } from "./finance.service";
 @Module({
   // DonationsModule export "PaymentGateway" (dùng chung cổng thanh toán)
   imports: [
-    TypeOrmModule.forFeature([RefundRequest, Donation, Campaign, MediaFile, CampaignDisbursement, CampaignPayoutAccount]),
+    TypeOrmModule.forFeature([RefundRequest, Donation, Campaign, MediaFile, CampaignDisbursement, CampaignPayoutAccount, RiskAlert]),
     DonationsModule,
   ],
   controllers: [FinanceController, AdminFinanceController, AdminDisbursementsController],

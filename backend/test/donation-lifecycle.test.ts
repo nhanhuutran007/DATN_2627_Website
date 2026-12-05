@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok, rejects } from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
-import { ConflictException, NotFoundException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 
 import { DemoWalletGateway, signWebhookPayload } from "../src/integrations/payment/payment.gateway";
 import {
@@ -168,11 +168,23 @@ describe("Vòng đời giao dịch: hủy / hết hạn", () => {
       }
     });
 
+    // Đơn SePay chỉ được xác nhận qua IPN của cổng (webhook demo từ chối): kiểm tra thẳng bước ghi nhận kết quả mà IPN dùng.
+    const paymentResult = (service: DonationsService, dto: ReturnType<typeof signed>["dto"]) =>
+      (service as any).applyPaymentResult(dto, "sepay-ipn");
+
+    it("webhook demo không được xác nhận đơn SePay (tiền thật)", async () => {
+      const store = makeStore({ paymentMethod: "sepay" });
+      const { dto, signature } = signed("completed");
+      await rejects(makeService(store, audit).handleWebhook(dto, signature), ForbiddenException);
+      equal(store.row.status, DonationStatus.PENDING);
+      deepEqual(store.increments, []);
+    });
+
     it("thanh toán thành công đến muộn vẫn được ghi nhận và đánh dấu để admin xem xét", async () => {
       // Tiền đã thật sự chuyển (kênh trả ngay) nên không được bỏ qua.
       const store = makeStore({ status: DonationStatus.EXPIRED, paymentMethod: "sepay" });
-      const { dto, signature } = signed("completed");
-      const result = await makeService(store, audit).handleWebhook(dto, signature);
+      const { dto } = signed("completed");
+      const result = await paymentResult(makeService(store, audit), dto);
       equal(result.status, DonationStatus.COMPLETED);
       deepEqual(store.increments.map((i) => i.column), ["currentAmount", "backerCount"]);
       const entry = audit.entries.at(-1);
@@ -183,9 +195,9 @@ describe("Vòng đời giao dịch: hủy / hết hạn", () => {
 
     it("ủng hộ thành công thì tự động theo dõi dự án (một lần)", async () => {
       const store = makeStore({ paymentMethod: "sepay" });
-      const { dto, signature } = signed("completed");
-      await makeService(store, audit).handleWebhook(dto, signature);
-      await makeService(store, audit).handleWebhook(dto, signature);
+      const { dto } = signed("completed");
+      await paymentResult(makeService(store, audit), dto);
+      await paymentResult(makeService(store, audit), dto);
       deepEqual(store.follows, [{ userId: OWNER_ID, campaignId: CAMPAIGN_ID }]);
     });
 
@@ -194,15 +206,15 @@ describe("Vòng đời giao dịch: hủy / hết hạn", () => {
       store.dataSource.createQueryBuilder = () => {
         throw new Error("db down");
       };
-      const { dto, signature } = signed("completed");
-      const result = await makeService(store, audit).handleWebhook(dto, signature);
+      const { dto } = signed("completed");
+      const result = await paymentResult(makeService(store, audit), dto);
       equal(result.status, DonationStatus.COMPLETED);
     });
 
     it("thanh toán thất bại thì không tự theo dõi", async () => {
       const store = makeStore({ paymentMethod: "sepay" });
-      const { dto, signature } = signed("failed");
-      await makeService(store, audit).handleWebhook(dto, signature);
+      const { dto } = signed("failed");
+      await paymentResult(makeService(store, audit), dto);
       deepEqual(store.follows, []);
     });
 

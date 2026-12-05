@@ -340,6 +340,15 @@ describe("DonationsService", () => {
       equal(audit.entries.length, 0);
     });
 
+    it("should refuse to confirm a SePay donation through the demo webhook even with a valid signature", async () => {
+      repos.donationRepo.findOne = async () => ({ ...repos.mockDonation, paymentMethod: "sepay", status: DonationStatus.AWAITING_PAYMENT });
+      const { dto, signature } = signed("completed");
+      await expectStatus(service.handleWebhook(dto, signature), 403);
+      equal(audit.entries.length, 1);
+      equal(audit.entries[0].action, "donation.webhook.rejected");
+      equal(audit.entries[0].newValues?.reason, "real-payment-method");
+    });
+
     it("should reject every webhook when no secret is configured", async () => {
       const unsecured = new DonationsService(
         repos.donationRepo,

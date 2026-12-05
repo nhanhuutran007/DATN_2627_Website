@@ -2,13 +2,16 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
+import { InjectRepository, getRepositoryToken } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 
 import { AuditService } from "../../common/audit/audit.service";
+import { RiskAlert, RiskAlertLevel, RiskAlertStatus, RiskEntityType } from "../admin/entities/risk-alert.entity";
 import { CampaignDisbursement } from "../campaigns/entities/campaign-disbursement.entity";
 import { CampaignPayoutAccount } from "../campaigns/entities/campaign-payout-account.entity";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
@@ -41,6 +44,8 @@ export type DisbursementRow = {
   outstandingCount: number;
   payoutAccount: { bankName: string; bankAccountNumber: string; bankAccountName: string; updatedAt: Date } | null;
   disbursement: DisbursementView | null;
+  /** Cảnh báo rủi ro mức Cao chưa xử lý của chiến dịch hoặc chủ dự án: còn thì chưa được giải ngân. */
+  openHighRisks: number;
 };
 
 export type DisbursementView = {
@@ -93,6 +98,9 @@ export class DisbursementsService {
     private readonly mediaRepo: Repository<MediaFile>,
     private readonly auditService: AuditService,
     private readonly notificationsService: NotificationsService,
+    @Optional()
+    @Inject(getRepositoryToken(RiskAlert))
+    private readonly riskAlertRepo: Repository<RiskAlert> | null = null,
   ) {}
 
   async list(state?: DisbursementState, campaignId?: string): Promise<DisbursementRow[]> {
@@ -126,12 +134,19 @@ export class DisbursementsService {
     if (rows.length === 0) return [];
 
     const ids = rows.map((row) => row.id);
-    const [accounts, disbursements] = await Promise.all([
+    const [accounts, disbursements, highRisks] = await Promise.all([
       this.payoutRepo.find({ where: { campaignId: In(ids) } }),
       this.disbursementRepo.find({ where: { campaignId: In(ids) } }),
+      this.openHighRisks(ids, rows.map((row) => row.ownerId)),
     ]);
     const accountOf = new Map(accounts.map((a) => [a.campaignId, a]));
     const disbursementOf = new Map(disbursements.map((d) => [d.campaignId, d]));
+    const riskCount = (row: AggregateRow) =>
+      highRisks.filter(
+        (alert) =>
+          (alert.entityType === RiskEntityType.CAMPAIGN && alert.entityId === row.id) ||
+          (alert.entityType === RiskEntityType.USER && alert.entityId === row.ownerId),
+      ).length;
 
     const result = rows.map((row): DisbursementRow => {
       const account = accountOf.get(row.id);
@@ -149,6 +164,7 @@ export class DisbursementsService {
           ? { bankName: account.bankName, bankAccountNumber: account.bankAccountNumber, bankAccountName: account.bankAccountName, updatedAt: account.updatedAt }
           : null,
         disbursement: disbursement ? this.toView(disbursement) : null,
+        openHighRisks: riskCount(row),
       };
     });
     return state ? result.filter((row) => row.state === state) : result;
@@ -169,6 +185,12 @@ export class DisbursementsService {
     }
     if (row.collected <= 0) throw new ConflictException("Chiến dịch chưa thu được khoản nào.");
     if (!row.payoutAccount) throw new ConflictException("Chủ dự án chưa khai báo tài khoản nhận tiền.");
+    if (row.openHighRisks > 0) {
+      // AI không tự xử phạt, nhưng tiền chỉ được chuyển sau khi admin đã xem và ghi quyết định cho cảnh báo.
+      throw new ConflictException(
+        `Còn ${row.openHighRisks} cảnh báo rủi ro mức Cao chưa xử lý cho chiến dịch hoặc chủ dự án. Xem xét ở trang Cảnh báo rủi ro (xác nhận hoặc bỏ qua kèm lý do) trước khi giải ngân.`,
+      );
+    }
 
     const proofUrl = input.proofMediaId ? await this.resolveProof(input.proofMediaId, admin) : null;
     const disbursedAt = new Date();
@@ -218,6 +240,18 @@ export class DisbursementsService {
   }
 
   /** Cho chủ dự án xem trạng thái giải ngân của chiến dịch mình. */
+  private async openHighRisks(campaignIds: string[], ownerIds: string[]): Promise<RiskAlert[]> {
+    if (!this.riskAlertRepo) return [];
+    const open = { status: RiskAlertStatus.OPEN, level: RiskAlertLevel.HIGH };
+    return this.riskAlertRepo.find({
+      select: { id: true, entityType: true, entityId: true },
+      where: [
+        { ...open, entityType: RiskEntityType.CAMPAIGN, entityId: In(campaignIds) },
+        { ...open, entityType: RiskEntityType.USER, entityId: In([...new Set(ownerIds)]) },
+      ],
+    });
+  }
+
   async findForCampaign(campaignId: string): Promise<DisbursementView | null> {
     const row = await this.disbursementRepo.findOne({ where: { campaignId } });
     return row ? this.toView(row) : null;

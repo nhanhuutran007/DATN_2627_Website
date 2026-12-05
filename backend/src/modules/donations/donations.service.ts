@@ -1101,6 +1101,19 @@ export class DonationsService {
       throw new UnauthorizedException("Webhook timestamp is too old");
     }
 
+    // Webhook này chỉ phục vụ ví demo. Đơn trả bằng tiền thật (SePay) chỉ được xác nhận qua IPN
+    // của cổng, kể cả khi khóa ký webhook bị lộ hay để mặc định.
+    const target = await this.donationRepo.findOne({ where: { id: dto.donationId }, select: { id: true, paymentMethod: true } });
+    if (target && !isPledgeMethod(target.paymentMethod)) {
+      await this.auditService.record({
+        action: "donation.webhook.rejected",
+        entity: "donation",
+        entityId: dto.donationId,
+        newValues: { reason: "real-payment-method", paymentMethod: target.paymentMethod, claimedStatus: dto.status },
+      });
+      throw new ForbiddenException("Giao dịch SePay chỉ được xác nhận bởi cổng thanh toán");
+    }
+
     return this.applyPaymentResult(dto, "payment-webhook");
   }
 
