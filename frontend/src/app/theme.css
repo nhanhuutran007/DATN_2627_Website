@@ -38,13 +38,14 @@ body {
  * khoảng cách, nút, ảnh; người dùng vẫn tự phóng to/thu nhỏ bằng trình duyệt như bình thường.
  * Điện thoại/máy tính bảng giữ 100% để chữ đủ lớn.
  *
- * Dưới `zoom`, đơn vị vh/dvh cũng bị nhân 0,9 → phần tử cao "cả màn hình" sẽ hụt đáy; các chỗ đó
- * dùng `var(--vh-unit)` / `var(--dvh-unit)` (= 1vh / 1dvh đã bù zoom) thay cho vh/dvh trực tiếp.
+ * Dưới `zoom`, đơn vị vh/dvh/vw cũng bị nhân 0,9 → phần tử cao "cả màn hình" sẽ hụt đáy; các chỗ đó
+ * dùng `var(--vh-unit)` / `var(--dvh-unit)` / `var(--vw-unit)` (đã bù zoom) thay cho vh/dvh/vw trực tiếp.
  */
 :root {
   --page-zoom: 1;
   --vh-unit: calc(1vh / var(--page-zoom));
   --dvh-unit: calc(1dvh / var(--page-zoom));
+  --vw-unit: calc(1vw / var(--page-zoom));
   /*
    * Header phóng to riêng cho dễ nhìn (chỉ khi có thanh menu đầy đủ, ≥1100px): màn hình lớn 125%,
    * nhỏ dần theo bề rộng để menu trái và nút phải không đè lên logo. Khung header rộng hơn khung
@@ -92,6 +93,19 @@ body {
     zoom: var(--page-zoom);
   }
 }
+
+/*
+ * Màn hình rộng hơn laptop (PC, màn 2K/4K): phóng to cả trang theo bề rộng màn hình để bố cục giữ
+ * đúng tỉ lệ như trên laptop (~1536px ở 90%), không để trống hai bên. Mốc tăng dần ≈ 0,9 × (bề rộng / 1536).
+ */
+@media screen and (min-width: 1680px) { :root { --page-zoom: 1; } }
+@media screen and (min-width: 1840px) { :root { --page-zoom: 1.08; } }
+@media screen and (min-width: 2000px) { :root { --page-zoom: 1.17; } }
+@media screen and (min-width: 2240px) { :root { --page-zoom: 1.3; } }
+@media screen and (min-width: 2480px) { :root { --page-zoom: 1.45; } }
+@media screen and (min-width: 2800px) { :root { --page-zoom: 1.64; } }
+@media screen and (min-width: 3200px) { :root { --page-zoom: 1.88; } }
+@media screen and (min-width: 3600px) { :root { --page-zoom: 2.1; } }
 
 body {
   color: var(--text);
@@ -7201,7 +7215,7 @@ button {
 /* Hộp thoại xác nhận / nhập liệu (DialogProvider) thay window.confirm/prompt */
 /* Hộp thoại theo hệ modal của GoFundMe: không viền màu, bo 24px, bóng nhẹ, nền sau mờ; điện thoại thành tấm trượt từ dưới lên. */
 .app-dialog {
-  width: min(520px, calc(100vw - 32px));
+  width: min(520px, calc(calc(100 * var(--vw-unit)) - 32px));
   max-height: calc(calc(100 * var(--dvh-unit)) - 32px);
   padding: 0;
   border: 0;
@@ -7420,7 +7434,7 @@ html:has(dialog:modal) .admin-sidebar {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(calc(100 * var(--vw-unit)) - 32px);
   padding: 11px 16px;
   border-radius: 10px;
   box-shadow: 0 12px 30px rgba(21, 29, 54, 0.25);
@@ -8848,7 +8862,7 @@ html:has(dialog:modal) .admin-sidebar {
 }
 
 .review-dialog {
-  width: min(920px, calc(100vw - 32px));
+  width: min(920px, calc(calc(100 * var(--vw-unit)) - 32px));
   max-height: calc(calc(100 * var(--dvh-unit)) - 32px);
   overflow: hidden;
 }
@@ -8953,7 +8967,7 @@ html:has(dialog:modal) .admin-sidebar {
 }
 
 .user-detail-dialog {
-  width: min(760px, calc(100vw - 32px));
+  width: min(760px, calc(calc(100 * var(--vw-unit)) - 32px));
 }
 
 .user-detail-profile {
@@ -9288,7 +9302,7 @@ html:has(dialog:modal) .admin-sidebar {
   display: flex;
   align-items: center;
   gap: 16px 32px;
-  width: min(1080px, calc(100vw - 32px));
+  width: min(1080px, calc(calc(100 * var(--vw-unit)) - 32px));
   margin-inline: auto;
   padding: 16px 24px;
   border: 1px solid var(--line);
@@ -10877,7 +10891,7 @@ html:has(dialog:modal) .admin-sidebar {
 
 /* Hộp "Chia sẻ nhanh" */
 .share-dialog {
-  width: min(560px, calc(100vw - 32px));
+  width: min(560px, calc(calc(100 * var(--vw-unit)) - 32px));
   border-radius: 24px;
   overflow-y: auto;
 }
@@ -11035,7 +11049,7 @@ html:has(dialog:modal) .admin-sidebar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 16px max(16px, calc((100vw - 1100px) / 2));
+  padding: 16px max(16px, calc((calc(100 * var(--vw-unit)) - 1100px) / 2));
   background: var(--white);
 }
 
@@ -11673,7 +11687,7 @@ html:has(dialog:modal) .admin-sidebar {
 
 /* Ô giải thích: bám dưới nhãn khi trình duyệt hỗ trợ anchor positioning, không thì nằm giữa màn hình. */
 .protected-pop {
-  max-width: min(340px, calc(100vw - 32px));
+  max-width: min(340px, calc(calc(100 * var(--vw-unit)) - 32px));
   margin: auto;
   padding: 14px 16px;
   color: var(--text);
@@ -12392,7 +12406,7 @@ html:has(dialog:modal) .admin-sidebar {
 }
 
 .ledger-dialog {
-  width: min(760px, calc(100vw - 32px));
+  width: min(760px, calc(calc(100 * var(--vw-unit)) - 32px));
   border-radius: 24px;
   overflow-y: auto;
 }
