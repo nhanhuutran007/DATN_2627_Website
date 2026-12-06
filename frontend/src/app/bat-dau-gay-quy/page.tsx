@@ -51,7 +51,7 @@ type Step = { title: string; text: string; mock: ReactNode };
 const steps: Step[] = [
   {
     title: "Tạo hồ sơ chiến dịch",
-    text: "Trình soạn 8 bước giúp bạn viết câu chuyện, đặt mục tiêu, lập kế hoạch theo mốc và ngân sách. Lưu nháp bất cứ lúc nào.",
+    text: "Trình soạn 8 bước giúp bạn kể câu chuyện, lập kế hoạch theo mốc và ngân sách rồi đặt mục tiêu. Lưu nháp bất cứ lúc nào.",
     mock: (
       <div className="start-mock">
         <p className="start-mock-title">Dự án của bạn thuộc lĩnh vực nào?</p>

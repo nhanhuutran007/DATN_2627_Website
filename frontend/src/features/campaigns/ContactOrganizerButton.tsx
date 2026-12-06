@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { fetchCampaignContact, type CampaignContact } from "@/lib/api/campaigns";
 import { useAuthUser } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
 
 type ContactOrganizerButtonProps = {
   campaignId: string;
@@ -31,6 +32,7 @@ function ContactRow({ icon, label, value, href }: { icon: IconName; label: strin
  * thụ hưởng (nếu có). Phải đăng nhập mới xem được để hạn chế dò quét thông tin.
  */
 export function ContactOrganizerButton({ campaignId, className = "button button-outline" }: ContactOrganizerButtonProps) {
+  const t = useT();
   const user = useAuthUser();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<LoadState>({ status: "idle" });
@@ -60,7 +62,7 @@ export function ContactOrganizerButton({ campaignId, className = "button button-
   return (
     <>
       <button className={className} type="button" onClick={show} aria-haspopup="dialog">
-        <Icon name="mail" size={16} /> Liên hệ
+        <Icon name="mail" size={16} /> {t("Liên hệ")}
       </button>
       <dialog
         ref={ref}
@@ -72,8 +74,8 @@ export function ContactOrganizerButton({ campaignId, className = "button button-
         }}
       >
         <div className="share-dialog-head">
-          <h2 id={titleId}>Liên hệ người tổ chức</h2>
-          <button className="share-dialog-close" type="button" aria-label="Đóng" onClick={() => setOpen(false)}>
+          <h2 id={titleId}>{t("Liên hệ người tổ chức")}</h2>
+          <button className="share-dialog-close" type="button" aria-label={t("Đóng")} onClick={() => setOpen(false)}>
             <Icon name="x" size={18} />
           </button>
         </div>
@@ -81,15 +83,15 @@ export function ContactOrganizerButton({ campaignId, className = "button button-
         <div className="share-dialog-body">
           {!user ? (
             <div className="contact-gate">
-              <p>Đăng nhập để xem thông tin liên hệ người tổ chức đã công khai.</p>
+              <p>{t("Đăng nhập để xem thông tin liên hệ người tổ chức đã công khai.")}</p>
               <Link className="button button-primary" href={`/dang-nhap?next=${encodeURIComponent(`/du-an/${campaignId}`)}`}>
-                Đăng nhập
+                {t("Đăng nhập")}
               </Link>
             </div>
           ) : state.status === "loading" || state.status === "idle" ? (
-            <p className="hint" role="status">Đang tải…</p>
+            <p className="hint" role="status">{t("Đang tải…")}</p>
           ) : state.status === "error" ? (
-            <p className="form-error" role="alert">Không tải được thông tin liên hệ. Vui lòng thử lại sau.</p>
+            <p className="form-error" role="alert">{t("Không tải được thông tin liên hệ. Vui lòng thử lại sau.")}</p>
           ) : (
             <div className="contact-sections fade-swap">
               <section>
@@ -97,13 +99,13 @@ export function ContactOrganizerButton({ campaignId, className = "button button-
                 {ownerHasContact && owner ? (
                   <ul className="contact-list">
                     {owner.email && <ContactRow icon="mail" label="Email" value={owner.email} href={`mailto:${owner.email}`} />}
-                    {owner.phone && <ContactRow icon="message" label="Điện thoại" value={owner.phone} href={`tel:${owner.phone.replace(/[^\d+]/g, "")}`} />}
-                    {owner.address && <ContactRow icon="location" label="Địa chỉ" value={owner.address} />}
+                    {owner.phone && <ContactRow icon="message" label={t("Điện thoại")} value={owner.phone} href={`tel:${owner.phone.replace(/[^\d+]/g, "")}`} />}
+                    {owner.address && <ContactRow icon="location" label={t("Địa chỉ")} value={owner.address} />}
                   </ul>
                 ) : (
                   <p>
-                    Người tổ chức chưa công khai thông tin liên hệ. Bạn có thể đặt câu hỏi ở mục{" "}
-                    <a href="#hoi-dap" onClick={() => setOpen(false)}>Hỏi đáp</a>, người tổ chức sẽ nhận được thông báo.
+                    {t("Người tổ chức chưa công khai thông tin liên hệ. Bạn có thể đặt câu hỏi ở mục")}{" "}
+                    <a href="#hoi-dap" onClick={() => setOpen(false)}>{t("Hỏi đáp")}</a>{t(", người tổ chức sẽ nhận được thông báo.")}
                   </p>
                 )}
               </section>
@@ -113,16 +115,16 @@ export function ContactOrganizerButton({ campaignId, className = "button button-
                   <h3>
                     <Link href={`/to-chuc/${contact.organization.slug}`}>{contact.organization.name}</Link>
                   </h3>
-                  <p className="contact-sub">Đơn vị thụ hưởng đã được Góp Mầm xác minh</p>
+                  <p className="contact-sub">{t("Đơn vị thụ hưởng đã được Góp Mầm xác minh")}</p>
                   <ul className="contact-list">
                     <ContactRow icon="mail" label="Email" value={contact.organization.email} href={`mailto:${contact.organization.email}`} />
                     <ContactRow
                       icon="message"
-                      label="Điện thoại"
+                      label={t("Điện thoại")}
                       value={contact.organization.phone}
                       href={`tel:${contact.organization.phone.replace(/[^\d+]/g, "")}`}
                     />
-                    <ContactRow icon="location" label="Địa chỉ" value={contact.organization.address} />
+                    <ContactRow icon="location" label={t("Địa chỉ")} value={contact.organization.address} />
                     {contact.organization.website && (
                       <ContactRow icon="share" label="Website" value={contact.organization.website} href={contact.organization.website} />
                     )}
@@ -132,8 +134,7 @@ export function ContactOrganizerButton({ campaignId, className = "button button-
 
               <p className="contact-warning">
                 <Icon name="shield" size={16} />
-                Chỉ ủng hộ qua trang dự án để khoản tiền được xác nhận và ghi vào sổ cái công khai. Góp Mầm không chịu
-                trách nhiệm với khoản chuyển trực tiếp cho cá nhân.
+                {t("Chỉ ủng hộ qua trang dự án để khoản tiền được xác nhận và ghi vào sổ cái công khai. Góp Mầm không chịu trách nhiệm với khoản chuyển trực tiếp cho cá nhân.")}
               </p>
             </div>
           )}

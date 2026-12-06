@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useDetailTabs } from "@/features/campaigns/DetailTabs";
+import { useT } from "@/lib/i18n/client";
 
 export type DetailTocItem = { id: string; label: string; /** Số mục (vd. số câu hỏi FAQ), hiện cạnh nhãn. */ count?: number };
 
@@ -19,6 +20,7 @@ type DetailTocProps = {
  * (`DetailTabsProvider`), không tải lại trang. Màn hình hẹp thì vuốt ngang.
  */
 export function DetailToc({ items, action, watchId = "the-gay-quy" }: DetailTocProps) {
+  const t = useT();
   const tabs = useDetailTabs();
   const active = tabs?.active ?? items[0]?.id ?? "";
   const [showAction, setShowAction] = useState(false);
@@ -48,7 +50,7 @@ export function DetailToc({ items, action, watchId = "the-gay-quy" }: DetailTocP
   }, [active]);
 
   return (
-    <nav className="detail-tabs" aria-label="Các mục của dự án">
+    <nav className="detail-tabs" aria-label={t("Các mục của dự án")}>
       <div className="container detail-tabs-bar">
         <ul ref={listRef} role="tablist">
           {items.map((item) => (

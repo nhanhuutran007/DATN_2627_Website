@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { LogoMark } from "@/components/ui/LogoMark";
+import { getT } from "@/lib/i18n/server";
 
 type FooterLink = { href: string; label: string };
 
@@ -50,18 +52,19 @@ const COLUMNS: Array<{ id: string; title: string; links: FooterLink[] }> = [
   },
 ];
 
-/** Footer gọn: 4 cột liên kết, dòng dưới có logo, ngôn ngữ và bản quyền. */
-export function SiteFooter() {
+/** Footer gọn: 4 cột liên kết, dòng dưới có logo, ô chọn ngôn ngữ và bản quyền. */
+export async function SiteFooter() {
+  const t = await getT();
   return (
     <footer className="site-footer">
       <div className="container footer-cols">
         {COLUMNS.map((column) => (
           <nav key={column.id} aria-labelledby={column.id}>
-            <h2 id={column.id}>{column.title}</h2>
+            <h2 id={column.id}>{t(column.title)}</h2>
             <ul>
               {column.links.map((link) => (
                 <li key={link.href + link.label}>
-                  <Link href={link.href}>{link.label}</Link>
+                  <Link href={link.href}>{t(link.label)}</Link>
                 </li>
               ))}
             </ul>
@@ -70,11 +73,11 @@ export function SiteFooter() {
       </div>
       <div className="container footer-bottom">
         <div className="footer-bottom-row">
-          <Link className="logo footer-logo" href="/" aria-label="Góp Mầm – Trang chủ">
+          <Link className="logo footer-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
             <LogoMark className="logo-mark" />
             <span className="logo-text">GÓP <b>MẦM</b></span>
           </Link>
-          <span className="footer-locale">Việt Nam · Tiếng Việt</span>
+          <LanguageSwitcher />
         </div>
         <p className="footer-copy">© 2026 Góp Mầm</p>
       </div>

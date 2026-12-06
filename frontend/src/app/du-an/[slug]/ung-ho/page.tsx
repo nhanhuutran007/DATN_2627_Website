@@ -10,6 +10,7 @@ import type { SepayReturn } from "@/features/donations/SepayPaymentStatus";
 import { apiCampaignToView, fetchCampaign, isPublishedStatus } from "@/lib/api/campaigns";
 import { fetchRewardTiers, type RewardTier } from "@/lib/api/rewards";
 import { campaignProgress, type Campaign } from "@/lib/data/campaigns";
+import { getT } from "@/lib/i18n/server";
 import { formatVnd, formatVndCompact, isLiveId } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -52,8 +53,9 @@ async function loadRewardTiers(id: string): Promise<RewardTier[]> {
 export async function generateMetadata({ params }: DonatePageProps): Promise<Metadata> {
   const { slug } = await params;
   const campaign = await loadCampaign(slug);
+  const t = await getT();
   return {
-    title: campaign ? `Ủng hộ ${campaign.title}` : "Ủng hộ dự án",
+    title: campaign ? t("Ủng hộ {title}", { title: campaign.title }) : t("Ủng hộ dự án"),
     robots: { index: false },
   };
 }
@@ -63,6 +65,7 @@ export async function generateMetadata({ params }: DonatePageProps): Promise<Met
  * của GoFundMe: một thẻ ở giữa gồm tiến độ + form, bên dưới là khối cam kết minh bạch.
  */
 export default async function DonatePage({ params, searchParams }: DonatePageProps) {
+  const t = await getT();
   const { slug } = await params;
   const query = await searchParams;
   const sepayReturn = parseSepayReturn(query);
@@ -81,9 +84,9 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
     <div className="donate-page">
       <header className="donate-topbar">
         <Link className="donate-back" href={backHref}>
-          <Icon name="chevron-left" size={20} /> Dự án
+          <Icon name="chevron-left" size={20} /> {t("Dự án")}
         </Link>
-        <Link className="logo" href="/" aria-label="Góp Mầm – Trang chủ">
+        <Link className="logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
           <LogoMark className="logo-mark" />
           <span className="logo-text">GÓP <b>MẦM</b></span>
         </Link>
@@ -98,12 +101,12 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
               {campaign.organization && (
                 <p className="donate-beneficiary">
                   <Icon name="shield" size={14} />
-                  <span>Khoản ủng hộ dành cho <b>{campaign.organization.name}</b> · tổ chức đã xác minh</span>
+                  <span>{t("Khoản ủng hộ dành cho")} <b>{campaign.organization.name}</b> {t("· tổ chức đã xác minh")}</span>
                 </p>
               )}
               {/* Thanh tiến độ ngang như trang chi tiết dự án (thay vòng tròn %). */}
               <div className="donate-progress">
-                <ProgressBar value={percent} label={`Đạt ${percent}% mục tiêu`} />
+                <ProgressBar value={percent} label={t("Đạt {n}% mục tiêu", { n: percent })} />
                 <p className="donate-progress-figures">
                   <span><b title={formatVnd(campaign.raised)}>{formatVndCompact(campaign.raised)}</b> / <span title={formatVnd(campaign.target)}>{formatVndCompact(campaign.target)}</span></span>
                   <b className="num">{percent}%</b>
@@ -111,10 +114,10 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
               </div>
               <p>
                 {!accepting
-                  ? `Dự án hiện không nhận ủng hộ (${campaign.status.toLowerCase()}).`
+                  ? t("Dự án hiện không nhận ủng hộ ({status}).", { status: t(campaign.status).toLowerCase() })
                   : remaining > 0
-                    ? `Còn ${formatVndCompact(remaining)} để đạt mục tiêu. Cùng tạo đà cho dự án!`
-                    : "Dự án đã đạt mục tiêu — khoản ủng hộ thêm giúp dự án làm được nhiều hơn."}
+                    ? t("Còn {amount} để đạt mục tiêu. Cùng tạo đà cho dự án!", { amount: formatVndCompact(remaining) })
+                    : t("Dự án đã đạt mục tiêu — khoản ủng hộ thêm giúp dự án làm được nhiều hơn.")}
               </p>
             </div>
           </div>
@@ -125,10 +128,9 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
         <aside className="donate-protect">
           <Icon name="shield" size={22} />
           <div>
-            <h2>Góp Mầm minh bạch khoản ủng hộ của bạn</h2>
+            <h2>{t("Góp Mầm minh bạch khoản ủng hộ của bạn")}</h2>
             <p>
-              Số tiền chỉ được cộng vào dự án khi giao dịch được xác nhận và hiện trong sổ cái công khai. Dự án không đạt
-              mục tiêu thì cam kết tự hủy, bạn không bị trừ tiền.
+              {t("Số tiền chỉ được cộng vào dự án khi giao dịch được xác nhận và hiện trong sổ cái công khai. Dự án không đạt mục tiêu thì cam kết tự hủy, bạn không bị trừ tiền.")}
             </p>
           </div>
         </aside>

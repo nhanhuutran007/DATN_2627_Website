@@ -8,6 +8,7 @@ import { formatVnd } from "@/lib/format";
 import { timeAgo } from "@/lib/time";
 
 import { CampaignLedger } from "./CampaignLedger";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 type DonorHighlightsProps = {
   campaignId: string;
@@ -21,6 +22,8 @@ type LedgerSort = "recent" | "top";
  * "Xem tất cả" / "Xem lớn nhất" mở sổ cái giao dịch trong hộp thoại (theo mẫu GoFundMe).
  */
 export function DonorHighlights({ campaignId }: DonorHighlightsProps) {
+  const t = useT();
+  const locale = useLocale();
   const [data, setData] = useState<Highlights | null>(null);
   const [sort, setSort] = useState<LedgerSort | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
@@ -54,18 +57,18 @@ export function DonorHighlights({ campaignId }: DonorHighlightsProps) {
     <div className="donor-highlights">
       <p className="donor-highlights-count">
         <span className="donor-highlights-icon" aria-hidden="true"><Icon name="chart" size={16} /></span>
-        <b>{data.total.toLocaleString("vi-VN")}</b> lượt ủng hộ đã xác nhận
+        <b>{data.total.toLocaleString("vi-VN")}</b> {t("lượt ủng hộ đã xác nhận")}
       </p>
       <ul>
-        {data.recent && <DonorRow entry={data.recent} note={timeAgo(data.recent.completedAt)} />}
-        {data.top && data.top.id !== data.recent?.id && <DonorRow entry={data.top} note="Ủng hộ lớn nhất" />}
+        {data.recent && <DonorRow entry={data.recent} note={timeAgo(data.recent.completedAt, locale)} />}
+        {data.top && data.top.id !== data.recent?.id && <DonorRow entry={data.top} note={t("Ủng hộ lớn nhất")} />}
       </ul>
       <div className="donor-highlights-actions">
         <button className="button button-outline button-sm" type="button" aria-haspopup="dialog" onClick={() => setSort("recent")}>
-          Xem tất cả
+          {t("Xem tất cả")}
         </button>
         <button className="button button-outline button-sm" type="button" aria-haspopup="dialog" onClick={() => setSort("top")}>
-          <Icon name="sparkles" size={15} /> Xem lớn nhất
+          <Icon name="sparkles" size={15} /> {t("Xem lớn nhất")}
         </button>
       </div>
 
@@ -79,15 +82,15 @@ export function DonorHighlights({ campaignId }: DonorHighlightsProps) {
         }}
       >
         <div className="share-dialog-head">
-          <h2 id={titleId}>Sổ cái giao dịch ({data.total.toLocaleString("vi-VN")})</h2>
-          <button className="share-dialog-close" type="button" aria-label="Đóng" onClick={() => setSort(null)}>
+          <h2 id={titleId}>{t("Sổ cái giao dịch ({n})", { n: data.total.toLocaleString("vi-VN") })}</h2>
+          <button className="share-dialog-close" type="button" aria-label={t("Đóng")} onClick={() => setSort(null)}>
             <Icon name="x" size={18} />
           </button>
         </div>
-        <div className="ledger-tabs" role="tablist" aria-label="Sắp xếp giao dịch">
+        <div className="ledger-tabs" role="tablist" aria-label={t("Sắp xếp giao dịch")}>
           {(["recent", "top"] as LedgerSort[]).map((value) => (
             <button key={value} type="button" role="tab" aria-selected={sort === value} onClick={() => setSort(value)}>
-              {value === "recent" ? "Mới nhất" : "Lớn nhất"}
+              {value === "recent" ? t("Mới nhất") : t("Lớn nhất")}
             </button>
           ))}
         </div>
@@ -101,7 +104,8 @@ export function DonorHighlights({ campaignId }: DonorHighlightsProps) {
 }
 
 function DonorRow({ entry, note }: { entry: LedgerEntry; note: string }) {
-  const name = entry.donorName ?? "Người ủng hộ ẩn danh";
+  const t = useT();
+  const name = entry.donorName ?? t("Người ủng hộ ẩn danh");
   return (
     <li className="donor-row">
       <span className="donor-avatar" aria-hidden="true">{entry.donorName ? entry.donorName.charAt(0).toUpperCase() : "?"}</span>

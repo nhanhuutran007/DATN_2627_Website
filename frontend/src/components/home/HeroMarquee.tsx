@@ -6,6 +6,7 @@ import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
 
 import { coverFor } from "@/lib/covers";
 import { campaignProgress, type Campaign } from "@/lib/data/campaigns";
+import { useT } from "@/lib/i18n/client";
 
 /** Số ảnh tối thiểu để dải ảnh đủ dài, không lộ khoảng trống khi trôi. */
 const MIN_TILES = 8;
@@ -39,6 +40,7 @@ function pickTiles(campaigns: Campaign[]): Campaign[] {
  * nắm kéo bằng chuột (hoặc vuốt trên màn hình cảm ứng) để lướt, bấm để mở dự án.
  */
 export function HeroMarquee({ campaigns }: { campaigns: Campaign[] }) {
+  const t = useT();
   const tiles = pickTiles(campaigns);
   // Nhân đôi dải để vòng lặp liền mạch: cuộn đúng nửa chiều dài rồi quay về đầu.
   const track = [...tiles, ...tiles];
@@ -128,7 +130,7 @@ export function HeroMarquee({ campaigns }: { campaigns: Campaign[] }) {
       ref={viewportRef}
       className="hero-marquee"
       role="region"
-      aria-label="Dự án đang gây quỹ"
+      aria-label={t("Dự án đang gây quỹ")}
       onPointerEnter={(event) => { if (event.pointerType === "mouse") state.current.hovering = true; }}
       onPointerLeave={() => { state.current.hovering = false; }}
       onPointerDown={onPointerDown}
@@ -149,7 +151,7 @@ export function HeroMarquee({ campaigns }: { campaigns: Campaign[] }) {
                 {/* Tải sẵn mọi ảnh: tải lười làm ô sắp trôi vào còn trống rồi ảnh mới bật ra, trông như dải bị khựng. */}
                 <Image src={cover.src} alt="" fill sizes="380px" loading="eager" unoptimized={!cover.illustrative} />
                 <span className="hero-tile-caption">
-                  <span className="hero-tile-cat">{campaign.category}</span>
+                  <span className="hero-tile-cat">{t(campaign.category)}</span>
                   <span className="hero-tile-title">{campaign.title}</span>
                   <span className="hero-tile-bar" aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>
                 </span>

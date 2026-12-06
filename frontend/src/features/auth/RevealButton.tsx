@@ -1,10 +1,15 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
+
 /** Nút con mắt hiện/ẩn mật khẩu nằm trong ô nhập. */
 export function RevealButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+  const t = useT();
   return (
     <button
       type="button"
       className="signin-reveal"
-      aria-label={shown ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+      aria-label={shown ? t("Ẩn mật khẩu") : t("Hiện mật khẩu")}
       aria-pressed={shown}
       onClick={onToggle}
     >

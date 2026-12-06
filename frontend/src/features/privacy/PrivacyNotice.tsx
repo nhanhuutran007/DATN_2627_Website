@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { useT } from "@/lib/i18n/client";
 
 /** Đổi giá trị này khi nội dung chính sách thay đổi để thông báo hiện lại với mọi người. */
 const NOTICE_VERSION = "2026-10-15";
@@ -41,6 +42,7 @@ function accept(): void {
 
 /** Thông báo quyền riêng tư ở lần truy cập đầu tiên (theo trình duyệt). */
 export function PrivacyNotice() {
+  const t = useT();
   // Trên server coi như đã đồng ý để không render thông báo rồi mới ẩn khi hydrate.
   const accepted = useSyncExternalStore(subscribe, readAccepted, () => true);
   if (accepted) return null;
@@ -48,19 +50,17 @@ export function PrivacyNotice() {
   return (
     <section className="privacy-notice" role="region" aria-labelledby="privacy-notice-title">
       <div className="privacy-notice-body">
-        <p id="privacy-notice-title" className="privacy-notice-title">Thông tin quyền riêng tư</p>
+        <p id="privacy-notice-title" className="privacy-notice-title">{t("Thông tin quyền riêng tư")}</p>
         <p className="privacy-notice-text">
-          Góp Mầm dùng bộ nhớ của trình duyệt để giữ phiên đăng nhập, ghi nhớ lựa chọn của bạn và đếm lượt xem dự án
-          không bị trùng. Chúng tôi không dùng cookie quảng cáo hay công cụ theo dõi của bên thứ ba. Khi tiếp tục sử
-          dụng trang hoặc bấm “Đồng ý”, bạn đồng ý với cách sử dụng này như mô tả trong Chính sách quyền riêng tư.
+          {t("Góp Mầm dùng bộ nhớ của trình duyệt để giữ phiên đăng nhập, ghi nhớ lựa chọn của bạn và đếm lượt xem dự án không bị trùng. Chúng tôi không dùng cookie quảng cáo hay công cụ theo dõi của bên thứ ba. Khi tiếp tục sử dụng trang hoặc bấm “Đồng ý”, bạn đồng ý với cách sử dụng này như mô tả trong Chính sách quyền riêng tư.")}
         </p>
       </div>
       <div className="privacy-notice-actions">
         <button className="button button-primary" type="button" onClick={accept}>
-          Đồng ý
+          {t("Đồng ý")}
         </button>
         <Link className="privacy-notice-link" href="/chinh-sach-bao-mat">
-          Xem chính sách quyền riêng tư
+          {t("Xem chính sách quyền riêng tư")}
         </Link>
       </div>
     </section>

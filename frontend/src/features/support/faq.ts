@@ -122,7 +122,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "tao-chien-dich",
     question: "Làm sao để tạo chiến dịch gây quỹ?",
     answer:
-      "Vào “Tạo chiến dịch” và đi qua 8 bước: thông tin chung, mục tiêu và thời hạn, ảnh đại diện, câu chuyện, ngân sách và rủi ro, kế hoạch theo mốc, quà tri ân (không bắt buộc), rồi kiểm tra và gửi duyệt. Bạn cần đăng nhập để lưu nháp hoặc gửi duyệt.",
+      "Vào “Tạo chiến dịch” và đi qua 8 bước: thông tin chung, tên và hình ảnh, câu chuyện và rủi ro, kế hoạch sử dụng vốn theo mốc, mục tiêu và thời hạn, quà tri ân (không bắt buộc), tài khoản nhận tiền, rồi kiểm tra và gửi duyệt. Bạn cần đăng nhập để lưu nháp hoặc gửi duyệt.",
     link: { href: "/tao-chien-dich", label: "Tạo chiến dịch" },
     keywords: ["tao chien dich", "tao du an", "gay quy", "keu goi", "mo chien dich", "dang du an"],
   },

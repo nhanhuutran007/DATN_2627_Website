@@ -12,6 +12,8 @@ import { AiConsentBanner } from "@/features/ai-consent/AiConsentBanner";
 import { StepUpDialog } from "@/features/auth/StepUpDialog";
 import { PrivacyNotice } from "@/features/privacy/PrivacyNotice";
 import { FaqChat } from "@/features/support/FaqChat";
+import { I18nProvider } from "@/lib/i18n/client";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site";
 
 import "./theme.css";
@@ -23,46 +25,50 @@ const inter = Inter({
   display: "swap",
 });
 
-const description =
-  "Góp Mầm là nền tảng gây quỹ cộng đồng cho dự án xã hội và khởi nghiệp: hồ sơ được kiểm duyệt, giao dịch được xác nhận và chi tiêu báo cáo theo từng mốc.";
-
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: "Góp Mầm – Nền tảng gây quỹ cộng đồng minh bạch",
-    template: "%s | Góp Mầm",
-  },
-  description,
-  applicationName: "Góp Mầm",
-  keywords: ["gây quỹ cộng đồng", "crowdfunding", "dự án xã hội", "khởi nghiệp", "từ thiện minh bạch"],
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    locale: "vi_VN",
-    siteName: "Góp Mầm",
-    title: "Góp Mầm – Nền tảng gây quỹ cộng đồng minh bạch",
+export async function generateMetadata(): Promise<Metadata> {
+  const [locale, t] = await Promise.all([getLocale(), getT()]);
+  const title = t("Góp Mầm – Nền tảng gây quỹ cộng đồng minh bạch");
+  const description = t(
+    "Góp Mầm là nền tảng gây quỹ cộng đồng cho dự án xã hội và khởi nghiệp: hồ sơ được kiểm duyệt, giao dịch được xác nhận và chi tiêu báo cáo theo từng mốc.",
+  );
+  return {
+    metadataBase: new URL(siteUrl),
+    title: { default: title, template: "%s | Góp Mầm" },
     description,
-    images: [{ url: "/images/cover-mangrove.webp", width: 1280, height: 853, alt: "Tình nguyện viên trồng cây ngập mặn trên bãi bồi" }],
-  },
-  robots: { index: true, follow: true },
-};
+    applicationName: "Góp Mầm",
+    keywords: ["gây quỹ cộng đồng", "crowdfunding", "dự án xã hội", "khởi nghiệp", "từ thiện minh bạch"],
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      locale: locale === "en" ? "en_US" : "vi_VN",
+      siteName: "Góp Mầm",
+      title,
+      description,
+      images: [{ url: "/images/cover-mangrove.webp", width: 1280, height: 853, alt: t("Tình nguyện viên trồng cây ngập mặn trên bãi bồi") }],
+    },
+    robots: { index: true, follow: true },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#141c33",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
+  const t = await getT();
   return (
     // data-scroll-behavior: Next tạm tắt cuộn mượt (theme.css) khi chuyển trang, tránh trang dừng lệch giữa chừng.
-    <html lang="vi" className={inter.variable} data-scroll-behavior="smooth">
+    <html lang={locale} className={inter.variable} data-scroll-behavior="smooth">
       <body>
+        <I18nProvider locale={locale}>
         <DialogProvider>
           <ChromeGate>
-            <a className="skip-link" href="#noi-dung">Bỏ qua điều hướng</a>
+            <a className="skip-link" href="#noi-dung">{t("Bỏ qua điều hướng")}</a>
             <SiteHeader />
             <AiConsentBanner />
           </ChromeGate>
@@ -78,6 +84,7 @@ export default function RootLayout({
             <ScrollReset />
           </Suspense>
         </DialogProvider>
+        </I18nProvider>
       </body>
     </html>
   );

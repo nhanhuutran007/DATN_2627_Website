@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useLocale, useT } from "@/lib/i18n/client";
+
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
 type CredentialResponse = { credential?: string };
@@ -76,6 +78,7 @@ function GoogleLogo() {
 
 /** Luôn hiện nút Google; dùng nút chính thức của Google khi máy chủ đã có Client ID. */
 export function GoogleSignInButton({ clientId, onCredential, onError }: GoogleSignInButtonProps) {
+  const t = useT();
   if (!clientId) {
     return (
       <button
@@ -85,7 +88,7 @@ export function GoogleSignInButton({ clientId, onCredential, onError }: GoogleSi
           onError("Đăng nhập bằng Google chưa được bật: quản trị viên cần cấu hình Google OAuth Client ID (GOOGLE_CLIENT_ID).")
         }
       >
-        <GoogleLogo /> Đăng nhập bằng Google
+        <GoogleLogo /> {t("Đăng nhập bằng Google")}
       </button>
     );
   }
@@ -93,6 +96,8 @@ export function GoogleSignInButton({ clientId, onCredential, onError }: GoogleSi
 }
 
 function OfficialGoogleButton({ clientId, onCredential, onError }: GoogleSignInButtonProps & { clientId: string }) {
+  const t = useT();
+  const locale = useLocale();
   const ref = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   // Giữ callback mới nhất mà không phải khởi tạo lại Google mỗi lần render.
@@ -126,7 +131,7 @@ function OfficialGoogleButton({ clientId, onCredential, onError }: GoogleSignInB
           logo_alignment: "center",
           // Google giới hạn 200–400px.
           width: Math.max(200, Math.min(400, Math.floor(container.clientWidth))),
-          locale: "vi",
+          locale,
         });
         setReady(true);
       })
@@ -136,14 +141,14 @@ function OfficialGoogleButton({ clientId, onCredential, onError }: GoogleSignInB
     return () => {
       active = false;
     };
-  }, [clientId]);
+  }, [clientId, locale]);
 
   return (
     <div className="google-signin" aria-busy={!ready}>
       <div ref={ref} className="google-signin-slot" />
       {!ready && (
         <span className="signin-provider google-signin-placeholder" aria-hidden="true">
-          <GoogleLogo /> Đăng nhập bằng Google
+          <GoogleLogo /> {t("Đăng nhập bằng Google")}
         </span>
       )}
     </div>

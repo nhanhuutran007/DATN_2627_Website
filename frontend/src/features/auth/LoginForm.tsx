@@ -15,6 +15,7 @@ import {
 } from "@/lib/api";
 
 import { PasswordRules } from "@/components/ui/PasswordRules";
+import { useT } from "@/lib/i18n/client";
 import { passwordPolicyError } from "@/lib/password-policy";
 
 import { GoogleSignInButton } from "./GoogleSignInButton";
@@ -30,6 +31,9 @@ const HEADINGS: Record<Step, { title: string; lead: string }> = {
   password: { title: "Chào mừng trở lại", lead: "Nhập mật khẩu để đăng nhập." },
   register: { title: "Tạo tài khoản", lead: "Email này chưa có tài khoản. Chỉ cần vài thông tin để bắt đầu." },
 };
+
+/** Vào thẳng /dang-ky: chưa kiểm tra email nên lời dẫn không nói "email này". */
+const DIRECT_REGISTER_LEAD = "Một tài khoản để ủng hộ hoặc gây quỹ cho dự án của bạn.";
 
 function loginMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -67,14 +71,18 @@ function googleMessage(error: unknown): string {
  * Đăng nhập kiểu GoFundMe trong một thẻ: nhập email → máy chủ cho biết email đã có
  * tài khoản chưa → bước mật khẩu (đăng nhập) hoặc bước tạo tài khoản (đăng ký).
  * Nút Google luôn hiện; chỉ hoạt động khi máy chủ đã cấu hình Client ID.
+ * `mode="register"` (trang /dang-ky) mở thẳng bước tạo tài khoản, email nhập tại chỗ.
  */
-export function LoginForm() {
+export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNext(searchParams.get("next"));
+  const t = useT();
   const errorId = useId();
 
-  const [step, setStep] = useState<Step>("email");
+  const [step, setStep] = useState<Step>(mode === "register" ? "register" : "email");
+  // Email đã qua bước kiểm tra (hiện dạng chip "Đổi"); vào thẳng /dang-ky thì nhập email trong form.
+  const [emailChecked, setEmailChecked] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [lastName, setLastName] = useState("");
@@ -128,6 +136,7 @@ export function LoginForm() {
     try {
       const { exists } = await checkEmailRequest(value);
       setEmail(value);
+      setEmailChecked(true);
       goTo(exists ? "password" : "register");
     } catch (err) {
       setError(
@@ -155,25 +164,35 @@ export function LoginForm() {
 
   const signUp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const emailValue = email.trim();
+    if (!EMAIL_PATTERN.test(emailValue)) return setError("Vui lòng nhập địa chỉ email hợp lệ.");
     // Tên tiếng Việt viết theo thứ tự "Họ Tên".
     const fullName = `${lastName.trim()} ${firstName.trim()}`.trim();
     if (!firstName.trim() || !lastName.trim()) return setError("Vui lòng nhập đủ họ và tên.");
     if (fullName.length > 100) return setError("Họ tên tối đa 100 ký tự.");
-    const policyError = passwordPolicyError(password);
+    const policyError = passwordPolicyError(password, t);
     if (policyError) return setError(policyError);
     setBusy(true);
     setError("");
     try {
       const session = await registerRequest({
         name: fullName,
-        email,
+        email: emailValue,
         password,
         role: campaignOwner ? "campaign_owner" : undefined,
       });
       finish(session);
     } catch (err) {
-      setError(registerMessage(err));
       setBusy(false);
+      // Email đã có tài khoản: chuyển sang bước mật khẩu thay vì bắt người dùng tự quay lại.
+      if (err instanceof ApiError && err.message === "Email already registered") {
+        setEmail(emailValue);
+        setEmailChecked(true);
+        goTo("password");
+        setError("Email này đã có tài khoản. Nhập mật khẩu để đăng nhập.");
+        return;
+      }
+      setError(registerMessage(err));
     }
   };
 
@@ -189,13 +208,15 @@ export function LoginForm() {
   };
 
   const errorProps = error ? { "aria-invalid": true, "aria-describedby": errorId } : {};
-  const heading = HEADINGS[step];
-  const errorLine = error && <p id={errorId} className="signin-error" role="alert">{error}</p>;
+  const directRegister = step === "register" && !emailChecked;
+  const heading = directRegister ? { ...HEADINGS.register, lead: DIRECT_REGISTER_LEAD } : HEADINGS[step];
+  const withNext = (path: string) => (next === "/" ? path : `${path}?next=${encodeURIComponent(next)}`);
+  const errorLine = error && <p id={errorId} className="signin-error" role="alert">{t(error)}</p>;
 
   const accountChip = (
     <div className="signin-account">
       <span className="signin-account-email">{email}</span>
-      <button type="button" className="signin-link" onClick={() => goTo("email")}>Đổi</button>
+      <button type="button" className="signin-link" onClick={() => goTo("email")}>{t("Đổi")}</button>
     </div>
   );
 
@@ -221,8 +242,8 @@ export function LoginForm() {
 
   return (
     <>
-      <h1>{heading.title}</h1>
-      <p className="signin-lead">{heading.lead}</p>
+      <h1>{t(heading.title)}</h1>
+      <p className="signin-lead">{t(heading.lead)}</p>
 
       {step === "email" && (
         <>
@@ -230,7 +251,7 @@ export function LoginForm() {
           <div className="signin-providers">
             <GoogleSignInButton clientId={googleClientId} onCredential={signInWithGoogle} onError={setError} />
           </div>
-          <p className="signin-divider"><span>hoặc</span></p>
+          <p className="signin-divider"><span>{t("hoặc")}</span></p>
           <form className="signin-form" onSubmit={continueWithEmail} noValidate>
             <label className="signin-field">
               <input
@@ -247,15 +268,15 @@ export function LoginForm() {
                   if (error) setError("");
                 }}
               />
-              <span className="signin-label">Địa chỉ email</span>
+              <span className="signin-label">{t("Địa chỉ email")}</span>
             </label>
             <button className="signin-submit" type="submit" disabled={busy}>
-              {busy ? "Đang kiểm tra…" : "Tiếp tục"}
+              {busy ? t("Đang kiểm tra…") : t("Tiếp tục")}
             </button>
           </form>
           <p className="signin-alt">
-            Chưa có tài khoản?{" "}
-            <Link href={next === "/" ? "/dang-ky" : `/dang-ky?next=${encodeURIComponent(next)}`}>Đăng ký</Link>
+            {t("Chưa có tài khoản?")}{" "}
+            <Link href={withNext("/dang-ky")}>{t("Đăng ký")}</Link>
           </p>
         </>
       )}
@@ -265,24 +286,45 @@ export function LoginForm() {
           {accountChip}
           {/* Giữ email trong form để trình quản lý mật khẩu nhận đúng tài khoản. */}
           <input className="sr-only" type="email" name="email" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" />
-          {passwordField("current-password", "Mật khẩu")}
+          {passwordField("current-password", t("Mật khẩu"))}
           {errorLine}
-          <p className="signin-aside"><Link href="/quen-mat-khau">Quên mật khẩu?</Link></p>
+          <p className="signin-aside"><Link href="/quen-mat-khau">{t("Quên mật khẩu?")}</Link></p>
           <button className="signin-submit" type="submit" disabled={busy}>
-            {busy ? "Đang đăng nhập…" : "Đăng nhập"}
+            {busy ? t("Đang đăng nhập…") : t("Đăng nhập")}
           </button>
         </form>
       )}
 
       {step === "register" && (
-        <form className="signin-form" onSubmit={signUp} noValidate>
-          {accountChip}
-          <input className="sr-only" type="email" name="email" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" />
-          <div className="signin-row">
-            {/* focusRef chỉ gắn một ô: ở bước đăng ký là ô "Họ". */}
+        <form className="signin-form signin-form-register" onSubmit={signUp} noValidate>
+          {directRegister ? (
             <label className="signin-field">
               <input
                 ref={focusRef}
+                type="email"
+                name="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder=" "
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (error) setError("");
+                }}
+              />
+              <span className="signin-label">{t("Địa chỉ email")}</span>
+            </label>
+          ) : (
+            <>
+              {accountChip}
+              <input className="sr-only" type="email" name="email" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" />
+            </>
+          )}
+          <div className="signin-row">
+            {/* focusRef chỉ gắn một ô: ô email khi vào thẳng /dang-ky, ngược lại là ô "Họ". */}
+            <label className="signin-field">
+              <input
+                ref={directRegister ? undefined : focusRef}
                 name="family-name"
                 autoComplete="family-name"
                 placeholder=" "
@@ -293,7 +335,7 @@ export function LoginForm() {
                   if (error) setError("");
                 }}
               />
-              <span className="signin-label">Họ</span>
+              <span className="signin-label">{t("Họ")}</span>
             </label>
             <label className="signin-field">
               <input
@@ -307,7 +349,7 @@ export function LoginForm() {
                   if (error) setError("");
                 }}
               />
-              <span className="signin-label">Tên</span>
+              <span className="signin-label">{t("Tên")}</span>
             </label>
           </div>
           <label className="signin-field">
@@ -324,19 +366,24 @@ export function LoginForm() {
                 if (error) setError("");
               }}
             />
-            <span className="signin-label">Mật khẩu</span>
+            <span className="signin-label">{t("Mật khẩu")}</span>
             <RevealButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)} />
           </label>
           <PasswordRules value={password} id={`${errorId}-rules`} />
           <label className="signin-check">
             <input type="checkbox" checked={campaignOwner} onChange={(event) => setCampaignOwner(event.target.checked)} />
-            <span>Tôi muốn gây quỹ cho dự án của mình</span>
+            <span>{t("Tôi muốn gây quỹ cho dự án của mình")}</span>
           </label>
           {errorLine}
           <button className="signin-submit" type="submit" disabled={busy}>
-            {busy ? "Đang tạo tài khoản…" : "Tạo tài khoản"}
+            {busy ? t("Đang tạo tài khoản…") : t("Tạo tài khoản")}
           </button>
-          <p className="signin-fineprint">Mọi hồ sơ gây quỹ đều được quản trị viên kiểm duyệt trước khi công khai.</p>
+          <p className="signin-fineprint">{t("Mọi hồ sơ gây quỹ đều được quản trị viên kiểm duyệt trước khi công khai.")}</p>
+          {directRegister && (
+            <p className="signin-alt">
+              {t("Đã có tài khoản?")} <Link href={withNext("/dang-nhap")}>{t("Đăng nhập")}</Link>
+            </p>
+          )}
         </form>
       )}
     </>

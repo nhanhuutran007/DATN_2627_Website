@@ -9,6 +9,7 @@ import { LogoMark } from "@/components/ui/LogoMark";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { logoutRequest } from "@/lib/api";
 import { useAuthUser } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
 
 type MenuKey = "ung-ho" | "gay-quy" | "gioi-thieu" | "tai-khoan";
 
@@ -42,6 +43,7 @@ const ABOUT_LINKS: MenuLink[] = [
 const AUTH_PATHS = ["/dang-nhap", "/dang-ky", "/quen-mat-khau", "/dat-lai-mat-khau", "/xac-minh-email"];
 
 export function SiteHeader() {
+  const t = useT();
   const pathname = usePathname();
   // Đăng nhập xong quay lại trang đang xem; không có `next` thì về trang chủ.
   const loginHref =
@@ -135,22 +137,22 @@ export function SiteHeader() {
         <div className="gh-left">
           {/* Như GoFundMe: "Tìm kiếm" mở hẳn trang tìm kiếm (ô tìm lớn + bộ lọc), không mở thanh trượt. */}
           <Link className="gh-link gh-search-toggle" href="/tim-kiem" onClick={closeAll}>
-            <Icon name="search" size={18} /> <span className="gh-label">Tìm kiếm</span>
+            <Icon name="search" size={18} /> <span className="gh-label">{t("Tìm kiếm")}</span>
           </Link>
-          <nav className="gh-nav" aria-label="Điều hướng chính">
-            <Dropdown id="ung-ho" label="Ủng hộ" open={menu === "ung-ho"} onToggle={toggleMenu}>
+          <nav className="gh-nav" aria-label={t("Điều hướng chính")}>
+            <Dropdown id="ung-ho" label={t("Ủng hộ")} open={menu === "ung-ho"} onToggle={toggleMenu}>
               <MenuList links={donateLinks} onNavigate={closeAll} />
             </Dropdown>
-            <Dropdown id="gay-quy" label="Gây quỹ" open={menu === "gay-quy"} onToggle={toggleMenu}>
+            <Dropdown id="gay-quy" label={t("Gây quỹ")} open={menu === "gay-quy"} onToggle={toggleMenu}>
               <MenuList links={fundraiseLinks} onNavigate={closeAll} />
             </Dropdown>
-            <Dropdown id="gioi-thieu" label="Giới thiệu" open={menu === "gioi-thieu"} onToggle={toggleMenu}>
+            <Dropdown id="gioi-thieu" label={t("Giới thiệu")} open={menu === "gioi-thieu"} onToggle={toggleMenu}>
               <MenuList links={ABOUT_LINKS} onNavigate={closeAll} />
             </Dropdown>
           </nav>
         </div>
 
-        <Link className="logo gh-logo" href="/" aria-label="Góp Mầm – Trang chủ" onClick={closeAll}>
+        <Link className="logo gh-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")} onClick={closeAll}>
           <LogoMark className="logo-mark" />
           <span className="logo-text">GÓP <b>MẦM</b></span>
         </Link>
@@ -164,7 +166,7 @@ export function SiteHeader() {
                   type="button"
                   aria-expanded={menu === "tai-khoan"}
                   aria-controls="gh-menu-tai-khoan"
-                  aria-label={`Menu tài khoản: ${user.name}`}
+                  aria-label={t("Menu tài khoản: {name}", { name: user.name })}
                   onClick={() => toggleMenu("tai-khoan")}
                 >
                   <span className="gh-link-text">{givenName(user.name)}</span>
@@ -175,27 +177,27 @@ export function SiteHeader() {
                     <div className="gh-account-head">
                       <b>{user.name}</b>
                       <small>{user.email}</small>
-                      <span className={`tag ${user.role === "admin" ? "tag-blue" : "tag-green"}`}>{ROLE_LABEL[user.role]}</span>
+                      <span className={`tag ${user.role === "admin" ? "tag-blue" : "tag-green"}`}>{t(ROLE_LABEL[user.role])}</span>
                     </div>
                     <MenuList links={accountLinks} onNavigate={closeAll} />
-                    <button className="gh-menu-item gh-menu-logout" type="button" onClick={logout}>Đăng xuất</button>
+                    <button className="gh-menu-item gh-menu-logout" type="button" onClick={logout}>{t("Đăng xuất")}</button>
                   </div>
                 )}
               </div>
             ) : (
-              <Link className="gh-link" href={loginHref} onClick={closeAll}>Đăng nhập</Link>
+              <Link className="gh-link" href={loginHref} onClick={closeAll}>{t("Đăng nhập")}</Link>
             )}
           </div>
           {user && <NotificationBell onNavigate={closeAll} />}
           {isAdmin ? (
-            <Link className="gh-cta" href="/admin" onClick={closeAll}>Trang quản trị</Link>
+            <Link className="gh-cta" href="/admin" onClick={closeAll}>{t("Trang quản trị")}</Link>
           ) : (
-            <Link className="gh-cta" href="/tao-chien-dich" onClick={closeAll}>Tạo chiến dịch</Link>
+            <Link className="gh-cta" href="/tao-chien-dich" onClick={closeAll}>{t("Tạo chiến dịch")}</Link>
           )}
           <button
             className="gh-toggle"
             type="button"
-            aria-label={drawer ? "Đóng trình đơn" : "Mở trình đơn"}
+            aria-label={drawer ? t("Đóng trình đơn") : t("Mở trình đơn")}
             aria-expanded={drawer}
             aria-controls="gh-drawer"
             onClick={() => {
@@ -211,19 +213,19 @@ export function SiteHeader() {
       {drawer && (
         <div className="gh-drawer" id="gh-drawer">
           <div className="container">
-            <DrawerSection title="Ủng hộ" links={donateLinks} onNavigate={closeAll} />
-            <DrawerSection title="Gây quỹ" links={fundraiseLinks} onNavigate={closeAll} />
-            <DrawerSection title="Giới thiệu" links={ABOUT_LINKS} onNavigate={closeAll} />
+            <DrawerSection title={t("Ủng hộ")} links={donateLinks} onNavigate={closeAll} />
+            <DrawerSection title={t("Gây quỹ")} links={fundraiseLinks} onNavigate={closeAll} />
+            <DrawerSection title={t("Giới thiệu")} links={ABOUT_LINKS} onNavigate={closeAll} />
             {user ? (
               <section className="gh-drawer-section">
                 <h2>{user.name}</h2>
                 <MenuList links={accountLinks} onNavigate={closeAll} />
-                <button className="gh-menu-item gh-menu-logout" type="button" onClick={logout}>Đăng xuất</button>
+                <button className="gh-menu-item gh-menu-logout" type="button" onClick={logout}>{t("Đăng xuất")}</button>
               </section>
             ) : (
               <div className="gh-drawer-auth">
-                <Link className="button button-outline" href={loginHref} onClick={closeAll}>Đăng nhập</Link>
-                <Link className="button button-primary" href="/dang-ky" onClick={closeAll}>Đăng ký</Link>
+                <Link className="button button-outline" href={loginHref} onClick={closeAll}>{t("Đăng nhập")}</Link>
+                <Link className="button button-primary" href="/dang-ky" onClick={closeAll}>{t("Đăng ký")}</Link>
               </div>
             )}
           </div>
@@ -258,13 +260,14 @@ function Dropdown({ id, label, open, onToggle, align = "start", children }: Drop
 }
 
 function MenuList({ links, onNavigate }: { links: MenuLink[]; onNavigate: () => void }) {
+  const t = useT();
   return (
     <ul className="gh-menu-list">
       {links.map((link) => (
         <li key={link.href + link.label}>
           <Link className="gh-menu-item" href={link.href} onClick={onNavigate}>
-            <span>{link.label}</span>
-            {link.hint && <small>{link.hint}</small>}
+            <span>{t(link.label)}</span>
+            {link.hint && <small>{t(link.hint)}</small>}
           </Link>
         </li>
       ))}

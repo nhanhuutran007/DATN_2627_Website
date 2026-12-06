@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/Icon";
 import { resolveMediaUrl } from "@/lib/api";
-import { hasCategoryImages, imageByCategory } from "@/lib/api/campaigns";
+import { foldVietnamese, hasCategoryImages, imageByCategory } from "@/lib/api/campaigns";
 import type { Campaign } from "@/lib/data/campaigns";
 
 type CoverKey = Campaign["image"];
@@ -83,7 +83,39 @@ const CATEGORY_ICONS: Record<string, IconName> = {
   "Công nghệ": "cpu",
 };
 
-/** Icon minh họa cho lĩnh vực; lĩnh vực admin mới tạo dùng icon chung. */
+/** Lĩnh vực ngoài bảng trên (kể cả do admin tạo): dò theo từ khóa không dấu, theo thứ tự. */
+const CATEGORY_ICON_KEYWORDS: Array<[RegExp, IconName]> = [
+  [/thien tai|cuu tro|lu lut|bao lu/, "lifebuoy"],
+  [/tre em|thieu nhi/, "child"],
+  [/cao tuoi|nguoi gia/, "elderly"],
+  [/khuyet tat/, "wheelchair"],
+  [/nha o|ha tang|xay dung/, "home"],
+  [/nuoc sach|ve sinh/, "droplet"],
+  [/nang luong|dien mat troi/, "zap"],
+  [/dong vat|thu cung/, "paw"],
+  [/the thao|bong da/, "football"],
+  [/tinh nguyen/, "hand-heart"],
+  [/tuong niem|tri an/, "candle"],
+  [/am nhac/, "music"],
+  [/dien anh|truyen thong|phim/, "film"],
+  [/xuat ban|sach/, "open-book"],
+  [/thiet ke|thoi trang/, "shirt"],
+  [/am thuc|mon an/, "utensils"],
+  [/thu cong|lang nghe/, "basket"],
+  [/du lich/, "compass"],
+  [/giao duc|hoc/, "book"],
+  [/moi truong|rung|bien/, "leaf"],
+  [/nong nghiep/, "sprout"],
+  [/y te|suc khoe|benh/, "heart"],
+  [/khoi nghiep/, "rocket"],
+  [/van hoa|nghe thuat/, "palette"],
+  [/cong nghe/, "cpu"],
+];
+
+/** Icon minh họa cho lĩnh vực; không khớp từ khóa nào thì dùng icon chung. */
 export function categoryIcon(category: string): IconName {
-  return CATEGORY_ICONS[category] ?? "grid";
+  const exact = CATEGORY_ICONS[category];
+  if (exact) return exact;
+  const folded = foldVietnamese(category);
+  return CATEGORY_ICON_KEYWORDS.find(([pattern]) => pattern.test(folded))?.[1] ?? "grid";
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import { ProgressBar } from "@/components/campaign/ProgressBar";
@@ -5,6 +7,7 @@ import { FadeInImage } from "@/components/ui/FadeInImage";
 import { Icon } from "@/components/ui/Icon";
 import { campaignProgress, campaignTimeLabel, type Campaign } from "@/lib/data/campaigns";
 import { coverFor } from "@/lib/covers";
+import { useT } from "@/lib/i18n/client";
 
 type CampaignCardProps = {
   campaign: Campaign;
@@ -19,6 +22,7 @@ type CampaignCardProps = {
  * Chi tiết (lĩnh vực, địa điểm, mục tiêu, hạn…) để ở trang dự án.
  */
 export function CampaignCard({ campaign, showAiReason = false, onOpen }: CampaignCardProps) {
+  const t = useT();
   const progress = campaignProgress(campaign);
   const cover = coverFor(campaign);
   const open = campaign.status === "Đang gây quỹ";
@@ -28,28 +32,28 @@ export function CampaignCard({ campaign, showAiReason = false, onOpen }: Campaig
     <article className="c-card">
       <Link className="c-card-media" href={href} tabIndex={-1} aria-hidden="true" onClick={onOpen}>
         <FadeInImage src={cover.src} alt="" fill sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 380px" unoptimized={!cover.illustrative} />
-        {!open && <span className="c-card-status">{campaign.status}</span>}
+        {!open && <span className="c-card-status">{t(campaign.status)}</span>}
       </Link>
       <div className="c-card-body">
         <h3 className="c-card-title"><Link href={href} onClick={onOpen}>{campaign.title}</Link></h3>
         <p className="c-card-by">
           {campaign.organization ? (
-            <><Icon name="shield" size={13} /> cho {campaign.organization.name}</>
+            <><Icon name="shield" size={13} /> {t("cho {name}", { name: campaign.organization.name })}</>
           ) : (
-            <>bởi {campaign.owner}</>
+            <>{t("bởi {name}", { name: campaign.owner })}</>
           )}
         </p>
         {showAiReason && campaign.aiReason && (
           <p className="c-card-reason"><Icon name="sparkles" size={14} /> {campaign.aiReason}</p>
         )}
-        <ProgressBar value={progress} label={`Đạt ${progress}% mục tiêu`} />
+        <ProgressBar value={progress} label={t("Đạt {n}% mục tiêu", { n: progress })} />
         {/* Như thẻ Kickstarter: thời gian bên trái, % đã đạt bên phải (có thể vượt 100%). */}
         <p className="c-card-stats">
-          <span className="c-card-time" title={campaign.endDate ? `Kết thúc ${campaign.endDate}` : undefined}>
-            <Icon name="clock" size={14} /> {campaignTimeLabel(campaign)}
+          <span className="c-card-time" title={campaign.endDate ? t("Kết thúc {date}", { date: campaign.endDate }) : undefined}>
+            <Icon name="clock" size={14} /> {campaignTimeLabel(campaign, t)}
           </span>
           <span className={`c-card-pct${progress >= 100 ? " is-funded" : ""}`}>
-            <b>{progress.toLocaleString("vi-VN")}%</b> đã đạt
+            <b>{progress.toLocaleString("vi-VN")}%</b> {t("đã đạt")}
           </span>
         </p>
       </div>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { fetchBackerQuality, type BackerQuality } from "@/lib/api/donations";
 import { formatVndCompact } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Chỉ số trung tính về người ủng hộ ở thẻ gây quỹ: bao nhiêu người đã từng thanh toán thật trên
@@ -12,6 +13,7 @@ import { formatVndCompact } from "@/lib/format";
  * số đã thanh toán so với số đã cam kết. Không đánh giá hay buộc tội dự án.
  */
 export function BackerQualityNote({ campaignId }: { campaignId: string }) {
+  const t = useT();
   const [data, setData] = useState<BackerQuality | null>(null);
 
   useEffect(() => {
@@ -31,11 +33,11 @@ export function BackerQualityNote({ campaignId }: { campaignId: string }) {
   return (
     <div className="fund-quality">
       {data.verifiedRatio !== null && (
-        <p title="Người đã từng hoàn tất ít nhất một khoản thanh toán trên Góp Mầm">
+        <p title={t("Người đã từng hoàn tất ít nhất một khoản thanh toán trên Góp Mầm")}>
           <Icon name="shield" size={14} />
           <span>
-            <b className="num">{Math.round(data.verifiedRatio * 100)}%</b> người ủng hộ đã từng thanh toán trên Góp Mầm (
-            {data.verifiedBackers}/{data.backers} người)
+            <b className="num">{Math.round(data.verifiedRatio * 100)}%</b>{" "}
+            {t("người ủng hộ đã từng thanh toán trên Góp Mầm ({verified}/{total} người)", { verified: data.verifiedBackers, total: data.backers })}
           </span>
         </p>
       )}
@@ -43,7 +45,7 @@ export function BackerQualityNote({ campaignId }: { campaignId: string }) {
         <p>
           <Icon name="check" size={14} />
           <span>
-            Đã thanh toán <b className="num">{formatVndCompact(data.paidAmount)}</b> / cam kết{" "}
+            {t("Đã thanh toán")} <b className="num">{formatVndCompact(data.paidAmount)}</b> / {t("cam kết")}{" "}
             <b className="num">{formatVndCompact(data.committedAmount)}</b>
           </span>
         </p>

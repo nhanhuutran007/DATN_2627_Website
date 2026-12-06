@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api";
 import { trackBehaviorEvent } from "@/lib/api/ai";
 import { fetchFollowStatus, followCampaign, unfollowCampaign, type FollowStatus } from "@/lib/api/follows";
 import { useIsAdmin, useIsAuthenticated } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
 
 type FollowCampaignButtonProps = {
   campaignId: string;
@@ -26,6 +27,7 @@ function errorMessage(error: unknown): string {
 
 /** Theo dõi để nhận thông báo khi chiến dịch có cập nhật, đạt mốc hoặc đổi trạng thái. */
 export function FollowCampaignButton({ campaignId, compact = false }: FollowCampaignButtonProps) {
+  const t = useT();
   const loggedIn = useIsAuthenticated();
   const isAdmin = useIsAdmin();
   const [status, setStatus] = useState<FollowStatus | null>(null);
@@ -78,16 +80,16 @@ export function FollowCampaignButton({ campaignId, compact = false }: FollowCamp
           onClick={toggle}
         >
           <Icon name={status?.following ? "check" : "bell"} size={16} />
-          {status?.following ? "Đang theo dõi" : "Theo dõi"}
-          <span className="follow-count" aria-label={`${count} người theo dõi`}>{count}</span>
+          {status?.following ? t("Đang theo dõi") : t("Theo dõi")}
+          <span className="follow-count" aria-label={t("{n} người theo dõi", { n: count })}>{count}</span>
         </button>
       ) : (
         <Link className={base} href={`/dang-nhap?next=/du-an/${campaignId}`}>
-          <Icon name="bell" size={16} /> Đăng nhập để theo dõi
-          <span className="follow-count" aria-label={`${count} người theo dõi`}>{count}</span>
+          <Icon name="bell" size={16} /> {t("Đăng nhập để theo dõi")}
+          <span className="follow-count" aria-label={t("{n} người theo dõi", { n: count })}>{count}</span>
         </Link>
       )}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && <p className="form-error" role="alert">{t(error)}</p>}
     </div>
   );
 }

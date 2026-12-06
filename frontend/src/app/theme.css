@@ -2194,9 +2194,10 @@ h3 {
   text-wrap: balance;
 }
 
+/* Cột tiêu đề rộng theo nội dung để tiêu đề nằm trên một hàng khi đủ chỗ */
 .block-head-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, max-content) minmax(280px, 1fr);
   align-items: end;
   gap: 40px;
 }
@@ -2204,6 +2205,10 @@ h3 {
 .block-head-split > p,
 .block-head-split > .button {
   justify-self: end;
+}
+
+.block-head-split > p {
+  text-wrap: balance;
 }
 
 .block-more {
@@ -2862,12 +2867,35 @@ h3 {
 }
 
 .footer-locale {
-  padding: 6px 14px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 0 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--navy);
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.footer-locale:focus-within {
+  border-color: var(--navy);
+}
+
+/* Ô chọn ngôn ngữ trong viên thuốc ở footer */
+.footer-locale-select {
+  appearance: none;
+  padding: 6px 30px 6px 0;
+  border: 0;
+  color: inherit;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23141c33' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  font: inherit;
+  cursor: pointer;
+}
+
+.footer-locale-select:focus {
+  outline: none;
 }
 
 .footer-copy {
@@ -8821,6 +8849,40 @@ html:has(dialog:modal) .admin-sidebar {
   margin-top: -4px;
 }
 
+/* Bước tạo tài khoản: thẻ rộng hơn, thấp hơn để vừa một màn hình */
+.signin-card:has(.signin-form-register) {
+  width: min(540px, 100%);
+  padding: 28px 40px 30px;
+}
+
+.signin-card:has(.signin-form-register) h1 {
+  margin-top: 22px;
+}
+
+.signin-form-register {
+  gap: 12px;
+}
+
+.signin-form-register .password-rules ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+.signin-form-register .signin-fineprint,
+.signin-form-register .signin-alt {
+  text-wrap: balance;
+}
+
+.signin-form-register .signin-alt {
+  margin-top: 4px;
+}
+
+@media (max-width: 480px) {
+  .signin-card:has(.signin-form-register) {
+    padding: 28px 20px;
+  }
+}
+
 /* Họ | Tên trên một hàng */
 .signin-row {
   display: grid;
@@ -9851,6 +9913,15 @@ html:has(dialog:modal) .admin-sidebar {
   color: var(--muted);
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+/* Trình tạo dự án: chia đều chữ giữa các dòng để không còn một chữ lẻ ở dòng cuối ("hồ / sơ") */
+.create-shell :is(h1, h2, h3, h4, legend, .create-step-count) {
+  text-wrap: balance;
+}
+
+.create-shell :is(p, li, label, small) {
+  text-wrap: pretty;
 }
 
 .create-side-copy h1 {
@@ -13448,9 +13519,9 @@ html:has(dialog:modal) .admin-sidebar {
 
 .start-cause-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 18px;
-  max-width: 900px;
+  max-width: 1040px;
   margin: 0 auto;
   padding: 0;
   list-style: none;
@@ -13477,6 +13548,11 @@ html:has(dialog:modal) .admin-sidebar {
 
 .start-cause-grid svg {
   color: var(--primary);
+}
+
+/* Tên lĩnh vực dài xuống dòng cân đối ("Nước sạch / & vệ sinh"), không để một chữ lẻ */
+.start-cause-grid span {
+  text-wrap: balance;
 }
 
 /* Hỏi đáp dạng accordion */
@@ -16249,4 +16325,53 @@ html:has(dialog:modal) .admin-sidebar {
   gap: 6px;
   margin: 10px 0 0;
   padding-left: 20px;
+}
+
+/* Câu trả lời của trợ lý AI trong hộp hỗ trợ: giữ xuống dòng, liên kết dự án gạch chân */
+.faq-msg-ai {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.faq-msg-ai a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Bước mục tiêu: nút lấy tổng ngân sách các mốc làm mục tiêu */
+.create-use-plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  margin-top: 4px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--navy);
+  background: var(--white);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-use-plan:hover,
+.create-use-plan:focus-visible {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* Giao diện tiếng Anh: nhãn cho biết nội dung dự án giữ bản gốc tiếng Việt */
+.original-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--soft, #f4f5f8);
+  font-size: 0.85rem;
 }

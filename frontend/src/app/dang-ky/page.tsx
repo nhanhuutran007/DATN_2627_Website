@@ -1,25 +1,34 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { AuthShell } from "@/features/auth/AuthShell";
-import { RegisterForm } from "@/features/auth/RegisterForm";
+import { LogoMark } from "@/components/ui/LogoMark";
+import { LoginForm } from "@/features/auth/LoginForm";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Đăng ký tài khoản",
-  description: "Tạo tài khoản Góp Mầm để ủng hộ các dự án cộng đồng hoặc gây quỹ cho dự án của bạn.",
-  alternates: { canonical: "/dang-ky" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Đăng ký tài khoản"),
+    description: t("Tạo tài khoản Góp Mầm để ủng hộ các dự án cộng đồng hoặc gây quỹ cho dự án của bạn."),
+    alternates: { canonical: "/dang-ky" },
+  };
+}
 
-export default function RegisterPage() {
+/** Đăng ký dùng chung thẻ với trang đăng nhập, mở thẳng bước "Tạo tài khoản". */
+export default async function RegisterPage() {
+  const t = await getT();
   return (
-    <AuthShell
-      title="Tạo tài khoản"
-      lead="Dùng một tài khoản để ủng hộ dự án và, nếu muốn, gây quỹ cho dự án của chính bạn."
-      image={{ src: "/images/cover-startup.webp", alt: "" }}
-    >
-      <Suspense fallback={<p className="hint">Đang tải biểu mẫu…</p>}>
-        <RegisterForm />
-      </Suspense>
-    </AuthShell>
+    <main className="signin-page">
+      <div className="signin-card">
+        <Link className="logo signin-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
+          <LogoMark className="logo-mark" />
+          <span className="logo-text">GÓP <b>MẦM</b></span>
+        </Link>
+        <Suspense fallback={<p className="signin-lead">{t("Đang tải…")}</p>}>
+          <LoginForm mode="register" />
+        </Suspense>
+      </div>
+    </main>
   );
 }

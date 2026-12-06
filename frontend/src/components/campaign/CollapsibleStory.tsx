@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useT } from "@/lib/i18n/client";
 
 /** Chiều cao (px) khi thu gọn; nội dung ngắn hơn thì không hiện nút "Xem thêm". */
 const COLLAPSED_HEIGHT = 360;
 
 /** Câu chuyện dự án dài được thu gọn, bấm "Xem thêm" để mở hết. */
 export function CollapsibleStory({ children }: { children: ReactNode }) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
   const [overflowing, setOverflowing] = useState(false);
@@ -57,7 +59,7 @@ export function CollapsibleStory({ children }: { children: ReactNode }) {
       </div>
       {overflowing && (
         <button className="story-toggle" type="button" aria-expanded={expanded} aria-controls={id} onClick={toggle}>
-          {expanded ? "Thu gọn" : "Xem thêm"}
+          {expanded ? t("Thu gọn") : t("Xem thêm")}
         </button>
       )}
     </>

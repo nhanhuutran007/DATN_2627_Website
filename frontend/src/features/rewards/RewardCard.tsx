@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import type { ReactNode } from "react";
 
@@ -5,13 +7,15 @@ import { Icon } from "@/components/ui/Icon";
 import { resolveMediaUrl } from "@/lib/api";
 import { deliveryLabel, isRewardAvailable, type RewardTier } from "@/lib/api/rewards";
 import { formatVnd } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
+import type { Translator } from "@/lib/i18n/translate";
 
 /** Hạn chọn quà: "Chọn đến 30/11/2026"; đã quá hạn (máy chủ báo không còn chọn được) thì ghi rõ. */
-function deadlineLabel(tier: RewardTier, available: boolean): string | null {
+function deadlineLabel(tier: RewardTier, available: boolean, t: Translator): string | null {
   if (!tier.availableUntil) return null;
   const soldOut = tier.remaining === 0;
-  if (!available && tier.isActive && !soldOut) return "Đã hết hạn chọn";
-  return `Chọn đến ${new Date(tier.availableUntil).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}`;
+  if (!available && tier.isActive && !soldOut) return t("Đã hết hạn chọn");
+  return t("Chọn đến {date}", { date: new Date(tier.availableUntil).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) });
 }
 
 type RewardCardProps = {
@@ -27,10 +31,11 @@ type RewardCardProps = {
  * bao gồm, dự kiến giao, cách giao, số người đã chọn và số suất/hạn còn lại.
  */
 export function RewardCard({ tier, action, selected = false }: RewardCardProps) {
+  const t = useT();
   const available = isRewardAvailable(tier);
   const soldOut = tier.remaining === 0;
   const delivery = deliveryLabel(tier.estimatedDelivery);
-  const deadline = deadlineLabel(tier, available);
+  const deadline = deadlineLabel(tier, available, t);
   const items = tier.items ?? [];
   const shipping = tier.requiresShipping ?? true;
 
@@ -42,13 +47,13 @@ export function RewardCard({ tier, action, selected = false }: RewardCardProps) 
         </div>
       )}
       <div className="reward-card-body">
-        <p className="reward-card-price">Ủng hộ từ <b className="num">{formatVnd(tier.minAmount)}</b></p>
+        <p className="reward-card-price">{t("Ủng hộ từ")} <b className="num">{formatVnd(tier.minAmount)}</b></p>
         <h3 className="reward-card-title">{tier.title}</h3>
         <p className="reward-card-desc">{tier.description}</p>
 
         {items.length > 0 && (
           <div className="reward-card-block">
-            <p className="reward-card-label">Bao gồm</p>
+            <p className="reward-card-label">{t("Bao gồm")}</p>
             <ul className="reward-card-items">
               {items.map((item, index) => (
                 <li key={`${item.name}-${index}`}>
@@ -63,25 +68,25 @@ export function RewardCard({ tier, action, selected = false }: RewardCardProps) 
         <dl className="reward-card-facts">
           {delivery && (
             <div>
-              <dt>Dự kiến giao</dt>
+              <dt>{t("Dự kiến giao")}</dt>
               <dd>{delivery}</dd>
             </div>
           )}
           <div>
-            <dt>Hình thức nhận</dt>
-            <dd>{shipping ? "Gửi tận nơi trong Việt Nam" : "Không cần giao (quà số/ghi danh)"}</dd>
+            <dt>{t("Hình thức nhận")}</dt>
+            <dd>{shipping ? t("Gửi tận nơi trong Việt Nam") : t("Không cần giao (quà số/ghi danh)")}</dd>
           </div>
         </dl>
 
         <p className="reward-card-meta">
-          <span><Icon name="users" size={14} /> <b className="num">{tier.claimedCount.toLocaleString("vi-VN")}</b> người ủng hộ</span>
+          <span><Icon name="users" size={14} /> <b className="num">{tier.claimedCount.toLocaleString("vi-VN")}</b> {t("người ủng hộ")}</span>
           {tier.quantityLimit !== null && (
             <span className={soldOut ? "reward-card-limit is-out" : "reward-card-limit"}>
-              {soldOut ? "Đã hết suất" : `Giới hạn · còn ${tier.remaining}/${tier.quantityLimit}`}
+              {soldOut ? t("Đã hết suất") : t("Giới hạn · còn {left}/{limit}", { left: tier.remaining ?? 0, limit: tier.quantityLimit ?? 0 })}
             </span>
           )}
           {deadline && <span className="reward-card-limit"><Icon name="clock" size={14} /> {deadline}</span>}
-          {!tier.isActive && <span className="reward-card-limit is-out">Ngừng nhận</span>}
+          {!tier.isActive && <span className="reward-card-limit is-out">{t("Ngừng nhận")}</span>}
         </p>
         {action && <div className="reward-card-action">{action}</div>}
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { useT } from "@/lib/i18n/client";
 
 type ShareCampaignButtonProps = {
   campaignId: string;
@@ -36,15 +37,16 @@ export function ShareCampaignButton({
   campaignId,
   title,
   className = "button button-outline",
-  label = "Chia sẻ",
+  label,
 }: ShareCampaignButtonProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const text = `Cùng ủng hộ dự án "${title}" trên Góp Mầm`;
+  const text = t("Cùng ủng hộ dự án “{title}” trên Góp Mầm", { title });
 
   useEffect(() => {
     const dialog = ref.current;
@@ -81,7 +83,7 @@ export function ShareCampaignButton({
   return (
     <>
       <button className={className} type="button" onClick={show} aria-haspopup="dialog">
-        <Icon name="share" size={16} /> {label}
+        <Icon name="share" size={16} /> {label ?? t("Chia sẻ")}
       </button>
       <dialog
         ref={ref}
@@ -93,23 +95,23 @@ export function ShareCampaignButton({
         }}
       >
         <div className="share-dialog-head">
-          <h2 id={titleId}>Chia sẻ nhanh</h2>
-          <button className="share-dialog-close" type="button" aria-label="Đóng" onClick={() => setOpen(false)}>
+          <h2 id={titleId}>{t("Chia sẻ nhanh")}</h2>
+          <button className="share-dialog-close" type="button" aria-label={t("Đóng")} onClick={() => setOpen(false)}>
             <Icon name="x" size={18} />
           </button>
         </div>
 
         <div className="share-link">
-          <label htmlFor={`${titleId}-link`}>Liên kết dự án</label>
+          <label htmlFor={`${titleId}-link`}>{t("Liên kết dự án")}</label>
           <input id={`${titleId}-link`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
           <button type="button" onClick={copy} aria-live="polite">
-            <Icon name={copied ? "check" : "copy"} size={16} /> {copied ? "Đã sao chép" : "Sao chép"}
+            <Icon name={copied ? "check" : "copy"} size={16} /> {copied ? t("Đã sao chép") : t("Sao chép")}
           </button>
         </div>
 
         <div className="share-dialog-body">
-          <h3>Tiếp cận thêm người ủng hộ</h3>
-          <p>Mỗi lượt chia sẻ giúp dự án đến gần mục tiêu hơn — kể cả khi bạn chưa thể ủng hộ.</p>
+          <h3>{t("Tiếp cận thêm người ủng hộ")}</h3>
+          <p>{t("Mỗi lượt chia sẻ giúp dự án đến gần mục tiêu hơn — kể cả khi bạn chưa thể ủng hộ.")}</p>
           <ul className="share-channels">
             {SHARE_CHANNELS.map((channel) => (
               <li key={channel.key}>
@@ -130,7 +132,7 @@ export function ShareCampaignButton({
               <li>
                 <button className="share-channel" type="button" onClick={nativeShare}>
                   <span className="share-glyph" aria-hidden="true"><Icon name="share" size={20} /></span>
-                  Ứng dụng khác
+                  {t("Ứng dụng khác")}
                 </button>
               </li>
             )}

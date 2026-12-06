@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useT } from "@/lib/i18n/client";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
@@ -27,6 +28,8 @@ type WordsOfSupportProps = {
  * người ủng hộ để lại cùng khoản đã xác nhận, mới nhất trước, "Xem thêm" tải tiếp.
  */
 export function WordsOfSupport({ campaignId, titleId, open }: WordsOfSupportProps) {
+  const t = useT();
+  const locale = useLocale();
   const [state, setState] = useState<State>({ status: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
   const [requestKey, setRequestKey] = useState(0);
@@ -67,28 +70,28 @@ export function WordsOfSupport({ campaignId, titleId, open }: WordsOfSupportProp
   return (
     <>
       <h2 id={titleId}>
-        Lời động viên
+        {t("Lời động viên")}
         {total !== null && total > 0 && <span className="section-count">{total}</span>}
       </h2>
-      {open && <p className="section-lead">Hãy ủng hộ để gửi lời động viên tới dự án.</p>}
+      {open && <p className="section-lead">{t("Hãy ủng hộ để gửi lời động viên tới dự án.")}</p>}
 
-      {state.status === "loading" && <p className="hint" role="status">Đang tải lời động viên…</p>}
+      {state.status === "loading" && <p className="hint" role="status">{t("Đang tải lời động viên…")}</p>}
       {state.status === "error" && (
         <p className="form-error" role="alert">
-          {state.message}{" "}
+          {t(state.message)}{" "}
           <button className="link-inline" type="button" onClick={() => { setState({ status: "loading" }); setRequestKey((key) => key + 1); }}>
-            Thử lại
+            {t("Thử lại")}
           </button>
         </p>
       )}
       {state.status === "ready" && state.items.length === 0 && (
-        <p className="hint">Chưa có lời động viên nào{open ? " — hãy là người đầu tiên." : "."}</p>
+        <p className="hint">{open ? t("Chưa có lời động viên nào — hãy là người đầu tiên.") : t("Chưa có lời động viên nào.")}</p>
       )}
       {state.status === "ready" && state.items.length > 0 && (
         <>
           <ul className="support-list list-reveal">
             {state.items.map((item) => {
-              const name = item.donorName ?? "Người ủng hộ ẩn danh";
+              const name = item.donorName ?? t("Người ủng hộ ẩn danh");
               return (
                 <li className="support-item" key={item.id}>
                   <span className="donor-avatar" aria-hidden="true">
@@ -97,7 +100,7 @@ export function WordsOfSupport({ campaignId, titleId, open }: WordsOfSupportProp
                   <div className="support-body">
                     <b>{name}</b>
                     <span className="support-meta">
-                      {formatVnd(item.amount)} · <time dateTime={item.createdAt}>{timeAgo(item.createdAt)}</time>
+                      {formatVnd(item.amount)} · <time dateTime={item.createdAt}>{timeAgo(item.createdAt, locale)}</time>
                     </span>
                     <p>{item.message}</p>
                   </div>
@@ -107,7 +110,7 @@ export function WordsOfSupport({ campaignId, titleId, open }: WordsOfSupportProp
           </ul>
           {state.items.length < state.total && (
             <button className="button button-outline section-more" type="button" disabled={loadingMore} onClick={loadMore}>
-              {loadingMore ? "Đang tải…" : "Xem thêm"}
+              {loadingMore ? t("Đang tải…") : t("Xem thêm")}
             </button>
           )}
         </>

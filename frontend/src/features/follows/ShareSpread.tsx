@@ -9,6 +9,7 @@ import { LogoMark } from "@/components/ui/LogoMark";
 import { formatVndCompact } from "@/lib/format";
 
 import { SHARE_CHANNELS } from "./ShareCampaignButton";
+import { useT } from "@/lib/i18n/client";
 
 type ShareSpreadProps = {
   campaignId: string;
@@ -28,11 +29,12 @@ const noopSubscribe = () => () => {};
  * GoFundMe): thẻ xem trước khi chia sẻ + hàng nút sao chép liên kết và mạng xã hội.
  */
 export function ShareSpread({ campaignId, title, owner, raised, percent, cover, open }: ShareSpreadProps) {
+  const t = useT();
   // Liên kết tuyệt đối chỉ biết ở trình duyệt; lúc render trên server để trống.
   const origin = useSyncExternalStore(noopSubscribe, () => window.location.origin, () => "");
   const [copied, setCopied] = useState(false);
   const url = `${origin}/du-an/${encodeURIComponent(campaignId)}`;
-  const text = `Cùng ủng hộ dự án "${title}" trên Góp Mầm`;
+  const text = t("Cùng ủng hộ dự án “{title}” trên Góp Mầm", { title });
 
   const copy = async () => {
     try {
@@ -51,7 +53,7 @@ export function ShareSpread({ campaignId, title, owner, raised, percent, cover, 
           <LogoMark size={28} />
           <b>{title}</b>
           <span>
-            Tổ chức bởi
+            {t("Tổ chức bởi")}
             <strong>{owner}</strong>
           </span>
         </div>
@@ -63,15 +65,15 @@ export function ShareSpread({ campaignId, title, owner, raised, percent, cover, 
               <b>{percent}%</b>
               <ProgressBar value={percent} />
             </span>
-            <span className="share-preview-raised">Đã nhận {formatVndCompact(raised)}</span>
-            {open && <span className="share-preview-cta">Ủng hộ ngay!</span>}
+            <span className="share-preview-raised">{t("Đã nhận {amount}", { amount: formatVndCompact(raised) })}</span>
+            {open && <span className="share-preview-cta">{t("Ủng hộ ngay!")}</span>}
           </div>
         </div>
       </div>
 
-      <ul className="share-spread-channels" aria-label="Chia sẻ dự án">
+      <ul className="share-spread-channels" aria-label={t("Chia sẻ dự án")}>
         <li>
-          <button className="share-glyph share-glyph-link" type="button" onClick={copy} aria-label={copied ? "Đã sao chép liên kết" : "Sao chép liên kết"} title={copied ? "Đã sao chép" : "Sao chép liên kết"}>
+          <button className="share-glyph share-glyph-link" type="button" onClick={copy} aria-label={copied ? t("Đã sao chép liên kết") : t("Sao chép liên kết")} title={copied ? t("Đã sao chép") : t("Sao chép liên kết")}>
             <Icon name={copied ? "check" : "copy"} size={20} />
           </button>
         </li>
@@ -82,7 +84,7 @@ export function ShareSpread({ campaignId, title, owner, raised, percent, cover, 
               href={channel.href(url, text)}
               target={channel.key === "email" ? undefined : "_blank"}
               rel="noopener noreferrer"
-              aria-label={`Chia sẻ qua ${channel.label}`}
+              aria-label={t("Chia sẻ qua {channel}", { channel: channel.label })}
               title={channel.label}
             >
               {"text" in channel.glyph ? channel.glyph.text : <Icon name={channel.glyph.icon} size={20} />}
@@ -90,7 +92,7 @@ export function ShareSpread({ campaignId, title, owner, raised, percent, cover, 
           </li>
         ))}
       </ul>
-      <p className="share-spread-status" aria-live="polite">{copied ? "Đã sao chép liên kết dự án." : ""}</p>
+      <p className="share-spread-status" aria-live="polite">{copied ? t("Đã sao chép liên kết dự án.") : ""}</p>
     </div>
   );
 }

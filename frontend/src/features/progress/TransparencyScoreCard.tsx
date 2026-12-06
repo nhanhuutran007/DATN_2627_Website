@@ -1,9 +1,12 @@
+"use client";
+
 import {
   TRANSPARENCY_GRADE_LABEL,
   TRANSPARENCY_GRADE_TONE,
   TRANSPARENCY_UNRATED_LABEL,
   type TransparencyScore,
 } from "@/lib/api/progress";
+import { useT } from "@/lib/i18n/client";
 
 type TransparencyScoreCardProps = {
   score: TransparencyScore;
@@ -12,10 +15,11 @@ type TransparencyScoreCardProps = {
 
 /** Điểm minh bạch kèm lý do từng tiêu chí; dùng chung trang dự án và trang chủ dự án. */
 export function TransparencyScoreCard({ score, id }: TransparencyScoreCardProps) {
+  const t = useT();
   if (score.status === "unrated") {
     return (
       <div className="transparency-card" id={id}>
-        <h3>Điểm minh bạch</h3>
+        <h3>{t("Điểm minh bạch")}</h3>
         <p className="hint">{TRANSPARENCY_UNRATED_LABEL[score.reason]}</p>
       </div>
     );
@@ -24,7 +28,7 @@ export function TransparencyScoreCard({ score, id }: TransparencyScoreCardProps)
   return (
     <div className="transparency-card" id={id}>
       <div className="transparency-head">
-        <h3>Điểm minh bạch</h3>
+        <h3>{t("Điểm minh bạch")}</h3>
         <p className="transparency-score"><b>{score.score}</b>/100</p>
         <span className={`tag ${TRANSPARENCY_GRADE_TONE[score.grade]}`}>{TRANSPARENCY_GRADE_LABEL[score.grade]}</span>
       </div>
@@ -35,7 +39,7 @@ export function TransparencyScoreCard({ score, id }: TransparencyScoreCardProps)
             <li key={criterion.key}>
               <span className="transparency-criterion-name">
                 <b>{criterion.label}</b>
-                <span className="num">{percent === null ? "Chưa áp dụng" : `${percent}%`}</span>
+                <span className="num">{percent === null ? t("Chưa áp dụng") : `${percent}%`}</span>
               </span>
               <span className="transparency-bar" aria-hidden="true">
                 <span style={{ width: `${percent ?? 0}%` }} />
@@ -46,7 +50,7 @@ export function TransparencyScoreCard({ score, id }: TransparencyScoreCardProps)
         })}
       </ul>
       <p className="section-note">
-        Tính tự động từ dữ liệu chủ dự án đã báo cáo. Tiêu chí chưa áp dụng không tính vào điểm. Điểm cho biết mức độ giải trình, không khẳng định chứng từ là thật.
+        {t("Tính tự động từ dữ liệu chủ dự án đã báo cáo. Tiêu chí chưa áp dụng không tính vào điểm. Điểm cho biết mức độ giải trình, không khẳng định chứng từ là thật.")}
       </p>
     </div>
   );

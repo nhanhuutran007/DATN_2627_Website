@@ -54,6 +54,7 @@ import { campaignProgress, campaigns as mockCampaigns, findCampaign, type Campai
 import { formatVnd, formatVndCompact, isLiveId } from "@/lib/format";
 import { sanitizeRichText } from "@/lib/rich-text.server";
 import { timeAgo } from "@/lib/time";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +133,7 @@ async function loadRelated(current: Campaign, live: boolean): Promise<Campaign[]
 export async function generateMetadata({ params }: CampaignDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
   const loaded = await loadCampaign(slug);
-  if (!loaded) return { title: "Không tìm thấy dự án", robots: { index: false } };
+  if (!loaded) return { title: (await getT())("Không tìm thấy dự án"), robots: { index: false } };
   const { campaign, live } = loaded;
   const cover = coverFor(campaign);
   return {
@@ -150,6 +151,8 @@ export async function generateMetadata({ params }: CampaignDetailPageProps): Pro
 }
 
 export default async function CampaignDetailPage({ params }: CampaignDetailPageProps) {
+  const t = await getT();
+  const locale = await getLocale();
   const { slug } = await params;
   const loaded = await loadCampaign(slug);
   // Hồ sơ chưa phát hành: API chỉ trả cho chủ dự án/admin, bản xem trước tải lại ở trình duyệt kèm token.
@@ -180,19 +183,19 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
 
   // Thanh tab ngang dưới tiêu đề (như Kickstarter): mỗi tab một nội dung riêng, chỉ các mục thực sự hiển thị.
   const tocItems: DetailTocItem[] = [
-    { id: "cau-chuyen", label: "Câu chuyện" },
-    { id: "cap-nhat", label: "Cập nhật", count: counts.posts },
-    { id: "nhat-ky", label: "Chi tiêu" },
-    ...(published ? [{ id: "chia-se", label: "Chia sẻ" }] : []),
-    { id: "nguoi-to-chuc", label: "Người tổ chức" },
-    ...(published ? [{ id: "loi-dong-vien", label: "Lời động viên", count: counts.support }] : []),
-    { id: "ke-hoach-ngan-sach", label: "Ngân sách" },
-    { id: "hoi-dap", label: "Bình luận", count: counts.comments },
-    { id: "cau-hoi-thuong-gap", label: "Hỏi đáp", count: faqs.length },
+    { id: "cau-chuyen", label: t("Câu chuyện") },
+    { id: "cap-nhat", label: t("Cập nhật"), count: counts.posts },
+    { id: "nhat-ky", label: t("Chi tiêu") },
+    ...(published ? [{ id: "chia-se", label: t("Chia sẻ") }] : []),
+    { id: "nguoi-to-chuc", label: t("Người tổ chức") },
+    ...(published ? [{ id: "loi-dong-vien", label: t("Lời động viên"), count: counts.support }] : []),
+    { id: "ke-hoach-ngan-sach", label: t("Ngân sách") },
+    { id: "hoi-dap", label: t("Bình luận"), count: counts.comments },
+    { id: "cau-hoi-thuong-gap", label: t("Hỏi đáp"), count: faqs.length },
   ];
   const tabIds = tocItems.map((item) => item.id);
 
-  const crumbs = [{ href: "/", label: "Trang chủ" }, { href: "/du-an", label: "Dự án" }, { label: campaign.category }];
+  const crumbs = [{ href: "/", label: t("Trang chủ") }, { href: "/du-an", label: t("Dự án") }, { label: t(campaign.category) }];
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -207,7 +210,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
   return (
     <main className="detail-page">
       <div className="container detail-head">
-        <nav className="detail-crumbs" aria-label="Vị trí trang">
+        <nav className="detail-crumbs" aria-label={t("Vị trí trang")}>
           {crumbs.map((crumb, index) => (
             <span key={crumb.label}>
               {crumb.href ? <Link href={crumb.href}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
@@ -215,30 +218,30 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
             </span>
           ))}
         </nav>
-        <h1 className="detail-title">{campaign.title}</h1>
+        <h1 className="detail-title" lang="vi">{campaign.title}</h1>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd) }} />
       </div>
 
       <div className="container detail-hero">
         {published && <CampaignViewTracker campaignId={campaign.slug} />}
-        {!live && <p className="notice-sample">Dữ liệu mẫu — không phải chiến dịch thật trên hệ thống.</p>}
+        {!live && <p className="notice-sample">{t("Dữ liệu mẫu — không phải chiến dịch thật trên hệ thống.")}</p>}
         {campaign.apiStatus === "cancelled" && (
           <div className="detail-cancelled" role="status">
-            <b>Dự án đã bị chủ dự án hủy</b> và không còn nhận ủng hộ. Các khoản cam kết đã được hủy, người ủng hộ không bị trừ tiền.
-            {campaign.cancelReason && <span className="detail-cancelled-reason">Lý do: {campaign.cancelReason}</span>}
+            <b>{t("Dự án đã bị chủ dự án hủy")}</b> {t("và không còn nhận ủng hộ. Các khoản cam kết đã được hủy, người ủng hộ không bị trừ tiền.")}
+            {campaign.cancelReason && <span className="detail-cancelled-reason">{t("Lý do: {reason}", { reason: campaign.cancelReason })}</span>}
           </div>
         )}
         {live && !published && campaign.apiStatus !== "cancelled" && (
           <p className="notice-sample" role="status">
-            Hồ sơ chưa công khai ({campaign.status.toLowerCase()}): chưa hiển thị trong danh sách dự án, chưa nhận ủng hộ, theo dõi hay bình luận.
+            {t("Hồ sơ chưa công khai ({status}): chưa hiển thị trong danh sách dự án, chưa nhận ủng hộ, theo dõi hay bình luận.", { status: t(campaign.status).toLowerCase() })}
           </p>
         )}
 
         <div className="detail-hero-media">
           <figure className="detail-cover">
             <Image src={cover.src} alt={cover.alt} fill priority sizes="(max-width: 960px) 100vw, 720px" unoptimized={!cover.illustrative} />
-            {!open && <span className="detail-cover-status">{campaign.status}</span>}
-            {cover.illustrative && !campaign.videoUrl && <figcaption>Ảnh minh họa theo lĩnh vực</figcaption>}
+            {!open && <span className="detail-cover-status">{t(campaign.status)}</span>}
+            {cover.illustrative && !campaign.videoUrl && <figcaption>{t("Ảnh minh họa theo lĩnh vực")}</figcaption>}
             {campaign.videoUrl && <CoverVideo url={campaign.videoUrl} title={campaign.title} />}
           </figure>
 
@@ -246,7 +249,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
             <span className="organizer-avatar" aria-hidden="true">{ownerInitial}</span>
             <span>
               <b>{campaign.owner}</b>{" "}
-              {campaign.organization ? <>đang gây quỹ cho <b>{campaign.organization.name}</b></> : "đang tổ chức gây quỹ"}
+              {campaign.organization ? <>{t("đang gây quỹ cho")} <b>{campaign.organization.name}</b></> : t("đang tổ chức gây quỹ")}
             </span>
           </a>
 
@@ -254,13 +257,13 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
           <div className="detail-protected">
             <button className="protected-badge" type="button" popoverTarget="ung-ho-duoc-bao-ve">
               <Icon name="shield" size={16} />
-              {published ? "Ủng hộ được bảo vệ" : "Chỉ ghi nhận giao dịch đã xác nhận"}
+              {published ? t("Ủng hộ được bảo vệ") : t("Chỉ ghi nhận giao dịch đã xác nhận")}
               <span className="protected-info" aria-hidden="true">i</span>
             </button>
             <div className="protected-pop" id="ung-ho-duoc-bao-ve" popover="auto">
               <ul>
-                {published && <li>Hồ sơ dự án đã được Góp Mầm kiểm duyệt trước khi công khai.</li>}
-                <li>Số tiền đã huy động chỉ tính các giao dịch đã được xác nhận.</li>
+                {published && <li>{t("Hồ sơ dự án đã được Góp Mầm kiểm duyệt trước khi công khai.")}</li>}
+                <li>{t("Số tiền đã huy động chỉ tính các giao dịch đã được xác nhận.")}</li>
               </ul>
             </div>
           </div>
@@ -269,54 +272,56 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
             <Link className="detail-beneficiary" href={`/to-chuc/${encodeURIComponent(campaign.organization.slug)}`}>
               <OrganizationLogo organization={campaign.organization} size="sm" />
               <span>
-                <span>Bạn có thể tạo nên khác biệt bằng cách ủng hộ <b>{campaign.organization.name}</b> qua chiến dịch này.</span>
-                <small><Icon name="shield" size={13} /> Tổ chức đã xác minh · Xem trang tổ chức</small>
+                <span>{t("Bạn có thể tạo nên khác biệt bằng cách ủng hộ")} <b>{campaign.organization.name}</b> {t("qua chiến dịch này.")}</span>
+                <small><Icon name="shield" size={13} /> {t("Tổ chức đã xác minh · Xem trang tổ chức")}</small>
               </span>
             </Link>
           )}
         </div>
 
         <aside className="detail-hero-side" id="the-gay-quy">
-          <section className="panel fund-card" aria-label="Tiến độ gây quỹ">
+          <section className="panel fund-card" aria-label={t("Tiến độ gây quỹ")}>
             {/* Thanh tiến độ, số tiền, rồi lượt ủng hộ + ngày còn lại nằm cùng một hàng. */}
             <div className="fund-stats">
-              <ProgressBar value={percent} label={`Đạt ${percent}% mục tiêu`} />
+              <ProgressBar value={percent} label={t("Đạt {n}% mục tiêu", { n: percent })} />
               <div className="fund-stat">
                 <p className="fund-amount" title={formatVnd(campaign.raised)}>{formatVndCompact(campaign.raised)}</p>
                 <p className="fund-target">
-                  đã ủng hộ trên mục tiêu <abbr title={formatVnd(campaign.target)}>{formatVndCompact(campaign.target)}</abbr>
+                  {t("đã ủng hộ trên mục tiêu")} <abbr title={formatVnd(campaign.target)}>{formatVndCompact(campaign.target)}</abbr>
                   <span className="fund-percent num">{percent}%</span>
                 </p>
               </div>
               <div className="fund-stat-row">
                 <div className="fund-stat">
                   <p className="fund-stat-value num">{campaign.backers.toLocaleString("vi-VN")}</p>
-                  <p className="fund-stat-label">lượt ủng hộ</p>
+                  <p className="fund-stat-label">{t("lượt ủng hộ")}</p>
                 </div>
                 <div className="fund-stat">
                   {open ? (
                     <>
                       <p className="fund-stat-value num">{campaign.daysLeft.toLocaleString("vi-VN")}</p>
-                      <p className="fund-stat-label">ngày còn lại</p>
+                      <p className="fund-stat-label">{t("ngày còn lại")}</p>
                     </>
                   ) : (
                     <>
-                      <p className="fund-stat-value">{campaign.status}</p>
-                      <p className="fund-stat-label">trạng thái gây quỹ</p>
+                      <p className="fund-stat-value">{t(campaign.status)}</p>
+                      <p className="fund-stat-label">{t("trạng thái gây quỹ")}</p>
                     </>
                   )}
                 </div>
               </div>
               {open && percent >= 100 && (
                 <p className="fund-overfunded" role="status">
-                  <Icon name="check" size={16} /> Đã đạt mục tiêu! Dự án vẫn tiếp tục nhận ủng hộ đến hết
-                  {campaign.endDate ? ` ngày ${campaign.endDate}` : " thời hạn gây quỹ"} — mọi khoản thêm giúp dự án làm được nhiều hơn.
+                  <Icon name="check" size={16} />{" "}
+                  {campaign.endDate
+                    ? t("Đã đạt mục tiêu! Dự án vẫn tiếp tục nhận ủng hộ đến hết ngày {date} — mọi khoản thêm giúp dự án làm được nhiều hơn.", { date: campaign.endDate })
+                    : t("Đã đạt mục tiêu! Dự án vẫn tiếp tục nhận ủng hộ đến hết thời hạn gây quỹ — mọi khoản thêm giúp dự án làm được nhiều hơn.")}
                 </p>
               )}
             </div>
             {open && published && (
               <div className="fund-actions">
-                <DonateLink className="button button-primary button-block button-lg" href={donateHref}>Ủng hộ ngay</DonateLink>
+                <DonateLink className="button button-primary button-block button-lg" href={donateHref}>{t("Ủng hộ ngay")}</DonateLink>
                 <ShareCampaignButton
                   campaignId={campaign.slug}
                   title={campaign.title}
@@ -327,8 +332,8 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
             {transparencyScore?.status === "rated" && (
               <a className={`fund-transparency fund-transparency-${transparencyScore.grade}`} href="#minh-bach">
                 <Icon name="shield" size={16} />
-                <span>Điểm minh bạch <b>{transparencyScore.score}/100</b></span>
-                <small>{TRANSPARENCY_GRADE_LABEL[transparencyScore.grade]}</small>
+                <span>{t("Điểm minh bạch")} <b>{transparencyScore.score}/100</b></span>
+                <small>{t(TRANSPARENCY_GRADE_LABEL[transparencyScore.grade])}</small>
               </a>
             )}
             {/* key theo số lượt ủng hộ: tải lại khi trang làm mới sau một khoản ủng hộ mới. */}
@@ -340,14 +345,19 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
       <DetailTabsProvider tabIds={tabIds}>
       <DetailToc
         items={tocItems}
-        action={open && published ? <DonateLink className="button button-primary button-sm" href={donateHref}><Icon name="heart" size={15} /> Ủng hộ</DonateLink> : null}
+        action={open && published ? <DonateLink className="button button-primary button-sm" href={donateHref}><Icon name="heart" size={15} /> {t("Ủng hộ")}</DonateLink> : null}
       />
 
       <div className={`container detail-layout${rewardTiers.length > 0 ? "" : " detail-layout-single"}`} data-detail-tabs-start>
         <div className="detail-main">
           <DetailTabPanel id="cau-chuyen">
           <section className="detail-story-block" id="cau-chuyen" aria-labelledby="gioi-thieu-du-an">
-            <h2 id="gioi-thieu-du-an" className="sr-only">Câu chuyện dự án</h2>
+            <h2 id="gioi-thieu-du-an" className="sr-only">{t("Câu chuyện dự án")}</h2>
+            {locale !== "vi" && (
+              <p className="original-language" lang="en">
+                <Icon name="globe" size={15} /> {t("Nội dung dự án do người tổ chức viết bằng tiếng Việt và được giữ nguyên bản gốc.")}
+              </p>
+            )}
             <CollapsibleStory>
               {campaign.storyHtml ? (
                 <div className="detail-story rich-text" dangerouslySetInnerHTML={{ __html: sanitizeRichText(campaign.storyHtml) }} />
@@ -362,7 +372,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
 
             {published && (
               <div className="detail-actions">
-                {open && <DonateLink className="button button-primary" href={donateHref}>Ủng hộ</DonateLink>}
+                {open && <DonateLink className="button button-primary" href={donateHref}>{t("Ủng hộ")}</DonateLink>}
                 <ContactOrganizerButton campaignId={campaign.slug} />
               </div>
             )}
@@ -375,12 +385,12 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
               <CampaignPosts
                 campaignId={campaign.slug}
                 organizer={campaign.owner}
-                heading={{ id: "cap-nhat-title", title: "Cập nhật" }}
+                heading={{ id: "cap-nhat-title", title: t("Cập nhật") }}
               />
             ) : (
               <>
-                <h2 id="cap-nhat-title">Cập nhật</h2>
-                <p className="hint">Dữ liệu mẫu không có bài cập nhật.</p>
+                <h2 id="cap-nhat-title">{t("Cập nhật")}</h2>
+                <p className="hint">{t("Dữ liệu mẫu không có bài cập nhật.")}</p>
               </>
             )}
           </section>
@@ -392,25 +402,25 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
               <ProgressTimeline
                 campaignId={campaign.slug}
                 initialSize={1}
-                heading={{ id: "nhat-ky-title", title: "Nhật ký tiến độ & chi tiêu" }}
+                heading={{ id: "nhat-ky-title", title: t("Nhật ký tiến độ & chi tiêu") }}
                 organizer={campaign.owner}
               />
             ) : (
               <>
-                <h2 id="nhat-ky-title">Nhật ký tiến độ &amp; chi tiêu</h2>
-                <p className="hint">Dữ liệu mẫu không có nhật ký tiến độ.</p>
+                <h2 id="nhat-ky-title">{t("Nhật ký tiến độ & chi tiêu")}</h2>
+                <p className="hint">{t("Dữ liệu mẫu không có nhật ký tiến độ.")}</p>
               </>
             )}
-            <p className="section-note">Mỗi khoản chi kèm ảnh chứng từ; tổng chi không vượt số tiền đã được xác nhận.</p>
+            <p className="section-note">{t("Mỗi khoản chi kèm ảnh chứng từ; tổng chi không vượt số tiền đã được xác nhận.")}</p>
           </section>
           </DetailTabPanel>
 
           {published && (
             <DetailTabPanel id="chia-se">
             <section className="detail-section" id="chia-se" aria-labelledby="chia-se-title">
-              <h2 id="chia-se-title">Chia sẻ giúp nhiều hơn bạn nghĩ</h2>
+              <h2 id="chia-se-title">{t("Chia sẻ giúp nhiều hơn bạn nghĩ")}</h2>
               <p className="section-lead">
-                Mỗi lượt chia sẻ đưa dự án <b>đến với nhiều người hơn</b> — kể cả khi bạn chưa thể ủng hộ.
+                {t("Mỗi lượt chia sẻ đưa dự án đến với nhiều người hơn — kể cả khi bạn chưa thể ủng hộ.")}
               </p>
               <ShareSpread
                 campaignId={campaign.slug}
@@ -427,13 +437,13 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
 
           <DetailTabPanel id="nguoi-to-chuc">
           <section className="detail-section" id="nguoi-to-chuc" aria-labelledby="nguoi-to-chuc-title">
-            <h2 id="nguoi-to-chuc-title">{campaign.organization ? "Người tổ chức và đơn vị thụ hưởng" : "Người tổ chức"}</h2>
+            <h2 id="nguoi-to-chuc-title">{campaign.organization ? t("Người tổ chức và đơn vị thụ hưởng") : t("Người tổ chức")}</h2>
             <div className="organizer-pair">
               <div className="organizer-card">
                 <span className="organizer-avatar organizer-avatar-lg" aria-hidden="true">{ownerInitial}</span>
                 <div>
                   <b>{campaign.owner}</b>
-                  <span>Người tổ chức</span>
+                  <span>{t("Người tổ chức")}</span>
                   <span className="organizer-location"><Icon name="location" size={14} /> {campaign.location}</span>
                 </div>
               </div>
@@ -444,8 +454,8 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                     <OrganizationLogo organization={campaign.organization} size="lg" />
                     <div>
                       <b>{campaign.organization.name}</b>
-                      <span className="organizer-verified"><Icon name="shield" size={14} /> Tổ chức đã xác minh · Đơn vị thụ hưởng</span>
-                      <Link href={`/to-chuc/${encodeURIComponent(campaign.organization.slug)}`}>Xem trang tổ chức</Link>
+                      <span className="organizer-verified"><Icon name="shield" size={14} /> {t("Tổ chức đã xác minh · Đơn vị thụ hưởng")}</span>
+                      <Link href={`/to-chuc/${encodeURIComponent(campaign.organization.slug)}`}>{t("Xem trang tổ chức")}</Link>
                     </div>
                   </div>
                 </>
@@ -469,33 +479,33 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
 
           <DetailTabPanel id="ke-hoach-ngan-sach">
           <section className="detail-section" id="ke-hoach-ngan-sach" aria-labelledby="ke-hoach">
-            <h2 id="ke-hoach">Kế hoạch và ngân sách</h2>
+            <h2 id="ke-hoach">{t("Kế hoạch và ngân sách")}</h2>
             {transparencyScore && <TransparencyScoreCard id="minh-bach" score={transparencyScore} />}
             <ul className="plan-facts">
               <li>
-                <span>Tiến độ</span>
+                <span>{t("Tiến độ")}</span>
                 <b>
                   {totalMilestones === 0
-                    ? "Chưa có mốc"
+                    ? t("Chưa có mốc")
                     : progress
-                      ? `${progress.completedMilestones}/${totalMilestones} mốc hoàn thành`
-                      : `${totalMilestones} mốc`}
+                      ? t("{done}/{total} mốc hoàn thành", { done: progress.completedMilestones, total: totalMilestones })
+                      : t("{n} mốc", { n: totalMilestones })}
                 </b>
               </li>
               {progress && (
                 <li>
-                  <span>Tình trạng</span>
-                  <b className={progress.transparency === "late" ? "fact-warn" : undefined}>{TRANSPARENCY_LABEL[progress.transparency]}</b>
+                  <span>{t("Tình trạng")}</span>
+                  <b className={progress.transparency === "late" ? "fact-warn" : undefined}>{t(TRANSPARENCY_LABEL[progress.transparency])}</b>
                 </li>
               )}
               {progress && progress.totalMilestones > 0 && (
                 <li>
-                  <span>Cập nhật gần nhất</span>
-                  <b>{progress.lastUpdateAt ? timeAgo(progress.lastUpdateAt) : "Chưa có"}</b>
+                  <span>{t("Cập nhật gần nhất")}</span>
+                  <b>{progress.lastUpdateAt ? timeAgo(progress.lastUpdateAt, locale) : t("Chưa có")}</b>
                 </li>
               )}
-              <li><span>Chi tiêu đã báo cáo</span><b>{progress && progress.totalExpense > 0 ? formatVnd(progress.totalExpense) : "Chưa có"}</b></li>
-              <li><span>Ngân sách kế hoạch</span><b>{budget > 0 ? formatVnd(budget) : "—"}</b></li>
+              <li><span>{t("Chi tiêu đã báo cáo")}</span><b>{progress && progress.totalExpense > 0 ? formatVnd(progress.totalExpense) : t("Chưa có")}</b></li>
+              <li><span>{t("Ngân sách kế hoạch")}</span><b>{budget > 0 ? formatVnd(budget) : "—"}</b></li>
             </ul>
             {campaign.milestones.length > 0 ? (
               <div className="table-wrap">
@@ -503,10 +513,10 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                   <thead>
                     <tr>
                       <th scope="col">#</th>
-                      <th scope="col">Mốc công việc</th>
-                      <th scope="col">Hạn</th>
-                      <th scope="col" className="num">Ngân sách</th>
-                      <th scope="col">Tình trạng</th>
+                      <th scope="col">{t("Mốc công việc")}</th>
+                      <th scope="col">{t("Hạn")}</th>
+                      <th scope="col" className="num">{t("Ngân sách")}</th>
+                      <th scope="col">{t("Tình trạng")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -520,9 +530,9 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                           {(() => {
                             const state = milestone.id ? stateById.get(milestone.id) : undefined;
                             return state ? (
-                              <span className={`tag ${MILESTONE_STATE_TONE[state]}`}>{MILESTONE_STATE_LABEL[state]}</span>
+                              <span className={`tag ${MILESTONE_STATE_TONE[state]}`}>{t(MILESTONE_STATE_LABEL[state])}</span>
                             ) : (
-                              <span className={`tag ${milestone.status === "Hoàn thành" ? "tag-green" : milestone.status === "Quá hạn" ? "tag-red" : ""}`}>{milestone.status}</span>
+                              <span className={`tag ${milestone.status === "Hoàn thành" ? "tag-green" : milestone.status === "Quá hạn" ? "tag-red" : ""}`}>{t(milestone.status)}</span>
                             );
                           })()}
                         </td>
@@ -531,7 +541,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={3}>Tổng ngân sách dự kiến</td>
+                      <td colSpan={3}>{t("Tổng ngân sách dự kiến")}</td>
                       <td className="num">{formatVnd(plannedBudget)}</td>
                       <td />
                     </tr>
@@ -539,11 +549,11 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                 </table>
               </div>
             ) : (
-              <p className="hint">Chủ dự án chưa công bố kế hoạch theo mốc.</p>
+              <p className="hint">{t("Chủ dự án chưa công bố kế hoạch theo mốc.")}</p>
             )}
             {progress && progress.overdueMilestones > 0 && (
               <p className="hint">
-                &quot;Chậm tiến độ&quot;: mốc đã quá hạn mà chưa hoàn thành. &quot;Đã giải trình&quot;: chủ dự án đã đăng cập nhật sau hạn — xem mục Cập nhật ở trên.
+                {t("“Chậm tiến độ”: mốc đã quá hạn mà chưa hoàn thành. “Đã giải trình”: chủ dự án đã đăng cập nhật sau hạn — xem mục Cập nhật ở trên.")}
               </p>
             )}
             {live && progress && progress.revisionCount > 0 && <MilestoneRevisions campaignId={campaign.slug} />}
@@ -552,11 +562,11 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
 
           <DetailTabPanel id="hoi-dap">
           <section className="detail-section" id="hoi-dap" aria-labelledby="hoi-dap-title">
-            <h2 id="hoi-dap-title">Bình luận</h2>
+            <h2 id="hoi-dap-title">{t("Bình luận")}</h2>
             {published ? (
               <CampaignComments campaignId={campaign.slug} />
             ) : (
-              <p className="hint">{live ? "Hỏi đáp mở khi hồ sơ được duyệt và công khai." : "Dữ liệu mẫu không có bình luận."}</p>
+              <p className="hint">{live ? t("Hỏi đáp mở khi hồ sơ được duyệt và công khai.") : t("Dữ liệu mẫu không có bình luận.")}</p>
             )}
           </section>
 
@@ -564,10 +574,10 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
 
           <DetailTabPanel id="cau-hoi-thuong-gap">
           <section className="detail-section detail-faq" id="cau-hoi-thuong-gap" aria-labelledby="cau-hoi-thuong-gap-title">
-            <h2 id="cau-hoi-thuong-gap-title">Câu hỏi thường gặp</h2>
+            <h2 id="cau-hoi-thuong-gap-title">{t("Câu hỏi thường gặp")}</h2>
             {faqs.length > 0 ? (
               <>
-                <p className="hint">Người tổ chức trả lời sẵn những câu người ủng hộ hay hỏi.</p>
+                <p className="hint">{t("Người tổ chức trả lời sẵn những câu người ủng hộ hay hỏi.")}</p>
                 {faqs.map((faq) => (
                   <details key={faq.id}>
                     <summary>
@@ -575,31 +585,31 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                       <Icon name="chevron-down" size={18} />
                     </summary>
                     <p className="detail-faq-answer">{faq.answer}</p>
-                    <p className="detail-faq-updated">Cập nhật {timeAgo(faq.updatedAt)}</p>
+                    <p className="detail-faq-updated">{t("Cập nhật {time}", { time: timeAgo(faq.updatedAt, locale) })}</p>
                   </details>
                 ))}
               </>
             ) : (
-              <p className="hint">Người tổ chức chưa đăng câu hỏi thường gặp nào.</p>
+              <p className="hint">{t("Người tổ chức chưa đăng câu hỏi thường gặp nào.")}</p>
             )}
             <div className="detail-faq-more">
-              <p>Không thấy câu trả lời bạn cần?</p>
+              <p>{t("Không thấy câu trả lời bạn cần?")}</p>
               {published ? (
                 <div className="detail-actions">
-                  <a className="button button-outline" href="#hoi-dap">Hỏi trong Bình luận</a>
+                  <a className="button button-outline" href="#hoi-dap">{t("Hỏi trong Bình luận")}</a>
                   <ContactOrganizerButton campaignId={campaign.slug} />
                 </div>
               ) : (
-                <p className="hint">Hỏi đáp mở khi hồ sơ được duyệt và công khai.</p>
+                <p className="hint">{t("Hỏi đáp mở khi hồ sơ được duyệt và công khai.")}</p>
               )}
             </div>
           </section>
           </DetailTabPanel>
 
           <p className="detail-meta">
-            {campaign.createdDate && <span>Tạo ngày {campaign.createdDate}</span>}
-            <span><Link href={`/du-an?category=${encodeURIComponent(campaign.category)}`}>{campaign.category}</Link></span>
-            {campaign.endDate && <span>Hạn gây quỹ {campaign.endDate}</span>}
+            {campaign.createdDate && <span>{t("Tạo ngày {date}", { date: campaign.createdDate })}</span>}
+            <span><Link href={`/du-an?category=${encodeURIComponent(campaign.category)}`}>{t(campaign.category)}</Link></span>
+            {campaign.endDate && <span>{t("Hạn gây quỹ {date}", { date: campaign.endDate })}</span>}
           </p>
           {published && (
             <div className="detail-report">
@@ -612,7 +622,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
         {rewardTiers.length > 0 && (
           <aside className="detail-side">
             <section className="reward-side" aria-labelledby="phan-qua">
-              <h2 id="phan-qua">Chọn phần quà</h2>
+              <h2 id="phan-qua">{t("Chọn phần quà")}</h2>
               {rewardTiers.map((tier) => (
                 <RewardCard
                   key={tier.id}
@@ -620,7 +630,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                   action={
                     open && isRewardAvailable(tier) ? (
                       <DonateLink className="button button-primary button-block" href={`${donateHref}?qua=${encodeURIComponent(tier.id)}`}>
-                        Chọn quà này
+                        {t("Chọn quà này")}
                       </DonateLink>
                     ) : null
                   }
@@ -637,12 +647,12 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
           <div className="container">
             <div className="block-head block-head-split">
               <div>
-                <span className="pill">Dự án liên quan</span>
-                <h2 id="lien-quan">Có thể bạn cũng quan tâm</h2>
+                <span className="pill">{t("Dự án liên quan")}</span>
+                <h2 id="lien-quan">{t("Có thể bạn cũng quan tâm")}</h2>
               </div>
-              <Link className="button button-outline button-sm" href="/tim-kiem">Xem tất cả dự án</Link>
+              <Link className="button button-outline button-sm" href="/tim-kiem">{t("Xem tất cả dự án")}</Link>
             </div>
-            <RelatedCarousel label="Dự án có thể bạn cũng quan tâm">
+            <RelatedCarousel label={t("Dự án có thể bạn cũng quan tâm")}>
               {spreadCategoryImages(related).map((item) => <CampaignCard campaign={item} key={item.slug} />)}
             </RelatedCarousel>
           </div>

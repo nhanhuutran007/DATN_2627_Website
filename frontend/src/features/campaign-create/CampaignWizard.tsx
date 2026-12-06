@@ -48,14 +48,16 @@ import {
 import { createRewardTier, deleteRewardTier, fetchManagedRewardTiers, type RewardTier } from "@/lib/api/rewards";
 import { useAuthUser, useRedirectAdmin } from "@/lib/auth";
 
-/** Mỗi bước một chủ đề như GoFundMe: tiêu đề + lời dẫn hiện ở cột trái, câu hỏi ở cột phải. */
+/**
+ * Thứ tự bước theo Kickstarter: dự án là gì → kể chuyện → kế hoạch chi tiêu → rồi mới chốt mục tiêu
+ * (gợi ý bằng tổng ngân sách các mốc) → quà (phụ thuộc số tiền và hạn) → nhận tiền → gửi duyệt.
+ */
 const STEPS = [
   { title: "Hãy bắt đầu hành trình gây quỹ của bạn", intro: "Góp Mầm đồng hành cùng bạn qua từng bước." },
-  { title: "Đặt mục tiêu gây quỹ", intro: "Chọn số tiền cần huy động và thời hạn. Bạn vẫn chỉnh lại được trước khi gửi duyệt." },
-  { title: "Thêm ảnh đại diện cho dự án", intro: "Ảnh thật giúp người ủng hộ hình dung rõ dự án và tin tưởng hơn." },
-  { title: "Kể câu chuyện của dự án", intro: "Vấn đề là gì, ai được hưởng lợi và bạn sẽ giải quyết bằng cách nào." },
-  { title: "Minh bạch ngân sách và rủi ro", intro: "Người ủng hộ muốn biết tiền được dùng vào đâu và bạn đã lường trước những khó khăn gì." },
-  { title: "Lập kế hoạch theo mốc", intro: "Mỗi mốc là một đầu ra kiểm chứng được. Sau khi được duyệt, bạn báo cáo tiến độ và chi tiêu theo từng mốc." },
+  { title: "Giới thiệu dự án", intro: "Tên, mô tả ngắn và hình ảnh là những gì người ủng hộ thấy đầu tiên ở danh sách dự án." },
+  { title: "Kể câu chuyện của dự án", intro: "Vấn đề là gì, ai được hưởng lợi, bạn giải quyết bằng cách nào và đã lường trước những khó khăn gì." },
+  { title: "Lập kế hoạch sử dụng vốn", intro: "Tiền được dùng vào đâu và chia theo những mốc kiểm chứng được. Sau khi được duyệt, bạn báo cáo chi tiêu theo từng mốc." },
+  { title: "Đặt mục tiêu gây quỹ", intro: "Chọn số tiền cần huy động và thời hạn, dựa trên kế hoạch bạn vừa lập." },
   { title: "Quà tri ân người ủng hộ", intro: "Không bắt buộc. Bạn có thể tặng quà theo mức ủng hộ để cảm ơn cộng đồng." },
   {
     title: "Tài khoản nhận tiền",
@@ -65,13 +67,12 @@ const STEPS = [
 ];
 
 const STEP_BASICS = 0;
-const STEP_GOAL = 1;
-const STEP_IMAGE = 2;
-const STEP_STORY = 3;
-const STEP_BUDGET = 4;
-const STEP_MILESTONES = 5;
-const STEP_REWARDS = 6;
-const STEP_PAYOUT = 7;
+const STEP_IDENTITY = 1;
+const STEP_STORY = 2;
+const STEP_PLAN = 3;
+const STEP_GOAL = 4;
+const STEP_REWARDS = 5;
+const STEP_PAYOUT = 6;
 const LAST_STEP = STEPS.length - 1;
 
 type SavedBank = { bankName: string; bankAccountNumber: string; bankAccountName: string };
@@ -485,19 +486,21 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
         return `Ngày kết thúc muộn nhất là ${formatDay(maxDeadline())} (tối đa ${MAX_DURATION_DAYS} ngày gây quỹ).`;
       }
     }
-    if (index === STEP_IMAGE) {
+    if (index === STEP_IDENTITY) {
+      if (!draft.title.trim()) return "Vui lòng đặt tên cho dự án.";
       if (draft.imageUrl.trim() && !isImageValue(draft.imageUrl.trim())) return "Link ảnh phải bắt đầu bằng http:// hoặc https://";
       if (draft.videoUrl.trim() && !videoSource(draft.videoUrl.trim())) return "Video phải là link YouTube hoặc file đã tải lên.";
     }
-    if (index === STEP_STORY) {
-      if (!draft.title.trim()) return "Vui lòng đặt tên cho dự án.";
-      if (!forDraft && storyLength < MIN_STORY) return `Câu chuyện cần ít nhất ${MIN_STORY} ký tự.`;
+    if (index === STEP_STORY && !forDraft) {
+      if (storyLength < MIN_STORY) return `Câu chuyện cần ít nhất ${MIN_STORY} ký tự.`;
+      const { risks } = budgetFieldErrors();
+      if (risks) return risks;
     }
-    if (index === STEP_BUDGET && !forDraft) {
-      const missing = budgetFieldErrors();
-      if (missing.budget || missing.risks) return missing.budget ?? missing.risks ?? "";
+    if (index === STEP_PLAN) {
+      const { budget } = budgetFieldErrors();
+      if (budget && !forDraft) return budget;
+      return validateMilestones(milestones);
     }
-    if (index === STEP_MILESTONES) return validateMilestones(milestones);
     if (index === STEP_REWARDS) return validateTiers(tiers, { deadline: draft.deadline, requireDelivery: true });
     if (index === STEP_PAYOUT) {
       const blank = !bank.bankName.trim() && !bank.accountNumber.trim() && !bank.accountName.trim();
@@ -524,21 +527,29 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
 
   /** Lỗi ở bước dự toán hiện ngay dưới từng ô (tô đỏ khung) thay vì một dòng chung. */
   const flagStep = (index: number) => {
-    if (index === STEP_BUDGET) setFieldErrors(budgetFieldErrors());
+    const missing = budgetFieldErrors();
+    if (index === STEP_STORY) setFieldErrors({ risks: missing.risks });
+    if (index === STEP_PLAN) setFieldErrors({ budget: missing.budget });
+  };
+
+  /** Lỗi của ô dự toán / rủi ro đã hiện ngay dưới ô, không lặp lại ở dòng báo lỗi chung. */
+  const isFieldMessage = (message: string) => {
+    const missing = budgetFieldErrors();
+    return message === missing.budget || message === missing.risks;
   };
 
   /** Chuyển tới bước còn lỗi và báo lỗi. */
   const failAt = (invalid: { index: number; message: string }) => {
     setStep(invalid.index);
     flagStep(invalid.index);
-    showError(invalid.index === STEP_BUDGET ? "" : invalid.message);
+    showError(isFieldMessage(invalid.message) ? "" : invalid.message);
   };
 
   const goNext = async () => {
     const message = validateStep(step);
     flagStep(step);
     if (message) {
-      showError(step === STEP_BUDGET ? "" : message);
+      showError(isFieldMessage(message) ? "" : message);
       return;
     }
     setError("");
@@ -749,7 +760,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
           </div>
         ) : (
           <form ref={formRef} className="create-form" tabIndex={-1} onSubmit={submit} noValidate aria-label={STEPS[step].title}>
-            <div className={`create-body${step === STEP_STORY || step === STEP_BUDGET ? " create-body-wide" : ""}`}>
+            <div className={`create-body${step === STEP_STORY || step === STEP_PLAN ? " create-body-wide" : ""}`}>
               {/* Thông báo ở đầu form để thấy ngay mà không cần cuộn xuống. */}
               {error && <p ref={errorRef} className="form-error create-alert" role="alert">{error}</p>}
               {notice && <p className="form-notice" role="status">{notice}</p>}
@@ -834,12 +845,126 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                 </>
               )}
 
+              {step === STEP_IDENTITY && (
+                <>
+                  <div className="create-q">
+                    <label htmlFor="create-title">Đặt tên cho dự án</label>
+                    <input id="create-title" value={draft.title} maxLength={200} placeholder="Ví dụ: Thư viện nhỏ cho điểm trường vùng cao" onChange={(e) => update("title", e.target.value)} />
+                    <small>{draft.title.length}/200</small>
+                  </div>
+                  <div className="create-q">
+                    <label htmlFor="create-summary">Mô tả ngắn</label>
+                    <p>Tác động chính của dự án trong 1–2 câu, hiển thị ở danh sách dự án.</p>
+                    <textarea id="create-summary" rows={3} maxLength={220} value={draft.summary} onChange={(e) => update("summary", e.target.value)} />
+                    <small>{draft.summary.length}/220</small>
+                  </div>
+                  <div className="create-q">
+                    <ImageUploader
+                      label="Ảnh đại diện dự án"
+                      value={draft.imageUrl}
+                      onChange={(url) => update("imageUrl", url)}
+                      disabled={busy}
+                      hint="Bỏ trống sẽ dùng ảnh minh họa theo lĩnh vực."
+                      hintInside
+                    />
+                    <VideoInput value={draft.videoUrl} onChange={(url) => update("videoUrl", url)} disabled={busy} />
+                  </div>
+                </>
+              )}
+
+              {step === STEP_STORY && (
+                <>
+                  <div className="create-q">
+                    <span className="create-q-label">Câu chuyện dự án</span>
+                    <RichTextEditor value={draft.story} placeholder="Vấn đề là gì, ai được hưởng lợi, dự án giải quyết bằng cách nào…" disabled={busy} onChange={(html) => update("story", html)} />
+                    <small>{storyLength}/{MIN_STORY} ký tự tối thiểu</small>
+                  </div>
+                  <div className="create-q">
+                    <span className="create-q-label" id="create-risks-label">
+                      Rủi ro và phương án ứng phó <span className="required-mark" aria-hidden="true">*</span>
+                    </span>
+                    <p>Rủi ro về tiến độ, chi phí, vận hành và cách bạn xử lý.</p>
+                    <div className={`rich-field${fieldErrors.risks ? " is-invalid" : ""}`}>
+                      <RichTextEditor value={draft.risks} placeholder="Ví dụ: Giá sách tăng – ưu tiên đầu sách thiết yếu, kêu gọi tặng sách cũ" disabled={busy} onChange={(html) => update("risks", html)} />
+                    </div>
+                    {fieldErrors.risks && <p className="field-error" role="alert">{fieldErrors.risks}</p>}
+                  </div>
+                  <p className="hint"><span className="required-mark" aria-hidden="true">*</span> Bắt buộc trước khi gửi duyệt.</p>
+                </>
+              )}
+
+              {step === STEP_PLAN && (
+                <>
+                  <div className="create-q">
+                    <span className="create-q-label" id="create-budget-label">
+                      Dự toán sử dụng vốn <span className="required-mark" aria-hidden="true">*</span>
+                    </span>
+                    <p>Hạng mục, số tiền và căn cứ ước tính.</p>
+                    <div className={`rich-field${fieldErrors.budget ? " is-invalid" : ""}`}>
+                      <RichTextEditor value={draft.budget} placeholder="Ví dụ: Mua 500 đầu sách – 25.000.000 ₫ (theo báo giá nhà sách)" disabled={busy} onChange={(html) => update("budget", html)} />
+                    </div>
+                    {fieldErrors.budget && <p className="field-error" role="alert">{fieldErrors.budget}</p>}
+                  </div>
+                  <div className="create-q">
+                    <span className="create-q-label">Các mốc thực hiện</span>
+                    <p>Mỗi mốc là một đầu ra kiểm chứng được, kèm hạn và ngân sách.</p>
+                  </div>
+                  <div className="form">
+                    {milestones.map((milestone, index) => (
+                      <fieldset className="milestone" key={index}>
+                        <legend>Mốc {index + 1}</legend>
+                        <div className="field-row">
+                          <label className="field field-span-4">
+                            <span>Tên mốc</span>
+                            <input
+                              value={milestone.title}
+                              placeholder={MILESTONE_PLACEHOLDERS[index] ?? "Ví dụ: Mua sách và kệ"}
+                              onChange={(e) => updateMilestone(index, "title", e.target.value)}
+                            />
+                          </label>
+                          <label className="field field-span-2">
+                            <span>Hạn hoàn thành</span>
+                            <input type="date" min={minMilestoneDate(milestones, index)} value={milestone.deadline} onChange={(e) => updateMilestone(index, "deadline", e.target.value)} />
+                          </label>
+                          <label className="field field-span-2">
+                            <span>Ngân sách (VNĐ)</span>
+                            <MoneyInput value={milestone.budget} placeholder="0đ" onChange={(digits) => updateMilestone(index, "budget", digits)} />
+                          </label>
+                          <label className="field field-span-4">
+                            <span>Kết quả đầu ra</span>
+                            <textarea rows={3} value={milestone.output} placeholder="Sản phẩm hoặc chỉ số có thể kiểm chứng (mỗi ý một dòng)" onChange={(e) => updateMilestone(index, "output", e.target.value)} />
+                          </label>
+                        </div>
+                        {milestones.length > 1 && (
+                          <button className="link-danger" type="button" onClick={() => setMilestones((c) => c.filter((_, i) => i !== index))}>
+                            Xóa mốc này
+                          </button>
+                        )}
+                      </fieldset>
+                    ))}
+                    <div className="milestone-foot">
+                      <button className="button button-outline" type="button" onClick={() => setMilestones((c) => [...c, { ...emptyMilestone }])}>
+                        + Thêm mốc
+                      </button>
+                      <span>Tổng ngân sách các mốc: <b>{plannedBudget.toLocaleString("vi-VN")}&nbsp;₫</b>{target > 0 && ` / mục tiêu ${target.toLocaleString("vi-VN")}\u00A0₫`}</span>
+                    </div>
+                  </div>
+                  <p className="hint"><span className="required-mark" aria-hidden="true">*</span> Bắt buộc trước khi gửi duyệt.</p>
+                </>
+              )}
+
               {step === STEP_GOAL && (
                 <>
                   <div className="create-q">
                     <label htmlFor="create-target">Bạn cần huy động bao nhiêu?</label>
-                    <p>Tối thiểu 1.000.000 ₫. Tổng ngân sách các mốc ở bước sau nên khớp với con số này.</p>
+                    <p>Tối thiểu 1.000.000 ₫. Nên khớp với tổng ngân sách các mốc ở bước trước.</p>
                     <MoneyInput id="create-target" value={draft.target} placeholder="50.000.000đ" onChange={(digits) => update("target", digits)} />
+                    {plannedBudget >= MIN_TARGET && plannedBudget !== target && (
+                      <button className="create-use-plan" type="button" onClick={() => update("target", String(plannedBudget))}>
+                        <Icon name="check" size={15} />
+                        Dùng tổng ngân sách các mốc: {plannedBudget.toLocaleString("vi-VN")}&nbsp;₫
+                      </button>
+                    )}
                   </div>
                   <div className="create-q">
                     <label htmlFor="create-deadline">Khi nào kết thúc gây quỹ?</label>
@@ -875,110 +1000,6 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                     />
                   )}
                 </>
-              )}
-
-              {step === STEP_IMAGE && (
-                <div className="create-q">
-                  <ImageUploader
-                    label="Ảnh đại diện dự án"
-                    value={draft.imageUrl}
-                    onChange={(url) => update("imageUrl", url)}
-                    disabled={busy}
-                    hint="Bỏ trống sẽ dùng ảnh minh họa theo lĩnh vực."
-                    hintInside
-                  />
-                  <VideoInput value={draft.videoUrl} onChange={(url) => update("videoUrl", url)} disabled={busy} />
-                </div>
-              )}
-
-              {step === STEP_STORY && (
-                <>
-                  <div className="create-q">
-                    <label htmlFor="create-title">Đặt tên cho dự án</label>
-                    <input id="create-title" value={draft.title} maxLength={200} placeholder="Ví dụ: Thư viện nhỏ cho điểm trường vùng cao" onChange={(e) => update("title", e.target.value)} />
-                    <small>{draft.title.length}/200</small>
-                  </div>
-                  <div className="create-q">
-                    <label htmlFor="create-summary">Mô tả ngắn</label>
-                    <p>Tác động chính của dự án trong 1–2 câu, hiển thị ở danh sách dự án.</p>
-                    <textarea id="create-summary" rows={3} maxLength={220} value={draft.summary} onChange={(e) => update("summary", e.target.value)} />
-                    <small>{draft.summary.length}/220</small>
-                  </div>
-                  <div className="create-q">
-                    <span className="create-q-label">Câu chuyện dự án</span>
-                    <RichTextEditor value={draft.story} placeholder="Vấn đề là gì, ai được hưởng lợi, dự án giải quyết bằng cách nào…" disabled={busy} onChange={(html) => update("story", html)} />
-                    <small>{storyLength}/{MIN_STORY} ký tự tối thiểu</small>
-                  </div>
-                </>
-              )}
-
-              {step === STEP_BUDGET && (
-                <>
-                  <div className="create-q">
-                    <span className="create-q-label" id="create-budget-label">
-                      Dự toán sử dụng vốn <span className="required-mark" aria-hidden="true">*</span>
-                    </span>
-                    <p>Hạng mục, số tiền và căn cứ ước tính.</p>
-                    <div className={`rich-field${fieldErrors.budget ? " is-invalid" : ""}`}>
-                      <RichTextEditor value={draft.budget} placeholder="Ví dụ: Mua 500 đầu sách – 25.000.000 ₫ (theo báo giá nhà sách)" disabled={busy} onChange={(html) => update("budget", html)} />
-                    </div>
-                    {fieldErrors.budget && <p className="field-error" role="alert">{fieldErrors.budget}</p>}
-                  </div>
-                  <div className="create-q">
-                    <span className="create-q-label" id="create-risks-label">
-                      Rủi ro và phương án ứng phó <span className="required-mark" aria-hidden="true">*</span>
-                    </span>
-                    <p>Rủi ro về tiến độ, chi phí, vận hành và cách bạn xử lý.</p>
-                    <div className={`rich-field${fieldErrors.risks ? " is-invalid" : ""}`}>
-                      <RichTextEditor value={draft.risks} placeholder="Ví dụ: Giá sách tăng – ưu tiên đầu sách thiết yếu, kêu gọi tặng sách cũ" disabled={busy} onChange={(html) => update("risks", html)} />
-                    </div>
-                    {fieldErrors.risks && <p className="field-error" role="alert">{fieldErrors.risks}</p>}
-                  </div>
-                  <p className="hint"><span className="required-mark" aria-hidden="true">*</span> Bắt buộc trước khi gửi duyệt.</p>
-                </>
-              )}
-
-              {step === STEP_MILESTONES && (
-                <div className="form">
-                  {milestones.map((milestone, index) => (
-                    <fieldset className="milestone" key={index}>
-                      <legend>Mốc {index + 1}</legend>
-                      <div className="field-row">
-                        <label className="field field-span-4">
-                          <span>Tên mốc</span>
-                          <input
-                            value={milestone.title}
-                            placeholder={MILESTONE_PLACEHOLDERS[index] ?? "Ví dụ: Mua sách và kệ"}
-                            onChange={(e) => updateMilestone(index, "title", e.target.value)}
-                          />
-                        </label>
-                        <label className="field field-span-2">
-                          <span>Hạn hoàn thành</span>
-                          <input type="date" min={minMilestoneDate(milestones, index)} value={milestone.deadline} onChange={(e) => updateMilestone(index, "deadline", e.target.value)} />
-                        </label>
-                        <label className="field field-span-2">
-                          <span>Ngân sách (VNĐ)</span>
-                          <MoneyInput value={milestone.budget} placeholder="0đ" onChange={(digits) => updateMilestone(index, "budget", digits)} />
-                        </label>
-                        <label className="field field-span-4">
-                          <span>Kết quả đầu ra</span>
-                          <textarea rows={3} value={milestone.output} placeholder="Sản phẩm hoặc chỉ số có thể kiểm chứng (mỗi ý một dòng)" onChange={(e) => updateMilestone(index, "output", e.target.value)} />
-                        </label>
-                      </div>
-                      {milestones.length > 1 && (
-                        <button className="link-danger" type="button" onClick={() => setMilestones((c) => c.filter((_, i) => i !== index))}>
-                          Xóa mốc này
-                        </button>
-                      )}
-                    </fieldset>
-                  ))}
-                  <div className="milestone-foot">
-                    <button className="button button-outline" type="button" onClick={() => setMilestones((c) => [...c, { ...emptyMilestone }])}>
-                      + Thêm mốc
-                    </button>
-                    <span>Tổng ngân sách các mốc: <b>{plannedBudget.toLocaleString("vi-VN")}&nbsp;₫</b>{target > 0 && ` / mục tiêu ${target.toLocaleString("vi-VN")}\u00A0₫`}</span>
-                  </div>
-                </div>
               )}
 
               {step === STEP_REWARDS && (

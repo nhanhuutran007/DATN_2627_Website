@@ -42,6 +42,25 @@ export type IconName =
   | "user"
   | "users"
   | "wallet"
+  | "basket"
+  | "candle"
+  | "child"
+  | "compass"
+  | "droplet"
+  | "elderly"
+  | "film"
+  | "football"
+  | "hand-heart"
+  | "home"
+  | "lifebuoy"
+  | "music"
+  | "open-book"
+  | "paw"
+  | "shirt"
+  | "utensils"
+  | "wheelchair"
+  | "zap"
+  | "globe"
   | "x";
 
 type IconProps = {
@@ -94,6 +113,31 @@ const paths: Record<IconName, React.ReactNode> = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></>,
   wallet: <><path d="M4 6h15a2 2 0 0 1 2 2v11H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13" /><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z" /></>,
+  // Biểu tượng lĩnh vực (trang Bắt đầu gây quỹ, bộ lọc lĩnh vực)
+  basket: <path d="M3 10h18l-2 10H5L3 10Zm4 0 3-6m7 6-3-6M4.5 14h15M6 17.5h12" />,
+  candle: <><rect x="9" y="10" width="6" height="10" rx="1" /><path d="M12 10V8m0-5c1.5 1.4 1.5 2.8 0 4-1.5-1.2-1.5-2.6 0-4ZM6 21h12" /></>,
+  child: <><circle cx="12" cy="5" r="2.5" /><path d="M12 8.5V15m0 0-3 6m3-6 3 6M7 11l5-1.5 5 1.5" /></>,
+  compass: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" /></>,
+  droplet: <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Zm-2.5 11.5A2.5 2.5 0 0 0 12 17" />,
+  elderly: <><circle cx="10" cy="4" r="2" /><path d="M10 7.5 9 13l2 3v5m-2-8-3 8m4.5-11.5 3.5 3M17 12v9m0-9a1.5 1.5 0 0 0-3 0" /></>,
+  film: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4" /></>,
+  football: <><circle cx="12" cy="12" r="9" /><path d="m12 8 3 2.2-1.2 3.6h-3.6L9 10.2 12 8Zm0 0V3m3 7.2 4.6-1.6m-5.8 5.2 2.8 4.2m-6.4-4.2-2.8 4.2M9 10.2 4.4 8.6" /></>,
+  "hand-heart": <path d="M12 11 8.6 7.7A2.2 2.2 0 0 1 12 4.9a2.2 2.2 0 0 1 3.4 2.8L12 11ZM3 14h3l4 1h3.5a1.5 1.5 0 0 1 0 3H10m-4 3v-7m0 7h8l6.5-4.4a1.6 1.6 0 0 0-2-2.4L14 17" />,
+  home: <path d="M3 11 12 4l9 7M5 9.5V20h14V9.5M10 20v-6h4v6" />,
+  lifebuoy: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="m5.6 5.6 3.6 3.6m5.6 5.6 3.6 3.6m0-12.8-3.6 3.6m-5.6 5.6-3.6 3.6" /></>,
+  music: <><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></>,
+  "open-book": <path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2V5Zm20 0h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7V5Z" />,
+  paw: <><circle cx="6.5" cy="10" r="1.8" /><circle cx="10" cy="5.5" r="1.8" /><circle cx="15" cy="5.5" r="1.8" /><circle cx="18.5" cy="10" r="1.8" /><path d="M7.5 18c0-3 2.2-5.5 4.5-5.5s4.5 2.5 4.5 5.3c0 2-1.6 3-3.2 2.6a5 5 0 0 0-2.6 0c-1.6.4-3.2-.4-3.2-2.4Z" /></>,
+  shirt: <path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0Z" />,
+  utensils: <path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10m10 0V3c-2.5 1-4 4-4 8h4" />,
+  wheelchair: <><circle cx="9" cy="4" r="2" /><path d="M9 7v6h6l2 5h2M9 10h5M6 11.5a5 5 0 1 0 7.5 6.5" /></>,
+  zap: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+    </>
+  ),
   x: <path d="m6 6 12 12M18 6 6 18" />,
 };
 

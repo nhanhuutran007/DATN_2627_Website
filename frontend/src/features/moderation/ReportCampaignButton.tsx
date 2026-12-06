@@ -11,6 +11,7 @@ import {
   type ReportReason,
 } from "@/lib/api/reports";
 import { useAuthUser, useIsAdmin } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
 
 const MIN_DESCRIPTION = 10;
 const MAX_DESCRIPTION = 2000;
@@ -41,6 +42,7 @@ function errorMessage(err: unknown): string {
 }
 
 export function ReportCampaignButton({ campaignId, campaignSlug }: ReportCampaignButtonProps) {
+  const t = useT();
   const user = useAuthUser();
   const isAdmin = useIsAdmin();
   const panelId = useId();
@@ -82,27 +84,27 @@ export function ReportCampaignButton({ campaignId, campaignSlug }: ReportCampaig
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        <Icon name="flag" size={17} /> Báo cáo chiến dịch
+        <Icon name="flag" size={17} /> {t("Báo cáo chiến dịch")}
       </button>
 
       {open && (
         <div className="report-panel" id={panelId}>
           {!user ? (
             <p>
-              Bạn cần <Link href={`/dang-nhap?next=/du-an/${encodeURIComponent(campaignSlug)}`}>đăng nhập</Link> để gửi
-              báo cáo vi phạm.
+              {t("Bạn cần")} <Link href={`/dang-nhap?next=/du-an/${encodeURIComponent(campaignSlug)}`}>{t("đăng nhập")}</Link>{" "}
+              {t("để gửi báo cáo vi phạm.")}
             </p>
           ) : sent ? (
             <div role="status">
-              <p className="report-success"><Icon name="check" size={16} /> Đã gửi báo cáo. Quản trị viên sẽ xem xét và quyết định; chiến dịch không bị ẩn tự động.</p>
+              <p className="report-success"><Icon name="check" size={16} /> {t("Đã gửi báo cáo. Quản trị viên sẽ xem xét và quyết định; chiến dịch không bị ẩn tự động.")}</p>
               <button className="button button-outline" type="button" onClick={() => { setSent(false); setOpen(false); }}>
-                Đóng
+                {t("Đóng")}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate>
               <label className="form-field">
-                <span>Lý do</span>
+                <span>{t("Lý do")}</span>
                 <select value={reason} onChange={(event) => setReason(event.target.value as ReportReason)}>
                   {(Object.keys(REPORT_REASON_LABEL) as ReportReason[]).map((value) => (
                     <option key={value} value={value}>{REPORT_REASON_LABEL[value]}</option>
@@ -110,28 +112,28 @@ export function ReportCampaignButton({ campaignId, campaignSlug }: ReportCampaig
                 </select>
               </label>
               <label className="form-field">
-                <span>Mô tả chi tiết</span>
+                <span>{t("Mô tả chi tiết")}</span>
                 <textarea
                   rows={4}
                   maxLength={MAX_DESCRIPTION}
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Nêu rõ điều bạn thấy chưa đúng, kèm đường dẫn/bằng chứng nếu có."
+                  placeholder={t("Nêu rõ điều bạn thấy chưa đúng, kèm đường dẫn/bằng chứng nếu có.")}
                   aria-invalid={description.length > 0 && tooShort}
                   required
                 />
-                <small>{trimmedLength}/{MAX_DESCRIPTION} ký tự (tối thiểu {MIN_DESCRIPTION})</small>
+                <small>{t("{n}/{max} ký tự (tối thiểu {min})", { n: trimmedLength, max: MAX_DESCRIPTION, min: MIN_DESCRIPTION })}</small>
               </label>
-              {error && <p className="form-error" role="alert">{error}</p>}
+              {error && <p className="form-error" role="alert">{t(error)}</p>}
               <div className="report-actions">
                 <button className="button button-primary" type="submit" disabled={tooShort || submitting}>
-                  {submitting ? "Đang gửi…" : "Gửi báo cáo"}
+                  {submitting ? t("Đang gửi…") : t("Gửi báo cáo")}
                 </button>
                 <button className="button button-outline" type="button" onClick={() => setOpen(false)}>
-                  Huỷ
+                  {t("Huỷ")}
                 </button>
               </div>
-              <p className="report-note">Báo cáo chỉ gửi tới quản trị viên, không hiển thị công khai. Vui lòng không báo cáo sai sự thật.</p>
+              <p className="report-note">{t("Báo cáo chỉ gửi tới quản trị viên, không hiển thị công khai. Vui lòng không báo cáo sai sự thật.")}</p>
             </form>
           )}
         </div>
