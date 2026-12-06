@@ -609,8 +609,13 @@ DATN_2627_Website/
   - Bỏ API người ủng hộ tự yêu cầu hoàn (`POST /donations/:id/refund-request`, quy tắc 7 ngày) và job tự hoàn tiền (`finance.auto-refund`). Thay vào đó: rút cam kết trước khi dự án kết thúc; dự án không đạt hoặc bị hủy thì cam kết tự giải phóng, không trừ tiền.
   - Hoàn tiền chỉ còn là ngoại lệ do admin xử lý khi tiền đã thu nhưng chưa giải ngân: hệ thống mở hồ sơ hoàn cho khoản đã thu của chiến dịch bị dừng (thất bại/hủy/từ chối), admin chuyển khoản trả lại rồi duyệt (OTP, audit); admin vẫn hoàn trực tiếp được một khoản. Chính sách ghi ở chú thích đầu `FinanceService`.
   - Biên nhận chỉ hiện hồ sơ hoàn (nếu có) và ô bổ sung tài khoản nhận; FAQ, trang liên hệ, chính sách bảo mật, thông báo chiến dịch thất bại sửa theo.
+- Giao diện tiếng Anh + đăng ký + trình tự tạo chiến dịch (06–07/12/2026, không cần migration):
+  - Chọn ngôn ngữ Tiếng Việt / English ở chân trang (cookie `gm_lang`, `<html lang>` theo lựa chọn). Từ điển `frontend/src/lib/i18n/en.ts` (khóa là câu tiếng Việt, câu chưa dịch giữ tiếng Việt); `getT()` cho component server, `useT()` cho client. Đợt 1 dịch phần người ủng hộ thấy: header, footer, trang chủ, đăng nhập/đăng ký, trang dự án, trang ủng hộ, hộp hỏi đáp, thông báo quyền riêng tư, trang lỗi. Nội dung do người dùng viết (tên, câu chuyện dự án), thông báo lỗi từ máy chủ, trang quản trị và trình tạo chiến dịch vẫn tiếng Việt. Test `src/lib/i18n/en.test.mjs` kiểm tra mọi câu `t("…")` đều có bản dịch và giữ đủ chỗ điền `{tên}`.
+  - `/dang-ky` dùng chung thẻ của `/dang-nhap` (bỏ `RegisterForm`).
+  - Tạo chiến dịch 8 bước theo thứ tự: thông tin chung → giới thiệu dự án (tên, mô tả ngắn, ảnh, video) → câu chuyện và rủi ro → kế hoạch sử dụng vốn theo mốc → mục tiêu và thời hạn (nút dùng tổng ngân sách các mốc làm mục tiêu) → quà tri ân → tài khoản nhận tiền → kiểm tra và gửi duyệt.
+  - Mỗi lĩnh vực ở `/bat-dau-gay-quy` có biểu tượng riêng; sửa chữ rớt dòng ở tiêu đề trang chủ và trang tạo chiến dịch.
 
-_Cập nhật lần cuối: 03/12/2026._
+_Cập nhật lần cuối: 07/12/2026._
 
 ### 15.2. Hạn chế
 
