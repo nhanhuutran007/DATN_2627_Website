@@ -60,6 +60,8 @@ locals {
     # Thẻ Stripe (tất cả hoặc không); webhook: <public_url>/api/v1/payments/stripe/webhook
     { name = "STRIPE_SECRET_KEY", value = var.stripe_secret_key },
     { name = "STRIPE_WEBHOOK_SECRET", value = var.stripe_webhook_secret },
+    # Đăng nhập Google; để trống = ẩn nút Google. Origin <public_url> phải có trong OAuth client.
+    { name = "GOOGLE_CLIENT_ID", value = var.google_client_id },
     # Chỉ dùng khi chạy migration/seed bằng ts-node (one-off task), bỏ bước typecheck cho nhanh
     { name = "TS_NODE_TRANSPILE_ONLY", value = "true" },
   ]

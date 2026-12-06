@@ -207,3 +207,11 @@ variable "stripe_webhook_secret" {
   default     = ""
   sensitive   = true
 }
+
+# --- Đăng nhập Google ---
+variable "google_client_id" {
+  description = "OAuth 2.0 Client ID (web) để đăng nhập Google; để trống thì ẩn nút Google"
+  type        = string
+  default     = ""
+}
+

@@ -26,3 +26,5 @@ sepay_secret_key  = ""
 stripe_secret_key     = ""
 stripe_webhook_secret = ""
 sepay_ipn_secret  = ""
+# Đăng nhập Google (OAuth Client ID dạng web, không phải secret); để trống = ẩn nút Google
+google_client_id = ""
