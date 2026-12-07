@@ -13,6 +13,7 @@ import { ApiError, logoutAllRequest, resolveMediaUrl } from "@/lib/api";
 import { ACCEPTED_IMAGE_TYPES, uploadImage, validateImageFile } from "@/lib/api/media";
 import { fetchMyProfile, updateMyProfile, type MyProfile, type ProfileUpdate } from "@/lib/api/users";
 import { useAuthUser, useIsAuthenticated } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
 
 const ROLE_LABEL: Record<MyProfile["role"], string> = {
   user: "Người ủng hộ",
@@ -78,6 +79,7 @@ type LoadState = { status: "loading" } | { status: "error"; message: string } | 
 
 /** Trang "Cài đặt › Tài khoản" (theo GoFundMe /account/profile): ảnh đại diện, từng dòng thông tin sửa tại chỗ, bảo mật, quyền riêng tư. */
 export function ProfileForm() {
+  const t = useT();
   const loggedIn = useIsAuthenticated();
   const authUser = useAuthUser();
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
@@ -96,11 +98,11 @@ export function ProfileForm() {
     return (
       <main className="container gate">
         <span className="gate-icon"><Icon name="user" size={28} /></span>
-        <h1>Đăng nhập để xem hồ sơ</h1>
-        <p>Hồ sơ giúp cộng đồng biết bạn là ai khi bạn tạo chiến dịch, ủng hộ hoặc bình luận.</p>
+        <h1>{t("Đăng nhập để xem hồ sơ")}</h1>
+        <p>{t("Hồ sơ giúp cộng đồng biết bạn là ai khi bạn tạo chiến dịch, ủng hộ hoặc bình luận.")}</p>
         <div className="gate-actions">
-          <Link className="button button-primary" href="/dang-nhap?next=/ho-so">Đăng nhập</Link>
-          <Link className="button button-outline" href="/dang-ky">Tạo tài khoản</Link>
+          <Link className="button button-primary" href="/dang-nhap?next=/ho-so">{t("Đăng nhập")}</Link>
+          <Link className="button button-outline" href="/dang-ky">{t("Tạo tài khoản")}</Link>
         </div>
       </main>
     );
@@ -110,16 +112,16 @@ export function ProfileForm() {
     return (
       <>
         {load.status === "loading" ? (
-          <div className="profile-skeleton" role="status" aria-label="Đang tải hồ sơ">
+          <div className="profile-skeleton" role="status" aria-label={t("Đang tải hồ sơ")}>
             <span />
             <span />
             <span />
           </div>
         ) : (
           <div className="form-error" role="alert">
-            {load.message}{" "}
+            {t(load.message)}{" "}
             <button className="link-inline" type="button" onClick={() => { setLoad({ status: "loading" }); fetchProfile(); }}>
-              Thử lại
+              {t("Thử lại")}
             </button>
           </div>
         )}
@@ -159,6 +161,7 @@ const FIELDS: Record<EditableField, { label: string; empty: string; hint?: strin
 const FIELD_ORDER: EditableField[] = ["name", "organization", "phone", "bio", "contactEmail", "contactPhone", "contactAddress"];
 
 function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
+  const t = useT();
   const router = useRouter();
   const dialog = useDialog();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -254,8 +257,8 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
 
   const removeAvatar = async () => {
     const ok = await dialog.confirm({
-      title: "Gỡ ảnh đại diện?",
-      message: "Hồ sơ sẽ hiển thị chữ cái đầu của tên bạn thay cho ảnh.",
+      title: t("Gỡ ảnh đại diện?"),
+      message: t("Hồ sơ sẽ hiển thị chữ cái đầu của tên bạn thay cho ảnh."),
       confirmLabel: "Gỡ ảnh",
       tone: "danger",
     });
@@ -264,8 +267,8 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
 
   const logoutEverywhere = async () => {
     const ok = await dialog.confirm({
-      title: "Đăng xuất khỏi mọi thiết bị?",
-      message: "Mọi phiên đăng nhập của tài khoản, kể cả trên thiết bị này, sẽ bị thu hồi. Bạn cần đăng nhập lại.",
+      title: t("Đăng xuất khỏi mọi thiết bị?"),
+      message: t("Mọi phiên đăng nhập của tài khoản, kể cả trên thiết bị này, sẽ bị thu hồi. Bạn cần đăng nhập lại."),
       confirmLabel: "Đăng xuất tất cả",
       tone: "danger",
     });
@@ -284,23 +287,23 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
   return (
     <>
       <section className="account-avatar" aria-labelledby="account-avatar-title">
-        <h2 id="account-avatar-title" className="account-label">Ảnh đại diện</h2>
+        <h2 id="account-avatar-title" className="account-label">{t("Ảnh đại diện")}</h2>
         <div className="account-avatar-body">
           <div className={`account-avatar-circle${uploading ? " is-busy" : ""}`}>
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- ảnh người dùng tải lên, đường dẫn động
-              <img src={avatarUrl} alt={`Ảnh đại diện của ${saved.name}`} />
+              <img src={avatarUrl} alt={t("Ảnh đại diện của {name}", { name: saved.name })} />
             ) : (
               <span aria-hidden="true">{initials(saved.name)}</span>
             )}
           </div>
           <div className="account-avatar-actions">
             <button className="account-pill" type="button" disabled={uploading || busy} onClick={() => fileRef.current?.click()}>
-              {uploading ? "Đang tải…" : avatarUrl ? "Đổi ảnh" : "Tải ảnh lên"}
+              {uploading ? t("Đang tải…") : avatarUrl ? t("Đổi ảnh") : t("Tải ảnh lên")}
             </button>
             {avatarUrl && (
               <button className="account-pill account-pill-danger" type="button" disabled={uploading || busy} onClick={() => void removeAvatar()}>
-                Gỡ ảnh
+                {t("Gỡ ảnh")}
               </button>
             )}
           </div>
@@ -324,10 +327,10 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
           return (
             <section className="account-row" key={field} aria-labelledby={`${inputId}-label`}>
               <div className="account-row-main">
-                <h2 id={`${inputId}-label`} className="account-label">{meta.label}</h2>
+                <h2 id={`${inputId}-label`} className="account-label">{t(meta.label)}</h2>
                 {editing === field ? (
                   <form className="account-edit" onSubmit={saveField} noValidate>
-                    <label className="sr-only" htmlFor={inputId}>{meta.label}</label>
+                    <label className="sr-only" htmlFor={inputId}>{t(meta.label)}</label>
                     {meta.multiline ? (
                       <textarea
                         id={inputId}
@@ -353,11 +356,11 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
                       />
                     )}
                     {meta.multiline && <small className="account-hint">{draft.trim().length}/{meta.maxLength}</small>}
-                    {meta.hint && <small className="account-hint">{meta.hint}</small>}
+                    {meta.hint && <small className="account-hint">{t(meta.hint)}</small>}
                     {fieldError && <small className="field-error" role="alert">{fieldError}</small>}
                     <div className="account-edit-actions">
-                      <button className="account-pill" type="button" disabled={busy} onClick={cancelEdit}>Hủy</button>
-                      <button className="account-pill account-pill-solid" type="submit" disabled={busy}>{busy ? "Đang lưu…" : "Lưu"}</button>
+                      <button className="account-pill" type="button" disabled={busy} onClick={cancelEdit}>{t("Hủy")}</button>
+                      <button className="account-pill account-pill-solid" type="submit" disabled={busy}>{busy ? t("Đang lưu…") : t("Lưu")}</button>
                     </div>
                   </form>
                 ) : (
@@ -366,7 +369,7 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
               </div>
               {editing !== field && (
                 <button className="account-pill" type="button" disabled={busy || (editing !== null)} onClick={() => startEdit(field)}>
-                  {value ? "Sửa" : "Thêm"}
+                  {value ? t("Sửa") : t("Thêm")}
                 </button>
               )}
             </section>
@@ -379,19 +382,19 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
             <p className="account-value">
               {profile.email}{" "}
               {profile.emailVerified ? (
-                <span className="tag tag-green">Đã xác minh</span>
+                <span className="tag tag-green">{t("Đã xác minh")}</span>
               ) : (
-                <span className="tag tag-amber">Chưa xác minh</span>
+                <span className="tag tag-amber">{t("Chưa xác minh")}</span>
               )}
             </p>
-            <small className="account-hint">Email dùng để đăng nhập, không đổi được tại đây.</small>
+            <small className="account-hint">{t("Email dùng để đăng nhập, không đổi được tại đây.")}</small>
           </div>
         </section>
 
         <section className="account-row is-readonly" aria-labelledby="account-role-label">
           <div className="account-row-main">
-            <h2 id="account-role-label" className="account-label">Vai trò</h2>
-            <p className="account-value">{ROLE_LABEL[profile.role]}</p>
+            <h2 id="account-role-label" className="account-label">{t("Vai trò")}</h2>
+            <p className="account-value">{t(ROLE_LABEL[profile.role])}</p>
             {memberSince(profile.createdAt) && <small className="account-hint">{memberSince(profile.createdAt)}</small>}
           </div>
         </section>
@@ -399,10 +402,10 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
         {isAdmin && (
           <section className="account-row" aria-labelledby="account-admin-label">
             <div className="account-row-main">
-              <h2 id="account-admin-label" className="account-label">Quyền quản trị</h2>
-              <p className="account-value">Duyệt chiến dịch, xử lý báo cáo vi phạm, hoàn tiền và xem nhật ký kiểm toán.</p>
+              <h2 id="account-admin-label" className="account-label">{t("Quyền quản trị")}</h2>
+              <p className="account-value">{t("Duyệt chiến dịch, xử lý báo cáo vi phạm, hoàn tiền và xem nhật ký kiểm toán.")}</p>
             </div>
-            <Link className="account-pill" href="/admin">Mở trang quản trị</Link>
+            <Link className="account-pill" href="/admin">{t("Mở trang quản trị")}</Link>
           </section>
         )}
 
@@ -410,18 +413,18 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
 
         <section className="account-row" aria-labelledby="account-password-label">
           <div className="account-row-main">
-            <h2 id="account-password-label" className="account-label">Mật khẩu</h2>
-            <p className="account-value account-secret" aria-label="Đã đặt mật khẩu">●●●●●●●●●●</p>
+            <h2 id="account-password-label" className="account-label">{t("Mật khẩu")}</h2>
+            <p className="account-value account-secret" aria-label={t("Đã đặt mật khẩu")}>●●●●●●●●●●</p>
           </div>
-          <Link className="account-pill" href="/doi-mat-khau">Đổi</Link>
+          <Link className="account-pill" href="/doi-mat-khau">{t("Đổi")}</Link>
         </section>
 
         <section className="account-row" aria-labelledby="account-sessions-label">
           <div className="account-row-main">
-            <h2 id="account-sessions-label" className="account-label">Phiên đăng nhập</h2>
-            <p className="account-value">Nghi lộ mật khẩu hoặc đã đăng nhập ở máy lạ? Đăng xuất khỏi mọi thiết bị.</p>
+            <h2 id="account-sessions-label" className="account-label">{t("Phiên đăng nhập")}</h2>
+            <p className="account-value">{t("Nghi lộ mật khẩu hoặc đã đăng nhập ở máy lạ? Đăng xuất khỏi mọi thiết bị.")}</p>
           </div>
-          <button className="account-pill" type="button" onClick={() => void logoutEverywhere()}>Đăng xuất</button>
+          <button className="account-pill" type="button" onClick={() => void logoutEverywhere()}>{t("Đăng xuất")}</button>
         </section>
 
         {aiUser && <AiConsentSettings user={aiUser} />}
@@ -431,15 +434,15 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
 
       {!isAdmin && (
         <p className="account-foot">
-          Cần hỗ trợ về tài khoản? Hãy liên hệ quản trị viên Góp Mầm. Xem thêm{" "}
-          <Link href="/chinh-sach-bao-mat">Chính sách quyền riêng tư</Link>.
+          {t("Cần hỗ trợ về tài khoản? Hãy liên hệ quản trị viên Góp Mầm. Xem thêm")}{" "}
+          <Link href="/chinh-sach-bao-mat">{t("Chính sách quyền riêng tư")}</Link>.
         </p>
       )}
 
       {toast && (
         <div className={`profile-toast ${toast.tone === "ok" ? "is-ok" : "is-error"}`} role={toast.tone === "ok" ? "status" : "alert"}>
           <Icon name={toast.tone === "ok" ? "check" : "x"} size={16} />
-          {toast.text}
+          {t(toast.text)}
         </div>
       )}
     </>

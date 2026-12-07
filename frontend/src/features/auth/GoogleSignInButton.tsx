@@ -85,7 +85,7 @@ export function GoogleSignInButton({ clientId, onCredential, onError }: GoogleSi
         className="signin-provider"
         type="button"
         onClick={() =>
-          onError("Đăng nhập bằng Google chưa được bật: quản trị viên cần cấu hình Google OAuth Client ID (GOOGLE_CLIENT_ID).")
+          onError(t("Đăng nhập bằng Google chưa được bật: quản trị viên cần cấu hình Google OAuth Client ID (GOOGLE_CLIENT_ID)."))
         }
       >
         <GoogleLogo /> {t("Đăng nhập bằng Google")}

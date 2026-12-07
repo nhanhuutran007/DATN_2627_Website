@@ -47,10 +47,10 @@ export function CategoryShowcase({ campaigns }: CategoryShowcaseProps) {
             const cover = coverFor(campaign);
             return (
               <Link className="tile" href={`/du-an/${campaign.slug}`} key={campaign.slug}>
-                <Image src={cover.src} alt={cover.alt} fill sizes="(max-width: 700px) 100vw, 33vw" unoptimized={!cover.illustrative} />
+                <Image src={cover.src} alt={t(cover.alt)} fill sizes="(max-width: 700px) 100vw, 33vw" unoptimized={!cover.illustrative} />
                 <span className="tile-overlay">
                   <span className="tile-cat">{t(campaign.category)}</span>
-                  <span className="tile-title">{campaign.title}</span>
+                  <span className="tile-title">{t(campaign.title)}</span>
                   <span className="tile-pct">{t("Đã đạt {n}% mục tiêu", { n: campaignProgress(campaign) })}</span>
                 </span>
               </Link>

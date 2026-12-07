@@ -44,7 +44,7 @@ export function RelatedCarousel({ children, label }: { children: ReactNode; labe
   const single = edges.start && edges.end;
 
   return (
-    <div className="related-carousel" role="region" aria-roledescription="băng chuyền" aria-label={label}>
+    <div className="related-carousel" role="region" aria-roledescription={t("băng chuyền")} aria-label={label}>
       <ul className="related-carousel-track" ref={trackRef}>
         {items.map((child, index) => (
           <li key={index} className="related-carousel-item" aria-label={`${index + 1} / ${items.length}`}>

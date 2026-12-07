@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { isSettingsTabSwitch } from "@/features/profile/AccountShell";
+import { useT } from "@/lib/i18n/client";
 
 /** Lớp phủ hiện tối thiểu chừng này mỗi lần chuyển trang, để nội dung mới hiện ra mượt hơn. */
 const MIN_VISIBLE_MS = 1000;
@@ -27,6 +28,7 @@ function isPageLink(event: MouseEvent): boolean {
 
 /** Hiệu ứng tải 3 chấm khi chuyển trang (bấm link hoặc điều hướng bằng code). */
 export function RouteTransition() {
+  const t = useT();
   const pathname = usePathname();
   const [seenPath, setSeenPath] = useState(pathname);
   const [visible, setVisible] = useState(false);
@@ -85,7 +87,7 @@ export function RouteTransition() {
         <i />
         <i />
       </span>
-      <span className="sr-only">Đang tải trang…</span>
+      <span className="sr-only">{t("Đang tải trang…")}</span>
     </div>
   );
 }

@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 
 import { ApiError, api, getStoredUser, updateStoredUser, type AuthUser } from "@/lib/api";
 import { updateAiConsent } from "@/lib/api/ai";
+import { useT } from "@/lib/i18n/client";
 
 type MeResponse = { aiTrackingConsent?: boolean; aiConsentUpdatedAt?: string | null };
 
 /** Dòng công tắc đồng ý cá nhân hóa gợi ý AI ở trang Cài đặt › Tài khoản. */
 export function AiConsentSettings({ user }: { user: AuthUser }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const enabled = Boolean(user.aiTrackingConsent);
@@ -41,13 +43,13 @@ export function AiConsentSettings({ user }: { user: AuthUser }) {
       setMessage({
         tone: "ok",
         text: result.aiTrackingConsent
-          ? "Đã bật gợi ý cá nhân hóa."
-          : `Đã tắt gợi ý cá nhân hóa và xóa ${result.deletedEventCount.toLocaleString("vi-VN")} lượt ghi nhận hành vi.`,
+          ? t("Đã bật gợi ý cá nhân hóa.")
+          : t("Đã tắt gợi ý cá nhân hóa và xóa {v1} lượt ghi nhận hành vi.", { v1: result.deletedEventCount.toLocaleString("vi-VN") }),
       });
     } catch (error) {
       setMessage({
         tone: "error",
-        text: error instanceof ApiError ? error.message : "Không lưu được lựa chọn, vui lòng thử lại.",
+        text: error instanceof ApiError ? error.message : t("Không lưu được lựa chọn, vui lòng thử lại."),
       });
     } finally {
       setBusy(false);
@@ -57,13 +59,12 @@ export function AiConsentSettings({ user }: { user: AuthUser }) {
   return (
     <section className="account-row" aria-labelledby="ai-consent-settings">
       <div className="account-row-main">
-        <h2 id="ai-consent-settings" className="account-label">Gợi ý cá nhân hóa</h2>
+        <h2 id="ai-consent-settings" className="account-label">{t("Gợi ý cá nhân hóa")}</h2>
         <p className="account-value" id="ai-consent-desc">
-          Khi bật, các dự án bạn xem được ghi nhận để gợi ý dự án phù hợp hơn. Tắt đi sẽ xóa lịch sử đã ghi; gợi ý khi
-          đó dựa trên độ phổ biến chung.
+          {t("Khi bật, các dự án bạn xem được ghi nhận để gợi ý dự án phù hợp hơn. Tắt đi sẽ xóa lịch sử đã ghi; gợi ý khi đó dựa trên độ phổ biến chung.")}
         </p>
         {message && (
-          <p className={message.tone === "ok" ? "form-notice" : "form-error"} role="status">{message.text}</p>
+          <p className={message.tone === "ok" ? "form-notice" : "form-error"} role="status">{t(message.text)}</p>
         )}
       </div>
       <label className="account-switch">
@@ -77,7 +78,7 @@ export function AiConsentSettings({ user }: { user: AuthUser }) {
           onChange={() => void toggle()}
         />
         <span className="account-switch-track" aria-hidden="true" />
-        <span className="sr-only">{enabled ? "Đang bật" : "Đang tắt"}</span>
+        <span className="sr-only">{enabled ? t("Đang bật") : t("Đang tắt")}</span>
       </label>
     </section>
   );

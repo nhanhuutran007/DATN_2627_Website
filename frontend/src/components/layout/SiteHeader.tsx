@@ -108,26 +108,26 @@ export function SiteHeader() {
   };
 
   const donateLinks: MenuLink[] = [
-    { href: "/du-an", label: "Khám phá dự án", hint: "Duyệt dự án theo lĩnh vực" },
-    { href: "/to-chuc", label: "Tổ chức đã xác minh", hint: "Quỹ và tổ chức xã hội nhận gây quỹ" },
+    { href: "/du-an", label: t("Khám phá dự án"), hint: t("Duyệt dự án theo lĩnh vực") },
+    { href: "/to-chuc", label: t("Tổ chức đã xác minh"), hint: t("Quỹ và tổ chức xã hội nhận gây quỹ") },
   ];
   // Tài khoản quản trị chỉ dùng để quản trị: không có lối vào tạo chiến dịch hay hoạt động cá nhân.
   const isAdmin = user?.role === "admin";
   const fundraiseLinks: MenuLink[] = [
-    ...(isAdmin ? [] : [{ href: "/tao-chien-dich", label: "Tạo chiến dịch", hint: "Soạn hồ sơ theo từng bước, gửi duyệt" }]),
-    { href: "/bat-dau-gay-quy", label: "Cách bắt đầu gây quỹ", hint: "Các bước, lĩnh vực và câu hỏi thường gặp" },
-    { href: "/gay-quy-cho-to-chuc", label: "Gây quỹ cho tổ chức", hint: "Mở chiến dịch cho một tổ chức đã xác minh" },
-    { href: "/danh-cho-to-chuc", label: "Dành cho tổ chức", hint: "Đăng ký trang tổ chức đã xác minh" },
-    ...(user && !isAdmin ? [{ href: "/dashboard", label: "Trang của tôi", hint: "Khoản ủng hộ, theo dõi, chiến dịch" }] : []),
+    ...(isAdmin ? [] : [{ href: "/tao-chien-dich", label: t("Tạo chiến dịch"), hint: t("Soạn hồ sơ theo từng bước, gửi duyệt") }]),
+    { href: "/bat-dau-gay-quy", label: t("Cách bắt đầu gây quỹ"), hint: t("Các bước, lĩnh vực và câu hỏi thường gặp") },
+    { href: "/gay-quy-cho-to-chuc", label: t("Gây quỹ cho tổ chức"), hint: t("Mở chiến dịch cho một tổ chức đã xác minh") },
+    { href: "/danh-cho-to-chuc", label: t("Dành cho tổ chức"), hint: t("Đăng ký trang tổ chức đã xác minh") },
+    ...(user && !isAdmin ? [{ href: "/dashboard", label: t("Trang của tôi"), hint: t("Khoản ủng hộ, theo dõi, chiến dịch") }] : []),
   ];
   // Theo menu tài khoản GoFundMe (Profile · Your impact · Messages · Account settings · Sign out); admin thay "Hoạt động" bằng trang quản trị.
   const accountLinks: MenuLink[] = user
     ? [
-        isAdmin ? { href: "/admin", label: "Trang quản trị" } : { href: "/dashboard", label: "Hoạt động của bạn" },
+        isAdmin ? { href: "/admin", label: t("Trang quản trị") } : { href: "/dashboard", label: t("Hoạt động của bạn") },
         // Như "Recommended for you" trong menu tài khoản Kickstarter: dự án AI gợi ý kèm lý do.
-        ...(isAdmin ? [] : [{ href: "/goi-y-cho-ban", label: "Gợi ý cho bạn" }]),
-        { href: "/thong-bao", label: "Thông báo" },
-        { href: "/ho-so", label: "Cài đặt tài khoản" },
+        ...(isAdmin ? [] : [{ href: "/goi-y-cho-ban", label: t("Gợi ý cho bạn") }]),
+        { href: "/thong-bao", label: t("Thông báo") },
+        { href: "/ho-so", label: t("Cài đặt tài khoản") },
       ]
     : [];
 
@@ -154,7 +154,7 @@ export function SiteHeader() {
 
         <Link className="logo gh-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")} onClick={closeAll}>
           <LogoMark className="logo-mark" />
-          <span className="logo-text">GÓP <b>MẦM</b></span>
+          <span className="logo-text">{t("GÓP")} <b>{t("MẦM")}</b></span>
         </Link>
 
         <div className="gh-right">

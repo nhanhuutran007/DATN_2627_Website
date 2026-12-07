@@ -12,6 +12,7 @@ import { categoryCover, categoryIcon } from "@/lib/covers";
 import { formatVnd } from "@/lib/format";
 import { sanitizeRichText } from "@/lib/rich-text.server";
 import { htmlToText } from "@/lib/rich-text";
+import { useT } from "@/lib/i18n/client";
 
 type PreviewMilestone = { title: string; deadline: string; budget: string; output: string };
 
@@ -65,6 +66,7 @@ function toPreviewTier(tier: RewardTierPayload, index: number): RewardTier {
  * đang soạn — chưa cần lưu. Chỉ để xem: không có nút ủng hộ, số liệu gây quỹ bắt đầu từ 0.
  */
 export function CampaignPreview(props: CampaignPreviewProps) {
+  const t = useT();
   const { onClose } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -104,29 +106,29 @@ export function CampaignPreview(props: CampaignPreviewProps) {
     >
       <div className="campaign-preview-bar">
         <span className="campaign-preview-badge">
-          <Icon name="eye" size={16} /> Bản xem trước — chưa công khai
+          <Icon name="eye" size={16} /> {t("Bản xem trước — chưa công khai")}
         </span>
         <button className="button button-dark button-sm" type="button" onClick={onClose}>
-          <Icon name="x" size={16} /> Đóng xem trước
+          <Icon name="x" size={16} /> {t("Đóng xem trước")}
         </button>
       </div>
 
       <div className="campaign-preview-page">
         <p className="campaign-preview-crumbs">
-          {props.category || "Chưa chọn lĩnh vực"}
+          {props.category || t("Chưa chọn lĩnh vực")}
           {props.location && <> · <Icon name="location" size={14} /> {props.location}</>}
         </p>
-        <h1 className="detail-title" id={titleId}>{props.title || "Chưa đặt tên dự án"}</h1>
+        <h1 className="detail-title" id={titleId}>{props.title || t("Chưa đặt tên dự án")}</h1>
 
         <div className="campaign-preview-hero">
           <div>
             <figure className="detail-cover">
               {props.videoUrl ? (
-                <VideoPlayer url={props.videoUrl} title={props.title || "Video giới thiệu"} />
+                <VideoPlayer url={props.videoUrl} title={props.title || t("Video giới thiệu")} />
               ) : cover ? (
                 <>
-                  <Image src={cover.src} alt={cover.alt} fill sizes="(max-width: 960px) 100vw, 720px" unoptimized />
-                  {cover.illustrative && <figcaption>Ảnh minh họa theo lĩnh vực</figcaption>}
+                  <Image src={cover.src} alt={t(cover.alt)} fill sizes="(max-width: 960px) 100vw, 720px" unoptimized />
+                  {cover.illustrative && <figcaption>{t("Ảnh minh họa theo lĩnh vực")}</figcaption>}
                 </>
               ) : (
                 <span className="campaign-preview-cover-icon" aria-hidden="true">
@@ -137,26 +139,26 @@ export function CampaignPreview(props: CampaignPreviewProps) {
             <p className="campaign-preview-organizer">
               <span className="organizer-avatar" aria-hidden="true">{(props.ownerName || "?").charAt(0).toUpperCase()}</span>
               <span>
-                <b>{props.ownerName || "Bạn"}</b>{" "}
-                {props.organizationName ? <>đang gây quỹ cho <b>{props.organizationName}</b></> : "đang tổ chức gây quỹ"}
+                <b>{props.ownerName || t("Bạn")}</b>{" "}
+                {props.organizationName ? <>{t("đang gây quỹ cho")} <b>{props.organizationName}</b></> : t("đang tổ chức gây quỹ")}
               </span>
             </p>
           </div>
 
-          <aside className="panel fund-card campaign-preview-fund" aria-label="Tiến độ gây quỹ">
+          <aside className="panel fund-card campaign-preview-fund" aria-label={t("Tiến độ gây quỹ")}>
             <p className="fund-amount">0&nbsp;₫</p>
-            <p className="fund-target">đã ủng hộ trên mục tiêu <b>{props.goalAmount > 0 ? formatVnd(props.goalAmount) : "—"}</b></p>
+            <p className="fund-target">{t("đã ủng hộ trên mục tiêu")} <b>{props.goalAmount > 0 ? formatVnd(props.goalAmount) : "—"}</b></p>
             <div className="fund-stat-row">
               <div className="fund-stat">
                 <p className="fund-stat-value num">0</p>
-                <p className="fund-stat-label">lượt ủng hộ</p>
+                <p className="fund-stat-label">{t("lượt ủng hộ")}</p>
               </div>
               <div className="fund-stat">
                 <p className="fund-stat-value num">{fundraisingDays ?? "—"}</p>
-                <p className="fund-stat-label">ngày (đến {formatDay(props.deadline) || "—"})</p>
+                <p className="fund-stat-label">{t("ngày (đến")} {formatDay(props.deadline) || "—"})</p>
               </div>
             </div>
-            <p className="hint">Số ngày còn lại tính từ lúc bạn bấm Phát hành sau khi hồ sơ được duyệt.</p>
+            <p className="hint">{t("Số ngày còn lại tính từ lúc bạn bấm Phát hành sau khi hồ sơ được duyệt.")}</p>
           </aside>
         </div>
 
@@ -164,58 +166,58 @@ export function CampaignPreview(props: CampaignPreviewProps) {
           {props.summary.trim() && <p className="detail-lead campaign-preview-summary">{props.summary.trim()}</p>}
 
           <section className="detail-section">
-            <h2>Câu chuyện dự án</h2>
+            <h2>{t("Câu chuyện dự án")}</h2>
             {hasStory ? (
               <div className="detail-story rich-text" dangerouslySetInnerHTML={{ __html: sanitizeRichText(props.story) }} />
             ) : (
-              <p className="campaign-preview-missing"><Icon name="alert" size={15} /> Chưa viết câu chuyện dự án.</p>
+              <p className="campaign-preview-missing"><Icon name="alert" size={15} /> {t("Chưa viết câu chuyện dự án.")}</p>
             )}
           </section>
 
           <section className="detail-section">
-            <h2>Kế hoạch sử dụng vốn</h2>
+            <h2>{t("Kế hoạch sử dụng vốn")}</h2>
             {hasBudget ? (
               <div className="rich-text" dangerouslySetInnerHTML={{ __html: sanitizeRichText(props.budget) }} />
             ) : (
-              <p className="campaign-preview-missing"><Icon name="alert" size={15} /> Chưa nhập dự toán sử dụng vốn.</p>
+              <p className="campaign-preview-missing"><Icon name="alert" size={15} /> {t("Chưa nhập dự toán sử dụng vốn.")}</p>
             )}
           </section>
 
           <section className="detail-section">
-            <h2>Rủi ro và phương án ứng phó</h2>
+            <h2>{t("Rủi ro và phương án ứng phó")}</h2>
             {hasRisks ? (
               <div className="rich-text" dangerouslySetInnerHTML={{ __html: sanitizeRichText(props.risks) }} />
             ) : (
-              <p className="campaign-preview-missing"><Icon name="alert" size={15} /> Chưa nêu rủi ro và phương án ứng phó.</p>
+              <p className="campaign-preview-missing"><Icon name="alert" size={15} /> {t("Chưa nêu rủi ro và phương án ứng phó.")}</p>
             )}
           </section>
 
           <section className="detail-section">
-            <h2>Kế hoạch theo mốc</h2>
+            <h2>{t("Kế hoạch theo mốc")}</h2>
             {props.milestones.length > 0 ? (
               <>
                 <ol className="campaign-preview-milestones">
                   {props.milestones.map((m, index) => (
                     <li key={index}>
-                      <b>{m.title}</b>
+                      <b>{t(m.title)}</b>
                       <span className="hint">
-                        {m.deadline ? `Hạn ${formatDay(m.deadline)}` : "Chưa đặt hạn"}
+                        {m.deadline ? t("Hạn {v1}", { v1: formatDay(m.deadline) }) : t("Chưa đặt hạn")}
                         {m.budget ? ` · ${formatVnd(Number(m.budget))}` : ""}
                       </span>
                       {m.output.trim() && <p>{m.output.trim()}</p>}
                     </li>
                   ))}
                 </ol>
-                <p className="hint">Tổng ngân sách các mốc: <b>{formatVnd(plannedBudget)}</b></p>
+                <p className="hint">{t("Tổng ngân sách các mốc:")} <b>{formatVnd(plannedBudget)}</b></p>
               </>
             ) : (
-              <p className="campaign-preview-missing"><Icon name="alert" size={15} /> Chưa có mốc nào.</p>
+              <p className="campaign-preview-missing"><Icon name="alert" size={15} /> {t("Chưa có mốc nào.")}</p>
             )}
           </section>
 
           {props.tiers.length > 0 && (
             <section className="detail-section">
-              <h2>Quà tri ân</h2>
+              <h2>{t("Quà tri ân")}</h2>
               <div className="campaign-preview-rewards">
                 {props.tiers.map((tier, index) => <RewardCard key={index} tier={toPreviewTier(tier, index)} />)}
               </div>

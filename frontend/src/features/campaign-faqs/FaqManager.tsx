@@ -15,6 +15,7 @@ import {
   type CampaignFaq,
   type CampaignFaqPayload,
 } from "@/lib/api/campaign-faqs";
+import { useT } from "@/lib/i18n/client";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -25,24 +26,25 @@ function message(err: unknown, fallback: string): string {
 }
 
 function FaqFields({ value, onChange }: { value: CampaignFaqPayload; onChange: (next: CampaignFaqPayload) => void }) {
+  const t = useT();
   return (
     <div className="faq-fields">
       <label className="field">
-        <span>Câu hỏi</span>
+        <span>{t("Câu hỏi")}</span>
         <input
           value={value.question}
           maxLength={FAQ_QUESTION_MAX}
-          placeholder="Ví dụ: Khi nào tôi nhận được quà?"
+          placeholder={t("Ví dụ: Khi nào tôi nhận được quà?")}
           onChange={(e) => onChange({ ...value, question: e.target.value })}
         />
       </label>
       <label className="field">
-        <span>Câu trả lời</span>
+        <span>{t("Câu trả lời")}</span>
         <textarea
           rows={4}
           value={value.answer}
           maxLength={FAQ_ANSWER_MAX}
-          placeholder="Trả lời ngắn gọn, rõ ràng"
+          placeholder={t("Trả lời ngắn gọn, rõ ràng")}
           onChange={(e) => onChange({ ...value, answer: e.target.value })}
         />
         <small className="hint">{value.answer.length}/{FAQ_ANSWER_MAX}</small>
@@ -56,6 +58,7 @@ function FaqFields({ value, onChange }: { value: CampaignFaqPayload; onChange: (
  * sửa hoặc bổ sung bất kỳ lúc nào khi dự án chưa kết thúc. Hiện ở tab "Hỏi đáp" trên trang dự án.
  */
 export function FaqManager({ campaignId, closed }: { campaignId: string; closed: boolean }) {
+  const t = useT();
   const [faqs, setFaqs] = useState<CampaignFaq[]>([]);
   const [state, setState] = useState<LoadState>("loading");
   const [reloadKey, setReloadKey] = useState(0);
@@ -94,9 +97,9 @@ export function FaqManager({ campaignId, closed }: { campaignId: string; closed:
       const created = await createCampaignFaq(campaignId, { question: draft.question.trim(), answer: draft.answer.trim(), sortOrder: faqs.length });
       setFaqs((prev) => [...prev, created]);
       setDraft(EMPTY);
-      setNotice("Đã thêm câu hỏi.");
+      setNotice(t("Đã thêm câu hỏi."));
     } catch (err) {
-      setError(message(err, "Không thêm được câu hỏi."));
+      setError(message(err, t("Không thêm được câu hỏi.")));
     } finally {
       setBusy(null);
     }
@@ -116,9 +119,9 @@ export function FaqManager({ campaignId, closed }: { campaignId: string; closed:
       const updated = await updateCampaignFaq(editing.id, { question: editing.draft.question.trim(), answer: editing.draft.answer.trim() });
       setFaqs((prev) => prev.map((faq) => (faq.id === updated.id ? updated : faq)));
       setEditing(null);
-      setNotice("Đã lưu câu hỏi.");
+      setNotice(t("Đã lưu câu hỏi."));
     } catch (err) {
-      setError(message(err, "Không lưu được câu hỏi."));
+      setError(message(err, t("Không lưu được câu hỏi.")));
     } finally {
       setBusy(null);
     }
@@ -131,9 +134,9 @@ export function FaqManager({ campaignId, closed }: { campaignId: string; closed:
     try {
       await deleteCampaignFaq(faq.id);
       setFaqs((prev) => prev.filter((item) => item.id !== faq.id));
-      setNotice("Đã xóa câu hỏi.");
+      setNotice(t("Đã xóa câu hỏi."));
     } catch (err) {
-      setError(message(err, "Không xóa được câu hỏi."));
+      setError(message(err, t("Không xóa được câu hỏi.")));
     } finally {
       setBusy(null);
     }
@@ -154,19 +157,19 @@ export function FaqManager({ campaignId, closed }: { campaignId: string; closed:
         updateCampaignFaq(next[target].id, { sortOrder: target }),
       ]);
     } catch (err) {
-      setError(message(err, "Không đổi được thứ tự."));
+      setError(message(err, t("Không đổi được thứ tự.")));
       setReloadKey((k) => k + 1);
     } finally {
       setBusy(null);
     }
   };
 
-  if (state === "loading") return <p className="hint" role="status">Đang tải câu hỏi thường gặp…</p>;
+  if (state === "loading") return <p className="hint" role="status">{t("Đang tải câu hỏi thường gặp…")}</p>;
   if (state === "error") {
     return (
       <p className="form-error" role="alert">
-        Không tải được câu hỏi thường gặp.{" "}
-        <button className="link-button" type="button" onClick={() => { setState("loading"); setReloadKey((k) => k + 1); }}>Thử lại</button>
+        {t("Không tải được câu hỏi thường gặp.")}{" "}
+        <button className="link-button" type="button" onClick={() => { setState("loading"); setReloadKey((k) => k + 1); }}>{t("Thử lại")}</button>
       </p>
     );
   }
@@ -174,12 +177,11 @@ export function FaqManager({ campaignId, closed }: { campaignId: string; closed:
   return (
     <div className="faq-manager">
       <p className="hint">
-        Trả lời trước những câu người ủng hộ hay hỏi (giao quà, cách dùng tiền, tiến độ…). Câu hỏi hiện ở tab <b>Hỏi đáp</b> trên
-        trang dự án; bạn sửa hoặc bổ sung được bất kỳ lúc nào khi dự án chưa kết thúc.
+        {t("Trả lời trước những câu người ủng hộ hay hỏi (giao quà, cách dùng tiền, tiến độ…). Câu hỏi hiện ở tab")} <b>{t("Hỏi đáp")}</b> {t("trên trang dự án; bạn sửa hoặc bổ sung được bất kỳ lúc nào khi dự án chưa kết thúc.")}
       </p>
 
       {faqs.length === 0 ? (
-        <p className="hint">Chưa có câu hỏi nào.</p>
+        <p className="hint">{t("Chưa có câu hỏi nào.")}</p>
       ) : (
         <ol className="faq-manager-list">
           {faqs.map((faq, index) => (
@@ -189,28 +191,28 @@ export function FaqManager({ campaignId, closed }: { campaignId: string; closed:
                   <FaqFields value={editing.draft} onChange={(next) => setEditing({ id: faq.id, draft: next })} />
                   <div className="own-actions">
                     <button className="button button-primary button-sm" type="submit" disabled={busy === faq.id}>
-                      {busy === faq.id ? "Đang lưu…" : "Lưu"}
+                      {busy === faq.id ? t("Đang lưu…") : t("Lưu")}
                     </button>
-                    <button className="button button-ghost button-sm" type="button" onClick={() => setEditing(null)}>Hủy</button>
+                    <button className="button button-ghost button-sm" type="button" onClick={() => setEditing(null)}>{t("Hủy")}</button>
                   </div>
                 </form>
               ) : (
                 <>
-                  <b>{faq.question}</b>
-                  <p>{faq.answer}</p>
+                  <b>{t(faq.question)}</b>
+                  <p>{t(faq.answer)}</p>
                   {!closed && (
                     <div className="own-actions">
                       <button className="button button-outline button-sm" type="button" onClick={() => { setEditing({ id: faq.id, draft: { question: faq.question, answer: faq.answer } }); setError(""); }}>
-                        Sửa
+                        {t("Sửa")}
                       </button>
-                      <button className="button button-ghost button-sm" type="button" disabled={busy !== null || index === 0} onClick={() => void move(index, -1)} aria-label={`Đưa câu ${index + 1} lên trên`}>
+                      <button className="button button-ghost button-sm" type="button" disabled={busy !== null || index === 0} onClick={() => void move(index, -1)} aria-label={t("Đưa câu {v1} lên trên", { v1: index + 1 })}>
                         ↑
                       </button>
-                      <button className="button button-ghost button-sm" type="button" disabled={busy !== null || index === faqs.length - 1} onClick={() => void move(index, 1)} aria-label={`Đưa câu ${index + 1} xuống dưới`}>
+                      <button className="button button-ghost button-sm" type="button" disabled={busy !== null || index === faqs.length - 1} onClick={() => void move(index, 1)} aria-label={t("Đưa câu {v1} xuống dưới", { v1: index + 1 })}>
                         ↓
                       </button>
                       <button className="link-danger" type="button" disabled={busy === faq.id} onClick={() => void remove(faq)}>
-                        Xóa
+                        {t("Xóa")}
                       </button>
                     </div>
                   )}
@@ -222,17 +224,17 @@ export function FaqManager({ campaignId, closed }: { campaignId: string; closed:
       )}
 
       {closed ? (
-        <p className="hint">Dự án đã kết thúc nên không thêm hoặc sửa câu hỏi được nữa.</p>
+        <p className="hint">{t("Dự án đã kết thúc nên không thêm hoặc sửa câu hỏi được nữa.")}</p>
       ) : faqs.length < MAX_FAQS ? (
         <form className="faq-manager-add" onSubmit={add}>
-          <p className="reward-add-title">Thêm câu hỏi</p>
+          <p className="reward-add-title">{t("Thêm câu hỏi")}</p>
           <FaqFields value={draft} onChange={(next) => { setDraft(next); setNotice(""); }} />
           <button className="button button-primary button-sm" type="submit" disabled={busy === "new"}>
-            {busy === "new" ? "Đang thêm…" : "Thêm câu hỏi"}
+            {busy === "new" ? t("Đang thêm…") : t("Thêm câu hỏi")}
           </button>
         </form>
       ) : (
-        <p className="hint">Đã đủ {MAX_FAQS} câu hỏi.</p>
+        <p className="hint">{t("Đã đủ")} {MAX_FAQS} {t("câu hỏi.")}</p>
       )}
 
       {error && <p className="form-error" role="alert">{error}</p>}

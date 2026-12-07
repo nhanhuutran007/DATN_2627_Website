@@ -39,7 +39,7 @@ export function LanguageSwitcher() {
       >
         {LOCALES.map((value) => (
           <option key={value} value={value}>
-            {LOCALE_NAMES[value]}
+            {t(LOCALE_NAMES[value])}
           </option>
         ))}
       </select>

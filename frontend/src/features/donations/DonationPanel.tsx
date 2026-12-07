@@ -228,7 +228,7 @@ export function DonationPanel({
       // Máy chủ ghi nhận cam kết ngay (không có bước thanh toán lúc này).
       setDonation(created);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không kết nối được máy chủ. Vui lòng thử lại.");
+      setError(err instanceof ApiError ? err.message : t("Không kết nối được máy chủ. Vui lòng thử lại."));
     } finally {
       setLoading(false);
     }
@@ -241,7 +241,7 @@ export function DonationPanel({
     try {
       setDonation(await cancelDonation(donation.id));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không hủy được giao dịch. Vui lòng thử lại.");
+      setError(err instanceof ApiError ? err.message : t("Không hủy được giao dịch. Vui lòng thử lại."));
     } finally {
       setCancelling(false);
     }
@@ -296,13 +296,13 @@ export function DonationPanel({
   if (donation && donation.status !== "completed") {
     const pending = donation.status === "pending";
     const outcomes: Partial<Record<ApiDonationStatus, { title: string; text: string }>> = {
-      pending: { title: "Giao dịch đang chờ thanh toán", text: "Giao dịch chưa thanh toán sẽ tự hết hạn sau 30 phút." },
-      cancelled: { title: "Đã hủy cam kết", text: "Không có khoản tiền nào được ghi nhận." },
-      expired: { title: "Cam kết đã hết hạn", text: t("Khoản này không được thanh toán trong {n} ngày sau khi dự án đạt mục tiêu nên đã tự hủy. Bạn không bị trừ tiền.", { n: PAYMENT_WINDOW_DAYS }) },
-      failed: { title: "Thanh toán không thành công", text: "Không có khoản tiền nào được ghi nhận. Bạn có thể thử lại." },
-      refunded: { title: "Khoản ủng hộ đã được hoàn tiền", text: "" },
+      pending: { title: t("Giao dịch đang chờ thanh toán"), text: t("Giao dịch chưa thanh toán sẽ tự hết hạn sau 30 phút.") },
+      cancelled: { title: t("Đã hủy cam kết"), text: t("Không có khoản tiền nào được ghi nhận.") },
+      expired: { title: t("Cam kết đã hết hạn"), text: t("Khoản này không được thanh toán trong {n} ngày sau khi dự án đạt mục tiêu nên đã tự hủy. Bạn không bị trừ tiền.", { n: PAYMENT_WINDOW_DAYS }) },
+      failed: { title: t("Thanh toán không thành công"), text: t("Không có khoản tiền nào được ghi nhận. Bạn có thể thử lại.") },
+      refunded: { title: t("Khoản ủng hộ đã được hoàn tiền"), text: "" },
     };
-    const outcome = outcomes[donation.status] ?? { title: "Giao dịch đã kết thúc", text: "" };
+    const outcome = outcomes[donation.status] ?? { title: t("Giao dịch đã kết thúc"), text: "" };
     return (
       <div className="donate-result" aria-live="polite">
         <h2>{t(outcome.title)}</h2>
@@ -509,7 +509,7 @@ export function DonationPanel({
         <h2 id={`${amountId}-summary`}>{t("Khoản ủng hộ của bạn")}</h2>
         <dl>
           <div><dt>{t("Số tiền cam kết")}</dt><dd className="num">{formatVnd(amount)}</dd></div>
-          {selectedTier && <div><dt>{t("Phần quà")}</dt><dd>{selectedTier.title}</dd></div>}
+          {selectedTier && <div><dt>{t("Phần quà")}</dt><dd>{t(selectedTier.title)}</dd></div>}
           {selectedTier && bonus > 0 && <div><dt>{t("Ủng hộ thêm")}</dt><dd className="num">{formatVnd(bonus)}</dd></div>}
         </dl>
       </section>

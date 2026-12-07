@@ -88,7 +88,7 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
         </Link>
         <Link className="logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
           <LogoMark className="logo-mark" />
-          <span className="logo-text">GÓP <b>MẦM</b></span>
+          <span className="logo-text">{t("GÓP")} <b>{t("MẦM")}</b></span>
         </Link>
         <span aria-hidden="true" />
       </header>
@@ -97,7 +97,7 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
         <div className="donate-card">
           <div className="donate-card-head">
             <div>
-              <h1>{campaign.title}</h1>
+              <h1>{t(campaign.title)}</h1>
               {campaign.organization && (
                 <p className="donate-beneficiary">
                   <Icon name="shield" size={14} />

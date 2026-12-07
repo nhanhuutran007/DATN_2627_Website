@@ -152,7 +152,7 @@ export function HeroMarquee({ campaigns }: { campaigns: Campaign[] }) {
                 <Image src={cover.src} alt="" fill sizes="380px" loading="eager" unoptimized={!cover.illustrative} />
                 <span className="hero-tile-caption">
                   <span className="hero-tile-cat">{t(campaign.category)}</span>
-                  <span className="hero-tile-title">{campaign.title}</span>
+                  <span className="hero-tile-title">{t(campaign.title)}</span>
                   <span className="hero-tile-bar" aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>
                 </span>
               </Link>

@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { apiCampaignToView, fetchCampaigns, spreadCategoryImages } from "@/lib/api/campaigns";
 import { categoryCover, categoryIcon } from "@/lib/covers";
 import { campaigns as mockCampaigns, type Campaign } from "@/lib/data/campaigns";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 const PER_CATEGORY = 3;
 
@@ -40,25 +41,27 @@ async function loadHub(): Promise<HubData> {
 
 /** Trang khám phá kiểu GoFundMe Discover: lưới lĩnh vực, rồi vài dự án tiêu biểu của từng lĩnh vực. */
 export async function DiscoverHub() {
+  const t = await getT();
+  const locale = await getLocale();
+  const lower = (name: string) => (locale === "en" ? t(name).toLocaleLowerCase("en") : name.toLocaleLowerCase("vi"));
   const { live, groups } = await loadHub();
   const withProjects = groups.filter((group) => group.items.length > 0);
 
   return (
     <>
       <section className="container discover-hero" aria-labelledby="discover-title">
-        <h1 id="discover-title">Khám phá dự án theo lĩnh vực</h1>
+        <h1 id="discover-title">{t("Khám phá dự án theo lĩnh vực")}</h1>
         <p>
-          Cộng đồng đang gây quỹ cho những điều họ tâm huyết. Mọi dự án ở đây đều đã được quản trị viên duyệt trước khi
-          công khai.
+          {t("Cộng đồng đang gây quỹ cho những điều họ tâm huyết. Mọi dự án ở đây đều đã được quản trị viên duyệt trước khi công khai.")}
         </p>
         <div className="discover-hero-actions">
-          <Link className="hero-button hero-button-primary" href="/tao-chien-dich">Tạo chiến dịch</Link>
-          <Link className="hero-button hero-button-outline" href="/tim-kiem">Xem tất cả dự án</Link>
+          <Link className="hero-button hero-button-primary" href="/tao-chien-dich">{t("Tạo chiến dịch")}</Link>
+          <Link className="hero-button hero-button-outline" href="/tim-kiem">{t("Xem tất cả dự án")}</Link>
         </div>
-        {!live && <p className="sample-flag">Dữ liệu mẫu — không kết nối được máy chủ</p>}
+        {!live && <p className="sample-flag">{t("Dữ liệu mẫu — không kết nối được máy chủ")}</p>}
       </section>
 
-      <nav className="container discover-cats" aria-label="Lĩnh vực">
+      <nav className="container discover-cats" aria-label={t("Lĩnh vực")}>
         <ul>
           {groups.map((group) => {
             const cover = categoryCover(group.name, group.imageUrl);
@@ -73,7 +76,7 @@ export async function DiscoverHub() {
                 ) : (
                   <span className="discover-cat-icon"><Icon name={categoryIcon(group.name)} size={44} /></span>
                 )}
-                <span className="discover-cat-name">{group.name}</span>
+                <span className="discover-cat-name">{t(group.name)}</span>
               </Link>
             </li>
             );
@@ -83,19 +86,19 @@ export async function DiscoverHub() {
 
       <div className="container discover-groups">
         {withProjects.length === 0 ? (
-          <p className="muted-center">Chưa có dự án nào được công khai.</p>
+          <p className="muted-center">{t("Chưa có dự án nào được công khai.")}</p>
         ) : (
           withProjects.map((group, index) => (
             <section className="discover-group" key={group.name} aria-labelledby={`nhom-${index}`}>
-              <h2 id={`nhom-${index}`}>Dự án {group.name.toLocaleLowerCase("vi")}</h2>
+              <h2 id={`nhom-${index}`}>{t("Dự án {category}", { category: lower(group.name) })}</h2>
               <div className="card-grid">
                 {spreadCategoryImages(group.items).map((campaign) => <CampaignCard campaign={campaign} key={campaign.slug} />)}
               </div>
               <div className="discover-more">
                 <Link className="button button-outline" href={categoryHref(group.name)}>
                   {group.total > group.items.length
-                    ? `Xem tất cả ${group.total.toLocaleString("vi-VN")} dự án`
-                    : `Xem lĩnh vực ${group.name.toLocaleLowerCase("vi")}`}
+                    ? t("Xem tất cả {v1} dự án", { v1: group.total.toLocaleString("vi-VN") })
+                    : t("Xem lĩnh vực {v1}", { v1: lower(group.name) })}
                 </Link>
               </div>
             </section>

@@ -7,6 +7,7 @@ import { fetchCampaign, reviewStatusLabel, type ApiCampaign, type ApiCampaignSta
 import { useAuthUser, useIsAuthenticated } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { sanitizeRichText } from "@/lib/rich-text.server";
+import { useT } from "@/lib/i18n/client";
 
 const EDITABLE: ApiCampaignStatus[] = ["draft", "rejected", "needs_info"];
 
@@ -23,6 +24,7 @@ function formatDate(value: string): string {
  * Người khác (hoặc ID không tồn tại) thấy trang "Không tìm thấy dự án".
  */
 export function UnpublishedCampaignPreview({ id }: { id: string }) {
+  const t = useT();
   const authenticated = useIsAuthenticated();
   const user = useAuthUser();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -42,7 +44,7 @@ export function UnpublishedCampaignPreview({ id }: { id: string }) {
   if (authenticated && !current) {
     return (
       <main className="container status-page" aria-busy="true">
-        <p>Đang tải hồ sơ…</p>
+        <p>{t("Đang tải hồ sơ…")}</p>
       </main>
     );
   }
@@ -53,11 +55,11 @@ export function UnpublishedCampaignPreview({ id }: { id: string }) {
       <main className="container status-page">
         <div>
           <p className="status-code num" aria-hidden="true">404</p>
-          <h1>Không tìm thấy dự án</h1>
-          <p>Dự án không tồn tại, đã được gỡ hoặc chưa được công khai.</p>
+          <h1>{t("Không tìm thấy dự án")}</h1>
+          <p>{t("Dự án không tồn tại, đã được gỡ hoặc chưa được công khai.")}</p>
           <div className="status-actions">
-            <Link className="button button-primary" href="/du-an">Khám phá dự án</Link>
-            <Link className="button button-outline" href="/">Về trang chủ</Link>
+            <Link className="button button-primary" href="/du-an">{t("Khám phá dự án")}</Link>
+            <Link className="button button-outline" href="/">{t("Về trang chủ")}</Link>
           </div>
         </div>
       </main>
@@ -71,18 +73,18 @@ export function UnpublishedCampaignPreview({ id }: { id: string }) {
   return (
     <main className="container preview-page">
       <p className="preview-banner" role="status">
-        <b>{reviewStatusLabel(campaign.status)}</b> · Bản xem trước: hồ sơ chưa công khai, chỉ chủ dự án và quản trị viên xem được.
+        <b>{reviewStatusLabel(campaign.status)}</b> {t("· Bản xem trước: hồ sơ chưa công khai, chỉ chủ dự án và quản trị viên xem được.")}
       </p>
       {note && (
         <p className="preview-note">
-          <b>Lý do từ quản trị viên:</b> {note}
+          <b>{t("Lý do từ quản trị viên:")}</b> {note}
         </p>
       )}
-      <h1>{campaign.title}</h1>
+      <h1>{t(campaign.title)}</h1>
       <p className="preview-meta">
         {campaign.category}
-        {campaign.location ? ` · ${campaign.location}` : ""} · Mục tiêu {formatVnd(Number(campaign.goalAmount))}
-        {campaign.endDate ? ` · Kết thúc ${formatDate(campaign.endDate)}` : ""}
+        {campaign.location ? ` · ${campaign.location}` : ""} {t("· Mục tiêu")} {formatVnd(Number(campaign.goalAmount))}
+        {campaign.endDate ? t(" · Kết thúc {v1}", { v1: formatDate(campaign.endDate) }) : ""}
       </p>
       {campaign.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- ảnh do người dùng tải lên, kích thước không cố định
@@ -93,11 +95,11 @@ export function UnpublishedCampaignPreview({ id }: { id: string }) {
       <div className="status-actions">
         {canEdit && (
           <Link className="button button-primary" href={`/tao-chien-dich?sua=${encodeURIComponent(campaign.id)}`}>
-            Sửa hồ sơ
+            {t("Sửa hồ sơ")}
           </Link>
         )}
         <Link className="button button-outline" href={isOwner ? "/dashboard" : "/admin/cho-duyet"}>
-          {isOwner ? "Về trang quản lý" : "Về trang quản trị"}
+          {isOwner ? t("Về trang quản lý") : t("Về trang quản trị")}
         </Link>
       </div>
     </main>

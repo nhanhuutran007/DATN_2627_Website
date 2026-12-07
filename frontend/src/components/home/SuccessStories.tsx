@@ -7,7 +7,6 @@ import { Icon } from "@/components/ui/Icon";
 import { spreadCategoryImages } from "@/lib/api/campaigns";
 import { coverFor } from "@/lib/covers";
 import { campaignProgress, type Campaign } from "@/lib/data/campaigns";
-import { formatVnd, formatVndShort } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 
 type SuccessStoriesProps = {
@@ -31,7 +30,7 @@ export function SuccessStories({ campaigns }: SuccessStoriesProps) {
           <div>
             <span className="pill">{t("Đã đạt mục tiêu")}</span>
             <h2 id="cau-chuyen-thanh-cong">{t("Câu chuyện thành công")}</h2>
-            <p>{t("Những dự án đã thành hiện thực nhờ cộng đồng — xem tiền ủng hộ đã được dùng vào việc gì.")}</p>
+            <p>{t("Những dự án đã thành hiện thực nhờ cộng đồng chung tay góp mầm.")}</p>
           </div>
           <Link className="button button-outline button-sm" href="/tim-kiem?trang-thai=success">{t("Xem các dự án đã thành công")}</Link>
         </div>
@@ -69,13 +68,10 @@ function StoryCard({ campaign, lead = false }: { campaign: Campaign; lead?: bool
       </Link>
       <div className="success-body">
         <span className="success-category">{t(campaign.category)}</span>
-        <h3><Link href={href}>{campaign.title}</Link></h3>
-        {lead && campaign.summary && <p className="success-summary">{campaign.summary}</p>}
+        <h3><Link href={href}>{t(campaign.title)}</Link></h3>
+        {lead && campaign.summary && <p className="success-summary">{t(campaign.summary)}</p>}
         <p className="success-facts">
-          <b title={formatVnd(campaign.raised)}>{formatVndShort(campaign.raised)}</b> {t("từ")}{" "}
-          <b>{campaign.backers.toLocaleString("vi-VN")}</b> {t("người ủng hộ")}
-          <span aria-hidden="true"> · </span>
-          <span>{campaign.organization ? t("cho {name}", { name: campaign.organization.name }) : t("bởi {name}", { name: campaign.owner })}</span>
+          {campaign.organization ? t("cho {name}", { name: campaign.organization.name }) : t("bởi {name}", { name: campaign.owner })}
         </p>
         {lead && (
           <Link className="success-more" href={href}>

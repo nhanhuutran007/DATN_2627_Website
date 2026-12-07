@@ -3,6 +3,7 @@
 import { useEffect, useId } from "react";
 
 import { fetchMyBankAccount } from "@/lib/api/users";
+import { useT } from "@/lib/i18n/client";
 
 /** Tài khoản ngân hàng nhận tiền (hoàn tiền SePay): ô nhập + kiểm tra giống máy chủ. */
 
@@ -84,6 +85,7 @@ export function BankFields({
   hint: string;
   legend?: string;
 }) {
+  const t = useT();
   const banksId = useId();
   // Báo lỗi tên ngay khi đã nhập (ô trống thì chờ tới lúc lưu mới báo).
   const nameError = value.accountName.trim() ? accountNameError(value.accountName) : "";
@@ -92,7 +94,7 @@ export function BankFields({
       <legend>{legend}</legend>
       <p className="hint">{hint}</p>
       <label className="field">
-        <span>Ngân hàng</span>
+        <span>{t("Ngân hàng")}</span>
         <input
           list={banksId}
           maxLength={100}
@@ -106,18 +108,18 @@ export function BankFields({
         </datalist>
       </label>
       <label className="field">
-        <span>Số tài khoản</span>
+        <span>{t("Số tài khoản")}</span>
         <input
           inputMode="numeric"
           maxLength={30}
           autoComplete="off"
-          placeholder="Chỉ gồm chữ số"
+          placeholder={t("Chỉ gồm chữ số")}
           value={value.accountNumber}
           onChange={(e) => onChange({ ...value, accountNumber: e.target.value })}
         />
       </label>
       <label className="field">
-        <span>Tên chủ tài khoản</span>
+        <span>{t("Tên chủ tài khoản")}</span>
         <input
           maxLength={ACCOUNT_NAME_MAX}
           autoComplete="off"

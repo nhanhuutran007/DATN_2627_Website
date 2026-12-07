@@ -75,11 +75,11 @@ export async function SiteFooter() {
         <div className="footer-bottom-row">
           <Link className="logo footer-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
             <LogoMark className="logo-mark" />
-            <span className="logo-text">GÓP <b>MẦM</b></span>
+            <span className="logo-text">{t("GÓP")} <b>{t("MẦM")}</b></span>
           </Link>
           <LanguageSwitcher />
         </div>
-        <p className="footer-copy">© 2026 Góp Mầm</p>
+        <p className="footer-copy">{t("© 2026 Góp Mầm")}</p>
       </div>
     </footer>
   );

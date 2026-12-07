@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 import { ApiError } from "@/lib/api";
 import { fetchCampaignPrediction, type AiContentEffect, type AiFactor, type AiPredictData } from "@/lib/api/ai";
+import { useT } from "@/lib/i18n/client";
+import { createTranslator, type Translator } from "@/lib/i18n/translate";
 
 /** Gợi ý hành động cho chủ dự án ứng với yếu tố đang kéo khả năng thành công xuống. */
 const IMPROVEMENT_TIPS: Record<string, string> = {
@@ -38,13 +40,13 @@ const FEATURE_SHORT_NAMES: Record<string, string> = {
 };
 
 /** "lĩnh vực, mục tiêu và thời gian kêu gọi" — lấy từ `metrics.features` của mô hình đang chạy. */
-export function modelFeatureSummary(metrics: AiPredictData["metrics"]): string {
+export function modelFeatureSummary(metrics: AiPredictData["metrics"], t: Translator = createTranslator("vi")): string {
   const raw = metrics?.features;
   const names = (Array.isArray(raw) ? raw : ["category_id", "goal_amount", "duration_days"])
     .filter((name): name is string => typeof name === "string")
-    .map((name) => FEATURE_SHORT_NAMES[name] ?? name);
+    .map((name) => t(FEATURE_SHORT_NAMES[name] ?? name));
   if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} và ${names[names.length - 1]}`;
+  return t("{list} và {last}", { list: names.slice(0, -1).join(", "), last: names[names.length - 1] });
 }
 
 /** Tỷ lệ dự án đạt mục tiêu trong dữ liệu huấn luyện khi metrics không gửi kèm (Kickstarter ≈ 40%). */
@@ -94,6 +96,7 @@ function untrainedContent(content: AiContentEffect[] | undefined): string {
  * luôn ghi rõ là tham khảo, không dùng làm căn cứ duyệt hay nhận tiền.
  */
 export function CampaignPredictionCard({ campaignId, variant }: CampaignPredictionCardProps) {
+  const t = useT();
   const [state, setState] = useState<State>({ status: "loading" });
   const [requestKey, setRequestKey] = useState(0);
 
@@ -108,13 +111,13 @@ export function CampaignPredictionCard({ campaignId, variant }: CampaignPredicti
         if (!active) return;
         setState({
           status: "error",
-          message: error instanceof ApiError ? error.message : "Không tải được ước lượng.",
+          message: error instanceof ApiError ? error.message : t("Không tải được ước lượng."),
         });
       });
     return () => {
       active = false;
     };
-  }, [campaignId, requestKey]);
+  }, [campaignId, requestKey, t]);
 
   const retry = () => {
     setState({ status: "loading" });
@@ -122,23 +125,23 @@ export function CampaignPredictionCard({ campaignId, variant }: CampaignPredicti
   };
 
   return (
-    <section className={`prediction-card prediction-${variant}`} aria-label="Ước lượng của mô hình">
+    <section className={`prediction-card prediction-${variant}`} aria-label={t("Ước lượng của mô hình")}>
       <div className="prediction-head">
-        <h3>Ước lượng của mô hình</h3>
-        <span className="tag">Chỉ tham khảo</span>
+        <h3>{t("Ước lượng của mô hình")}</h3>
+        <span className="tag">{t("Chỉ tham khảo")}</span>
       </div>
 
-      {state.status === "loading" && <p className="hint" role="status">Đang tính…</p>}
+      {state.status === "loading" && <p className="hint" role="status">{t("Đang tính…")}</p>}
       {state.status === "unavailable" && (
         <p className="hint">
-          Dịch vụ dự đoán tạm thời gián đoạn.{" "}
-          <button className="link-inline" type="button" onClick={retry}>Thử lại</button>
+          {t("Dịch vụ dự đoán tạm thời gián đoạn.")}{" "}
+          <button className="link-inline" type="button" onClick={retry}>{t("Thử lại")}</button>
         </p>
       )}
       {state.status === "error" && (
         <p className="form-error" role="alert">
-          {state.message}{" "}
-          <button className="link-inline" type="button" onClick={retry}>Thử lại</button>
+          {t(state.message)}{" "}
+          <button className="link-inline" type="button" onClick={retry}>{t("Thử lại")}</button>
         </p>
       )}
       {state.status === "ready" && <PredictionBody data={state.data} variant={variant} />}
@@ -147,6 +150,7 @@ export function CampaignPredictionCard({ campaignId, variant }: CampaignPredicti
 }
 
 function PredictionBody({ data, variant }: { data: AiPredictData; variant: "owner" | "admin" }) {
+  const t = useT();
   const factors = data.factors.slice(0, variant === "admin" ? 3 : 5);
   const tips = variant === "owner" ? improvementTips(data.factors) : [];
   const base = baseSuccessRate(data.metrics);
@@ -156,24 +160,24 @@ function PredictionBody({ data, variant }: { data: AiPredictData; variant: "owne
     <>
       {data.fallback && (
         <p className="hint" role="note">
-          Mô hình học máy tạm không khả dụng. Đây là ước lượng sơ bộ theo công thức kinh nghiệm.
+          {t("Mô hình học máy tạm không khả dụng. Đây là ước lượng sơ bộ theo công thức kinh nghiệm.")}
         </p>
       )}
       <p className="model-figure">
         <span className="num">{Math.round(data.probability * 100)}%</span>
-        <span>khả năng đạt mục tiêu</span>
+        <span>{t("khả năng đạt mục tiêu")}</span>
       </p>
       <p className="prediction-level">
-        <span className={`prediction-level-tag is-${level.tone}`}>{level.label}</span>
-        <span>Mặt bằng chung: khoảng {Math.round(base * 100)}% dự án đạt mục tiêu</span>
+        <span className={`prediction-level-tag is-${level.tone}`}>{t(level.label)}</span>
+        <span>{t("Mặt bằng chung: khoảng")} {Math.round(base * 100)}{t("% dự án đạt mục tiêu")}</span>
       </p>
       {factors.length > 0 && (
         <ul className="model-factors">
           {factors.map((factor) => (
             <li key={factor.feature} title={factor.note}>
-              <span>{factor.label}</span>
+              <span>{t(factor.label)}</span>
               <span className={factor.direction === "UP" ? "up" : "down"}>
-                {factor.direction === "UP" ? "tăng khả năng" : "giảm khả năng"}
+                {factor.direction === "UP" ? t("tăng khả năng") : t("giảm khả năng")}
                 {impactPoints(factor, data.fallback)}
               </span>
             </li>
@@ -185,15 +189,14 @@ function PredictionBody({ data, variant }: { data: AiPredictData; variant: "owne
       ))}
       {data.platform && (
         <p className="hint" role="note">
-          Đã tự hiệu chỉnh theo {data.platform.samples} dự án đã kết thúc trên Góp Mầm: mô hình gốc ước{" "}
-          {Math.round(data.platform.baseProbability * 100)}%, dữ liệu Góp Mầm chiếm {Math.round(data.platform.weight * 100)}% trong
-          kết quả (tăng dần khi có thêm dự án tương tự kết thúc).
-          {untrainedContent(data.platform.content) && ` ${untrainedContent(data.platform.content)}: chưa đủ dữ liệu để học.`}
+          {t("Đã tự hiệu chỉnh theo")} {data.platform.samples} {t("dự án đã kết thúc trên Góp Mầm: mô hình gốc ước")}{" "}
+          {Math.round(data.platform.baseProbability * 100)}{t("%, dữ liệu Góp Mầm chiếm")} {Math.round(data.platform.weight * 100)}{t("% trong kết quả (tăng dần khi có thêm dự án tương tự kết thúc).")}
+          {untrainedContent(data.platform.content) && t(" {v1}: chưa đủ dữ liệu để học.", { v1: untrainedContent(data.platform.content) })}
         </p>
       )}
       {tips.length > 0 && (
         <div className="prediction-tips">
-          <h4>Có thể cải thiện</h4>
+          <h4>{t("Có thể cải thiện")}</h4>
           <ul>
             {tips.map((tip) => <li key={tip}>{tip}</li>)}
           </ul>
@@ -201,12 +204,12 @@ function PredictionBody({ data, variant }: { data: AiPredictData; variant: "owne
       )}
       <p className="fineprint">
         {variant === "admin"
-          ? "Không dùng làm căn cứ duyệt hay từ chối — quyết định thuộc về quản trị viên."
-          : "Chỉ bạn và quản trị viên thấy ước lượng này; nó không ảnh hưởng tới việc duyệt hay nhận tiền."}
+          ? t("Không dùng làm căn cứ duyệt hay từ chối — quyết định thuộc về quản trị viên.")
+          : t("Chỉ bạn và quản trị viên thấy ước lượng này; nó không ảnh hưởng tới việc duyệt hay nhận tiền.")}
         {" "}
         {data.fallback
-          ? "Công thức kinh nghiệm xuất phát từ tỷ lệ thành công chung, không phải kết quả học máy."
-          : `Mô hình ${data.model ?? "dự đoán"} học từ dữ liệu gây quỹ thực tế (Kickstarter), chỉ dựa trên ${modelFeatureSummary(data.metrics)}${data.platform ? ", và tự học thêm từ các dự án đã kết thúc trên Góp Mầm" : ""}.`}
+          ? t("Công thức kinh nghiệm xuất phát từ tỷ lệ thành công chung, không phải kết quả học máy.")
+          : t(data.platform ? "Mô hình {model} học từ dữ liệu gây quỹ thực tế (Kickstarter), chỉ dựa trên {features}, và tự học thêm từ các dự án đã kết thúc trên Góp Mầm." : "Mô hình {model} học từ dữ liệu gây quỹ thực tế (Kickstarter), chỉ dựa trên {features}.", { model: data.model ?? t("dự đoán"), features: modelFeatureSummary(data.metrics, t) })}
       </p>
     </>
   );

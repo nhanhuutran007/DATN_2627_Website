@@ -11,6 +11,7 @@ import { fetchCampaignPosts, likePost, unlikePost, type ApiPost } from "@/lib/ap
 import { formatDateTime, formatDay } from "@/lib/format";
 
 import { PostComments } from "./PostComments";
+import { useT } from "@/lib/i18n/client";
 
 const PAGE_SIZE = 5;
 /** Bài dài hơn chừng này ký tự được thu gọn, bấm "Đọc tiếp" để mở. */
@@ -30,6 +31,7 @@ type CampaignPostsProps = {
 
 /** Bảng tin "Cập nhật" của chiến dịch: bài đăng đánh số, có bài riêng cho người ủng hộ. */
 export function CampaignPosts({ campaignId, organizer, heading, initialSize = 2 }: CampaignPostsProps) {
+  const t = useT();
   const user = useAuthUser();
   const [state, setState] = useState<State>({ status: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -44,12 +46,12 @@ export function CampaignPosts({ campaignId, organizer, heading, initialSize = 2 
         if (active) setState({ status: "ready", items: page.items, total: page.total });
       })
       .catch((error: unknown) => {
-        if (active) setState({ status: "error", message: error instanceof ApiError ? error.message : "Không tải được bài cập nhật." });
+        if (active) setState({ status: "error", message: error instanceof ApiError ? error.message : t("Không tải được bài cập nhật.") });
       });
     return () => {
       active = false;
     };
-  }, [campaignId, initialSize, requestKey, userId]);
+  }, [campaignId, initialSize, requestKey, userId, t]);
 
   const loadMore = async () => {
     if (state.status !== "ready") return;
@@ -72,18 +74,18 @@ export function CampaignPosts({ campaignId, organizer, heading, initialSize = 2 
   const total = state.status === "ready" ? state.total : 0;
   let body: ReactNode;
   if (state.status === "loading") {
-    body = <p className="hint" role="status">Đang tải bài cập nhật…</p>;
+    body = <p className="hint" role="status">{t("Đang tải bài cập nhật…")}</p>;
   } else if (state.status === "error") {
     body = (
       <p className="form-error" role="alert">
-        {state.message}{" "}
+        {t(state.message)}{" "}
         <button className="link-inline" type="button" onClick={() => { setState({ status: "loading" }); setRequestKey((key) => key + 1); }}>
-          Thử lại
+          {t("Thử lại")}
         </button>
       </p>
     );
   } else if (state.items.length === 0) {
-    body = <p className="hint">Người tổ chức chưa đăng bài cập nhật nào.</p>;
+    body = <p className="hint">{t("Người tổ chức chưa đăng bài cập nhật nào.")}</p>;
   } else {
     const remaining = state.total - state.items.length;
     body = (
@@ -95,7 +97,7 @@ export function CampaignPosts({ campaignId, organizer, heading, initialSize = 2 
         </ol>
         {remaining > 0 && (
           <button className="button button-outline section-more" type="button" disabled={loadingMore} onClick={loadMore}>
-            {loadingMore ? "Đang tải…" : `Xem thêm ${remaining} bài cập nhật`}
+            {loadingMore ? t("Đang tải…") : t("Xem thêm {remaining} bài cập nhật", { remaining })}
           </button>
         )}
       </>
@@ -105,7 +107,7 @@ export function CampaignPosts({ campaignId, organizer, heading, initialSize = 2 
   return (
     <>
       <h2 id={heading.id}>
-        {heading.title}
+        {t(heading.title)}
         {total > 0 && <span className="section-count">{total}</span>}
       </h2>
       {body}
@@ -122,6 +124,7 @@ type PostCardProps = {
 };
 
 function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardProps) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -138,7 +141,7 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
       const next = post.liked ? await unlikePost(post.id) : await likePost(post.id);
       onChange({ ...post, ...next });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không thực hiện được. Vui lòng thử lại.");
+      setError(err instanceof ApiError ? err.message : t("Không thực hiện được. Vui lòng thử lại."));
     } finally {
       setBusy(false);
     }
@@ -147,17 +150,17 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
   return (
     <li className="post-card" id={`cap-nhat-${post.number}`}>
       <p className="post-number">
-        Cập nhật #{post.number}
-        {post.visibility === "backers" && <span className="post-badge">Dành cho người ủng hộ</span>}
+        {t("Cập nhật #")}{post.number}
+        {post.visibility === "backers" && <span className="post-badge">{t("Dành cho người ủng hộ")}</span>}
       </p>
-      <h3 className="post-title">{post.title}</h3>
+      <h3 className="post-title">{t(post.title)}</h3>
       <div className="post-head">
         <span className="organizer-avatar" aria-hidden="true">{organizer.charAt(0).toUpperCase()}</span>
         <div>
-          <span>{organizer} · Người tổ chức</span>
+          <span>{organizer} {t("· Người tổ chức")}</span>
           <time dateTime={post.createdAt} title={formatDateTime(post.createdAt)}>
             {formatDay(post.createdAt)}
-            {post.editedAt && <span className="post-edited"> · đã chỉnh sửa</span>}
+            {post.editedAt && <span className="post-edited"> {t("· đã chỉnh sửa")}</span>}
           </time>
         </div>
       </div>
@@ -166,13 +169,13 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
         <div className="post-locked">
           <Icon name="shield" size={20} />
           <div>
-            <p><b>Bài này chỉ dành cho người ủng hộ.</b></p>
+            <p><b>{t("Bài này chỉ dành cho người ủng hộ.")}</b></p>
             <p className="hint">
-              {signedIn ? "Ủng hộ dự án để đọc các bài cập nhật riêng của người tổ chức." : "Đăng nhập nếu bạn đã ủng hộ, hoặc ủng hộ để đọc bài này."}
+              {signedIn ? t("Ủng hộ dự án để đọc các bài cập nhật riêng của người tổ chức.") : t("Đăng nhập nếu bạn đã ủng hộ, hoặc ủng hộ để đọc bài này.")}
             </p>
             <div className="post-locked-actions">
-              <Link className="button button-primary button-sm" href={`/du-an/${encodeURIComponent(campaignId)}/ung-ho`}>Ủng hộ dự án</Link>
-              {!signedIn && <Link className="button button-outline button-sm" href={loginHref}>Đăng nhập</Link>}
+              <Link className="button button-primary button-sm" href={`/du-an/${encodeURIComponent(campaignId)}/ung-ho`}>{t("Ủng hộ dự án")}</Link>
+              {!signedIn && <Link className="button button-outline button-sm" href={loginHref}>{t("Đăng nhập")}</Link>}
             </div>
           </div>
         </div>
@@ -180,7 +183,7 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
         <>
           {post.imageUrl && (
             <div className="timeline-photo post-photo">
-              <Image src={resolveMediaUrl(post.imageUrl)} alt={`Ảnh của bài cập nhật #${post.number}`} fill sizes="(max-width: 700px) 100vw, 640px" unoptimized />
+              <Image src={resolveMediaUrl(post.imageUrl)} alt={t("Ảnh của bài cập nhật #{number}", { number: post.number })} fill sizes="(max-width: 700px) 100vw, 640px" unoptimized />
             </div>
           )}
           <div className="post-body">
@@ -188,7 +191,7 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
           </div>
           {long && (
             <button className="link-inline" type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
-              {expanded ? "Thu gọn" : "Đọc tiếp"}
+              {expanded ? t("Thu gọn") : t("Đọc tiếp")}
             </button>
           )}
         </>
@@ -203,12 +206,12 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
             disabled={busy || post.locked}
             onClick={toggleLike}
           >
-            <Icon name="heart" size={16} /> {post.liked ? "Đã thích" : "Thích"}
+            <Icon name="heart" size={16} /> {post.liked ? t("Đã thích") : t("Thích")}
             {post.likeCount > 0 && <span className="num"> · {post.likeCount}</span>}
           </button>
         ) : (
           <span className="post-like-count">
-            <Icon name="heart" size={16} /> {post.likeCount} lượt thích · <Link href={loginHref}>Đăng nhập</Link> để thích
+            <Icon name="heart" size={16} /> {post.likeCount} {t("lượt thích ·")} <Link href={loginHref}>{t("Đăng nhập")}</Link> {t("để thích")}
           </span>
         )}
         {!post.locked && (
@@ -219,7 +222,7 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
             aria-controls={`binh-luan-${post.id}`}
             onClick={() => setCommentsOpen((value) => !value)}
           >
-            <Icon name="message" size={16} /> Bình luận
+            <Icon name="message" size={16} /> {t("Bình luận")}
             {post.commentCount > 0 && <span className="num"> · {post.commentCount}</span>}
           </button>
         )}

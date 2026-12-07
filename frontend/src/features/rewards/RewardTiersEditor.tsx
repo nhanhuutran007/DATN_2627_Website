@@ -1,6 +1,9 @@
+"use client";
+
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { ImageUploader } from "@/features/media/ImageUploader";
 import { MAX_REWARD_ITEMS, MIN_REWARD_AMOUNT, type RewardTier, type RewardTierPayload } from "@/lib/api/rewards";
+import { useT } from "@/lib/i18n/client";
 
 export type DraftItem = { name: string; quantity: string };
 
@@ -32,21 +35,21 @@ export const emptyTier: DraftTier = {
 
 export const MAX_DRAFT_TIERS = 10;
 
-const isBlank = (t: DraftTier) =>
-  !t.title.trim() && !t.description.trim() && !t.minAmount && !t.limit && !t.delivery && !t.imageUrl && t.items.every((i) => !i.name.trim());
+const isBlank = (entry: DraftTier) =>
+  !entry.title.trim() && !entry.description.trim() && !entry.minAmount && !entry.limit && !entry.delivery && !entry.imageUrl && entry.items.every((i) => !i.name.trim());
 
 /** Mức quà đã lưu → bản nháp để sửa. */
-export function tierToDraft(t: RewardTier): DraftTier {
+export function tierToDraft(entry: RewardTier): DraftTier {
   return {
-    title: t.title,
-    description: t.description,
-    minAmount: String(Number(t.minAmount)),
-    limit: t.quantityLimit ? String(t.quantityLimit) : "",
-    delivery: t.estimatedDelivery ? t.estimatedDelivery.slice(0, 10) : "",
-    imageUrl: t.imageUrl ?? "",
-    items: (t.items ?? []).map((item) => ({ name: item.name, quantity: String(item.quantity) })),
-    shipping: t.requiresShipping ?? true,
-    until: t.availableUntil ? t.availableUntil.slice(0, 10) : "",
+    title: entry.title,
+    description: entry.description,
+    minAmount: String(Number(entry.minAmount)),
+    limit: entry.quantityLimit ? String(entry.quantityLimit) : "",
+    delivery: entry.estimatedDelivery ? entry.estimatedDelivery.slice(0, 10) : "",
+    imageUrl: entry.imageUrl ?? "",
+    items: (entry.items ?? []).map((item) => ({ name: item.name, quantity: String(item.quantity) })),
+    shipping: entry.requiresShipping ?? true,
+    until: entry.availableUntil ? entry.availableUntil.slice(0, 10) : "",
   };
 }
 
@@ -128,25 +131,25 @@ export function validateTiers(tiers: DraftTier[], rules: TierDateRules = {}): st
 }
 
 /** Bản nháp → dữ liệu gửi API (hạn chọn quà tính hết ngày theo giờ Việt Nam). */
-export function draftToPayload(t: DraftTier, sortOrder?: number): RewardTierPayload {
+export function draftToPayload(entry: DraftTier, sortOrder?: number): RewardTierPayload {
   return {
-    title: t.title.trim(),
-    description: t.description.trim(),
-    minAmount: Number(t.minAmount),
-    quantityLimit: t.limit ? Number(t.limit) : null,
-    estimatedDelivery: t.delivery || null,
-    imageUrl: t.imageUrl || null,
-    items: t.items
+    title: entry.title.trim(),
+    description: entry.description.trim(),
+    minAmount: Number(entry.minAmount),
+    quantityLimit: entry.limit ? Number(entry.limit) : null,
+    estimatedDelivery: entry.delivery || null,
+    imageUrl: entry.imageUrl || null,
+    items: entry.items
       .filter((item) => item.name.trim())
       .map((item) => ({ name: item.name.trim(), quantity: Number(item.quantity || "1") })),
-    requiresShipping: t.shipping,
-    availableUntil: t.until ? `${t.until}T23:59:59+07:00` : null,
+    requiresShipping: entry.shipping,
+    availableUntil: entry.until ? `${entry.until}T23:59:59+07:00` : null,
     ...(sortOrder !== undefined ? { sortOrder } : {}),
   };
 }
 
 export function tiersToPayloads(tiers: DraftTier[]): RewardTierPayload[] {
-  return tiers.filter((t) => !isBlank(t)).map((t, index) => draftToPayload(t, index));
+  return tiers.filter((entry) => !isBlank(entry)).map((entry, index) => draftToPayload(entry, index));
 }
 
 type FieldsProps = {
@@ -160,6 +163,7 @@ type FieldsProps = {
 
 /** Các trường của một mức quà kiểu Kickstarter (dùng trong wizard và trang quản lý). */
 export function RewardTierFields({ tier, onChange, lockAmount = false, dateRules = {} }: FieldsProps) {
+  const t = useT();
   const bounds = tierDateBounds(tier, dateRules);
   const set = <K extends keyof DraftTier>(key: K, value: DraftTier[K]) => onChange({ ...tier, [key]: value });
   const setItem = (index: number, patch: Partial<DraftItem>) =>
@@ -169,37 +173,37 @@ export function RewardTierFields({ tier, onChange, lockAmount = false, dateRules
     <div className="reward-fields">
       <div className="field-row">
         <label className="field field-span-2">
-          <span>Tên mức quà</span>
-          <input value={tier.title} maxLength={120} placeholder="Ví dụ: Bộ sổ tay và thư cảm ơn" onChange={(e) => set("title", e.target.value)} />
+          <span>{t("Tên mức quà")}</span>
+          <input value={tier.title} maxLength={120} placeholder={t("Ví dụ: Bộ sổ tay và thư cảm ơn")} onChange={(e) => set("title", e.target.value)} />
         </label>
         <label className="field">
-          <span>Ủng hộ từ (VNĐ)</span>
-          <MoneyInput value={tier.minAmount} placeholder="200.000đ" disabled={lockAmount} onChange={(digits) => set("minAmount", digits)} />
-          {lockAmount && <small className="hint">Không đổi được sau khi phát hành.</small>}
+          <span>{t("Ủng hộ từ (VNĐ)")}</span>
+          <MoneyInput value={tier.minAmount} placeholder={t("200.000đ")} disabled={lockAmount} onChange={(digits) => set("minAmount", digits)} />
+          {lockAmount && <small className="hint">{t("Không đổi được sau khi phát hành.")}</small>}
         </label>
         <label className="field">
-          <span>Số suất</span>
-          <input type="number" min={1} value={tier.limit} placeholder="Không giới hạn" onChange={(e) => set("limit", e.target.value)} />
+          <span>{t("Số suất")}</span>
+          <input type="number" min={1} value={tier.limit} placeholder={t("Không giới hạn")} onChange={(e) => set("limit", e.target.value)} />
         </label>
         <label className="field field-span-4">
-          <span>Mô tả</span>
-          <textarea rows={2} value={tier.description} maxLength={1000} placeholder="Lời cảm ơn và ý nghĩa của phần quà" onChange={(e) => set("description", e.target.value)} />
+          <span>{t("Mô tả")}</span>
+          <textarea rows={2} value={tier.description} maxLength={1000} placeholder={t("Lời cảm ơn và ý nghĩa của phần quà")} onChange={(e) => set("description", e.target.value)} />
         </label>
       </div>
 
       <fieldset className="reward-items-field">
-        <legend>Bao gồm <small>(mỗi món một dòng)</small></legend>
+        <legend>{t("Bao gồm")} <small>{t("(mỗi món một dòng)")}</small></legend>
         {tier.items.map((item, index) => (
           <div className="reward-item-row" key={index}>
             <input
-              aria-label={`Tên món ${index + 1}`}
+              aria-label={t("Tên món {v1}", { v1: index + 1 })}
               value={item.name}
               maxLength={120}
-              placeholder="Ví dụ: Sổ tay dự án"
+              placeholder={t("Ví dụ: Sổ tay dự án")}
               onChange={(e) => setItem(index, { name: e.target.value })}
             />
             <input
-              aria-label={`Số lượng món ${index + 1}`}
+              aria-label={t("Số lượng món {v1}", { v1: index + 1 })}
               type="number"
               min={1}
               max={1000}
@@ -208,27 +212,27 @@ export function RewardTierFields({ tier, onChange, lockAmount = false, dateRules
               onChange={(e) => setItem(index, { quantity: e.target.value })}
             />
             <button className="link-danger" type="button" onClick={() => set("items", tier.items.filter((_, i) => i !== index))}>
-              Xóa<span className="sr-only"> món {index + 1}</span>
+              {t("Xóa")}<span className="sr-only"> {t("món")} {index + 1}</span>
             </button>
           </div>
         ))}
         {tier.items.length < MAX_REWARD_ITEMS && (
           <button className="button button-outline button-sm" type="button" onClick={() => set("items", [...tier.items, { name: "", quantity: "1" }])}>
-            + Thêm món
+            {t("+ Thêm món")}
           </button>
         )}
       </fieldset>
 
       <div className="field-row">
         <label className="field">
-          <span>Hạn chọn quà</span>
+          <span>{t("Hạn chọn quà")}</span>
           <input type="date" min={bounds.untilMin} max={bounds.untilMax} value={tier.until} onChange={(e) => set("until", e.target.value)} />
           <small className="hint">
-            {bounds.untilMax ? `Bỏ trống = đến hết ngày kết thúc (${formatDay(bounds.untilMax)})` : "Bỏ trống = đến hết thời gian gây quỹ"}
+            {bounds.untilMax ? t("Bỏ trống = đến hết ngày kết thúc ({v1})", { v1: formatDay(bounds.untilMax) }) : t("Bỏ trống = đến hết thời gian gây quỹ")}
           </small>
         </label>
         <label className="field">
-          <span>Dự kiến giao{dateRules.requireDelivery && <span className="required-mark" aria-hidden="true"> *</span>}</span>
+          <span>{t("Dự kiến giao")}{dateRules.requireDelivery && <span className="required-mark" aria-hidden="true"> *</span>}</span>
           <input
             type="date"
             min={dateRules.deadline ? bounds.deliveryMin : undefined}
@@ -237,23 +241,23 @@ export function RewardTierFields({ tier, onChange, lockAmount = false, dateRules
             onChange={(e) => set("delivery", e.target.value)}
           />
           <small className="hint">
-            {dateRules.deadline ? `Sau khi kết thúc gây quỹ, từ ${formatDay(bounds.deliveryMin)}` : "Sau khi kết thúc gây quỹ"}
+            {dateRules.deadline ? t("Sau khi kết thúc gây quỹ, từ {v1}", { v1: formatDay(bounds.deliveryMin) }) : t("Sau khi kết thúc gây quỹ")}
           </small>
         </label>
         <fieldset className="field field-span-2 reward-shipping">
-          <legend>Hình thức nhận quà</legend>
+          <legend>{t("Hình thức nhận quà")}</legend>
           <label>
             <input type="radio" checked={tier.shipping} onChange={() => set("shipping", true)} />
-            <span>Gửi tận nơi <small>— hỏi tên, số điện thoại, địa chỉ người nhận</small></span>
+            <span>{t("Gửi tận nơi")} <small>{t("— hỏi tên, số điện thoại, địa chỉ người nhận")}</small></span>
           </label>
           <label>
             <input type="radio" checked={!tier.shipping} onChange={() => set("shipping", false)} />
-            <span>Không cần giao <small>— quà số, ghi danh, thư điện tử</small></span>
+            <span>{t("Không cần giao")} <small>{t("— quà số, ghi danh, thư điện tử")}</small></span>
           </label>
         </fieldset>
       </div>
 
-      <ImageUploader label="Ảnh phần quà (không bắt buộc)" value={tier.imageUrl} purpose="campaign_image" onChange={(url) => set("imageUrl", url)} />
+      <ImageUploader label={t("Ảnh phần quà (không bắt buộc)")} value={tier.imageUrl} purpose="campaign_image" onChange={(url) => set("imageUrl", url)} />
     </div>
   );
 }
@@ -266,26 +270,26 @@ type Props = {
 
 /** Soạn danh sách mức ủng hộ & phần quà (dùng trong wizard tạo dự án). */
 export function RewardTiersEditor({ tiers, onChange, dateRules }: Props) {
+  const t = useT();
   return (
     <div className="reward-editor">
-      <h3>Mức ủng hộ &amp; phần quà <small>(tùy chọn)</small></h3>
+      <h3>{t("Mức ủng hộ & phần quà")} <small>{t("(tùy chọn)")}</small></h3>
       <p className="hint">
-        Mỗi mức nêu rõ số tiền, các món bao gồm, thời gian dự kiến giao và hình thức nhận quà. Sau khi dự án phát hành, số
-        tiền tối thiểu của mỗi mức không thay đổi được để giữ đúng cam kết với người đã ủng hộ.
+        {t("Mỗi mức nêu rõ số tiền, các món bao gồm, thời gian dự kiến giao và hình thức nhận quà. Sau khi dự án phát hành, số tiền tối thiểu của mỗi mức không thay đổi được để giữ đúng cam kết với người đã ủng hộ.")}
       </p>
       {tiers.map((tier, index) => (
         <fieldset className="milestone" key={index}>
-          <legend>Mức quà {index + 1}</legend>
-          <RewardTierFields tier={tier} dateRules={dateRules} onChange={(next) => onChange(tiers.map((t, i) => (i === index ? next : t)))} />
+          <legend>{t("Mức quà")} {index + 1}</legend>
+          <RewardTierFields tier={tier} dateRules={dateRules} onChange={(next) => onChange(tiers.map((entry, i) => (i === index ? next : entry)))} />
           <button className="link-danger" type="button" onClick={() => onChange(tiers.filter((_, i) => i !== index))}>
-            Xóa mức này
+            {t("Xóa mức này")}
           </button>
         </fieldset>
       ))}
       {tiers.length < MAX_DRAFT_TIERS && (
         <div className="milestone-foot">
           <button className="button button-outline" type="button" onClick={() => onChange([...tiers, { ...emptyTier, items: [] }])}>
-            + Thêm mức quà
+            {t("+ Thêm mức quà")}
           </button>
         </div>
       )}

@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 
 import { CampaignExplorer } from "@/features/discovery/CampaignExplorer";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Tìm dự án",
-  description: "Tìm và lọc các chiến dịch gây quỹ đã được kiểm duyệt theo lĩnh vực, trạng thái, địa điểm, mục tiêu và tiến độ.",
-  alternates: { canonical: "/tim-kiem" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Tìm dự án"),
+    description: t("Tìm và lọc các chiến dịch gây quỹ đã được kiểm duyệt theo lĩnh vực, trạng thái, địa điểm, mục tiêu và tiến độ."),
+    alternates: { canonical: "/tim-kiem" },
+  };
+}
 
 type SearchPageProps = {
   searchParams: Promise<{ q?: string; category?: string; "trang-thai"?: string }>;

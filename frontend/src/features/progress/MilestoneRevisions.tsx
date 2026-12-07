@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { fetchMilestoneRevisions, type ApiMilestoneRevision, type MilestoneRevisionValues } from "@/lib/api/progress";
 import { formatDateTime, formatDay, formatVnd } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 const FIELD_LABEL: Record<keyof MilestoneRevisionValues, string> = {
   title: "Tên mốc",
@@ -22,6 +23,7 @@ function formatValue(field: keyof MilestoneRevisionValues, value: MilestoneRevis
 
 /** Lịch sử thay đổi kế hoạch sau khi phát hành — mỗi lần đổi kèm lý do công khai. */
 export function MilestoneRevisions({ campaignId }: { campaignId: string }) {
+  const t = useT();
   const [revisions, setRevisions] = useState<ApiMilestoneRevision[] | null>(null);
 
   useEffect(() => {
@@ -42,7 +44,7 @@ export function MilestoneRevisions({ campaignId }: { campaignId: string }) {
 
   return (
     <details className="revision-log">
-      <summary>Lịch sử thay đổi kế hoạch ({revisions.length})</summary>
+      <summary>{t("Lịch sử thay đổi kế hoạch (")}{revisions.length})</summary>
       <ol>
         {revisions.map((revision) => {
           const fields = (Object.keys(revision.newValues) as (keyof MilestoneRevisionValues)[]).filter((field) => field in FIELD_LABEL);
@@ -55,11 +57,11 @@ export function MilestoneRevisions({ campaignId }: { campaignId: string }) {
               <ul className="revision-changes">
                 {fields.map((field) => (
                   <li key={field}>
-                    {FIELD_LABEL[field]}: <s>{formatValue(field, revision.oldValues[field])}</s> → <b>{formatValue(field, revision.newValues[field])}</b>
+                    {t(FIELD_LABEL[field])}: <s>{formatValue(field, revision.oldValues[field])}</s> → <b>{formatValue(field, revision.newValues[field])}</b>
                   </li>
                 ))}
               </ul>
-              <p className="revision-reason">Lý do: {revision.reason}</p>
+              <p className="revision-reason">{t("Lý do:")} {t(revision.reason)}</p>
             </li>
           );
         })}

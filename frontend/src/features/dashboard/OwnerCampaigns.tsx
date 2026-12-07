@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -14,6 +16,7 @@ import { RewardManager } from "@/features/rewards/RewardManager";
 import { ApiError } from "@/lib/api";
 import { cancelCampaign, deleteCampaign, submitCampaign, type ApiCampaign, type ApiCampaignStatus } from "@/lib/api/campaigns";
 import { formatVnd, formatVndCompact } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 const STATUS: Record<ApiCampaignStatus, { label: string; tone: string }> = {
   draft: { label: "Bản nháp", tone: "" },
@@ -83,6 +86,7 @@ type OpenPanel = { id: string; kind: PanelKind };
 
 /** Khu vực chủ dự án: số liệu tổng, danh sách chiến dịch và việc cần làm. */
 export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
+  const t = useT();
   const dialog = useDialog();
   const [busyId, setBusyId] = useState<string | null>(null);
   // Mỗi lúc chỉ mở một bảng (Số liệu/Tiến độ/Mức quà) của một chiến dịch: mở bảng khác thì bảng cũ đóng lại.
@@ -106,18 +110,18 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
   const cancel = async (campaign: ApiCampaign) => {
     const backers = Number(campaign.backerCount) || 0;
     const result = await dialog.prompt({
-      title: "Hủy dự án?",
+      title: t("Hủy dự án?"),
       message: (
         <>
-          <b>{campaign.title}</b> sẽ chuyển sang <b>Đã hủy</b> và ngừng nhận ủng hộ. Trang dự án vẫn hiển thị công khai kèm lý do bạn nêu dưới đây.
+          <b>{t(campaign.title)}</b> {t("sẽ chuyển sang")} <b>{t("Đã hủy")}</b> {t("và ngừng nhận ủng hộ. Trang dự án vẫn hiển thị công khai kèm lý do bạn nêu dưới đây.")}
           {backers > 0
-            ? ` ${backers.toLocaleString("vi-VN")} khoản cam kết sẽ tự hủy trong vài phút; người ủng hộ được thông báo và không bị trừ tiền.`
+            ? t(" {v1} khoản cam kết sẽ tự hủy trong vài phút; người ủng hộ được thông báo và không bị trừ tiền.", { v1: backers.toLocaleString("vi-VN") })
             : ""}{" "}
-          Thao tác này không hoàn tác được.
+          {t("Thao tác này không hoàn tác được.")}
         </>
       ),
-      label: "Lý do hủy (công khai)",
-      placeholder: "Ví dụ: nhóm thay đổi kế hoạch, không thể triển khai như đã cam kết…",
+      label: t("Lý do hủy (công khai)"),
+      placeholder: t("Ví dụ: nhóm thay đổi kế hoạch, không thể triển khai như đã cam kết…"),
       minLength: 10,
       maxLength: 500,
       confirmLabel: "Hủy dự án",
@@ -130,9 +134,9 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
     try {
       await cancelCampaign(campaign.id, result.value.trim());
       await reload();
-      setMessage({ tone: "ok", text: `Đã hủy “${campaign.title}”.` });
+      setMessage({ tone: "ok", text: t("Đã hủy “{title}”.", { title: campaign.title }) });
     } catch (err) {
-      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : "Không hủy được dự án, vui lòng thử lại." });
+      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : t("Không hủy được dự án, vui lòng thử lại.") });
     } finally {
       setBusyId(null);
     }
@@ -141,8 +145,8 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
   const act = async (campaign: ApiCampaign, action: "submit" | "delete") => {
     if (action === "delete") {
       const ok = await dialog.confirm({
-        title: "Xóa bản nháp?",
-        message: <>Bản nháp <b>{campaign.title}</b> sẽ bị xóa vĩnh viễn. Thao tác này không hoàn tác được.</>,
+        title: t("Xóa bản nháp?"),
+        message: <>{t("Bản nháp")} <b>{t(campaign.title)}</b> {t("sẽ bị xóa vĩnh viễn. Thao tác này không hoàn tác được.")}</>,
         confirmLabel: "Xóa bản nháp",
         tone: "danger",
       });
@@ -154,9 +158,9 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
       if (action === "submit") await submitCampaign(campaign.id);
       else await deleteCampaign(campaign.id);
       await reload();
-      setMessage({ tone: "ok", text: action === "submit" ? `Đã gửi “${campaign.title}” để xét duyệt. Quản trị viên sẽ phản hồi trong 24–48 giờ.` : `Đã xóa “${campaign.title}”.` });
+      setMessage({ tone: "ok", text: action === "submit" ? t("Đã gửi “{title}” để xét duyệt. Quản trị viên sẽ phản hồi trong 24–48 giờ.", { title: campaign.title }) : t("Đã xóa “{title}”.", { title: campaign.title }) });
     } catch (err) {
-      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : "Không thực hiện được, vui lòng thử lại." });
+      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : t("Không thực hiện được, vui lòng thử lại.") });
     } finally {
       setBusyId(null);
     }
@@ -165,31 +169,31 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
   if (campaigns.length === 0) {
     return (
       <div className="activity-empty">
-        <p>Bạn chưa có chiến dịch nào. Soạn hồ sơ đầu tiên để bắt đầu gây quỹ.</p>
-        <Link className="button button-outline" href="/tao-chien-dich">Tạo chiến dịch</Link>
+        <p>{t("Bạn chưa có chiến dịch nào. Soạn hồ sơ đầu tiên để bắt đầu gây quỹ.")}</p>
+        <Link className="button button-outline" href="/tao-chien-dich">{t("Tạo chiến dịch")}</Link>
       </div>
     );
   }
 
   return (
     <div className="owner-area">
-      {message && <p className={message.tone === "ok" ? "form-notice" : "form-error"} role="status">{message.text}</p>}
+      {message && <p className={message.tone === "ok" ? "form-notice" : "form-error"} role="status">{t(message.text)}</p>}
 
       <div className="owner-stats">
-        <div><small>Đã nhận (đã xác nhận)</small><strong className="num">{formatVnd(totals.raised)}</strong></div>
-        <div><small>Lượt ủng hộ</small><strong className="num">{totals.backers.toLocaleString("vi-VN")}</strong></div>
-        <div><small>Đang gây quỹ</small><strong className="num">{totals.active}</strong></div>
-        <div><small>Chờ duyệt</small><strong className="num">{totals.pending}</strong></div>
+        <div><small>{t("Đã nhận (đã xác nhận)")}</small><strong className="num">{formatVnd(totals.raised)}</strong></div>
+        <div><small>{t("Lượt ủng hộ")}</small><strong className="num">{totals.backers.toLocaleString("vi-VN")}</strong></div>
+        <div><small>{t("Đang gây quỹ")}</small><strong className="num">{totals.active}</strong></div>
+        <div><small>{t("Chờ duyệt")}</small><strong className="num">{totals.pending}</strong></div>
       </div>
 
       {tasks.length > 0 && (
         <section className="owner-tasks" aria-labelledby="viec-can-lam">
-          <h3 id="viec-can-lam">Việc cần làm</h3>
+          <h3 id="viec-can-lam">{t("Việc cần làm")}</h3>
           <ul className="tasks">
             {tasks.map((task) => (
               <li key={task.key}>
                 <span className="task-ico"><Icon name={task.icon} size={16} /></span>
-                <a href={task.href}>{task.text}</a>
+                <a href={task.href}>{t(task.text)}</a>
               </li>
             ))}
           </ul>
@@ -207,17 +211,17 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
           return (
             <li className="own-item" key={c.id}>
               <div className="own-top">
-                <span className={`tag ${status.tone}`}>{status.label}</span>
-                <span className="own-end">Kết thúc {new Date(c.endDate).toLocaleDateString("vi-VN")}</span>
+                <span className={`tag ${status.tone}`}>{t(status.label)}</span>
+                <span className="own-end">{t("Kết thúc")} {new Date(c.endDate).toLocaleDateString("vi-VN")}</span>
               </div>
-              <h3><Link href={`/du-an/${c.id}`}>{c.title}</Link></h3>
+              <h3><Link href={`/du-an/${c.id}`}>{t(c.title)}</Link></h3>
               {c.rejectionReason && ["rejected", "needs_info", "paused"].includes(c.status) && (
-                <p className="own-reason"><b>Lý do từ quản trị viên:</b> {c.rejectionReason}</p>
+                <p className="own-reason"><b>{t("Lý do từ quản trị viên:")}</b> {c.rejectionReason}</p>
               )}
               {c.status === "cancelled" && c.cancelReason && (
-                <p className="own-reason"><b>Lý do hủy:</b> {c.cancelReason}</p>
+                <p className="own-reason"><b>{t("Lý do hủy:")}</b> {c.cancelReason}</p>
               )}
-              <ProgressBar value={percent} label={`Đạt ${percent}% mục tiêu`} />
+              <ProgressBar value={percent} label={t("Đạt {percent}% mục tiêu", { percent })} />
               <div className="own-figures">
                 <span><b className="num" title={formatVnd(raised)}>{formatVndCompact(raised)}</b> / <span className="num" title={formatVnd(goal)}>{formatVndCompact(goal)}</span></span>
                 <span className="num">{percent}%</span>
@@ -226,17 +230,17 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                 <Link className="button button-outline button-sm" href={`/du-an/${c.id}`}>Xem</Link>
                 {editable && (
                   <Link className="button button-outline button-sm" href={`/tao-chien-dich?sua=${c.id}`}>
-                    Sửa
+                    {t("Sửa")}
                   </Link>
                 )}
                 {editable && (
                   <button className="button button-primary button-sm" type="button" disabled={busyId === c.id} onClick={() => act(c, "submit")}>
-                    Gửi duyệt
+                    {t("Gửi duyệt")}
                   </button>
                 )}
                 {editable && (
                   <button className="button button-ghost button-sm" type="button" disabled={busyId === c.id} onClick={() => act(c, "delete")}>
-                    Xóa
+                    {t("Xóa")}
                   </button>
                 )}
                 {c.status === "approved" && (
@@ -246,7 +250,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                     aria-expanded={isOpen(c.id, "publish")}
                     onClick={() => toggle(c.id, "publish")}
                   >
-                    Phát hành
+                    {t("Phát hành")}
                   </button>
                 )}
                 {PUBLISHED.includes(c.status) && (
@@ -256,7 +260,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                     aria-expanded={isOpen(c.id, "stats")}
                     onClick={() => toggle(c.id, "stats")}
                   >
-                    Số liệu
+                    {t("Số liệu")}
                   </button>
                 )}
                 {PREPARABLE.includes(c.status) && (
@@ -266,7 +270,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                     aria-expanded={isOpen(c.id, "posts")}
                     onClick={() => toggle(c.id, "posts")}
                   >
-                    Bài cập nhật
+                    {t("Bài cập nhật")}
                   </button>
                 )}
                 {PREPARABLE.includes(c.status) && (
@@ -276,7 +280,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                     aria-expanded={isOpen(c.id, "progress")}
                     onClick={() => toggle(c.id, "progress")}
                   >
-                    Tiến độ
+                    {t("Tiến độ")}
                   </button>
                 )}
                 <button
@@ -285,7 +289,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                   aria-expanded={isOpen(c.id, "rewards")}
                   onClick={() => toggle(c.id, "rewards")}
                 >
-                  Mức quà
+                  {t("Mức quà")}
                 </button>
                 <button
                   className="button button-ghost button-sm"
@@ -301,11 +305,11 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                   aria-expanded={isOpen(c.id, "payout")}
                   onClick={() => toggle(c.id, "payout")}
                 >
-                  Tài khoản nhận tiền
+                  {t("Tài khoản nhận tiền")}
                 </button>
                 {CANCELLABLE.includes(c.status) && (
                   <button className="button button-ghost button-sm own-cancel" type="button" disabled={busyId === c.id} onClick={() => cancel(c)}>
-                    Hủy dự án
+                    {t("Hủy dự án")}
                   </button>
                 )}
               </div>
@@ -316,7 +320,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                   onPublished={async () => {
                     setPanel(null);
                     await reload();
-                    setMessage({ tone: "ok", text: `Đã phát hành “${c.title}”. Dự án đã hiện công khai và bắt đầu nhận ủng hộ.` });
+                    setMessage({ tone: "ok", text: t("Đã phát hành “{title}”. Dự án đã hiện công khai và bắt đầu nhận ủng hộ.", { title: c.title }) });
                   }}
                 />
               )}
@@ -336,7 +340,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
       </ul>
 
       <p className="owner-note">
-        <Icon name="shield" size={15} /> Số tiền và lượt ủng hộ chỉ tính giao dịch đã được cổng thanh toán xác nhận; duyệt, tạm dừng và chỉnh sửa đều được ghi nhật ký.
+        <Icon name="shield" size={15} /> {t("Số tiền và lượt ủng hộ chỉ tính giao dịch đã được cổng thanh toán xác nhận; duyệt, tạm dừng và chỉnh sửa đều được ghi nhật ký.")}
       </p>
     </div>
   );

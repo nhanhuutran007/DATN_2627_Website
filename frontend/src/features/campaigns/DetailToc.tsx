@@ -68,7 +68,7 @@ export function DetailToc({ items, action, watchId = "the-gay-quy" }: DetailTocP
                   tabs.select(item.id);
                 }}
               >
-                {item.label}
+                {t(item.label)}
                 {item.count ? <span className="detail-tabs-count">{item.count}</span> : null}
               </a>
             </li>

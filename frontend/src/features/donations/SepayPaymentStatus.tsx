@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 
 import { ApiError } from "@/lib/api";
@@ -10,6 +12,7 @@ import {
   type ApiDonation,
 } from "@/lib/api/donations";
 import { formatVnd } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 /** Kết quả SePay báo qua URL chuyển hướng — chỉ để hiển thị, không phải xác nhận thanh toán. */
 export type SepayReturn = "success" | "error" | "cancel";
@@ -47,6 +50,7 @@ const COPY: Record<SepayReturn, { title: string; text: string }> = {
  * quay về trang lỗi vẫn được cập nhật.
  */
 export function SepayPaymentStatus({ donation, result, onChange }: SepayPaymentStatusProps) {
+  const t = useT();
   // Mở lại trang SePay và hủy tách riêng: đang chuyển sang SePay vẫn hủy được (TC_DON_010).
   const [opening, setOpening] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -79,7 +83,7 @@ export function SepayPaymentStatus({ donation, result, onChange }: SepayPaymentS
     try {
       submitSepayCheckout(await createSepayCheckout(donation.id));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không mở được trang thanh toán. Vui lòng thử lại.");
+      setError(err instanceof ApiError ? err.message : t("Không mở được trang thanh toán. Vui lòng thử lại."));
       setOpening(false);
     }
   };
@@ -90,7 +94,7 @@ export function SepayPaymentStatus({ donation, result, onChange }: SepayPaymentS
     try {
       onChange(await cancelDonation(donation.id));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không hủy được giao dịch. Vui lòng thử lại.");
+      setError(err instanceof ApiError ? err.message : t("Không hủy được giao dịch. Vui lòng thử lại."));
     } finally {
       setCancelling(false);
     }
@@ -99,25 +103,25 @@ export function SepayPaymentStatus({ donation, result, onChange }: SepayPaymentS
   const copy = COPY[result];
   return (
     <div className="donate-result" aria-live="polite">
-      <h2>{copy.title}</h2>
-      <p>{copy.text}</p>
+      <h2>{t(copy.title)}</h2>
+      <p>{t(copy.text)}</p>
       <dl className="receipt">
-        <div><dt>Số tiền</dt><dd className="num">{formatVnd(Number(donation.amount))}</dd></div>
-        <div><dt>Mã đơn</dt><dd className="mono">{donation.transferCode ?? donation.id}</dd></div>
+        <div><dt>{t("Số tiền")}</dt><dd className="num">{formatVnd(Number(donation.amount))}</dd></div>
+        <div><dt>{t("Mã đơn")}</dt><dd className="mono">{donation.transferCode ?? donation.id}</dd></div>
       </dl>
       <p className="payment-waiting">
         <span className="payment-waiting-dot" aria-hidden="true" />
-        Đang kiểm tra trạng thái giao dịch…
+        {t("Đang kiểm tra trạng thái giao dịch…")}
       </p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="donate-result-actions">
         <button className="button button-primary button-lg" type="button" disabled={opening || cancelling} onClick={payAgain}>
-          {opening ? "Đang mở trang thanh toán…" : result === "success" ? "Mở lại trang thanh toán" : "Thanh toán lại"}
+          {opening ? t("Đang mở trang thanh toán…") : result === "success" ? t("Mở lại trang thanh toán") : t("Thanh toán lại")}
         </button>
         {/* Cam kết của dự án đã thành công không rút được; quá hạn chưa trả thì tự hủy. */}
         {donation.status === "pending" && (
           <button className="button button-outline button-lg" type="button" disabled={cancelling} onClick={cancel}>
-            {cancelling ? "Đang hủy…" : "Hủy giao dịch"}
+            {cancelling ? t("Đang hủy…") : t("Hủy giao dịch")}
           </button>
         )}
       </div>

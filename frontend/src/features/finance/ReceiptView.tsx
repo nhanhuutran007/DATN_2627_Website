@@ -19,6 +19,7 @@ import { useAuthUser } from "@/lib/auth";
 import { formatVnd, paymentMethodLabel } from "@/lib/format";
 
 import { BankFields, bankDraftError, bankPayload, EMPTY_BANK, maskAccount, usePrefillBankFromProfile, type BankDraft } from "./BankFields";
+import { useT } from "@/lib/i18n/client";
 
 type LoadState = "loading" | "ready" | "notfound" | "error";
 
@@ -30,6 +31,7 @@ const dateTime = (iso: string | null) =>
  * SePay): người ủng hộ chỉ cần bổ sung tài khoản nhận để quản trị viên chuyển trả.
  */
 function RefundBankForm({ request, onSaved }: { request: RefundRequest; onSaved: (r: RefundRequest) => void }) {
+  const t = useT();
   const [bank, setBank] = useState<BankDraft>(EMPTY_BANK);
   usePrefillBankFromProfile(setBank);
   const [busy, setBusy] = useState(false);
@@ -47,7 +49,7 @@ function RefundBankForm({ request, onSaved }: { request: RefundRequest; onSaved:
     try {
       onSaved(await updateRefundBank(request.id, bankPayload(bank)));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không lưu được tài khoản nhận hoàn.");
+      setError(err instanceof ApiError ? err.message : t("Không lưu được tài khoản nhận hoàn."));
     } finally {
       setBusy(false);
     }
@@ -58,12 +60,12 @@ function RefundBankForm({ request, onSaved }: { request: RefundRequest; onSaved:
       <BankFields
         value={bank}
         onChange={setBank}
-        hint="Chiến dịch đã dừng trước khi giải ngân nên hệ thống tạo hồ sơ hoàn cho bạn. Nhập tài khoản đứng tên bạn để quản trị viên chuyển trả (cần xác nhận bằng mã OTP)."
+        hint={t("Chiến dịch đã dừng trước khi giải ngân nên hệ thống tạo hồ sơ hoàn cho bạn. Nhập tài khoản đứng tên bạn để quản trị viên chuyển trả (cần xác nhận bằng mã OTP).")}
       />
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="comment-composer-actions">
         <button className="button button-primary button-sm" type="submit" disabled={busy}>
-          {busy ? "Đang lưu…" : "Lưu tài khoản nhận hoàn"}
+          {busy ? t("Đang lưu…") : t("Lưu tài khoản nhận hoàn")}
         </button>
       </div>
     </form>
@@ -76,19 +78,20 @@ function RefundBankForm({ request, onSaved }: { request: RefundRequest; onSaved:
  * hồ sơ cũ từ trước khi đổi chính sách; người ủng hộ chỉ cần bổ sung tài khoản nhận nếu được yêu cầu.
  */
 function RefundSection({ receipt, request, onRequested }: { receipt: DonationReceipt; request: RefundRequest | null; onRequested: (r: RefundRequest) => void }) {
+  const t = useT();
   // Khoản qua SePay hoàn bằng chuyển khoản tay → cần tài khoản nhận.
   const needsBank = needsManualRefund(receipt.paymentMethod);
 
   if (receipt.status === "refunded" || !request) return null;
   return (
     <div className="receipt-refund" role="status">
-      <p><b>Hồ sơ hoàn tiền:</b> {REFUND_STATUS_LABEL[request.status]} · tạo {dateTime(request.createdAt)}</p>
+      <p><b>{t("Hồ sơ hoàn tiền:")}</b> {t(REFUND_STATUS_LABEL[request.status])} {t("· tạo")} {dateTime(request.createdAt)}</p>
       {request.bankAccountNumber && (
         <p className="hint">
-          Tài khoản nhận hoàn: {request.bankName} · {maskAccount(request.bankAccountNumber)} · {request.bankAccountName}
+          {t("Tài khoản nhận hoàn:")} {request.bankName} · {maskAccount(request.bankAccountNumber)} · {request.bankAccountName}
         </p>
       )}
-      {request.adminNotes && <p className="hint">Phản hồi của quản trị viên: {request.adminNotes}</p>}
+      {request.adminNotes && <p className="hint">{t("Phản hồi của quản trị viên:")} {request.adminNotes}</p>}
       {request.status === "pending" && needsBank && !request.bankAccountNumber && (
         <RefundBankForm request={request} onSaved={onRequested} />
       )}
@@ -98,6 +101,7 @@ function RefundSection({ receipt, request, onRequested }: { receipt: DonationRec
 
 /** Biên nhận ủng hộ: in hoặc lưu PDF bằng trình duyệt. */
 export function ReceiptView({ donationId }: { donationId: string }) {
+  const t = useT();
   const user = useAuthUser();
   const [receipt, setReceipt] = useState<DonationReceipt | null>(null);
   const [request, setRequest] = useState<RefundRequest | null>(null);
@@ -125,23 +129,23 @@ export function ReceiptView({ donationId }: { donationId: string }) {
     return (
       <main className="container gate">
         <span className="gate-icon"><Icon name="receipt" size={28} /></span>
-        <h1>Đăng nhập để xem biên nhận</h1>
-        <p>Biên nhận chỉ hiển thị cho chính người ủng hộ.</p>
+        <h1>{t("Đăng nhập để xem biên nhận")}</h1>
+        <p>{t("Biên nhận chỉ hiển thị cho chính người ủng hộ.")}</p>
         <div className="gate-actions">
-          <Link className="button button-primary" href={`/dang-nhap?next=/bien-nhan/${encodeURIComponent(donationId)}`}>Đăng nhập</Link>
+          <Link className="button button-primary" href={`/dang-nhap?next=/bien-nhan/${encodeURIComponent(donationId)}`}>{t("Đăng nhập")}</Link>
         </div>
       </main>
     );
   }
 
-  if (state === "loading") return <main className="container receipt-page"><p className="hint" role="status">Đang tải biên nhận…</p></main>;
+  if (state === "loading") return <main className="container receipt-page"><p className="hint" role="status">{t("Đang tải biên nhận…")}</p></main>;
   if (state === "notfound" || state === "error" || !receipt) {
     return (
       <main className="container gate">
         <span className="gate-icon"><Icon name="receipt" size={28} /></span>
-        <h1>{state === "error" ? "Không tải được biên nhận" : "Không tìm thấy biên nhận"}</h1>
-        <p>{state === "error" ? "Vui lòng thử lại sau." : "Khoản ủng hộ không tồn tại, chưa được xác nhận hoặc bạn không có quyền xem."}</p>
-        <div className="gate-actions"><Link className="button button-outline" href="/dashboard">Về trang quản lý</Link></div>
+        <h1>{state === "error" ? t("Không tải được biên nhận") : t("Không tìm thấy biên nhận")}</h1>
+        <p>{state === "error" ? t("Vui lòng thử lại sau.") : t("Khoản ủng hộ không tồn tại, chưa được xác nhận hoặc bạn không có quyền xem.")}</p>
+        <div className="gate-actions"><Link className="button button-outline" href="/dashboard">{t("Về trang quản lý")}</Link></div>
       </main>
     );
   }
@@ -152,50 +156,50 @@ export function ReceiptView({ donationId }: { donationId: string }) {
       <div className="receipt-actions no-print">
         <Link className="receipt-back" href="/dashboard#ung-ho-cua-toi">
           <span className="receipt-back-icon" aria-hidden="true"><Icon name="wallet" size={16} /></span>
-          Khoản ủng hộ của tôi
+          {t("Khoản ủng hộ của tôi")}
         </Link>
         <button className="button button-primary button-sm" type="button" onClick={() => window.print()}>
-          <Icon name="document" size={16} /> In / Lưu PDF
+          <Icon name="document" size={16} /> {t("In / Lưu PDF")}
         </button>
       </div>
 
       <article className="receipt-card" aria-labelledby="receipt-title">
         <header className="receipt-head">
           <div>
-            <p className="receipt-brand">GÓP MẦM</p>
-            <h1 id="receipt-title">Biên nhận ủng hộ</h1>
+            <p className="receipt-brand">{t("GÓP MẦM")}</p>
+            <h1 id="receipt-title">{t("Biên nhận ủng hộ")}</h1>
           </div>
           <div className="receipt-no">
-            <span>Số biên nhận</span>
+            <span>{t("Số biên nhận")}</span>
             <b className="mono">{receipt.receiptNumber}</b>
           </div>
         </header>
 
-        {refunded && <p className="receipt-stamp">ĐÃ HOÀN TIỀN</p>}
+        {refunded && <p className="receipt-stamp">{t("ĐÃ HOÀN TIỀN")}</p>}
 
         <dl className="receipt-grid">
-          <div><dt>Người ủng hộ</dt><dd>{receipt.donorName}{receipt.isAnonymous && <small> (ẩn danh trên sổ cái công khai)</small>}</dd></div>
-          <div><dt>Chiến dịch</dt><dd><Link href={`/du-an/${receipt.campaign.id}`}>{receipt.campaign.title}</Link></dd></div>
-          <div><dt>Số tiền</dt><dd className="num receipt-amount">{formatVnd(receipt.amount)}</dd></div>
-          <div><dt>Thời gian xác nhận</dt><dd>{dateTime(receipt.completedAt)}</dd></div>
-          <div><dt>Kênh thanh toán</dt><dd>{paymentMethodLabel(receipt.paymentMethod)}</dd></div>
-          <div><dt>Mã giao dịch</dt><dd className="mono">{receipt.transactionId ?? receipt.donationId}</dd></div>
-          {receipt.rewardTitle && <div><dt>Phần quà</dt><dd>{receipt.rewardTitle}</dd></div>}
-          <div><dt>Trạng thái</dt><dd>{refunded ? "Đã hoàn tiền" : "Đã xác nhận"}</dd></div>
+          <div><dt>{t("Người ủng hộ")}</dt><dd>{receipt.donorName}{receipt.isAnonymous && <small> {t("(ẩn danh trên sổ cái công khai)")}</small>}</dd></div>
+          <div><dt>{t("Chiến dịch")}</dt><dd><Link href={`/du-an/${receipt.campaign.id}`}>{t(receipt.campaign.title)}</Link></dd></div>
+          <div><dt>{t("Số tiền")}</dt><dd className="num receipt-amount">{formatVnd(receipt.amount)}</dd></div>
+          <div><dt>{t("Thời gian xác nhận")}</dt><dd>{dateTime(receipt.completedAt)}</dd></div>
+          <div><dt>{t("Kênh thanh toán")}</dt><dd>{paymentMethodLabel(receipt.paymentMethod)}</dd></div>
+          <div><dt>{t("Mã giao dịch")}</dt><dd className="mono">{receipt.transactionId ?? receipt.donationId}</dd></div>
+          {receipt.rewardTitle && <div><dt>{t("Phần quà")}</dt><dd>{receipt.rewardTitle}</dd></div>}
+          <div><dt>{t("Trạng thái")}</dt><dd>{refunded ? t("Đã hoàn tiền") : t("Đã xác nhận")}</dd></div>
           {receipt.refund && (
             <>
-              <div><dt>Thời gian hoàn</dt><dd>{dateTime(receipt.refund.refundedAt)}</dd></div>
+              <div><dt>{t("Thời gian hoàn")}</dt><dd>{dateTime(receipt.refund.refundedAt)}</dd></div>
               {receipt.refund.method && (
-                <div><dt>Hình thức hoàn</dt><dd>{REFUND_METHOD_LABEL[receipt.refund.method] ?? receipt.refund.method}</dd></div>
+                <div><dt>{t("Hình thức hoàn")}</dt><dd>{REFUND_METHOD_LABEL[receipt.refund.method] ?? receipt.refund.method}</dd></div>
               )}
               <div>
-                <dt>{receipt.refund.method === "manual_transfer" ? "Mã giao dịch chuyển khoản" : "Mã hoàn tiền"}</dt>
+                <dt>{receipt.refund.method === "manual_transfer" ? t("Mã giao dịch chuyển khoản") : t("Mã hoàn tiền")}</dt>
                 <dd className="mono">{receipt.refund.reference ?? "—"}</dd>
               </div>
               {receipt.refund.proofUrl && (
                 <div className="no-print">
-                  <dt>Chứng từ hoàn</dt>
-                  <dd><a href={receipt.refund.proofUrl} target="_blank" rel="noreferrer">Xem ảnh chứng từ</a></dd>
+                  <dt>{t("Chứng từ hoàn")}</dt>
+                  <dd><a href={receipt.refund.proofUrl} target="_blank" rel="noreferrer">{t("Xem ảnh chứng từ")}</a></dd>
                 </div>
               )}
             </>
@@ -203,9 +207,8 @@ export function ReceiptView({ donationId }: { donationId: string }) {
         </dl>
 
         <p className="receipt-note">
-          Biên nhận xác nhận khoản ủng hộ đã được cổng thanh toán ghi nhận trên nền tảng Góp Mầm. Đây không phải hóa đơn
-          giá trị gia tăng.
-          {receipt.paymentMethod === "wallet" && " Khoản này thanh toán bằng Ví demo Góp Mầm (môi trường thử nghiệm), không phát sinh tiền thật."}
+          {t("Biên nhận xác nhận khoản ủng hộ đã được cổng thanh toán ghi nhận trên nền tảng Góp Mầm. Đây không phải hóa đơn giá trị gia tăng.")}
+          {receipt.paymentMethod === "wallet" && t(" Khoản này thanh toán bằng Ví demo Góp Mầm (môi trường thử nghiệm), không phát sinh tiền thật.")}
         </p>
       </article>
 

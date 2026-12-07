@@ -124,7 +124,7 @@ export function ShareCampaignButton({
                   <span className={`share-glyph share-glyph-${channel.key}`} aria-hidden="true">
                     {"text" in channel.glyph ? channel.glyph.text : <Icon name={channel.glyph.icon} size={20} />}
                   </span>
-                  {channel.label}
+                  {t(channel.label)}
                 </a>
               </li>
             ))}

@@ -7,10 +7,12 @@ export function formatVnd(value: number): string {
   return `${vndFormatter.format(Math.round(value))}${NBSP}₫`;
 }
 
-/** 32600000 → "32,6 triệu" — dùng cho chỗ hẹp, luôn kèm số đầy đủ ở nơi khác. */
-export function formatVndShort(value: number): string {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}${NBSP}tỷ`;
-  if (value >= 1_000_000) return `${(value / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}${NBSP}triệu`;
+/** 32600000 → "32,6 triệu" (tiếng Anh: "32.6 million ₫") — dùng cho chỗ hẹp, luôn kèm số đầy đủ ở nơi khác. */
+export function formatVndShort(value: number, locale: "vi" | "en" = "vi"): string {
+  const en = locale === "en";
+  const number = (n: number) => n.toLocaleString(en ? "en-US" : "vi-VN", { maximumFractionDigits: 1 });
+  if (value >= 1_000_000_000) return en ? `${number(value / 1_000_000_000)}${NBSP}billion${NBSP}₫` : `${number(value / 1_000_000_000)}${NBSP}tỷ`;
+  if (value >= 1_000_000) return en ? `${number(value / 1_000_000)}${NBSP}million${NBSP}₫` : `${number(value / 1_000_000)}${NBSP}triệu`;
   return formatVnd(value);
 }
 

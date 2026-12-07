@@ -12,6 +12,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { useT } from "@/lib/i18n/client";
 
 type Tone = "default" | "danger";
 
@@ -87,6 +88,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
 }
 
 function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const settled = useRef(false);
   const id = useId();
@@ -129,7 +131,7 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
     if (!isPrompt) return finish({ ok: true });
     const trimmed = value.trim();
     if (trimmed.length < minLength) {
-      setError(minLength <= 1 ? "Vui lòng nhập nội dung." : `Vui lòng nhập tối thiểu ${minLength} ký tự.`);
+      setError(minLength <= 1 ? t("Vui lòng nhập nội dung.") : t("Vui lòng nhập tối thiểu {minLength} ký tự.", { minLength }));
       return;
     }
     finish({ ok: true, value: trimmed, checked });
@@ -149,12 +151,12 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
       }}
     >
       <form className="app-dialog-body" onSubmit={submit} noValidate>
-        <h2 id={`${id}-title`} className="app-dialog-title">{options.title}</h2>
-        {options.message && <div id={`${id}-message`} className="app-dialog-message">{options.message}</div>}
+        <h2 id={`${id}-title`} className="app-dialog-title">{t(options.title)}</h2>
+        {options.message && <div id={`${id}-message`} className="app-dialog-message">{typeof options.message === "string" ? t(options.message) : options.message}</div>}
 
         {promptOptions && (
           <label className="field">
-            <span>{promptOptions.label}</span>
+            <span>{t(promptOptions.label)}</span>
             <textarea
               rows={4}
               value={value}
@@ -170,8 +172,8 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
             />
             <small className="app-dialog-count">
               {value.trim().length}
-              {promptOptions.maxLength ? `/${promptOptions.maxLength}` : ""} ký tự
-              {minLength > 1 ? ` · tối thiểu ${minLength}` : ""}
+              {promptOptions.maxLength ? `/${promptOptions.maxLength}` : ""} {t("ký tự")}
+              {minLength > 1 ? t(" · tối thiểu {minLength}", { minLength }) : ""}
             </small>
           </label>
         )}
@@ -180,8 +182,8 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
           <label className="app-dialog-check">
             <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
             <span>
-              {promptOptions.checkbox.label}
-              {promptOptions.checkbox.hint && <small>{promptOptions.checkbox.hint}</small>}
+              {t(promptOptions.checkbox.label)}
+              {promptOptions.checkbox.hint && <small>{t(promptOptions.checkbox.hint)}</small>}
             </span>
           </label>
         )}
@@ -195,14 +197,14 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
             autoFocus={!isPrompt && danger}
             onClick={() => finish({ ok: false })}
           >
-            {options.cancelLabel ?? "Hủy"}
+            {options.cancelLabel ?? t("Hủy")}
           </button>
           <button
             className={`button ${danger ? "button-danger" : "button-primary"}`}
             type="submit"
             autoFocus={!isPrompt && !danger}
           >
-            {options.confirmLabel ?? "Xác nhận"}
+            {options.confirmLabel ?? t("Xác nhận")}
           </button>
         </div>
       </form>

@@ -7,12 +7,14 @@ import { BankFields, bankDraftError, bankPayload, EMPTY_BANK, maskAccount, type 
 import { ApiError } from "@/lib/api";
 import { deleteMyBankAccount, fetchMyBankAccount, saveMyBankAccount, type MyBankAccount } from "@/lib/api/users";
 import { formatDateTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Dòng "Tài khoản ngân hàng" ở Cài đặt › Tài khoản: tài khoản mặc định để nhận tiền gây quỹ
  * (điền sẵn khi tạo chiến dịch) và nhận hoàn tiền. Lưu/đổi/xóa cần mã OTP gửi email.
  */
 export function BankAccountSettings() {
+  const t = useT();
   const dialog = useDialog();
   const [account, setAccount] = useState<MyBankAccount | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
@@ -27,12 +29,12 @@ export function BankAccountSettings() {
       .catch(() => {
         if (!active) return;
         setAccount(null);
-        setMessage({ tone: "error", text: "Không tải được tài khoản ngân hàng." });
+        setMessage({ tone: "error", text: t("Không tải được tài khoản ngân hàng.") });
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   const startEdit = () => {
     setBank(account ? { bankName: account.bankName, accountNumber: account.bankAccountNumber, accountName: account.bankAccountName } : EMPTY_BANK);
@@ -50,9 +52,9 @@ export function BankAccountSettings() {
     try {
       setAccount(await saveMyBankAccount(bankPayload(bank)));
       setEditing(false);
-      setMessage({ tone: "ok", text: "Đã lưu tài khoản ngân hàng. Email xác nhận đã được gửi cho bạn." });
+      setMessage({ tone: "ok", text: t("Đã lưu tài khoản ngân hàng. Email xác nhận đã được gửi cho bạn.") });
     } catch (err) {
-      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : "Không lưu được tài khoản ngân hàng." });
+      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : t("Không lưu được tài khoản ngân hàng.") });
     } finally {
       setBusy(false);
     }
@@ -60,8 +62,8 @@ export function BankAccountSettings() {
 
   const remove = async () => {
     const ok = await dialog.confirm({
-      title: "Xóa tài khoản ngân hàng?",
-      message: "Tài khoản nhận tiền đã khai báo cho từng chiến dịch không bị ảnh hưởng.",
+      title: t("Xóa tài khoản ngân hàng?"),
+      message: t("Tài khoản nhận tiền đã khai báo cho từng chiến dịch không bị ảnh hưởng."),
       confirmLabel: "Xóa",
       tone: "danger",
     });
@@ -71,9 +73,9 @@ export function BankAccountSettings() {
     try {
       await deleteMyBankAccount();
       setAccount(null);
-      setMessage({ tone: "ok", text: "Đã xóa tài khoản ngân hàng." });
+      setMessage({ tone: "ok", text: t("Đã xóa tài khoản ngân hàng.") });
     } catch (err) {
-      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : "Không xóa được tài khoản ngân hàng." });
+      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : t("Không xóa được tài khoản ngân hàng.") });
     } finally {
       setBusy(false);
     }
@@ -82,46 +84,46 @@ export function BankAccountSettings() {
   return (
     <section className="account-row" aria-labelledby="account-bank-label">
       <div className="account-row-main">
-        <h2 id="account-bank-label" className="account-label">Tài khoản ngân hàng</h2>
+        <h2 id="account-bank-label" className="account-label">{t("Tài khoản ngân hàng")}</h2>
         {editing ? (
           <form className="account-edit" onSubmit={submit} noValidate>
             <BankFields
-              legend="Tài khoản ngân hàng của bạn"
+              legend={t("Tài khoản ngân hàng của bạn")}
               value={bank}
               onChange={setBank}
-              hint="Dùng để nhận tiền gây quỹ và hoàn tiền. Tên chủ tài khoản viết hoa, không dấu như trên ứng dụng ngân hàng. Lưu cần mã xác minh gửi qua email."
+              hint={t("Dùng để nhận tiền gây quỹ và hoàn tiền. Tên chủ tài khoản viết hoa, không dấu như trên ứng dụng ngân hàng. Lưu cần mã xác minh gửi qua email.")}
             />
             <div className="account-edit-actions">
-              <button className="account-pill" type="button" disabled={busy} onClick={() => setEditing(false)}>Hủy</button>
-              <button className="account-pill account-pill-solid" type="submit" disabled={busy}>{busy ? "Đang lưu…" : "Lưu"}</button>
+              <button className="account-pill" type="button" disabled={busy} onClick={() => setEditing(false)}>{t("Hủy")}</button>
+              <button className="account-pill account-pill-solid" type="submit" disabled={busy}>{busy ? t("Đang lưu…") : t("Lưu")}</button>
             </div>
           </form>
         ) : account === undefined ? (
-          <p className="account-value is-empty">Đang tải…</p>
+          <p className="account-value is-empty">{t("Đang tải…")}</p>
         ) : account ? (
           <>
             <p className="account-value">
               {account.bankName} · <span className="mono">{maskAccount(account.bankAccountNumber)}</span> · {account.bankAccountName}
             </p>
             <small className="account-hint">
-              Cập nhật {formatDateTime(account.updatedAt)}. Được điền sẵn khi bạn tạo chiến dịch; chỉ bạn và quản trị viên xem được.
+              {t("Cập nhật")} {formatDateTime(account.updatedAt)}{t(". Được điền sẵn khi bạn tạo chiến dịch; chỉ bạn và quản trị viên xem được.")}
             </small>
           </>
         ) : (
-          <p className="account-value is-empty">Chưa có. Thêm để nhận tiền gây quỹ và hoàn tiền nhanh hơn.</p>
+          <p className="account-value is-empty">{t("Chưa có. Thêm để nhận tiền gây quỹ và hoàn tiền nhanh hơn.")}</p>
         )}
         {message && (
           <p className={message.tone === "ok" ? "form-notice" : "form-error"} role={message.tone === "ok" ? "status" : "alert"}>
-            {message.text}
+            {t(message.text)}
           </p>
         )}
       </div>
       {!editing && account !== undefined && (
         <div className="account-edit-actions">
           {account && (
-            <button className="account-pill account-pill-danger" type="button" disabled={busy} onClick={() => void remove()}>Xóa</button>
+            <button className="account-pill account-pill-danger" type="button" disabled={busy} onClick={() => void remove()}>{t("Xóa")}</button>
           )}
-          <button className="account-pill" type="button" disabled={busy} onClick={startEdit}>{account ? "Sửa" : "Thêm"}</button>
+          <button className="account-pill" type="button" disabled={busy} onClick={startEdit}>{account ? t("Sửa") : t("Thêm")}</button>
         </div>
       )}
     </section>

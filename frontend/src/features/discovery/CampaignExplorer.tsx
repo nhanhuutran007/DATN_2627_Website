@@ -15,6 +15,7 @@ import {
 } from "@/lib/api/campaigns";
 import { useCategories } from "@/lib/api/categories";
 import { campaigns as mockCampaigns, type Campaign } from "@/lib/data/campaigns";
+import { useT } from "@/lib/i18n/client";
 
 type CampaignExplorerProps = {
   initialQuery?: string;
@@ -117,6 +118,7 @@ const EMPTY_FILTERS: Filters = {
 };
 
 export function CampaignExplorer({ initialQuery = "", initialCategory = "", initialStatus = "" }: CampaignExplorerProps) {
+  const t = useT();
   const [filters, setFilters] = useState<Filters>({
     ...EMPTY_FILTERS,
     q: initialQuery,
@@ -187,7 +189,7 @@ export function CampaignExplorer({ initialQuery = "", initialCategory = "", init
           : current,
       );
     } catch {
-      setMoreError("Không tải thêm được. Vui lòng thử lại.");
+      setMoreError(t("Không tải thêm được. Vui lòng thử lại."));
     } finally {
       setLoadingMore(false);
     }
@@ -203,7 +205,7 @@ export function CampaignExplorer({ initialQuery = "", initialCategory = "", init
   return (
     <>
       <form className="search-hero" role="search" onSubmit={(event) => event.preventDefault()}>
-        <label className="sr-only" htmlFor="search-q">Tìm dự án</label>
+        <label className="sr-only" htmlFor="search-q">{t("Tìm dự án")}</label>
         <div className="search-box">
           <Icon name="search" size={20} />
           <input
@@ -213,61 +215,61 @@ export function CampaignExplorer({ initialQuery = "", initialCategory = "", init
             maxLength={200}
             autoComplete="off"
             onChange={(event) => update("q", event.target.value)}
-            placeholder="Tìm theo tên dự án, nội dung hoặc địa phương"
+            placeholder={t("Tìm theo tên dự án, nội dung hoặc địa phương")}
           />
           {filters.q && (
-            <button className="search-clear" type="button" aria-label="Xóa từ khóa" onClick={() => update("q", "")}>
+            <button className="search-clear" type="button" aria-label={t("Xóa từ khóa")} onClick={() => update("q", "")}>
               <Icon name="x" size={18} />
             </button>
           )}
         </div>
       </form>
 
-      <div className="search-filters" role="group" aria-label="Bộ lọc dự án">
-        <FilterPill label="Lĩnh vực" allLabel="Tất cả lĩnh vực" value={filters.category} options={categoryOptions} onChange={(value) => update("category", value)} />
+      <div className="search-filters" role="group" aria-label={t("Bộ lọc dự án")}>
+        <FilterPill label={t("Lĩnh vực")} allLabel={t("Tất cả lĩnh vực")} value={filters.category} options={categoryOptions} onChange={(value) => update("category", value)} />
         <FilterPill
-          label="Trạng thái"
-          allLabel="Mọi trạng thái"
+          label={t("Trạng thái")}
+          allLabel={t("Mọi trạng thái")}
           value={filters.status}
           options={Object.fromEntries(Object.entries(STATUS_OPTIONS).map(([key, option]) => [key, option.label]))}
           onChange={(value) => update("status", value)}
         />
         <LocationPill value={filters.location} onChange={(value) => update("location", value)} />
         <FilterPill
-          label="Mục tiêu vốn"
-          allLabel="Mọi mức"
+          label={t("Mục tiêu vốn")}
+          allLabel={t("Mọi mức")}
           value={filters.goal}
           options={Object.fromEntries(Object.entries(GOAL_OPTIONS).map(([key, option]) => [key, option.label]))}
           onChange={(value) => update("goal", value)}
         />
         <FilterPill
-          label="Tiến độ"
-          allLabel="Mọi mức"
+          label={t("Tiến độ")}
+          allLabel={t("Mọi mức")}
           value={filters.progress}
           options={Object.fromEntries(Object.entries(PROGRESS_OPTIONS).map(([key, option]) => [key, option.label]))}
           onChange={(value) => update("progress", value)}
         />
-        <FilterPill label="Thời gian còn lại" allLabel="Không giới hạn" value={filters.timeLeft} options={TIME_LEFT_OPTIONS} onChange={(value) => update("timeLeft", value)} />
+        <FilterPill label={t("Thời gian còn lại")} allLabel={t("Không giới hạn")} value={filters.timeLeft} options={TIME_LEFT_OPTIONS} onChange={(value) => update("timeLeft", value)} />
         <FilterPill
-          label="Sắp xếp"
+          label={t("Sắp xếp")}
           value={filters.sort}
           options={SORT_OPTIONS}
           onChange={(value) => update("sort", value as Filters["sort"])}
           showValue
         />
         {hasFilter && (
-          <button className="search-reset" type="button" onClick={reset}>Xóa bộ lọc</button>
+          <button className="search-reset" type="button" onClick={reset}>{t("Xóa bộ lọc")}</button>
         )}
       </div>
 
       <div className="search-head">
-        <h1>{filters.q.trim() ? `Kết quả cho “${filters.q.trim()}”` : "Dự án"}</h1>
+        <h1>{filters.q.trim() ? t("Kết quả cho “{v1}”", { v1: filters.q.trim() }) : t("Dự án")}</h1>
         <p aria-live="polite">
-          {loading ? "Đang tải…" : `${total.toLocaleString("vi-VN")} dự án${hasFilter ? " phù hợp" : ""}`}
+          {loading ? t("Đang tải…") : hasFilter ? t("{count} dự án phù hợp", { count: total.toLocaleString("vi-VN") }) : t("{count} dự án", { count: total.toLocaleString("vi-VN") })}
         </p>
       </div>
       {result?.source === "sample" && (
-        <p className="sample-flag">Dữ liệu mẫu — không kết nối được máy chủ (chỉ lọc theo từ khóa, lĩnh vực)</p>
+        <p className="sample-flag">{t("Dữ liệu mẫu — không kết nối được máy chủ (chỉ lọc theo từ khóa, lĩnh vực)")}</p>
       )}
 
       {showSkeleton ? (
@@ -283,9 +285,9 @@ export function CampaignExplorer({ initialQuery = "", initialCategory = "", init
         </div>
       ) : !loading && items.length === 0 ? (
         <div className="search-empty results-enter">
-          <h2>Không tìm thấy dự án phù hợp</h2>
-          <p>Thử từ khóa ngắn hơn hoặc bỏ bớt bộ lọc.</p>
-          {hasFilter && <button className="account-pill" type="button" onClick={reset}>Xóa bộ lọc</button>}
+          <h2>{t("Không tìm thấy dự án phù hợp")}</h2>
+          <p>{t("Thử từ khóa ngắn hơn hoặc bỏ bớt bộ lọc.")}</p>
+          {hasFilter && <button className="account-pill" type="button" onClick={reset}>{t("Xóa bộ lọc")}</button>}
         </div>
       ) : (
         <div
@@ -308,7 +310,7 @@ export function CampaignExplorer({ initialQuery = "", initialCategory = "", init
       {canLoadMore && (
         <div className="search-more">
           <button className="account-pill" type="button" disabled={loadingMore} onClick={loadMore}>
-            {loadingMore ? "Đang tải…" : "Xem thêm"}
+            {loadingMore ? t("Đang tải…") : t("Xem thêm")}
           </button>
         </div>
       )}
@@ -350,7 +352,10 @@ type FilterPillProps = {
 };
 
 /** Nút bo tròn mở danh sách lựa chọn; đang lọc thì tô đậm và hiện giá trị đã chọn. */
-function FilterPill({ label, allLabel, value, options, onChange, showValue = false }: FilterPillProps) {
+function FilterPill({ label, allLabel, value, options: rawOptions, onChange, showValue = false }: FilterPillProps) {
+  const t = useT();
+  // Nhãn lựa chọn (lĩnh vực, sắp xếp…) là câu tiếng Việt trong hằng số: dịch khi hiển thị.
+  const options = useMemo(() => Object.fromEntries(Object.entries(rawOptions).map(([key, text]) => [key, t(text)])), [rawOptions, t]);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss(open, close);
@@ -396,6 +401,7 @@ function FilterPill({ label, allLabel, value, options, onChange, showValue = fal
 
 /** Lọc theo địa điểm: ô nhập tự do trong bảng chọn. */
 function LocationPill({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const close = useCallback(() => setOpen(false), []);
@@ -420,7 +426,7 @@ function LocationPill({ value, onChange }: { value: string; onChange: (value: st
           setOpen((current) => !current);
         }}
       >
-        <span>{active ? value : "Địa điểm"}</span>
+        <span>{active ? value : t("Địa điểm")}</span>
         <Icon name="chevron-down" size={14} className={open ? "gh-caret is-open" : "gh-caret"} />
       </button>
       {open && (
@@ -432,11 +438,11 @@ function LocationPill({ value, onChange }: { value: string; onChange: (value: st
             apply(draft.trim());
           }}
         >
-          <label htmlFor={`${id}-input`}>Tỉnh/thành hoặc địa phương</label>
-          <input id={`${id}-input`} value={draft} maxLength={100} placeholder="VD: Đà Nẵng" autoFocus onChange={(event) => setDraft(event.target.value)} />
+          <label htmlFor={`${id}-input`}>{t("Tỉnh/thành hoặc địa phương")}</label>
+          <input id={`${id}-input`} value={draft} maxLength={100} placeholder={t("VD: Đà Nẵng")} autoFocus onChange={(event) => setDraft(event.target.value)} />
           <div className="filter-pop-actions">
-            {active && <button className="filter-pop-link" type="button" onClick={() => apply("")}>Bỏ lọc</button>}
-            <button className="account-pill account-pill-solid" type="submit">Áp dụng</button>
+            {active && <button className="filter-pop-link" type="button" onClick={() => apply("")}>{t("Bỏ lọc")}</button>}
+            <button className="account-pill account-pill-solid" type="submit">{t("Áp dụng")}</button>
           </div>
         </form>
       )}

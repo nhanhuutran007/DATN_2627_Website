@@ -4,12 +4,16 @@ import { CampaignWizard } from "@/features/campaign-create/CampaignWizard";
 import { api } from "@/lib/api";
 import { isLiveId } from "@/lib/format";
 import { fetchOrganization, toPicked, type PickedOrganization } from "@/lib/api/organizations";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Tạo chiến dịch",
-  description: "Soạn hồ sơ chiến dịch gây quỹ theo từng bước và gửi quản trị viên xét duyệt.",
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Tạo chiến dịch"),
+    description: t("Soạn hồ sơ chiến dịch gây quỹ theo từng bước và gửi quản trị viên xét duyệt."),
+    robots: { index: false },
+  };
+}
 
 type CreateCampaignPageProps = {
   searchParams: Promise<{ "linh-vuc"?: string | string[]; "to-chuc"?: string | string[]; sua?: string | string[] }>;

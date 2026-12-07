@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -7,6 +9,7 @@ import { imageForCampaign } from "@/lib/api/campaigns";
 import { cancelDonation, type ApiDonation } from "@/lib/api/donations";
 import { coverFor } from "@/lib/covers";
 import { formatVnd, paymentMethodLabel } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 const STATUS_LABEL: Record<ApiDonation["status"], { label: string; tone: string }> = {
   completed: { label: "Đã xác nhận", tone: "tag-green" },
@@ -34,6 +37,7 @@ type MyDonationsProps = {
 
 /** Lịch sử ủng hộ của người dùng hiện tại (mới nhất trước), kèm ảnh dự án và link biên nhận. */
 export function MyDonations({ items, onChange }: MyDonationsProps) {
+  const t = useT();
   const [visible, setVisible] = useState(PAGE_STEP);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -45,7 +49,7 @@ export function MyDonations({ items, onChange }: MyDonationsProps) {
       const updated = await cancelDonation(donation.id);
       onChange({ ...donation, status: updated.status });
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Không hủy được giao dịch, vui lòng thử lại.");
+      setActionError(err instanceof ApiError ? err.message : t("Không hủy được giao dịch, vui lòng thử lại."));
     } finally {
       setBusyId(null);
     }
@@ -54,8 +58,8 @@ export function MyDonations({ items, onChange }: MyDonationsProps) {
   if (items.length === 0) {
     return (
       <div className="activity-empty">
-        <p>Các khoản bạn ủng hộ sẽ hiện ở đây, kèm biên nhận để lưu hoặc in.</p>
-        <Link className="button button-outline" href="/du-an">Khám phá dự án</Link>
+        <p>{t("Các khoản bạn ủng hộ sẽ hiện ở đây, kèm biên nhận để lưu hoặc in.")}</p>
+        <Link className="button button-outline" href="/du-an">{t("Khám phá dự án")}</Link>
       </div>
     );
   }
@@ -78,36 +82,36 @@ export function MyDonations({ items, onChange }: MyDonationsProps) {
               </span>
               <div className="activity-body">
                 <p className="activity-title">
-                  {d.campaign ? <Link href={`/du-an/${d.campaign.id}`}>{d.campaign.title}</Link> : "Chiến dịch không còn tồn tại"}
+                  {d.campaign ? <Link href={`/du-an/${d.campaign.id}`}>{t(d.campaign.title)}</Link> : t("Chiến dịch không còn tồn tại")}
                 </p>
                 <p className="activity-meta">
                   {date ? new Date(date).toLocaleDateString("vi-VN") : "—"}
                   {d.paymentMethod && <> · {paymentMethodLabel(d.paymentMethod)}</>}
-                  {d.rewardTier && <> · Quà: {d.rewardTier.title}</>}
+                  {d.rewardTier && <> {t("· Quà:")} {t(d.rewardTier.title)}</>}
                 </p>
                 <div className="activity-links">
-                  {hasReceipt && <Link href={`/bien-nhan/${d.id}`}>Biên nhận</Link>}
+                  {hasReceipt && <Link href={`/bien-nhan/${d.id}`}>{t("Biên nhận")}</Link>}
                   {d.status === "pending" && (
                     <button className="link-button" type="button" disabled={busyId === d.id} onClick={() => cancel(d)}>
-                      Hủy giao dịch<span className="sr-only"> {formatVnd(Number(d.amount))}</span>
+                      {t("Hủy giao dịch")}<span className="sr-only"> {formatVnd(Number(d.amount))}</span>
                     </button>
                   )}
                   {d.status === "pledged" && (
                     <button className="link-button" type="button" disabled={busyId === d.id} onClick={() => cancel(d)}>
-                      Rút cam kết<span className="sr-only"> {formatVnd(Number(d.amount))}</span>
+                      {t("Rút cam kết")}<span className="sr-only"> {formatVnd(Number(d.amount))}</span>
                     </button>
                   )}
                   {d.status === "awaiting_payment" && d.campaign && (
-                    <Link href={`/du-an/${d.campaign.id}/ung-ho?donation=${d.id}`}>Thanh toán ngay</Link>
+                    <Link href={`/du-an/${d.campaign.id}/ung-ho?donation=${d.id}`}>{t("Thanh toán ngay")}</Link>
                   )}
                   {d.status === "charge_failed" && d.campaign && (
-                    <Link href={`/du-an/${d.campaign.id}/ung-ho?donation=${d.id}&payment=success`}>Cập nhật thanh toán</Link>
+                    <Link href={`/du-an/${d.campaign.id}/ung-ho?donation=${d.id}&payment=success`}>{t("Cập nhật thanh toán")}</Link>
                   )}
                 </div>
               </div>
               <div className="activity-side">
                 <strong className="num">{formatVnd(Number(d.amount))}</strong>
-                <span className={`tag ${status.tone}`}>{status.label}</span>
+                <span className={`tag ${status.tone}`}>{t(status.label)}</span>
               </div>
             </li>
           );
@@ -115,14 +119,14 @@ export function MyDonations({ items, onChange }: MyDonationsProps) {
       </ul>
       {items.length > PAGE_STEP && (
         <div className="activity-more">
-          <p className="hint" role="status">Đang hiển thị {Math.min(visible, items.length)}/{items.length} khoản ủng hộ</p>
+          <p className="hint" role="status">{t("Đang hiển thị")} {Math.min(visible, items.length)}/{items.length} {t("khoản ủng hộ")}</p>
           {visible < items.length ? (
             <button className="button button-outline button-sm" type="button" onClick={() => setVisible((n) => n + PAGE_STEP)}>
-              Xem thêm {Math.min(PAGE_STEP, items.length - visible)} khoản
+              {t("Xem thêm")} {Math.min(PAGE_STEP, items.length - visible)} {t("khoản")}
             </button>
           ) : (
             <button className="button button-outline button-sm" type="button" onClick={() => setVisible(PAGE_STEP)}>
-              Thu gọn
+              {t("Thu gọn")}
             </button>
           )}
         </div>

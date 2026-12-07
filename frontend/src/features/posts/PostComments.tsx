@@ -9,6 +9,7 @@ import { COMMENT_MAX, deleteComment, updateComment, type CampaignCommentView } f
 import { fetchPostComments, postPostComment, type ApiPost } from "@/lib/api/posts";
 import { useAuthUser, type AuthUser } from "@/lib/auth";
 import { timeAgo } from "@/lib/time";
+import { useT } from "@/lib/i18n/client";
 
 const PAGE_SIZE = 10;
 
@@ -31,6 +32,7 @@ type ComposerProps = {
 };
 
 function Composer({ postId, parentId, placeholder, autoFocus, onPosted, onCancel }: ComposerProps) {
+  const t = useT();
   const id = useId();
   const [content, setContent] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,7 +49,7 @@ function Composer({ postId, parentId, placeholder, autoFocus, onPosted, onCancel
       setContent("");
       onPosted(posted);
     } catch (err) {
-      setError(errorText(err, "Không gửi được. Vui lòng thử lại."));
+      setError(errorText(err, t("Không gửi được. Vui lòng thử lại.")));
     } finally {
       setBusy(false);
     }
@@ -55,7 +57,7 @@ function Composer({ postId, parentId, placeholder, autoFocus, onPosted, onCancel
 
   return (
     <form className={`comment-composer ${parentId ? "is-reply" : ""}`} onSubmit={submit}>
-      <label className="sr-only" htmlFor={`${id}-content`}>{parentId ? "Nội dung trả lời" : "Nội dung bình luận"}</label>
+      <label className="sr-only" htmlFor={`${id}-content`}>{parentId ? t("Nội dung trả lời") : t("Nội dung bình luận")}</label>
       <textarea
         id={`${id}-content`}
         rows={parentId ? 2 : 3}
@@ -68,9 +70,9 @@ function Composer({ postId, parentId, placeholder, autoFocus, onPosted, onCancel
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="comment-composer-actions">
         <span className="hint">{length}/{COMMENT_MAX}</span>
-        {onCancel && <button className="button button-ghost button-sm" type="button" onClick={onCancel}>Huỷ</button>}
+        {onCancel && <button className="button button-ghost button-sm" type="button" onClick={onCancel}>{t("Huỷ")}</button>}
         <button className="button button-primary button-sm" type="submit" disabled={busy || length < 2}>
-          {busy ? "Đang gửi…" : parentId ? "Trả lời" : "Gửi bình luận"}
+          {busy ? t("Đang gửi…") : parentId ? t("Trả lời") : t("Gửi bình luận")}
         </button>
       </div>
     </form>
@@ -86,6 +88,7 @@ type EditFormProps = {
 
 /** Sửa bình luận của mình ngay tại chỗ. */
 function EditForm({ commentId, initial, onSaved, onCancel }: EditFormProps) {
+  const t = useT();
   const id = useId();
   const [content, setContent] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -106,14 +109,14 @@ function EditForm({ commentId, initial, onSaved, onCancel }: EditFormProps) {
       const saved = await updateComment(commentId, content.trim());
       onSaved(saved);
     } catch (err) {
-      setError(errorText(err, "Không lưu được. Vui lòng thử lại."));
+      setError(errorText(err, t("Không lưu được. Vui lòng thử lại.")));
       setBusy(false);
     }
   };
 
   return (
     <form className="comment-composer is-edit" onSubmit={submit}>
-      <label className="sr-only" htmlFor={`${id}-edit`}>Sửa bình luận</label>
+      <label className="sr-only" htmlFor={`${id}-edit`}>{t("Sửa bình luận")}</label>
       <textarea
         id={`${id}-edit`}
         rows={3}
@@ -128,9 +131,9 @@ function EditForm({ commentId, initial, onSaved, onCancel }: EditFormProps) {
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="comment-composer-actions">
         <span className="hint">{length}/{COMMENT_MAX}</span>
-        <button className="button button-ghost button-sm" type="button" onClick={onCancel}>Huỷ</button>
+        <button className="button button-ghost button-sm" type="button" onClick={onCancel}>{t("Huỷ")}</button>
         <button className="button button-primary button-sm" type="submit" disabled={busy || length < 2}>
-          {busy ? "Đang lưu…" : "Lưu"}
+          {busy ? t("Đang lưu…") : t("Lưu")}
         </button>
       </div>
     </form>
@@ -147,6 +150,7 @@ type ItemProps = {
 };
 
 function CommentItem({ comment, post, user, isReply, onReplyPosted, onDeleted }: ItemProps) {
+  const t = useT();
   const dialog = useDialog();
   const [replying, setReplying] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -162,8 +166,8 @@ function CommentItem({ comment, post, user, isReply, onReplyPosted, onDeleted }:
 
   const remove = async () => {
     const ok = await dialog.confirm({
-      title: "Xóa bình luận?",
-      message: "Bình luận và các trả lời bên dưới sẽ không còn hiển thị. Thao tác không hoàn tác được.",
+      title: t("Xóa bình luận?"),
+      message: t("Bình luận và các trả lời bên dưới sẽ không còn hiển thị. Thao tác không hoàn tác được."),
       confirmLabel: "Xóa bình luận",
       tone: "danger",
     });
@@ -173,21 +177,21 @@ function CommentItem({ comment, post, user, isReply, onReplyPosted, onDeleted }:
       await deleteComment(comment.id);
       onDeleted(comment.id);
     } catch (err) {
-      setError(errorText(err, "Không xóa được bình luận."));
+      setError(errorText(err, t("Không xóa được bình luận.")));
       setDeleting(false);
     }
   };
 
   return (
-    <article className={`comment ${isReply ? "is-reply" : ""} ${comment.isOwner || comment.isAdmin ? "is-owner" : ""}`} aria-label={`Bình luận của ${comment.author.name}`}>
+    <article className={`comment ${isReply ? "is-reply" : ""} ${comment.isOwner || comment.isAdmin ? "is-owner" : ""}`} aria-label={t("Bình luận của {name}", { name: comment.author.name })}>
       <span className="comment-avatar" aria-hidden="true">{comment.author.name.charAt(0).toUpperCase()}</span>
       <div className="comment-body">
         <header className="comment-meta">
           <b>{comment.author.name}</b>
-          {comment.isOwner && <span className="tag tag-green">Chủ dự án</span>}
-          {comment.isAdmin && <span className="tag tag-blue">Quản trị viên</span>}
+          {comment.isOwner && <span className="tag tag-green">{t("Chủ dự án")}</span>}
+          {comment.isAdmin && <span className="tag tag-blue">{t("Quản trị viên")}</span>}
           <time dateTime={comment.createdAt}>{timeAgo(comment.createdAt)}</time>
-          {editedAt && <span className="comment-edited" title={`Sửa lúc ${new Date(editedAt).toLocaleString("vi-VN")}`}>(đã chỉnh sửa)</span>}
+          {editedAt && <span className="comment-edited" title={t("Sửa lúc {v1}", { v1: new Date(editedAt).toLocaleString("vi-VN") })}>{t("(đã chỉnh sửa)")}</span>}
         </header>
         {editing ? (
           <EditForm
@@ -208,16 +212,16 @@ function CommentItem({ comment, post, user, isReply, onReplyPosted, onDeleted }:
           <div className="comment-actions">
             {canReply && (
               <button type="button" className="link-button" onClick={() => setReplying((value) => !value)}>
-                Trả lời
+                {t("Trả lời")}
               </button>
             )}
             {mine && (
               <button type="button" className="link-button" onClick={() => { setEditing(true); setReplying(false); setError(""); }}>
-                Chỉnh sửa
+                {t("Chỉnh sửa")}
               </button>
             )}
             {(mine || isAdminViewer) && (
-              <button type="button" className="link-button" disabled={deleting} onClick={remove}>{deleting ? "Đang xóa…" : "Xóa"}</button>
+              <button type="button" className="link-button" disabled={deleting} onClick={remove}>{deleting ? t("Đang xóa…") : t("Xóa")}</button>
             )}
           </div>
         )}
@@ -225,7 +229,7 @@ function CommentItem({ comment, post, user, isReply, onReplyPosted, onDeleted }:
           <Composer
             postId={post.id}
             parentId={comment.id}
-            placeholder={`Trả lời ${comment.author.name}…`}
+            placeholder={t("Trả lời {name}…", { name: comment.author.name })}
             autoFocus
             onPosted={(reply) => {
               onReplyPosted(reply);
@@ -257,6 +261,7 @@ type PostCommentsProps = {
  * (và đội ngũ tổ chức có quyền đăng bài) trả lời. Người viết hỏi thêm được trong luồng của mình.
  */
 export function PostComments({ post, onCountChange }: PostCommentsProps) {
+  const t = useT();
   const user = useAuthUser();
   const [items, setItems] = useState<CampaignCommentView[]>([]);
   const [total, setTotal] = useState(0);
@@ -319,18 +324,18 @@ export function PostComments({ post, onCountChange }: PostCommentsProps) {
   const loginHref = `/dang-nhap?next=${encodeURIComponent(`/du-an/${post.campaignId}#cap-nhat-${post.number}`)}`;
   let composerArea;
   if (post.canComment) {
-    composerArea = <Composer postId={post.id} placeholder="Viết bình luận cho người tổ chức…" onPosted={addRoot} />;
+    composerArea = <Composer postId={post.id} placeholder={t("Viết bình luận cho người tổ chức…")} onPosted={addRoot} />;
   } else if (!user) {
     composerArea = (
       <p className="comment-login">
-        <Link href={loginHref}>Đăng nhập</Link> nếu bạn đã ủng hộ dự án để bình luận bài cập nhật.
+        <Link href={loginHref}>{t("Đăng nhập")}</Link> {t("nếu bạn đã ủng hộ dự án để bình luận bài cập nhật.")}
       </p>
     );
   } else if (!post.canReply) {
     composerArea = (
       <p className="comment-login">
-        Chỉ người đã ủng hộ mới bình luận được bài cập nhật.{" "}
-        <Link href={`/du-an/${encodeURIComponent(post.campaignId)}/ung-ho`}>Ủng hộ dự án</Link>
+        {t("Chỉ người đã ủng hộ mới bình luận được bài cập nhật.")}{" "}
+        <Link href={`/du-an/${encodeURIComponent(post.campaignId)}/ung-ho`}>{t("Ủng hộ dự án")}</Link>
       </p>
     );
   }
@@ -338,15 +343,15 @@ export function PostComments({ post, onCountChange }: PostCommentsProps) {
   return (
     <div className="comments post-comments">
       {composerArea}
-      {state === "loading" && <p className="hint" role="status">Đang tải bình luận…</p>}
+      {state === "loading" && <p className="hint" role="status">{t("Đang tải bình luận…")}</p>}
       {state === "error" && (
         <p className="form-error" role="alert">
-          Không tải được bình luận.{" "}
-          <button className="link-button" type="button" onClick={() => { setState("loading"); setReloadKey((k) => k + 1); }}>Thử lại</button>
+          {t("Không tải được bình luận.")}{" "}
+          <button className="link-button" type="button" onClick={() => { setState("loading"); setReloadKey((k) => k + 1); }}>{t("Thử lại")}</button>
         </p>
       )}
       {state === "ready" && items.length === 0 && (
-        <p className="hint">{post.canReply ? "Chưa có người ủng hộ nào bình luận bài này." : "Chưa có bình luận nào."}</p>
+        <p className="hint">{post.canReply ? t("Chưa có người ủng hộ nào bình luận bài này.") : t("Chưa có bình luận nào.")}</p>
       )}
       {items.length > 0 && (
         <div className="comment-list">
@@ -364,7 +369,7 @@ export function PostComments({ post, onCountChange }: PostCommentsProps) {
       )}
       {state === "ready" && items.length < total && (
         <button className="button button-outline button-sm" type="button" disabled={loadingMore} onClick={loadMore}>
-          {loadingMore ? "Đang tải…" : `Xem thêm ${total - items.length} bình luận`}
+          {loadingMore ? t("Đang tải…") : t("Xem thêm {v1} bình luận", { v1: total - items.length })}
         </button>
       )}
     </div>

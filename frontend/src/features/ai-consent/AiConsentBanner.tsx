@@ -27,7 +27,7 @@ export function AiConsentBanner() {
     try {
       await updateAiConsent(consent);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không lưu được lựa chọn, vui lòng thử lại.");
+      setError(err instanceof ApiError ? err.message : t("Không lưu được lựa chọn, vui lòng thử lại."));
     } finally {
       setBusy(false);
     }

@@ -17,6 +17,7 @@ import { MyCollaborations } from "./MyCollaborations";
 import { OrganizationForm } from "./OrganizationForm";
 import { OrganizationLogo } from "./OrganizationLogo";
 import { OrganizationTeamManager } from "./OrganizationTeamManager";
+import { useT } from "@/lib/i18n/client";
 
 /** Lời giải thích cho người đại diện theo trạng thái hồ sơ. */
 const STATUS_HINT: Record<Organization["status"], string> = {
@@ -29,6 +30,7 @@ const STATUS_HINT: Record<Organization["status"], string> = {
 
 /** Hồ sơ tổ chức mà người dùng đang đại diện: trạng thái xác minh, ghi chú của admin và sửa hồ sơ. */
 export function MyOrganizations() {
+  const t = useT();
   const user = useAuthUser();
   const redirecting = useRedirectAdmin();
   const searchParams = useSearchParams();
@@ -61,10 +63,10 @@ export function MyOrganizations() {
     return (
       <main className="container gate">
         <span className="gate-icon"><Icon name="shield" size={28} /></span>
-        <h1>Đăng nhập để xem tổ chức của bạn</h1>
-        <p>Theo dõi trạng thái xác minh và cập nhật hồ sơ tổ chức bạn đại diện.</p>
+        <h1>{t("Đăng nhập để xem tổ chức của bạn")}</h1>
+        <p>{t("Theo dõi trạng thái xác minh và cập nhật hồ sơ tổ chức bạn đại diện.")}</p>
         <div className="gate-actions">
-          <Link className="button button-primary" href="/dang-nhap?next=/to-chuc/cua-toi">Đăng nhập</Link>
+          <Link className="button button-primary" href="/dang-nhap?next=/to-chuc/cua-toi">{t("Đăng nhập")}</Link>
         </div>
       </main>
     );
@@ -73,7 +75,7 @@ export function MyOrganizations() {
   const saved = (updated: Organization) => {
     setItems((list) => list.map((item) => (item.id === updated.id ? updated : item)));
     setEditingId(null);
-    setNotice(updated.status === "pending" ? "Đã lưu và gửi hồ sơ để xét lại." : "Đã lưu thay đổi.");
+    setNotice(updated.status === "pending" ? t("Đã lưu và gửi hồ sơ để xét lại.") : t("Đã lưu thay đổi."));
   };
 
   return (
@@ -81,20 +83,20 @@ export function MyOrganizations() {
       <div className="org-page-inner">
         <div className="org-page-head">
           <div>
-            <h1>Tổ chức của tôi</h1>
-            <p className="org-lead">Hồ sơ tổ chức bạn đại diện, đội ngũ cộng tác viên và các tổ chức bạn cộng tác.</p>
+            <h1>{t("Tổ chức của tôi")}</h1>
+            <p className="org-lead">{t("Hồ sơ tổ chức bạn đại diện, đội ngũ cộng tác viên và các tổ chức bạn cộng tác.")}</p>
           </div>
-          <Link className="button button-outline" href="/to-chuc/dang-ky">Đăng ký tổ chức khác</Link>
+          <Link className="button button-outline" href="/to-chuc/dang-ky">{t("Đăng ký tổ chức khác")}</Link>
         </div>
 
         {notice && <p className="form-notice" role="status">{notice}</p>}
         <MyCollaborations />
-        {state === "loading" && <p className="hint" role="status">Đang tải…</p>}
-        {state === "error" && <p className="form-error" role="alert">Không tải được danh sách tổ chức.</p>}
+        {state === "loading" && <p className="hint" role="status">{t("Đang tải…")}</p>}
+        {state === "error" && <p className="form-error" role="alert">{t("Không tải được danh sách tổ chức.")}</p>}
         {state === "ready" && items.length === 0 && (
           <div className="activity-empty">
-            <p>Bạn chưa đăng ký tổ chức nào.</p>
-            <Link className="button button-primary" href="/to-chuc/dang-ky">Đăng ký tổ chức</Link>
+            <p>{t("Bạn chưa đăng ký tổ chức nào.")}</p>
+            <Link className="button button-primary" href="/to-chuc/dang-ky">{t("Đăng ký tổ chức")}</Link>
           </div>
         )}
 
@@ -110,23 +112,23 @@ export function MyOrganizations() {
                   <OrganizationLogo organization={organization} />
                   <div className="org-mine-title">
                     <h2>{organization.name}</h2>
-                    <p>{ORGANIZATION_TYPE_LABEL[organization.type]} · {organization.province}</p>
+                    <p>{t(ORGANIZATION_TYPE_LABEL[organization.type])} · {organization.province}</p>
                   </div>
-                  <span className={`tag ${status.tone}`}>{status.label}</span>
+                  <span className={`tag ${status.tone}`}>{t(status.label)}</span>
                 </div>
-                <p className="org-mine-hint">{STATUS_HINT[organization.status]}</p>
+                <p className="org-mine-hint">{t(STATUS_HINT[organization.status])}</p>
                 {organization.reviewNotes && organization.status !== "verified" && (
-                  <p className="own-reason"><b>Ghi chú của quản trị viên:</b> {organization.reviewNotes}</p>
+                  <p className="own-reason"><b>{t("Ghi chú của quản trị viên:")}</b> {organization.reviewNotes}</p>
                 )}
                 <dl className="org-mine-facts">
-                  <div><dt>Số giấy phép</dt><dd>{organization.registrationNumber}</dd></div>
-                  <div><dt>Gửi lúc</dt><dd>{new Date(organization.submittedAt).toLocaleString("vi-VN")}</dd></div>
-                  {organization.verifiedAt && <div><dt>Xác minh ngày</dt><dd>{new Date(organization.verifiedAt).toLocaleDateString("vi-VN")}</dd></div>}
-                  {organization.totalRaised !== undefined && <div><dt>Đã huy động</dt><dd>{formatVnd(organization.totalRaised)}</dd></div>}
+                  <div><dt>{t("Số giấy phép")}</dt><dd>{organization.registrationNumber}</dd></div>
+                  <div><dt>{t("Gửi lúc")}</dt><dd>{new Date(organization.submittedAt).toLocaleString("vi-VN")}</dd></div>
+                  {organization.verifiedAt && <div><dt>{t("Xác minh ngày")}</dt><dd>{new Date(organization.verifiedAt).toLocaleDateString("vi-VN")}</dd></div>}
+                  {organization.totalRaised !== undefined && <div><dt>{t("Đã huy động")}</dt><dd>{formatVnd(organization.totalRaised)}</dd></div>}
                 </dl>
                 <div className="own-actions">
                   {organization.status === "verified" && (
-                    <Link className="button button-outline button-sm" href={`/to-chuc/${organization.slug}`}>Xem trang công khai</Link>
+                    <Link className="button button-outline button-sm" href={`/to-chuc/${organization.slug}`}>{t("Xem trang công khai")}</Link>
                   )}
                   <button
                     className="button button-ghost button-sm"
@@ -134,7 +136,7 @@ export function MyOrganizations() {
                     aria-expanded={editing}
                     onClick={() => setEditingId(editing ? null : organization.id)}
                   >
-                    {editing ? "Đóng" : ["needs_info", "rejected"].includes(organization.status) ? "Sửa và gửi lại" : "Sửa hồ sơ"}
+                    {editing ? t("Đóng") : ["needs_info", "rejected"].includes(organization.status) ? t("Sửa và gửi lại") : t("Sửa hồ sơ")}
                   </button>
                   {canInvite && (
                     <button
@@ -143,7 +145,7 @@ export function MyOrganizations() {
                       aria-expanded={teamOpen}
                       onClick={() => setTeamId(teamOpen ? null : organization.id)}
                     >
-                      {teamOpen ? "Đóng cộng tác viên" : "Cộng tác viên"}
+                      {teamOpen ? t("Đóng cộng tác viên") : t("Cộng tác viên")}
                     </button>
                   )}
                 </div>

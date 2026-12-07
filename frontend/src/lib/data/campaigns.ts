@@ -1,5 +1,5 @@
 import type { ApiCampaignStatus } from "@/lib/api/campaigns";
-import type { Translator } from "@/lib/i18n/translate";
+import { createTranslator, type Translator } from "@/lib/i18n/translate";
 
 export type CampaignStatus =
   | "Đang gây quỹ"
@@ -385,7 +385,7 @@ export function campaignProgress(campaign: Campaign): number {
 }
 
 /** Nhãn thời gian ở thẻ dự án: số ngày còn lại khi đang gây quỹ, ngược lại theo trạng thái. */
-export function campaignTimeLabel(campaign: Campaign, t: Translator = (text) => text): string {
+export function campaignTimeLabel(campaign: Campaign, t: Translator = createTranslator("vi")): string {
   if (campaign.status === "Đang gây quỹ") {
     if (campaign.daysLeft > 1) return t("Còn {n} ngày", { n: campaign.daysLeft.toLocaleString("vi-VN") });
     return campaign.daysLeft === 1 ? t("Còn 1 ngày") : t("Ngày cuối");

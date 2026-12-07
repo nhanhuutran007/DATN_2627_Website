@@ -107,7 +107,7 @@ export function ReportCampaignButton({ campaignId, campaignSlug }: ReportCampaig
                 <span>{t("Lý do")}</span>
                 <select value={reason} onChange={(event) => setReason(event.target.value as ReportReason)}>
                   {(Object.keys(REPORT_REASON_LABEL) as ReportReason[]).map((value) => (
-                    <option key={value} value={value}>{REPORT_REASON_LABEL[value]}</option>
+                    <option key={value} value={value}>{t(REPORT_REASON_LABEL[value])}</option>
                   ))}
                 </select>
               </label>

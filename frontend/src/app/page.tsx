@@ -18,7 +18,7 @@ import {
 } from "@/lib/api/campaigns";
 import { campaigns as mockCampaigns, type Campaign } from "@/lib/data/campaigns";
 import { formatVndShort } from "@/lib/format";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -99,12 +99,12 @@ export default async function Home() {
     "@type": "Organization",
     name: "Góp Mầm",
     url: siteUrl,
-    description: "Nền tảng gây quỹ cộng đồng cho dự án xã hội và khởi nghiệp.",
+    description: t("Nền tảng gây quỹ cộng đồng cho dự án xã hội và khởi nghiệp."),
   };
 
   const statItems: Array<{ icon: IconName; value: string; label: string }> = stats
     ? [
-        { icon: "wallet", value: formatVndShort(stats.totalRaised), label: t("Đã huy động (đã xác nhận)") },
+        { icon: "wallet", value: formatVndShort(stats.totalRaised, await getLocale()), label: t("Đã huy động (đã xác nhận)") },
         { icon: "users", value: stats.totalBackers.toLocaleString("vi-VN"), label: t("Lượt ủng hộ") },
         { icon: "document", value: String(stats.publicCampaigns), label: t("Chiến dịch công khai") },
         { icon: "check", value: String(stats.successfulCampaigns), label: t("Chiến dịch đạt mục tiêu") },
@@ -169,7 +169,6 @@ export default async function Home() {
               <span className="pill">{t("Dự án nổi bật")}</span>
               <h2 id="noi-bat">{t("Các chiến dịch đang được quan tâm")}</h2>
             </div>
-            <p>{t("Những chiến dịch đã qua kiểm duyệt và nhận được nhiều lượt ủng hộ nhất.")}</p>
           </div>
           {featured.length > 0 ? (
             <div className="card-grid">
@@ -190,7 +189,7 @@ export default async function Home() {
               <div className="stat" key={item.label}>
                 <span className="stat-ico"><Icon name={item.icon} size={26} /></span>
                 <strong>{item.value}</strong>
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
               </div>
             ))}
           </div>

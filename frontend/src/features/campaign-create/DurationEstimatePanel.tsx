@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { fetchDurationEstimate, type AiDurationEstimate } from "@/lib/api/ai";
 import { formatVnd } from "@/lib/format";
 import { baseSuccessRate, relativeLevel } from "@/features/campaign-stats/CampaignPredictionCard";
+import { useT } from "@/lib/i18n/client";
 
 /** Chờ người dùng ngừng gõ rồi mới hỏi AI. */
 const DEBOUNCE_MS = 600;
@@ -35,6 +36,7 @@ type State =
  * Góp Mầm còn ít dữ liệu). Chỉ tham khảo.
  */
 export function DurationEstimatePanel({ category, goalAmount, minGoal, deadline, title, onUseDuration, maxDays }: DurationEstimatePanelProps) {
+  const t = useT();
   const [state, setState] = useState<State>({ status: "loading", previous: null });
   const ready = Boolean(category) && goalAmount >= minGoal;
 
@@ -68,18 +70,18 @@ export function DurationEstimatePanel({ category, goalAmount, minGoal, deadline,
   const data = !ready ? null : state.status === "ready" ? state.data : state.status === "loading" ? state.previous : null;
 
   return (
-    <section className="goal-estimate" aria-label="Gợi ý thời hạn từ AI" aria-busy={ready && state.status === "loading"}>
+    <section className="goal-estimate" aria-label={t("Gợi ý thời hạn từ AI")} aria-busy={ready && state.status === "loading"}>
       <div className="goal-estimate-head">
-        <h3>Gợi ý thời hạn từ AI</h3>
-        <span className="tag">Chỉ tham khảo</span>
-        {ready && state.status === "loading" && <span className="hint goal-estimate-status" role="status">Đang phân tích…</span>}
+        <h3>{t("Gợi ý thời hạn từ AI")}</h3>
+        <span className="tag">{t("Chỉ tham khảo")}</span>
+        {ready && state.status === "loading" && <span className="hint goal-estimate-status" role="status">{t("Đang phân tích…")}</span>}
       </div>
 
-      {!ready && <p className="hint">Nhập số tiền bạn cần huy động, AI sẽ gợi ý nên gây quỹ trong bao lâu.</p>}
+      {!ready && <p className="hint">{t("Nhập số tiền bạn cần huy động, AI sẽ gợi ý nên gây quỹ trong bao lâu.")}</p>}
       {ready && state.status === "unavailable" && (
-        <p className="hint">Dịch vụ gợi ý tạm thời gián đoạn. Bạn vẫn tạo dự án bình thường.</p>
+        <p className="hint">{t("Dịch vụ gợi ý tạm thời gián đoạn. Bạn vẫn tạo dự án bình thường.")}</p>
       )}
-      {ready && !data && state.status === "loading" && <p className="hint">Đang phân tích các dự án tương tự…</p>}
+      {ready && !data && state.status === "loading" && <p className="hint">{t("Đang phân tích các dự án tương tự…")}</p>}
       {data && <EstimateBody data={data} goalAmount={goalAmount} onUseDuration={onUseDuration} maxDays={maxDays} />}
     </section>
   );
@@ -103,6 +105,7 @@ function EstimateBody({
   onUseDuration: (days: number) => void;
   maxDays: number;
 }) {
+  const t = useT();
   const { duration, current, chosenDays } = data;
   // Chỉ hiện thời hạn chọn được (ngày kết thúc cách hôm nay tối đa `maxDays` ngày); ngày đang chọn luôn giữ để so sánh.
   const options = data.options.filter((option) => option.days <= maxDays || option.days === chosenDays);
@@ -118,43 +121,42 @@ function EstimateBody({
   return (
     <>
       <div className="goal-estimate-block">
-        <p className="goal-estimate-label">Với {formatVnd(goalAmount)}, nên gây quỹ trong</p>
+        <p className="goal-estimate-label">{t("Với")} {formatVnd(goalAmount)}{t(", nên gây quỹ trong")}</p>
         <p className="goal-estimate-range">
           <b>{range}</b>
         </p>
         <p className="hint">
-          Khoảng {Math.round(duration.probability * 100)}% khả năng đạt mục tiêu
-          {duration.low < duration.high ? "; các thời hạn trong khoảng này tốt gần như nhau" : ""}.
-          {duration.low === shortest && " Đây là thời hạn ngắn nhất được chọn: dữ liệu cho thấy gây quỹ gọn dễ đạt mục tiêu hơn."}
+          {t("Khoảng")} {Math.round(duration.probability * 100)}{t("% khả năng đạt mục tiêu")}
+          {duration.low < duration.high ? t("; các thời hạn trong khoảng này tốt gần như nhau") : ""}.
+          {duration.low === shortest && t(" Đây là thời hạn ngắn nhất được chọn: dữ liệu cho thấy gây quỹ gọn dễ đạt mục tiêu hơn.")}
         </p>
         {longDrop >= LONG_DURATION_DROP && (
           <p className="hint">
-            Kéo dài tới {longest.days} ngày, khả năng đạt giảm còn khoảng {Math.round(longest.probability * 100)}%.
+            {t("Kéo dài tới")} {longest.days} {t("ngày, khả năng đạt giảm còn khoảng")} {Math.round(longest.probability * 100)}%.
           </p>
         )}
         {chosenInRange ? (
-          <p className="goal-estimate-ok">Ngày kết thúc bạn chọn ({chosenDays} ngày) nằm trong khoảng gợi ý.</p>
+          <p className="goal-estimate-ok">{t("Ngày kết thúc bạn chọn (")}{chosenDays} {t("ngày) nằm trong khoảng gợi ý.")}</p>
         ) : (
           <button className="button button-outline button-sm" type="button" onClick={() => onUseDuration(Math.min(duration.days, maxDays))}>
-            Đặt ngày kết thúc sau {Math.min(duration.days, maxDays)} ngày ({endDateLabel(Math.min(duration.days, maxDays))})
+            {t("Đặt ngày kết thúc sau")} {Math.min(duration.days, maxDays)} {t("ngày (")}{endDateLabel(Math.min(duration.days, maxDays))})
           </button>
         )}
         <p className="hint">
-          Số ngày tính từ hôm nay đến ngày kết thúc. Thời gian gây quỹ thật bắt đầu khi bạn bấm Phát hành, nên sẽ ngắn hơn
-          khoảng 2–3 ngày chờ duyệt — hãy cộng thêm nếu muốn gây quỹ đủ số ngày gợi ý.
+          {t("Số ngày tính từ hôm nay đến ngày kết thúc. Thời gian gây quỹ thật bắt đầu khi bạn bấm Phát hành, nên sẽ ngắn hơn khoảng 2–3 ngày chờ duyệt — hãy cộng thêm nếu muốn gây quỹ đủ số ngày gợi ý.")}
         </p>
       </div>
 
       {options.length > 1 && (
         <div className="goal-estimate-block">
-          <p className="goal-estimate-label">Khả năng đạt theo thời hạn</p>
+          <p className="goal-estimate-label">{t("Khả năng đạt theo thời hạn")}</p>
           <ul className="goal-estimate-options">
             {options.map((option) => (
               <li key={option.days} className={option.days === chosenDays ? "is-current" : undefined}>
-                <button type="button" onClick={() => onUseDuration(option.days)} title={`Đặt ngày kết thúc sau ${option.days} ngày (${endDateLabel(option.days)})`}>
+                <button type="button" onClick={() => onUseDuration(option.days)} title={t("Đặt ngày kết thúc sau {days} ngày ({v2})", { days: option.days, v2: endDateLabel(option.days) })}>
                   <span className="goal-estimate-amount">
-                    {option.days} ngày
-                    {option.days === chosenDays && <span className="goal-estimate-chosen">đang chọn</span>}
+                    {option.days} {t("ngày")}
+                    {option.days === chosenDays && <span className="goal-estimate-chosen">{t("đang chọn")}</span>}
                   </span>
                   <span className="goal-estimate-bar" aria-hidden="true">
                     <span style={{ width: `${Math.round((option.probability / maxOption) * 100)}%` }} />
@@ -166,16 +168,16 @@ function EstimateBody({
           </ul>
           {current && level && (
             <p className="prediction-level">
-              <span className={`prediction-level-tag is-${level.tone}`}>{level.label}</span>
+              <span className={`prediction-level-tag is-${level.tone}`}>{t(level.label)}</span>
               <span>
-                Ngày kết thúc bạn chọn: {Math.round(current.probability * 100)}% · mặt bằng chung khoảng{" "}
+                {t("Ngày kết thúc bạn chọn:")} {Math.round(current.probability * 100)}{t("% · mặt bằng chung khoảng")}{" "}
                 {Math.round(base * 100)}%
               </span>
             </p>
           )}
           {current?.platform && (
             <p className="hint">
-              Đã tự hiệu chỉnh theo {current.platform.samples} dự án đã kết thúc trên Góp Mầm.
+              {t("Đã tự hiệu chỉnh theo")} {current.platform.samples} {t("dự án đã kết thúc trên Góp Mầm.")}
             </p>
           )}
         </div>
@@ -184,15 +186,15 @@ function EstimateBody({
       {data.similar.length > 0 && (
         <div className="goal-estimate-block">
           <p className="goal-estimate-label">
-            Dự án tương tự đã kết thúc ({data.similarReached}/{data.similar.length} đạt mục tiêu)
+            {t("Dự án tương tự đã kết thúc (")}{data.similarReached}/{data.similar.length} {t("đạt mục tiêu)")}
           </p>
           <ul className="goal-estimate-similar">
             {data.similar.map((item, index) => (
               <li key={item.campaignId ?? index}>
-                <span className="goal-estimate-similar-title">{item.title || "Dự án"}</span>
-                <span className="hint">Gây quỹ {item.durationDays} ngày</span>
+                <span className="goal-estimate-similar-title">{item.title || t("Dự án")}</span>
+                <span className="hint">{t("Gây quỹ")} {item.durationDays} {t("ngày")}</span>
                 <span className={`prediction-level-tag ${item.reached ? "is-good" : "is-low"}`}>
-                  {item.reached ? "Đạt" : "Chưa đạt"}
+                  {item.reached ? t("Đạt") : t("Chưa đạt")}
                 </span>
               </li>
             ))}
@@ -204,8 +206,7 @@ function EstimateBody({
         <p className="hint" role="note" key={note}>{note}</p>
       ))}
       <p className="fineprint">
-        Số tiền do bạn tự quyết theo nhu cầu thật của dự án; AI chỉ gợi ý thời hạn và tự học thêm mỗi khi có dự án kết
-        thúc trên Góp Mầm. Gợi ý không ảnh hưởng tới việc duyệt.
+        {t("Số tiền do bạn tự quyết theo nhu cầu thật của dự án; AI chỉ gợi ý thời hạn và tự học thêm mỗi khi có dự án kết thúc trên Góp Mầm. Gợi ý không ảnh hưởng tới việc duyệt.")}
       </p>
     </>
   );

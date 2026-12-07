@@ -26,6 +26,7 @@ import { formatDay, formatVnd } from "@/lib/format";
 
 import { ProgressTimeline } from "./ProgressTimeline";
 import { TransparencyScoreCard } from "./TransparencyScoreCard";
+import { useT } from "@/lib/i18n/client";
 
 type Receipt = { mediaId: string; url: string; caption: string };
 
@@ -57,6 +58,7 @@ type ProgressManagerProps = {
 
 /** Chủ dự án báo cáo tiến độ: đánh dấu mốc hoàn thành, đăng cập nhật kèm khoản chi và chứng từ. */
 export function ProgressManager({ campaignId, readOnly = false }: ProgressManagerProps) {
+  const t = useT();
   const dialog = useDialog();
   const [state, setState] = useState<State>({ status: "loading" });
   const [busyMilestone, setBusyMilestone] = useState<string | null>(null);
@@ -72,19 +74,19 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
         if (active) setState({ status: "ready", data: { milestones: milestones.items, progress } });
       })
       .catch((error: unknown) => {
-        if (active) setState({ status: "error", message: errorText(error, "Không tải được tiến độ.") });
+        if (active) setState({ status: "error", message: errorText(error, t("Không tải được tiến độ.")) });
       });
     return () => {
       active = false;
     };
-  }, [campaignId, requestKey]);
+  }, [campaignId, requestKey, t]);
 
   const reload = () => setRequestKey((key) => key + 1);
 
   const complete = async (milestone: ApiMilestone) => {
     const ok = await dialog.confirm({
-      title: "Đánh dấu mốc hoàn thành?",
-      message: <>Người ủng hộ và người theo dõi sẽ nhận thông báo mốc <b>{milestone.title}</b> đã hoàn thành. Mốc cần có cập nhật kèm ảnh hiện trường hoặc chứng từ.</>,
+      title: t("Đánh dấu mốc hoàn thành?"),
+      message: <>{t("Người ủng hộ và người theo dõi sẽ nhận thông báo mốc")} <b>{t(milestone.title)}</b> {t("đã hoàn thành. Mốc cần có cập nhật kèm ảnh hiện trường hoặc chứng từ.")}</>,
       confirmLabel: "Đánh dấu hoàn thành",
     });
     if (!ok) return;
@@ -93,9 +95,9 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
     try {
       await completeMilestone(milestone.id);
       reload();
-      setNotice({ tone: "ok", text: `Đã đánh dấu “${milestone.title}” hoàn thành.` });
+      setNotice({ tone: "ok", text: t("Đã đánh dấu “{title}” hoàn thành.", { title: milestone.title }) });
     } catch (error) {
-      setNotice({ tone: "error", text: errorText(error, "Không cập nhật được mốc.") });
+      setNotice({ tone: "error", text: errorText(error, t("Không cập nhật được mốc.")) });
     } finally {
       setBusyMilestone(null);
     }
@@ -104,22 +106,22 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
   const onRescheduled = (title: string) => {
     setRescheduling(null);
     reload();
-    setNotice({ tone: "ok", text: `Đã đổi kế hoạch mốc “${title}”. Lý do được công khai và người ủng hộ nhận thông báo.` });
+    setNotice({ tone: "ok", text: t("Đã đổi kế hoạch mốc “{title}”. Lý do được công khai và người ủng hộ nhận thông báo.", { title }) });
   };
 
   const onPosted = () => {
     reload();
     setTimelineKey((key) => key + 1);
-    setNotice({ tone: "ok", text: "Đã đăng cập nhật. Người ủng hộ và người theo dõi sẽ nhận thông báo." });
+    setNotice({ tone: "ok", text: t("Đã đăng cập nhật. Người ủng hộ và người theo dõi sẽ nhận thông báo.") });
   };
 
-  if (state.status === "loading") return <div className="progress-manager"><p className="hint" role="status">Đang tải tiến độ…</p></div>;
+  if (state.status === "loading") return <div className="progress-manager"><p className="hint" role="status">{t("Đang tải tiến độ…")}</p></div>;
   if (state.status === "error") {
     return (
       <div className="progress-manager">
         <p className="form-error" role="alert">
-          {state.message}{" "}
-          <button className="link-inline" type="button" onClick={() => { setState({ status: "loading" }); reload(); }}>Thử lại</button>
+          {t(state.message)}{" "}
+          <button className="link-inline" type="button" onClick={() => { setState({ status: "loading" }); reload(); }}>{t("Thử lại")}</button>
         </p>
       </div>
     );
@@ -133,29 +135,29 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
   return (
     <div className="progress-manager">
       <dl className="stats-tiles">
-        <div><dt>Mốc hoàn thành</dt><dd className="num">{progress.completedMilestones}/{progress.totalMilestones}</dd></div>
-        <div><dt>Đã huy động</dt><dd className="num">{formatVnd(progress.totalRaised)}</dd></div>
-        <div><dt>Đã báo cáo chi</dt><dd className="num">{formatVnd(progress.totalExpense)}</dd></div>
-        <div><dt>Chưa giải trình</dt><dd className="num">{formatVnd(remaining)}</dd></div>
+        <div><dt>{t("Mốc hoàn thành")}</dt><dd className="num">{progress.completedMilestones}/{progress.totalMilestones}</dd></div>
+        <div><dt>{t("Đã huy động")}</dt><dd className="num">{formatVnd(progress.totalRaised)}</dd></div>
+        <div><dt>{t("Đã báo cáo chi")}</dt><dd className="num">{formatVnd(progress.totalExpense)}</dd></div>
+        <div><dt>{t("Chưa giải trình")}</dt><dd className="num">{formatVnd(remaining)}</dd></div>
       </dl>
 
       <TransparencyScoreCard score={progress.transparencyScore} />
 
       {notice && (
         <p className={notice.tone === "ok" ? "form-notice" : "form-error"} role={notice.tone === "ok" ? "status" : "alert"}>
-          {notice.text}
+          {t(notice.text)}
         </p>
       )}
 
       {lateCount > 0 && !readOnly && (
         <p className="progress-alert" role="status">
-          <Icon name="clock" size={16} /> {lateCount} mốc đã quá hạn mà chưa có giải trình — trang dự án đang hiển thị{" "}
-          <b>Chậm tiến độ</b>. Hãy đăng cập nhật cho mốc đó (nêu lý do và kế hoạch mới) hoặc đổi hạn kèm lý do.
+          <Icon name="clock" size={16} /> {lateCount} {t("mốc đã quá hạn mà chưa có giải trình — trang dự án đang hiển thị")}{" "}
+          <b>{t("Chậm tiến độ")}</b>{t(". Hãy đăng cập nhật cho mốc đó (nêu lý do và kế hoạch mới) hoặc đổi hạn kèm lý do.")}
         </p>
       )}
 
       {milestones.length === 0 ? (
-        <p className="hint">Chiến dịch chưa có mốc công việc nên chưa thể báo cáo tiến độ.</p>
+        <p className="hint">{t("Chiến dịch chưa có mốc công việc nên chưa thể báo cáo tiến độ.")}</p>
       ) : (
         <>
           <ul className="milestone-checklist">
@@ -167,13 +169,13 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
                     {milestone.isCompleted && <Icon name="check" size={12} />}
                   </span>
                   <span className="milestone-name">
-                    <b>{milestone.title}</b>
+                    <b>{t(milestone.title)}</b>
                     <small>
-                      {milestone.targetDate ? `Hạn ${formatDay(milestone.targetDate)}` : "Chưa đặt hạn"}
-                      {milestone.budget ? ` · Ngân sách ${formatVnd(Number(milestone.budget))}` : ""}
+                      {milestone.targetDate ? t("Hạn {v1}", { v1: formatDay(milestone.targetDate) }) : t("Chưa đặt hạn")}
+                      {milestone.budget ? t(" · Ngân sách {v1}", { v1: formatVnd(Number(milestone.budget)) }) : ""}
                     </small>
                   </span>
-                  <span className={`tag ${MILESTONE_STATE_TONE[milestoneState]}`}>{MILESTONE_STATE_LABEL[milestoneState]}</span>
+                  <span className={`tag ${MILESTONE_STATE_TONE[milestoneState]}`}>{t(MILESTONE_STATE_LABEL[milestoneState])}</span>
                   {!milestone.isCompleted && !readOnly && (
                     <span className="milestone-actions">
                       <button
@@ -182,10 +184,10 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
                         aria-expanded={rescheduling === milestone.id}
                         onClick={() => setRescheduling((id) => (id === milestone.id ? null : milestone.id))}
                       >
-                        Đổi hạn
+                        {t("Đổi hạn")}
                       </button>
                       <button className="button button-ghost button-sm" type="button" disabled={busyMilestone === milestone.id} onClick={() => complete(milestone)}>
-                        Hoàn thành
+                        {t("Hoàn thành")}
                       </button>
                     </span>
                   )}
@@ -198,7 +200,7 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
           </ul>
 
           {readOnly ? (
-            <p className="hint">Chiến dịch đã kết thúc không thành công nên không đăng thêm cập nhật.</p>
+            <p className="hint">{t("Chiến dịch đã kết thúc không thành công nên không đăng thêm cập nhật.")}</p>
           ) : (
             <UpdateForm milestones={milestones} states={stateById} remaining={remaining} onPosted={onPosted} />
           )}
@@ -206,7 +208,7 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
       )}
 
       <div className="progress-manager-timeline">
-        <h3>Đã đăng</h3>
+        <h3>{t("Đã đăng")}</h3>
         <ProgressTimeline key={timelineKey} campaignId={campaignId} />
       </div>
     </div>
@@ -230,6 +232,7 @@ type RescheduleFormProps = {
 
 /** Đổi hạn/ngân sách một mốc sau khi phát hành — lý do bắt buộc và được công khai. */
 function RescheduleForm({ milestone, onDone, onCancel }: RescheduleFormProps) {
+  const t = useT();
   const id = useId();
   const [date, setDate] = useState(toDateInput(milestone.targetDate));
   const [budgetText, setBudgetText] = useState(milestone.budget ? String(Math.round(Number(milestone.budget))) : "");
@@ -243,9 +246,9 @@ function RescheduleForm({ milestone, onDone, onCancel }: RescheduleFormProps) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    if (!date) return setError("Chọn hạn mới.");
-    if (date < today) return setError("Hạn mới không được ở trong quá khứ.");
-    if (reason.trim().length < CHANGE_REASON_MIN) return setError(`Lý do cần ít nhất ${CHANGE_REASON_MIN} ký tự.`);
+    if (!date) return setError(t("Chọn hạn mới."));
+    if (date < today) return setError(t("Hạn mới không được ở trong quá khứ."));
+    if (reason.trim().length < CHANGE_REASON_MIN) return setError(t("Lý do cần ít nhất {CHANGE_REASON_MIN} ký tự.", { CHANGE_REASON_MIN }));
     setBusy(true);
     setError("");
     try {
@@ -257,7 +260,7 @@ function RescheduleForm({ milestone, onDone, onCancel }: RescheduleFormProps) {
       });
       onDone();
     } catch (err) {
-      setError(errorText(err, "Không đổi được kế hoạch. Vui lòng thử lại."));
+      setError(errorText(err, t("Không đổi được kế hoạch. Vui lòng thử lại.")));
     } finally {
       setBusy(false);
     }
@@ -267,30 +270,30 @@ function RescheduleForm({ milestone, onDone, onCancel }: RescheduleFormProps) {
     <form className="reschedule-form" onSubmit={submit} noValidate>
       <div className="progress-form-row">
         <label className="field">
-          <span>Hạn mới</span>
+          <span>{t("Hạn mới")}</span>
           <input type="date" min={today} value={date} onChange={(event) => setDate(event.target.value)} />
         </label>
         <label className="field">
-          <span>Ngân sách (₫)</span>
+          <span>{t("Ngân sách (₫)")}</span>
           <input inputMode="numeric" value={budget > 0 ? budget.toLocaleString("vi-VN") : ""} onChange={(event) => setBudgetText(event.target.value)} />
         </label>
       </div>
       <label className="field">
-        <span>Lý do thay đổi (công khai)</span>
+        <span>{t("Lý do thay đổi (công khai)")}</span>
         <textarea
           rows={2}
           maxLength={500}
-          placeholder="Vd. Nhà cung cấp giao vật tư chậm 2 tuần do mưa lũ"
+          placeholder={t("Vd. Nhà cung cấp giao vật tư chậm 2 tuần do mưa lũ")}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           aria-describedby={`${id}-reason-hint`}
         />
-        <small id={`${id}-reason-hint`}>Người ủng hộ và người theo dõi sẽ nhận thông báo kèm lý do; thay đổi được lưu vào lịch sử kế hoạch.</small>
+        <small id={`${id}-reason-hint`}>{t("Người ủng hộ và người theo dõi sẽ nhận thông báo kèm lý do; thay đổi được lưu vào lịch sử kế hoạch.")}</small>
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="progress-form-actions">
-        <button className="button button-ghost button-sm" type="button" onClick={onCancel} disabled={busy}>Hủy</button>
-        <button className="button button-primary button-sm" type="submit" disabled={busy}>{busy ? "Đang lưu…" : "Lưu thay đổi"}</button>
+        <button className="button button-ghost button-sm" type="button" onClick={onCancel} disabled={busy}>{t("Hủy")}</button>
+        <button className="button button-primary button-sm" type="submit" disabled={busy}>{busy ? t("Đang lưu…") : t("Lưu thay đổi")}</button>
       </div>
     </form>
   );
@@ -304,6 +307,7 @@ type UpdateFormProps = {
 };
 
 function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps) {
+  const t = useT();
   const id = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   // Ưu tiên mốc đang chậm chưa giải trình, sau đó mốc chưa hoàn thành đầu tiên.
@@ -329,7 +333,7 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
     if (files.length === 0) return;
     const room = MAX_RECEIPTS_PER_UPDATE - receipts.length;
     if (files.length > room) {
-      setError(`Mỗi cập nhật tối đa ${MAX_RECEIPTS_PER_UPDATE} chứng từ.`);
+      setError(t("Mỗi cập nhật tối đa {MAX_RECEIPTS_PER_UPDATE} chứng từ.", { MAX_RECEIPTS_PER_UPDATE }));
       return;
     }
     const invalid = files.map(validateImageFile).find(Boolean);
@@ -343,7 +347,7 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
       const uploaded = await Promise.all(files.map((file) => uploadImage(file, "expense_receipt")));
       setReceipts((current) => [...current, ...uploaded.map((item) => ({ mediaId: item.id, url: item.url, caption: "" }))]);
     } catch (err) {
-      setError(errorText(err, "Không tải được chứng từ. Kiểm tra kết nối rồi thử lại."));
+      setError(errorText(err, t("Không tải được chứng từ. Kiểm tra kết nối rồi thử lại.")));
     } finally {
       setUploading(false);
     }
@@ -382,7 +386,7 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
       setReceipts([]);
       onPosted();
     } catch (err) {
-      setError(errorText(err, "Không đăng được cập nhật. Vui lòng thử lại."));
+      setError(errorText(err, t("Không đăng được cập nhật. Vui lòng thử lại.")));
     } finally {
       setBusy(false);
     }
@@ -390,57 +394,57 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
 
   return (
     <form className="progress-form" onSubmit={submit} noValidate>
-      <h3>Đăng cập nhật tiến độ</h3>
+      <h3>{t("Đăng cập nhật tiến độ")}</h3>
       <div className="progress-form-row">
         <label className="field">
-          <span>Mốc công việc</span>
+          <span>{t("Mốc công việc")}</span>
           <select value={milestoneId} onChange={(event) => setMilestoneId(event.target.value)}>
             {milestones.map((milestone) => (
               <option key={milestone.id} value={milestone.id}>
-                {milestone.title}{milestone.isCompleted ? " (đã hoàn thành)" : ""}
+                {t(milestone.title)}{milestone.isCompleted ? t(" (đã hoàn thành)") : ""}
               </option>
             ))}
           </select>
         </label>
         <label className="field">
-          <span>Khoản chi trong đợt này (₫)</span>
+          <span>{t("Khoản chi trong đợt này (₫)")}</span>
           <input
             inputMode="numeric"
-            placeholder="0 nếu chỉ cập nhật tiến độ"
+            placeholder={t("0 nếu chỉ cập nhật tiến độ")}
             value={expense > 0 ? expense.toLocaleString("vi-VN") : ""}
             onChange={(event) => setExpenseText(event.target.value)}
             aria-describedby={`${id}-expense-hint`}
           />
-          <small id={`${id}-expense-hint`}>Còn {formatVnd(remaining)} chưa giải trình. Có khoản chi thì phải kèm chứng từ.</small>
+          <small id={`${id}-expense-hint`}>{t("Còn")} {formatVnd(remaining)} {t("chưa giải trình. Có khoản chi thì phải kèm chứng từ.")}</small>
         </label>
       </div>
 
       <label className="field">
-        <span>Nội dung</span>
+        <span>{t("Nội dung")}</span>
         <textarea
           rows={4}
           maxLength={CONTENT_MAX}
-          placeholder="Đã làm được gì, tiền được chi vào việc gì, bước tiếp theo…"
+          placeholder={t("Đã làm được gì, tiền được chi vào việc gì, bước tiếp theo…")}
           value={content}
           onChange={(event) => setContent(event.target.value)}
         />
-        <small>{length.toLocaleString("vi-VN")}/{CONTENT_MAX.toLocaleString("vi-VN")} ký tự</small>
+        <small>{length.toLocaleString("vi-VN")}/{CONTENT_MAX.toLocaleString("vi-VN")} {t("ký tự")}</small>
       </label>
 
-      <ImageUploader label="Ảnh hiện trường (tùy chọn)" value={photo} onChange={setPhoto} purpose="progress_image" disabled={busy} />
+      <ImageUploader label={t("Ảnh hiện trường (tùy chọn)")} value={photo} onChange={setPhoto} purpose="progress_image" disabled={busy} />
 
       <fieldset className="expense-receipt-field">
-        <legend>Chứng từ chi tiêu {expense > 0 && <span className="required-mark">*</span>}</legend>
+        <legend>{t("Chứng từ chi tiêu")} {expense > 0 && <span className="required-mark">*</span>}</legend>
         {receipts.length > 0 && (
           <ul className="expense-receipt-edit">
             {receipts.map((receipt, index) => (
               <li key={receipt.mediaId}>
                 <span className="expense-thumb">
-                  <Image src={resolveMediaUrl(receipt.url)} alt={`Chứng từ ${index + 1}`} fill sizes="72px" unoptimized />
+                  <Image src={resolveMediaUrl(receipt.url)} alt={t("Chứng từ {v1}", { v1: index + 1 })} fill sizes="72px" unoptimized />
                 </span>
                 <input
-                  aria-label={`Ghi chú chứng từ ${index + 1}`}
-                  placeholder="Vd. Hóa đơn mua sách, phiếu chi số 12"
+                  aria-label={t("Ghi chú chứng từ {v1}", { v1: index + 1 })}
+                  placeholder={t("Vd. Hóa đơn mua sách, phiếu chi số 12")}
                   maxLength={200}
                   value={receipt.caption}
                   onChange={(event) => setReceipts((current) => current.map((item) => (item.mediaId === receipt.mediaId ? { ...item, caption: event.target.value } : item)))}
@@ -448,7 +452,7 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
                 <button
                   className="button button-ghost button-sm"
                   type="button"
-                  aria-label={`Bỏ chứng từ ${index + 1}`}
+                  aria-label={t("Bỏ chứng từ {v1}", { v1: index + 1 })}
                   onClick={() => setReceipts((current) => current.filter((item) => item.mediaId !== receipt.mediaId))}
                 >
                   <Icon name="x" size={16} />
@@ -459,10 +463,10 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
         )}
         {receipts.length < MAX_RECEIPTS_PER_UPDATE && (
           <button className="button button-outline button-sm" type="button" disabled={uploading || busy} onClick={() => fileRef.current?.click()}>
-            <Icon name="image" size={16} /> {uploading ? "Đang tải chứng từ…" : "Thêm ảnh chứng từ"}
+            <Icon name="image" size={16} /> {uploading ? t("Đang tải chứng từ…") : t("Thêm ảnh chứng từ")}
           </button>
         )}
-        <small>Ảnh hóa đơn, biên lai, phiếu chi (JPEG/PNG/WebP, tối đa 5 MB mỗi ảnh, {MAX_RECEIPTS_PER_UPDATE} ảnh mỗi cập nhật). Che thông tin cá nhân không liên quan trước khi tải lên.</small>
+        <small>{t("Ảnh hóa đơn, biên lai, phiếu chi (JPEG/PNG/WebP, tối đa 5 MB mỗi ảnh,")} {MAX_RECEIPTS_PER_UPDATE} {t("ảnh mỗi cập nhật). Che thông tin cá nhân không liên quan trước khi tải lên.")}</small>
         <input
           ref={fileRef}
           className="sr-only"
@@ -478,7 +482,7 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="progress-form-actions">
         <button className="button button-primary" type="submit" disabled={busy || uploading}>
-          {busy ? "Đang đăng…" : "Đăng cập nhật"}
+          {busy ? t("Đang đăng…") : t("Đăng cập nhật")}
         </button>
       </div>
     </form>

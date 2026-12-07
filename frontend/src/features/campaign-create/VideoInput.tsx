@@ -7,6 +7,7 @@ import { VideoPlayer } from "@/components/campaign/VideoPlayer";
 import { ApiError } from "@/lib/api";
 import { ACCEPTED_VIDEO_TYPES, MAX_VIDEO_SECONDS, uploadVideo, validateVideoDuration, validateVideoFile } from "@/lib/api/media";
 import { isUploadedVideo, videoSource } from "@/lib/video";
+import { useT } from "@/lib/i18n/client";
 
 type Mode = "youtube" | "upload";
 
@@ -22,6 +23,7 @@ type VideoInputProps = {
  * Cả hai đều phát ngay trên trang dự án; ở đây có xem trước.
  */
 export function VideoInput({ value, onChange, disabled }: VideoInputProps) {
+  const t = useT();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -48,7 +50,7 @@ export function VideoInput({ value, onChange, disabled }: VideoInputProps) {
       setError("");
       onChange(trimmed);
     } else {
-      setError("Link chưa đúng: hãy dán link video YouTube (youtube.com/watch?v=… hoặc youtu.be/…).");
+      setError(t("Link chưa đúng: hãy dán link video YouTube (youtube.com/watch?v=… hoặc youtu.be/…)."));
       onChange("");
     }
   };
@@ -70,7 +72,7 @@ export function VideoInput({ value, onChange, disabled }: VideoInputProps) {
       onChange(uploaded.url);
     } catch (caught) {
       if (!controller.signal.aborted) {
-        setError(caught instanceof ApiError ? caught.message : "Không tải được video. Vui lòng thử lại.");
+        setError(caught instanceof ApiError ? caught.message : t("Không tải được video. Vui lòng thử lại."));
       }
     } finally {
       abortRef.current = null;
@@ -94,18 +96,17 @@ export function VideoInput({ value, onChange, disabled }: VideoInputProps) {
 
   return (
     <div className="field video-input">
-      <span className="create-q-label">Video giới thiệu <small>(không bắt buộc)</small></span>
+      <span className="create-q-label">{t("Video giới thiệu")} <small>{t("(không bắt buộc)")}</small></span>
       <p className="hint">
-        Video tải lên dài tối đa {MAX_VIDEO_SECONDS / 60} phút. 30 giây đầu hãy nói rõ ai cần giúp và số tiền dùng vào việc gì.
-        Video phát ngay trên trang dự án.
+        {t("Video tải lên dài tối đa")} {MAX_VIDEO_SECONDS / 60} {t("phút. 30 giây đầu hãy nói rõ ai cần giúp và số tiền dùng vào việc gì. Video phát ngay trên trang dự án.")}
       </p>
 
-      <div className="video-input-modes" role="tablist" aria-label="Cách thêm video">
+      <div className="video-input-modes" role="tablist" aria-label={t("Cách thêm video")}>
         <button type="button" role="tab" aria-selected={mode === "youtube"} disabled={disabled || uploading} onClick={() => switchMode("youtube")}>
-          Dán link YouTube
+          {t("Dán link YouTube")}
         </button>
         <button type="button" role="tab" aria-selected={mode === "upload"} disabled={disabled || uploading} onClick={() => switchMode("upload")}>
-          Tải video lên
+          {t("Tải video lên")}
         </button>
       </div>
 
@@ -126,8 +127,8 @@ export function VideoInput({ value, onChange, disabled }: VideoInputProps) {
       {mode === "upload" && !uploading && !(hasVideo && isUploadedVideo(value)) && (
         <button className="video-input-drop" type="button" disabled={disabled} onClick={() => inputRef.current?.click()}>
           <Icon name="video" size={26} />
-          <b>Chọn file video</b>
-          <span>MP4, MOV hoặc WebM · dài tối đa {MAX_VIDEO_SECONDS / 60} phút</span>
+          <b>{t("Chọn file video")}</b>
+          <span>{t("MP4, MOV hoặc WebM · dài tối đa")} {MAX_VIDEO_SECONDS / 60} {t("phút")}</span>
         </button>
       )}
       <input
@@ -142,21 +143,21 @@ export function VideoInput({ value, onChange, disabled }: VideoInputProps) {
 
       {uploading && (
         <div className="video-input-progress" role="status">
-          <span>Đang tải video lên… {Math.round((progress ?? 0) * 100)}%</span>
+          <span>{t("Đang tải video lên…")} {Math.round((progress ?? 0) * 100)}%</span>
           <span className="goal-estimate-bar" aria-hidden="true">
             <span style={{ width: `${Math.round((progress ?? 0) * 100)}%` }} />
           </span>
           <button className="button button-ghost button-sm" type="button" onClick={() => abortRef.current?.abort()}>
-            Hủy
+            {t("Hủy")}
           </button>
         </div>
       )}
 
       {hasVideo && !uploading && (
         <div className="video-input-preview">
-          <VideoPlayer url={value} title="Xem trước video giới thiệu" />
+          <VideoPlayer url={value} title={t("Xem trước video giới thiệu")} />
           <button className="button button-ghost button-sm" type="button" disabled={disabled} onClick={remove}>
-            Gỡ video
+            {t("Gỡ video")}
           </button>
         </div>
       )}

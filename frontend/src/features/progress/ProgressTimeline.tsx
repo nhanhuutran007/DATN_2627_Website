@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ApiError, resolveMediaUrl } from "@/lib/api";
 import { fetchCampaignUpdates, type ApiCampaignUpdate } from "@/lib/api/progress";
 import { formatDateTime, formatDay, formatVnd } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 const PAGE_SIZE = 5;
 
@@ -27,6 +28,7 @@ type ProgressTimelineProps = {
 
 /** Nhật ký tiến độ công khai: bài cập nhật theo mốc, khoản chi và chứng từ kèm theo. */
 export function ProgressTimeline({ campaignId, initialSize = PAGE_SIZE, heading, organizer }: ProgressTimelineProps) {
+  const t = useT();
   const [state, setState] = useState<State>({ status: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
   const [requestKey, setRequestKey] = useState(0);
@@ -41,13 +43,13 @@ export function ProgressTimeline({ campaignId, initialSize = PAGE_SIZE, heading,
         if (!active) return;
         setState({
           status: "error",
-          message: error instanceof ApiError ? error.message : "Không tải được nhật ký tiến độ.",
+          message: error instanceof ApiError ? error.message : t("Không tải được nhật ký tiến độ."),
         });
       });
     return () => {
       active = false;
     };
-  }, [campaignId, initialSize, requestKey]);
+  }, [campaignId, initialSize, requestKey, t]);
 
   const loadMore = async () => {
     if (state.status !== "ready") return;
@@ -65,25 +67,25 @@ export function ProgressTimeline({ campaignId, initialSize = PAGE_SIZE, heading,
   const total = state.status === "ready" ? state.total : 0;
   const title = heading && (
     <h2 id={heading.id}>
-      {heading.title}
+      {t(heading.title)}
       {total > 0 && <span className="section-count">{total}</span>}
     </h2>
   );
 
   let body: ReactNode;
   if (state.status === "loading") {
-    body = <p className="hint" role="status">Đang tải nhật ký…</p>;
+    body = <p className="hint" role="status">{t("Đang tải nhật ký…")}</p>;
   } else if (state.status === "error") {
     body = (
       <p className="form-error" role="alert">
-        {state.message}{" "}
+        {t(state.message)}{" "}
         <button className="link-inline" type="button" onClick={() => { setState({ status: "loading" }); setRequestKey((key) => key + 1); }}>
-          Thử lại
+          {t("Thử lại")}
         </button>
       </p>
     );
   } else if (state.items.length === 0) {
-    body = <p className="hint">Chủ dự án chưa đăng cập nhật tiến độ nào.</p>;
+    body = <p className="hint">{t("Chủ dự án chưa đăng cập nhật tiến độ nào.")}</p>;
   } else {
     const remaining = state.total - state.items.length;
     body = (
@@ -98,7 +100,7 @@ export function ProgressTimeline({ campaignId, initialSize = PAGE_SIZE, heading,
             disabled={loadingMore}
             onClick={loadMore}
           >
-            {loadingMore ? "Đang tải…" : organizer ? `Xem thêm ${remaining} cập nhật` : `Xem thêm (${remaining})`}
+            {loadingMore ? t("Đang tải…") : organizer ? t("Xem thêm {remaining} cập nhật", { remaining }) : t("Xem thêm ({remaining})", { remaining })}
           </button>
         )}
       </>
@@ -114,6 +116,7 @@ export function ProgressTimeline({ campaignId, initialSize = PAGE_SIZE, heading,
 }
 
 function TimelineItem({ update, organizer }: { update: ApiCampaignUpdate; organizer?: string }) {
+  const t = useT();
   const expense = Number(update.expenseAmount ?? 0);
   const receipts = update.attachments ?? [];
   return (
@@ -123,36 +126,36 @@ function TimelineItem({ update, organizer }: { update: ApiCampaignUpdate; organi
           <span className="organizer-avatar" aria-hidden="true">{organizer.charAt(0).toUpperCase()}</span>
           <div>
             {update.createdAt && <time dateTime={update.createdAt} title={formatDateTime(update.createdAt)}>{formatDay(update.createdAt)}</time>}
-            <span>{organizer} · Người tổ chức · {update.milestoneTitle || "Mốc công việc"}</span>
+            <span>{organizer} {t("· Người tổ chức ·")} {update.milestoneTitle || t("Mốc công việc")}</span>
           </div>
         </div>
       ) : (
         <div className="timeline-meta">
-          <span className="tag">{update.milestoneTitle || "Mốc công việc"}</span>
+          <span className="tag">{update.milestoneTitle || t("Mốc công việc")}</span>
           {update.createdAt && <time dateTime={update.createdAt}>{formatDateTime(update.createdAt)}</time>}
         </div>
       )}
       <p className="timeline-content">{update.content}</p>
       {update.imageUrl && (
         <div className="timeline-photo">
-          <Image src={resolveMediaUrl(update.imageUrl)} alt="Ảnh hiện trường của bài cập nhật" fill sizes="(max-width: 700px) 100vw, 560px" unoptimized />
+          <Image src={resolveMediaUrl(update.imageUrl)} alt={t("Ảnh hiện trường của bài cập nhật")} fill sizes="(max-width: 700px) 100vw, 560px" unoptimized />
         </div>
       )}
       {expense > 0 && (
         <div className="timeline-expense">
           <p>
-            <Icon name="receipt" size={16} /> Khoản chi: <b className="num">{formatVnd(expense)}</b>
-            <span className="hint"> · {receipts.length} chứng từ</span>
+            <Icon name="receipt" size={16} /> {t("Khoản chi:")} <b className="num">{formatVnd(expense)}</b>
+            <span className="hint"> · {receipts.length} {t("chứng từ")}</span>
           </p>
           {receipts.length > 0 && (
             <ul className="expense-receipts">
               {receipts.map((receipt, index) => (
                 <li key={receipt.id}>
-                  <a href={resolveMediaUrl(receipt.url)} target="_blank" rel="noopener noreferrer" aria-label={`Mở chứng từ ${index + 1}${receipt.caption ? `: ${receipt.caption}` : ""} trong tab mới`}>
+                  <a href={resolveMediaUrl(receipt.url)} target="_blank" rel="noopener noreferrer" aria-label={t("Mở chứng từ {v1}{v2} trong tab mới", { v1: index + 1, v2: receipt.caption ? `: ${receipt.caption}` : "" })}>
                     <span className="expense-thumb">
                       <Image src={resolveMediaUrl(receipt.url)} alt="" fill sizes="120px" unoptimized />
                     </span>
-                    {receipt.caption && <span className="expense-caption">{receipt.caption}</span>}
+                    {receipt.caption && <span className="expense-caption">{t(receipt.caption)}</span>}
                   </a>
                 </li>
               ))}

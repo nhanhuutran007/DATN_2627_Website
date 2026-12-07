@@ -9,6 +9,7 @@ import { categoryCover, coverByKey } from "@/lib/covers";
 import { campaigns as mockCampaigns, type Campaign } from "@/lib/data/campaigns";
 
 import { CategoryCampaignGrid } from "./CategoryCampaignGrid";
+import { getT } from "@/lib/i18n/server";
 
 const PAGE_SIZE = 9;
 
@@ -40,6 +41,7 @@ async function loadCategoryImage(category: string): Promise<string | null> {
 
 /** Trang một lĩnh vực, theo bố cục GoFundMe Discover (vd. /discover/medical-fundraiser). */
 export async function CategoryLanding({ category }: { category: string }) {
+  const t = await getT();
   const [{ live, items, total }, imageUrl] = await Promise.all([loadCategory(category), loadCategoryImage(category)]);
   const label = category.toLocaleLowerCase("vi");
   const cover = categoryCover(category, imageUrl) ?? { ...coverByKey(imageByCategory(category)), uploaded: false };
@@ -48,19 +50,19 @@ export async function CategoryLanding({ category }: { category: string }) {
     <>
       <section className="container category-hero" aria-labelledby="category-title">
         <div className="category-hero-copy">
-          <Breadcrumbs items={[{ href: "/du-an", label: "Khám phá dự án" }, { label: category }]} />
-          <h1 id="category-title">Khám phá dự án {label} trên Góp Mầm</h1>
-          <p>Ủng hộ những dự án bạn quan tâm, hoặc tạo chiến dịch cho cộng đồng của bạn.</p>
-          <Link className="hero-button hero-button-primary" href="/tao-chien-dich">Tạo chiến dịch</Link>
-          {!live && <p className="sample-flag">Dữ liệu mẫu — không kết nối được máy chủ</p>}
+          <Breadcrumbs items={[{ href: "/du-an", label: t("Khám phá dự án") }, { label: category }]} />
+          <h1 id="category-title">{t("Khám phá dự án")} {label} {t("trên Góp Mầm")}</h1>
+          <p>{t("Ủng hộ những dự án bạn quan tâm, hoặc tạo chiến dịch cho cộng đồng của bạn.")}</p>
+          <Link className="hero-button hero-button-primary" href="/tao-chien-dich">{t("Tạo chiến dịch")}</Link>
+          {!live && <p className="sample-flag">{t("Dữ liệu mẫu — không kết nối được máy chủ")}</p>}
         </div>
         <div className="category-hero-media">
-          <Image src={cover.src} alt={cover.alt} fill priority sizes="(max-width: 900px) 100vw, 360px" unoptimized={cover.uploaded} />
+          <Image src={cover.src} alt={t(cover.alt)} fill priority sizes="(max-width: 900px) 100vw, 360px" unoptimized={cover.uploaded} />
         </div>
       </section>
 
       <section className="container category-browse" aria-labelledby="category-browse-title">
-        <h2 id="category-browse-title">Duyệt dự án {label}</h2>
+        <h2 id="category-browse-title">{t("Duyệt dự án")} {label}</h2>
         {/* Đổi lĩnh vực (vd. link ở footer) vẫn cùng trang /du-an: khóa theo lĩnh vực để lưới tạo lại
             với danh sách mới và chạy lại hiệu ứng hiện dần, thay vì giữ thẻ của lĩnh vực cũ. */}
         <CategoryCampaignGrid key={category} category={category} initialItems={items} total={total} pageSize={PAGE_SIZE} live={live} />
@@ -68,14 +70,14 @@ export async function CategoryLanding({ category }: { category: string }) {
 
       <section className="category-values" aria-labelledby="category-values-title">
         <div className="container">
-          <h2 id="category-values-title">Nơi gây quỹ dễ dàng, minh bạch và đáng tin cậy</h2>
+          <h2 id="category-values-title">{t("Nơi gây quỹ dễ dàng, minh bạch và đáng tin cậy")}</h2>
           <ul>
             {VALUE_PROPS.map((item) => (
               <li key={item.title}>
                 <Icon name={item.icon} size={32} />
                 <div>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
+                  <h3>{t(item.title)}</h3>
+                  <p>{t(item.text)}</p>
                 </div>
               </li>
             ))}

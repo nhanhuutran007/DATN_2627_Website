@@ -44,13 +44,13 @@ export function WordsOfSupport({ campaignId, titleId, open }: WordsOfSupportProp
         if (!active) return;
         setState({
           status: "error",
-          message: error instanceof ApiError ? error.message : "Không tải được lời động viên.",
+          message: error instanceof ApiError ? error.message : t("Không tải được lời động viên."),
         });
       });
     return () => {
       active = false;
     };
-  }, [campaignId, requestKey]);
+  }, [campaignId, requestKey, t]);
 
   const loadMore = async () => {
     if (state.status !== "ready") return;
@@ -102,7 +102,7 @@ export function WordsOfSupport({ campaignId, titleId, open }: WordsOfSupportProp
                     <span className="support-meta">
                       {formatVnd(item.amount)} · <time dateTime={item.createdAt}>{timeAgo(item.createdAt, locale)}</time>
                     </span>
-                    <p>{item.message}</p>
+                    <p>{t(item.message)}</p>
                   </div>
                 </li>
               );

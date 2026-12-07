@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { ChangeEvent, useId, useRef, useState } from "react";
 
@@ -9,6 +11,7 @@ import {
   validateImageFile,
   type MediaPurpose,
 } from "@/lib/api/media";
+import { useT } from "@/lib/i18n/client";
 
 type ImageUploaderProps = {
   label: string;
@@ -34,6 +37,7 @@ function uploadErrorMessage(error: unknown): string {
 
 /** Chọn ảnh từ máy (tải lên kho của hệ thống) hoặc dán link ảnh có sẵn. */
 export function ImageUploader({ label, value, onChange, purpose = "campaign_image", hint, hintInside = false, disabled }: ImageUploaderProps) {
+  const t = useT();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -68,14 +72,14 @@ export function ImageUploader({ label, value, onChange, purpose = "campaign_imag
       {value ? (
         <div className="image-uploader-preview">
           <div className="image-uploader-frame">
-            <Image src={resolveMediaUrl(value)} alt="Ảnh xem trước" fill sizes="(max-width: 700px) 100vw, 480px" unoptimized />
+            <Image src={resolveMediaUrl(value)} alt={t("Ảnh xem trước")} fill sizes="(max-width: 700px) 100vw, 480px" unoptimized />
           </div>
           <div className="image-uploader-actions">
             <button className="button button-outline button-sm" type="button" disabled={disabled || uploading} onClick={() => inputRef.current?.click()}>
-              <Icon name="image" size={16} /> Đổi ảnh
+              <Icon name="image" size={16} /> {t("Đổi ảnh")}
             </button>
             <button className="button button-ghost button-sm" type="button" disabled={disabled || uploading} onClick={() => { onChange(""); setError(""); }}>
-              <Icon name="x" size={16} /> Bỏ ảnh
+              <Icon name="x" size={16} /> {t("Bỏ ảnh")}
             </button>
           </div>
         </div>
@@ -97,8 +101,8 @@ export function ImageUploader({ label, value, onChange, purpose = "campaign_imag
           onClick={() => inputRef.current?.click()}
         >
           <Icon name="image" size={26} />
-          <b>{uploading ? "Đang tải ảnh lên…" : "Chọn ảnh từ máy"}</b>
-          <small>JPEG, PNG hoặc WebP, tối đa 5 MB</small>
+          <b>{uploading ? t("Đang tải ảnh lên…") : t("Chọn ảnh từ máy")}</b>
+          <small>{t("JPEG, PNG hoặc WebP, tối đa 5 MB")}</small>
           {hint && hintInside && <small id={`${inputId}-hint`}>{hint}</small>}
         </button>
       )}
@@ -114,11 +118,11 @@ export function ImageUploader({ label, value, onChange, purpose = "campaign_imag
         onChange={onPick}
       />
 
-      <p className="sr-only" aria-live="polite">{uploading ? "Đang tải ảnh lên" : value ? "Đã có ảnh" : ""}</p>
+      <p className="sr-only" aria-live="polite">{uploading ? t("Đang tải ảnh lên") : value ? t("Đã có ảnh") : ""}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!value && (
         <button className="link-button" type="button" disabled={disabled} onClick={() => { setUseLink((v) => !v); setError(""); }}>
-          {useLink ? "Tải ảnh từ máy thay vì dán link" : "Hoặc dán link ảnh có sẵn"}
+          {useLink ? t("Tải ảnh từ máy thay vì dán link") : t("Hoặc dán link ảnh có sẵn")}
         </button>
       )}
       {hint && !hintInside && <small id={`${inputId}-hint`}>{hint}</small>}

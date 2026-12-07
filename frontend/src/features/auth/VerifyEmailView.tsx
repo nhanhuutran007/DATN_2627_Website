@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { ApiError, verifyEmailRequest } from "@/lib/api";
+import { useT } from "@/lib/i18n/client";
 
 const TOKEN_LENGTH = 43;
 
@@ -22,6 +23,7 @@ function messageFor(error: unknown): string {
 }
 
 export function VerifyEmailView() {
+  const t = useT();
   const token = useSearchParams().get("token") ?? "";
   const validToken = token.length === TOKEN_LENGTH;
   const [state, setState] = useState<State>({ status: "verifying" });
@@ -40,30 +42,30 @@ export function VerifyEmailView() {
     return (
       <div className="form">
         <p className="form-error" role="alert">
-          Liên kết xác minh không hợp lệ. Hãy mở đúng liên kết trong email, hoặc đăng nhập để gửi lại email xác minh.
+          {t("Liên kết xác minh không hợp lệ. Hãy mở đúng liên kết trong email, hoặc đăng nhập để gửi lại email xác minh.")}
         </p>
-        <Link className="button button-primary button-block" href="/dashboard">Về trang quản lý</Link>
+        <Link className="button button-primary button-block" href="/dashboard">{t("Về trang quản lý")}</Link>
       </div>
     );
   }
 
   if (state.status === "verifying") {
-    return <p className="hint" role="status">Đang xác minh email…</p>;
+    return <p className="hint" role="status">{t("Đang xác minh email…")}</p>;
   }
 
   if (state.status === "error") {
     return (
       <div className="form">
-        <p className="form-error" role="alert">{state.message}</p>
-        <Link className="button button-primary button-block" href="/dashboard">Về trang quản lý để gửi lại</Link>
+        <p className="form-error" role="alert">{t(state.message)}</p>
+        <Link className="button button-primary button-block" href="/dashboard">{t("Về trang quản lý để gửi lại")}</Link>
       </div>
     );
   }
 
   return (
     <div className="form">
-      <p className="form-notice" role="status">{state.message} Tài khoản của bạn đã sẵn sàng.</p>
-      <Link className="button button-primary button-block" href="/dashboard">Tiếp tục</Link>
+      <p className="form-notice" role="status">{t(state.message)} {t("Tài khoản của bạn đã sẵn sàng.")}</p>
+      <Link className="button button-primary button-block" href="/dashboard">{t("Tiếp tục")}</Link>
     </div>
   );
 }

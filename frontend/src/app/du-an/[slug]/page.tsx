@@ -213,12 +213,12 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
         <nav className="detail-crumbs" aria-label={t("Vị trí trang")}>
           {crumbs.map((crumb, index) => (
             <span key={crumb.label}>
-              {crumb.href ? <Link href={crumb.href}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
+              {crumb.href ? <Link href={crumb.href}>{t(crumb.label)}</Link> : <span aria-current="page">{t(crumb.label)}</span>}
               {index < crumbs.length - 1 && <span aria-hidden="true"> / </span>}
             </span>
           ))}
         </nav>
-        <h1 className="detail-title" lang="vi">{campaign.title}</h1>
+        <h1 className="detail-title" lang="vi">{t(campaign.title)}</h1>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd) }} />
       </div>
 
@@ -239,7 +239,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
 
         <div className="detail-hero-media">
           <figure className="detail-cover">
-            <Image src={cover.src} alt={cover.alt} fill priority sizes="(max-width: 960px) 100vw, 720px" unoptimized={!cover.illustrative} />
+            <Image src={cover.src} alt={t(cover.alt)} fill priority sizes="(max-width: 960px) 100vw, 720px" unoptimized={!cover.illustrative} />
             {!open && <span className="detail-cover-status">{t(campaign.status)}</span>}
             {cover.illustrative && !campaign.videoUrl && <figcaption>{t("Ảnh minh họa theo lĩnh vực")}</figcaption>}
             {campaign.videoUrl && <CoverVideo url={campaign.videoUrl} title={campaign.title} />}
@@ -523,7 +523,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                     {campaign.milestones.map((milestone, index) => (
                       <tr key={`${milestone.title}-${index}`}>
                         <td>{index + 1}</td>
-                        <td>{milestone.title}</td>
+                        <td>{t(milestone.title)}</td>
                         <td className="nowrap">{milestone.date}</td>
                         <td className="num">{formatVnd(milestone.budget)}</td>
                         <td>
@@ -581,10 +581,10 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                 {faqs.map((faq) => (
                   <details key={faq.id}>
                     <summary>
-                      {faq.question}
+                      {t(faq.question)}
                       <Icon name="chevron-down" size={18} />
                     </summary>
-                    <p className="detail-faq-answer">{faq.answer}</p>
+                    <p className="detail-faq-answer">{t(faq.answer)}</p>
                     <p className="detail-faq-updated">{t("Cập nhật {time}", { time: timeAgo(faq.updatedAt, locale) })}</p>
                   </details>
                 ))}

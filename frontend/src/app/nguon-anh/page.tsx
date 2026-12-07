@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 
 import { PageBanner } from "@/components/layout/PageBanner";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Nguồn ảnh",
-  description: "Tác giả và giấy phép của các ảnh minh họa dùng trên Góp Mầm.",
-  alternates: { canonical: "/nguon-anh" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Nguồn ảnh"),
+    description: t("Tác giả và giấy phép của các ảnh minh họa dùng trên Góp Mầm."),
+    alternates: { canonical: "/nguon-anh" },
+  };
+}
 
 type Credit = {
   file: string;
@@ -315,12 +319,13 @@ const CREDITS: Credit[] = [
   },
 ];
 
-export default function ImageCreditsPage() {
+export default async function ImageCreditsPage() {
+  const t = await getT();
   return (
     <main>
-      <PageBanner title="Nguồn ảnh" crumbs={[{ href: "/", label: "Trang chủ" }, { label: "Nguồn ảnh" }]}>
+      <PageBanner title={t("Nguồn ảnh")} crumbs={[{ href: "/", label: t("Trang chủ") }, { label: t("Nguồn ảnh") }]}>
         <p className="page-banner-lead">
-          Ảnh minh họa theo lĩnh vực và chủ đề, không phải ảnh thật của từng dự án. Ảnh đã được cắt và nén lại để hiển thị trên web.
+          {t("Ảnh minh họa theo lĩnh vực và chủ đề, không phải ảnh thật của từng dự án. Ảnh đã được cắt và nén lại để hiển thị trên web.")}
         </p>
       </PageBanner>
       <div className="container block-tight">
@@ -329,7 +334,7 @@ export default function ImageCreditsPage() {
             <li key={credit.file}>
               <strong>{credit.file}</strong> — {credit.usage}.
               <br />
-              Tác giả: {credit.author} · <a href={credit.source} target="_blank" rel="noopener noreferrer">Nguồn Wikimedia Commons</a> · Giấy phép:{" "}
+              {t("Tác giả:")} {credit.author} · <a href={credit.source} target="_blank" rel="noopener noreferrer">{t("Nguồn Wikimedia Commons")}</a> {t("· Giấy phép:")}{" "}
               {credit.licenseUrl ? (
                 <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer">{credit.license}</a>
               ) : (

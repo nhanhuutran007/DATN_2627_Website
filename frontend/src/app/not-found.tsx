@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Không tìm thấy trang",
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Không tìm thấy trang"),
+    robots: { index: false },
+  };
+}
 
 /** Trang 404 chung: URL không khớp route nào hoặc một trang gọi `notFound()`. */
 export default async function NotFound() {

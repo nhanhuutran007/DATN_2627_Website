@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CampaignCard } from "@/components/campaign/CampaignCard";
 import { apiCampaignToView, fetchCampaigns, spreadCategoryImages } from "@/lib/api/campaigns";
 import type { Campaign } from "@/lib/data/campaigns";
+import { useT } from "@/lib/i18n/client";
 
 type CategoryCampaignGridProps = {
   category: string;
@@ -17,6 +18,7 @@ type CategoryCampaignGridProps = {
 
 /** Lưới dự án của một lĩnh vực, nút "Xem thêm" tải tiếp từng trang. */
 export function CategoryCampaignGrid({ category, initialItems, total, pageSize, live }: CategoryCampaignGridProps) {
+  const t = useT();
   const [items, setItems] = useState(initialItems);
   const [count, setCount] = useState(total);
   const [loading, setLoading] = useState(false);
@@ -30,14 +32,14 @@ export function CategoryCampaignGrid({ category, initialItems, total, pageSize, 
       setItems((current) => [...current, ...response.items.map(apiCampaignToView)]);
       setCount(response.total);
     } catch {
-      setError("Không tải thêm được. Vui lòng thử lại.");
+      setError(t("Không tải thêm được. Vui lòng thử lại."));
     } finally {
       setLoading(false);
     }
   };
 
   if (items.length === 0) {
-    return <p className="category-empty">Lĩnh vực này chưa có dự án nào được công khai. Hãy là người đầu tiên tạo chiến dịch!</p>;
+    return <p className="category-empty">{t("Lĩnh vực này chưa có dự án nào được công khai. Hãy là người đầu tiên tạo chiến dịch!")}</p>;
   }
 
   return (
@@ -48,7 +50,7 @@ export function CategoryCampaignGrid({ category, initialItems, total, pageSize, 
       {live && items.length < count && (
         <div className="category-more">
           <button className="button button-outline" type="button" disabled={loading} onClick={() => void loadMore()}>
-            {loading ? "Đang tải…" : "Xem thêm"}
+            {loading ? t("Đang tải…") : t("Xem thêm")}
           </button>
         </div>
       )}

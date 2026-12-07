@@ -4,67 +4,74 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { getT } from "@/lib/i18n/server";
+import type { Translator } from "@/lib/i18n/translate";
 
-export const metadata: Metadata = {
-  title: "Dành cho tổ chức",
-  description:
-    "Đăng ký trang tổ chức trên Góp Mầm: được xác minh, nhận gây quỹ từ cộng đồng và công khai tiến độ, chi tiêu cho người ủng hộ.",
-  alternates: { canonical: "/danh-cho-to-chuc" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Dành cho tổ chức"),
+    description:
+      t("Đăng ký trang tổ chức trên Góp Mầm: được xác minh, nhận gây quỹ từ cộng đồng và công khai tiến độ, chi tiêu cho người ủng hộ."),
+    alternates: { canonical: "/danh-cho-to-chuc" },
+  };
+}
 
 type Step = { title: string; text: string; mock: ReactNode };
 
-const steps: Step[] = [
+function buildSteps(t: Translator): Step[] {
+  return [
   {
-    title: "Gửi hồ sơ tổ chức",
-    text: "Điền thông tin tổ chức, sứ mệnh, liên hệ và tải ảnh giấy phép hoặc quyết định thành lập.",
+    title: t("Gửi hồ sơ tổ chức"),
+    text: t("Điền thông tin tổ chức, sứ mệnh, liên hệ và tải ảnh giấy phép hoặc quyết định thành lập."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-label">Số giấy phép</p>
-        <p className="start-mock-big">123/QĐ-UBND</p>
+        <p className="start-mock-label">{t("Số giấy phép")}</p>
+        <p className="start-mock-big">{t("123/QĐ-UBND")}</p>
       </div>
     ),
   },
   {
-    title: "Quản trị viên xác minh",
-    text: "Quản trị viên đối chiếu giấy tờ rồi xác minh, yêu cầu bổ sung hoặc từ chối kèm lý do rõ ràng.",
+    title: t("Quản trị viên xác minh"),
+    text: t("Quản trị viên đối chiếu giấy tờ rồi xác minh, yêu cầu bổ sung hoặc từ chối kèm lý do rõ ràng."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-label">Trạng thái hồ sơ</p>
+        <p className="start-mock-label">{t("Trạng thái hồ sơ")}</p>
         <div className="start-mock-row">
           <span className="start-mock-badge"><Icon name="shield" size={18} /></span>
-          <span><b>Đã xác minh</b><small>Hiển thị công khai</small></span>
+          <span><b>{t("Đã xác minh")}</b><small>{t("Hiển thị công khai")}</small></span>
           <span className="start-mock-ok"><Icon name="check" size={14} /></span>
         </div>
       </div>
     ),
   },
   {
-    title: "Cộng đồng gây quỹ giúp bạn",
-    text: "Tổ chức có trang riêng; bất kỳ ai cũng có thể mở chiến dịch gây quỹ cho tổ chức nhân dịp sinh nhật, sự kiện hay tưởng nhớ.",
+    title: t("Cộng đồng gây quỹ giúp bạn"),
+    text: t("Tổ chức có trang riêng; bất kỳ ai cũng có thể mở chiến dịch gây quỹ cho tổ chức nhân dịp sinh nhật, sự kiện hay tưởng nhớ."),
     mock: (
       <div className="start-mock start-mock-share">
         <span className="start-mock-float start-mock-float-a" aria-hidden="true"><Icon name="heart" size={14} /></span>
-        <p className="start-mock-label">Gây quỹ cho tổ chức</p>
-        <p className="start-mock-big">Chạy 21 km vì trẻ em</p>
+        <p className="start-mock-label">{t("Gây quỹ cho tổ chức")}</p>
+        <p className="start-mock-big">{t("Chạy 21 km vì trẻ em")}</p>
       </div>
     ),
   },
   {
-    title: "Minh bạch với người ủng hộ",
-    text: "Mỗi chiến dịch có sổ cái công khai, cập nhật tiến độ và chứng từ chi tiêu như mọi dự án trên Góp Mầm.",
+    title: t("Minh bạch với người ủng hộ"),
+    text: t("Mỗi chiến dịch có sổ cái công khai, cập nhật tiến độ và chứng từ chi tiêu như mọi dự án trên Góp Mầm."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-title">Sổ cái công khai</p>
+        <p className="start-mock-title">{t("Sổ cái công khai")}</p>
         <div className="start-mock-row">
           <span className="start-mock-badge"><Icon name="receipt" size={18} /></span>
-          <span><b>Đã xác nhận</b><small>Theo giao dịch thật</small></span>
+          <span><b>{t("Đã xác nhận")}</b><small>{t("Theo giao dịch thật")}</small></span>
           <span className="start-mock-ok"><Icon name="check" size={14} /></span>
         </div>
       </div>
     ),
   },
-];
+  ];
+}
 
 const benefits: Array<{ icon: IconName; title: string; text: string }> = [
   { icon: "shield", title: "Huy hiệu đã xác minh", text: "Người ủng hộ thấy tổ chức đã được quản trị viên đối chiếu giấy tờ pháp lý, tăng niềm tin khi đóng góp." },
@@ -100,26 +107,26 @@ const faqs: Array<{ question: string; answer: string }> = [
   },
 ];
 
-export default function ForOrganizationsPage() {
+export default async function ForOrganizationsPage() {
+  const t = await getT();
   return (
     <main className="start-page">
       <section className="start-hero" aria-labelledby="org-title">
         <div className="container start-hero-inner">
           <div className="start-hero-copy">
-            <h1 id="org-title">Mở rộng tầm ảnh hưởng của tổ chức bạn</h1>
+            <h1 id="org-title">{t("Mở rộng tầm ảnh hưởng của tổ chức bạn")}</h1>
             <p>
-              Đăng ký trang tổ chức miễn phí để được xác minh, nhận gây quỹ từ cộng đồng và cho người ủng hộ thấy rõ
-              từng đồng được dùng vào đâu.
+              {t("Đăng ký trang tổ chức miễn phí để được xác minh, nhận gây quỹ từ cộng đồng và cho người ủng hộ thấy rõ từng đồng được dùng vào đâu.")}
             </p>
             <div className="start-hero-cta">
-              <Link className="button button-primary button-lg" href="/to-chuc/dang-ky">Đăng ký tổ chức</Link>
-              <Link className="start-hero-link" href="/to-chuc/cua-toi">Tổ chức của tôi</Link>
+              <Link className="button button-primary button-lg" href="/to-chuc/dang-ky">{t("Đăng ký tổ chức")}</Link>
+              <Link className="start-hero-link" href="/to-chuc/cua-toi">{t("Tổ chức của tôi")}</Link>
             </div>
           </div>
           <div className="start-hero-media">
             <Image
               src="/images/cover-health.webp"
-              alt="Khám mắt miễn phí cho người dân tại một điểm khám cộng đồng"
+              alt={t("Khám mắt miễn phí cho người dân tại một điểm khám cộng đồng")}
               fill
               priority
               sizes="(max-width: 900px) 100vw, 560px"
@@ -131,16 +138,16 @@ export default function ForOrganizationsPage() {
       <section className="start-why" aria-labelledby="loi-ich-title">
         <div className="container">
           <div className="start-head">
-            <span className="start-badge"><Icon name="check" size={14} /> Miễn phí cho tổ chức</span>
-            <h2 id="loi-ich-title">Công cụ gây quỹ dành cho tổ chức</h2>
-            <p>Mọi điều cần để cộng đồng đồng hành cùng sứ mệnh của bạn, trên một nền tảng minh bạch.</p>
+            <span className="start-badge"><Icon name="check" size={14} /> {t("Miễn phí cho tổ chức")}</span>
+            <h2 id="loi-ich-title">{t("Công cụ gây quỹ dành cho tổ chức")}</h2>
+            <p>{t("Mọi điều cần để cộng đồng đồng hành cùng sứ mệnh của bạn, trên một nền tảng minh bạch.")}</p>
           </div>
           <ul className="start-reasons org-benefits">
             {benefits.map((item) => (
               <li key={item.title}>
                 <Icon name={item.icon} size={40} />
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
+                <h3>{t(item.title)}</h3>
+                <p>{t(item.text)}</p>
               </li>
             ))}
           </ul>
@@ -150,16 +157,16 @@ export default function ForOrganizationsPage() {
       <section className="start-steps" aria-labelledby="quy-trinh-title">
         <div className="container">
           <div className="start-head">
-            <h2 id="quy-trinh-title">Bốn bước để bắt đầu</h2>
-            <p>Hồ sơ được con người xem xét — không có quyết định tự động nào.</p>
+            <h2 id="quy-trinh-title">{t("Bốn bước để bắt đầu")}</h2>
+            <p>{t("Hồ sơ được con người xem xét — không có quyết định tự động nào.")}</p>
           </div>
           <ol className="start-step-grid">
-            {steps.map((step, index) => (
+            {buildSteps(t).map((step, index) => (
               <li key={step.title}>
                 <div className="start-step-visual">{step.mock}</div>
-                <span className="start-step-no">Bước {index + 1}</span>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
+                <span className="start-step-no">{t("Bước")} {index + 1}</span>
+                <h3>{t(step.title)}</h3>
+                <p>{t(step.text)}</p>
               </li>
             ))}
           </ol>
@@ -168,14 +175,14 @@ export default function ForOrganizationsPage() {
 
       <section className="start-faq" aria-labelledby="org-faq-title">
         <div className="container start-faq-inner">
-          <h2 id="org-faq-title">Câu hỏi thường gặp</h2>
+          <h2 id="org-faq-title">{t("Câu hỏi thường gặp")}</h2>
           {faqs.map((faq) => (
             <details key={faq.question}>
               <summary>
-                {faq.question}
+                {t(faq.question)}
                 <Icon name="chevron-down" size={18} />
               </summary>
-              <p>{faq.answer}</p>
+              <p>{t(faq.answer)}</p>
             </details>
           ))}
         </div>
@@ -184,10 +191,10 @@ export default function ForOrganizationsPage() {
       <section className="cta-band" aria-labelledby="org-cta-title">
         <div className="container cta-inner">
           <div>
-            <h2 id="org-cta-title">Sẵn sàng đưa tổ chức của bạn lên Góp Mầm?</h2>
-            <p>Chuẩn bị số giấy phép và ảnh chụp giấy tờ, việc đăng ký chỉ mất vài phút.</p>
+            <h2 id="org-cta-title">{t("Sẵn sàng đưa tổ chức của bạn lên Góp Mầm?")}</h2>
+            <p>{t("Chuẩn bị số giấy phép và ảnh chụp giấy tờ, việc đăng ký chỉ mất vài phút.")}</p>
           </div>
-          <Link className="button button-white button-lg" href="/to-chuc/dang-ky">Đăng ký tổ chức</Link>
+          <Link className="button button-white button-lg" href="/to-chuc/dang-ky">{t("Đăng ký tổ chức")}</Link>
         </div>
       </section>
     </main>

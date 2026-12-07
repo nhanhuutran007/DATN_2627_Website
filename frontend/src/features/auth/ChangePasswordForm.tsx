@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { ApiError, forgotPasswordRequest } from "@/lib/api";
 import { useAuthUser } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
 
 /** Server không gửi thư mới nếu vừa gửi trong 1 phút (RESET_RESEND_COOLDOWN_MS). */
 const RESEND_SECONDS = 60;
@@ -25,6 +26,7 @@ function messageFor(error: unknown): string {
  * Dùng được cả cho tài khoản đăng nhập bằng Google (không có mật khẩu hiện tại).
  */
 export function ChangePasswordForm() {
+  const t = useT();
   const user = useAuthUser();
   // Phiên nằm ở localStorage: lúc render trên server chưa biết đã đăng nhập hay chưa.
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -40,18 +42,18 @@ export function ChangePasswordForm() {
   }, [cooldown]);
 
   if (!hydrated) {
-    return <p className="signin-lead">Đang tải…</p>;
+    return <p className="signin-lead">{t("Đang tải…")}</p>;
   }
 
   if (!user) {
     return (
       <>
-        <h1>Đổi mật khẩu</h1>
-        <p className="signin-lead">Đăng nhập để đổi mật khẩu, hoặc đặt lại mật khẩu qua email nếu bạn đã quên.</p>
+        <h1>{t("Đổi mật khẩu")}</h1>
+        <p className="signin-lead">{t("Đăng nhập để đổi mật khẩu, hoặc đặt lại mật khẩu qua email nếu bạn đã quên.")}</p>
         <div className="signin-form">
-          <Link className="signin-submit signin-submit-link" href="/dang-nhap?next=/doi-mat-khau">Đăng nhập</Link>
+          <Link className="signin-submit signin-submit-link" href="/dang-nhap?next=/doi-mat-khau">{t("Đăng nhập")}</Link>
         </div>
-        <p className="signin-back"><Link href="/quen-mat-khau">Quên mật khẩu?</Link></p>
+        <p className="signin-back"><Link href="/quen-mat-khau">{t("Quên mật khẩu?")}</Link></p>
       </>
     );
   }
@@ -76,13 +78,12 @@ export function ChangePasswordForm() {
   if (sent) {
     return (
       <>
-        <h1>Kiểm tra email của bạn</h1>
+        <h1>{t("Kiểm tra email của bạn")}</h1>
         <p className="signin-lead" role="status">
-          Chúng tôi đã gửi liên kết đặt mật khẩu mới tới <b>{user.email}</b>. Bấm nút trong thư để chọn mật khẩu mới.
+          {t("Chúng tôi đã gửi liên kết đặt mật khẩu mới tới")} <b>{user.email}</b>{t(". Bấm nút trong thư để chọn mật khẩu mới.")}
         </p>
         <p className="signin-lead signin-muted">
-          Liên kết có hiệu lực trong 30 phút và chỉ dùng được một lần. Sau khi đổi, mọi thiết bị đang đăng nhập sẽ được
-          đăng xuất. Không thấy email? Hãy kiểm tra thư mục spam.
+          {t("Liên kết có hiệu lực trong 30 phút và chỉ dùng được một lần. Sau khi đổi, mọi thiết bị đang đăng nhập sẽ được đăng xuất. Không thấy email? Hãy kiểm tra thư mục spam.")}
         </p>
         {error && <p className="signin-error" role="alert">{error}</p>}
         <div className="signin-form">
@@ -92,7 +93,7 @@ export function ChangePasswordForm() {
             disabled={busy || cooldown > 0}
             onClick={() => void send()}
           >
-            {busy ? "Đang gửi…" : cooldown > 0 ? `Gửi lại sau ${cooldown} giây` : "Gửi lại email"}
+            {busy ? t("Đang gửi…") : cooldown > 0 ? t("Gửi lại sau {cooldown} giây", { cooldown }) : t("Gửi lại email")}
           </button>
         </div>
         <p className="signin-back"><Link href={backHref}>{backLabel}</Link></p>
@@ -102,9 +103,9 @@ export function ChangePasswordForm() {
 
   return (
     <>
-      <h1>Đổi mật khẩu</h1>
+      <h1>{t("Đổi mật khẩu")}</h1>
       <p className="signin-lead">
-        Chúng tôi sẽ gửi liên kết đặt mật khẩu mới tới email của bạn.
+        {t("Chúng tôi sẽ gửi liên kết đặt mật khẩu mới tới email của bạn.")}
       </p>
       {error && <p className="signin-error" role="alert">{error}</p>}
       <div className="signin-form">
@@ -112,7 +113,7 @@ export function ChangePasswordForm() {
           <span className="signin-account-email">{user.email}</span>
         </div>
         <button className="signin-submit" type="button" disabled={busy} onClick={() => void send()}>
-          {busy ? "Đang gửi…" : "Gửi liên kết đổi mật khẩu"}
+          {busy ? t("Đang gửi…") : t("Gửi liên kết đổi mật khẩu")}
         </button>
       </div>
       <p className="signin-back"><Link href={backHref}>{backLabel}</Link></p>

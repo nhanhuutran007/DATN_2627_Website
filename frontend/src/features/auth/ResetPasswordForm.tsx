@@ -9,6 +9,7 @@ import { ApiError, resetPasswordRequest } from "@/lib/api";
 import { passwordPolicyError } from "@/lib/password-policy";
 
 import { RevealButton } from "./RevealButton";
+import { useT } from "@/lib/i18n/client";
 
 const TOKEN_LENGTH = 43;
 
@@ -21,6 +22,7 @@ function messageFor(error: unknown): string {
 }
 
 export function ResetPasswordForm() {
+  const t = useT();
   const token = useSearchParams().get("token") ?? "";
 
   const [password, setPassword] = useState("");
@@ -33,15 +35,14 @@ export function ResetPasswordForm() {
   if (token.length !== TOKEN_LENGTH) {
     return (
       <>
-        <h1>Liên kết không hợp lệ</h1>
+        <h1>{t("Liên kết không hợp lệ")}</h1>
         <p className="signin-lead">
-          Liên kết đặt lại mật khẩu không đúng hoặc đã bị cắt bớt. Hãy mở đúng liên kết trong email, hoặc yêu cầu
-          liên kết mới.
+          {t("Liên kết đặt lại mật khẩu không đúng hoặc đã bị cắt bớt. Hãy mở đúng liên kết trong email, hoặc yêu cầu liên kết mới.")}
         </p>
         <div className="signin-form">
-          <Link className="signin-submit signin-submit-link" href="/quen-mat-khau">Yêu cầu liên kết mới</Link>
+          <Link className="signin-submit signin-submit-link" href="/quen-mat-khau">{t("Yêu cầu liên kết mới")}</Link>
         </div>
-        <p className="signin-back"><Link href="/dang-nhap">Quay lại đăng nhập</Link></p>
+        <p className="signin-back"><Link href="/dang-nhap">{t("Quay lại đăng nhập")}</Link></p>
       </>
     );
   }
@@ -49,12 +50,12 @@ export function ResetPasswordForm() {
   if (done) {
     return (
       <>
-        <h1>Đã đặt lại mật khẩu</h1>
+        <h1>{t("Đã đặt lại mật khẩu")}</h1>
         <p className="signin-lead" role="status">
-          Mật khẩu mới đã được lưu. Vì lý do an toàn, mọi thiết bị đang đăng nhập đã được đăng xuất.
+          {t("Mật khẩu mới đã được lưu. Vì lý do an toàn, mọi thiết bị đang đăng nhập đã được đăng xuất.")}
         </p>
         <div className="signin-form">
-          <Link className="signin-submit signin-submit-link" href="/dang-nhap">Đăng nhập</Link>
+          <Link className="signin-submit signin-submit-link" href="/dang-nhap">{t("Đăng nhập")}</Link>
         </div>
       </>
     );
@@ -65,7 +66,7 @@ export function ResetPasswordForm() {
     setError("");
     const policyError = passwordPolicyError(password);
     if (policyError) return setError(policyError);
-    if (password !== confirm) return setError("Mật khẩu xác nhận không khớp.");
+    if (password !== confirm) return setError(t("Mật khẩu xác nhận không khớp."));
 
     setBusy(true);
     try {
@@ -81,12 +82,12 @@ export function ResetPasswordForm() {
 
   return (
     <>
-      <h1>Đặt mật khẩu mới</h1>
-      <p className="signin-lead">Nhập và xác nhận mật khẩu mới của bạn.</p>
+      <h1>{t("Đặt mật khẩu mới")}</h1>
+      <p className="signin-lead">{t("Nhập và xác nhận mật khẩu mới của bạn.")}</p>
       {error && (
         <p id="reset-error" className="signin-error" role="alert">
           {error}
-          {error.includes("hết hạn") && <> <Link href="/quen-mat-khau">Yêu cầu liên kết mới</Link></>}
+          {error.includes("hết hạn") && <> <Link href="/quen-mat-khau">{t("Yêu cầu liên kết mới")}</Link></>}
         </p>
       )}
 
@@ -106,7 +107,7 @@ export function ResetPasswordForm() {
               if (error) setError("");
             }}
           />
-          <span className="signin-label">Mật khẩu mới</span>
+          <span className="signin-label">{t("Mật khẩu mới")}</span>
           <RevealButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)} />
         </label>
         <PasswordRules value={password} id="reset-password-rules" />
@@ -123,13 +124,13 @@ export function ResetPasswordForm() {
               if (error) setError("");
             }}
           />
-          <span className="signin-label">Nhập lại mật khẩu</span>
+          <span className="signin-label">{t("Nhập lại mật khẩu")}</span>
         </label>
         <button className="signin-submit" type="submit" disabled={busy}>
-          {busy ? "Đang lưu…" : "Lưu mật khẩu mới"}
+          {busy ? t("Đang lưu…") : t("Lưu mật khẩu mới")}
         </button>
       </form>
-      <p className="signin-back"><Link href="/dang-nhap">Quay lại đăng nhập</Link></p>
+      <p className="signin-back"><Link href="/dang-nhap">{t("Quay lại đăng nhập")}</Link></p>
     </>
   );
 }

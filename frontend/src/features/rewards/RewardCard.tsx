@@ -48,8 +48,8 @@ export function RewardCard({ tier, action, selected = false }: RewardCardProps) 
       )}
       <div className="reward-card-body">
         <p className="reward-card-price">{t("Ủng hộ từ")} <b className="num">{formatVnd(tier.minAmount)}</b></p>
-        <h3 className="reward-card-title">{tier.title}</h3>
-        <p className="reward-card-desc">{tier.description}</p>
+        <h3 className="reward-card-title">{t(tier.title)}</h3>
+        <p className="reward-card-desc">{t(tier.description)}</p>
 
         {items.length > 0 && (
           <div className="reward-card-block">

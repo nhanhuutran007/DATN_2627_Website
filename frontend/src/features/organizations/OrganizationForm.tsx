@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Icon } from "@/components/ui/Icon";
@@ -13,6 +15,7 @@ import {
   type OrganizationType,
 } from "@/lib/api/organizations";
 import { PROVINCES } from "@/lib/provinces";
+import { useT } from "@/lib/i18n/client";
 
 type FormState = Omit<OrganizationPayload, "category" | "website" | "logoUrl"> & {
   category: string;
@@ -88,6 +91,7 @@ type OrganizationFormProps = {
 };
 
 export function OrganizationForm({ organization, representativeName, onSaved }: OrganizationFormProps) {
+  const t = useT();
   const categories = useCategories();
   const [form, setForm] = useState<FormState>(() => (organization ? fromOrganization(organization) : EMPTY));
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -130,11 +134,11 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
     const found = validate(form);
     setErrors(found);
     if (Object.keys(found).length > 0) {
-      setSubmitError("Vui lòng kiểm tra lại các mục được đánh dấu.");
+      setSubmitError(t("Vui lòng kiểm tra lại các mục được đánh dấu."));
       return;
     }
     if (!agreed) {
-      setSubmitError("Vui lòng xác nhận cam kết của người đại diện.");
+      setSubmitError(t("Vui lòng xác nhận cam kết của người đại diện."));
       return;
     }
     const payload: OrganizationPayload = {
@@ -165,7 +169,7 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
         onSaved(await createOrganization(payload));
       }
     } catch (err) {
-      setSubmitError(err instanceof ApiError ? err.message : "Không gửi được hồ sơ, vui lòng thử lại.");
+      setSubmitError(err instanceof ApiError ? err.message : t("Không gửi được hồ sơ, vui lòng thử lại."));
     } finally {
       setBusy(false);
     }
@@ -187,7 +191,7 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
         aria-invalid={Boolean(errors[field])}
         onChange={(event) => set(field, event.target.value)}
       />
-      {options.hint && <small>{options.hint}</small>}
+      {options.hint && <small>{t(options.hint)}</small>}
       {fieldError(field)}
     </label>
   );
@@ -196,41 +200,41 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
     <form className="org-form" onSubmit={submit} noValidate>
       {locked && (
         <p className="org-form-note">
-          <Icon name="shield" size={16} /> Tổ chức đã được xác minh: thông tin pháp lý được khóa. Muốn thay đổi, vui lòng liên hệ quản trị viên.
+          <Icon name="shield" size={16} /> {t("Tổ chức đã được xác minh: thông tin pháp lý được khóa. Muốn thay đổi, vui lòng liên hệ quản trị viên.")}
         </p>
       )}
 
       <fieldset className="org-form-section">
-        <legend>Thông tin tổ chức</legend>
-        {text("name", "Tên tổ chức", { maxLength: 200, placeholder: "VD: Quỹ Bảo trợ Trẻ em tỉnh Đồng Nai" })}
+        <legend>{t("Thông tin tổ chức")}</legend>
+        {text("name", t("Tên tổ chức"), { maxLength: 200, placeholder: t("VD: Quỹ Bảo trợ Trẻ em tỉnh Đồng Nai") })}
         <div className="field-row field-row-2">
           <label className="field">
-            <span>Loại hình</span>
+            <span>{t("Loại hình")}</span>
             <select value={form.type} disabled={isLocked("type")} onChange={(event) => set("type", event.target.value as OrganizationType)}>
               {(Object.keys(ORGANIZATION_TYPE_LABEL) as OrganizationType[]).map((type) => (
-                <option key={type} value={type}>{ORGANIZATION_TYPE_LABEL[type]}</option>
+                <option key={type} value={type}>{t(ORGANIZATION_TYPE_LABEL[type])}</option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span>Lĩnh vực chính <small>(không bắt buộc)</small></span>
+            <span>{t("Lĩnh vực chính")} <small>{t("(không bắt buộc)")}</small></span>
             <select value={form.category} onChange={(event) => set("category", event.target.value)}>
-              <option value="">Chưa chọn</option>
+              <option value="">{t("Chưa chọn")}</option>
               {categories.map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
           </label>
         </div>
         <label className="field">
-          <span>Sứ mệnh và hoạt động</span>
+          <span>{t("Sứ mệnh và hoạt động")}</span>
           <textarea
             rows={5}
             value={form.mission}
             maxLength={MISSION_MAX}
-            placeholder="Tổ chức hoạt động vì ai, làm những gì, đã đạt được kết quả nào…"
+            placeholder={t("Tổ chức hoạt động vì ai, làm những gì, đã đạt được kết quả nào…")}
             aria-invalid={Boolean(errors.mission)}
             onChange={(event) => set("mission", event.target.value)}
           />
-          <small>{form.mission.trim().length}/{MISSION_MAX} ký tự (tối thiểu {MISSION_MIN})</small>
+          <small>{form.mission.trim().length}/{MISSION_MAX} {t("ký tự (tối thiểu")} {MISSION_MIN})</small>
           {fieldError("mission")}
         </label>
         <div className="org-upload">
@@ -243,10 +247,10 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
             )}
           </span>
           <div>
-            <b>Logo tổ chức <small>(không bắt buộc)</small></b>
-            <p>Ảnh vuông JPEG, PNG hoặc WebP, tối đa 5 MB.</p>
+            <b>{t("Logo tổ chức")} <small>{t("(không bắt buộc)")}</small></b>
+            <p>{t("Ảnh vuông JPEG, PNG hoặc WebP, tối đa 5 MB.")}</p>
             <label className="account-pill org-upload-button">
-              {uploading === "logoUrl" ? "Đang tải…" : form.logoUrl ? "Đổi logo" : "Tải logo lên"}
+              {uploading === "logoUrl" ? t("Đang tải…") : form.logoUrl ? t("Đổi logo") : t("Tải logo lên")}
               <input className="sr-only" type="file" accept={ACCEPTED_IMAGE_TYPES.join(",")} disabled={uploading !== null} onChange={(event) => void upload("logoUrl", "organization_logo", event)} />
             </label>
             {fieldError("logoUrl")}
@@ -255,10 +259,10 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
       </fieldset>
 
       <fieldset className="org-form-section">
-        <legend>Pháp lý</legend>
+        <legend>{t("Pháp lý")}</legend>
         <div className="field-row field-row-2">
-          {text("registrationNumber", "Số giấy phép / quyết định thành lập", { maxLength: 100, placeholder: "VD: 123/QĐ-UBND" })}
-          {text("issuedBy", "Cơ quan cấp", { maxLength: 200, placeholder: "VD: UBND tỉnh Đồng Nai" })}
+          {text("registrationNumber", t("Số giấy phép / quyết định thành lập"), { maxLength: 100, placeholder: t("VD: 123/QĐ-UBND") })}
+          {text("issuedBy", t("Cơ quan cấp"), { maxLength: 200, placeholder: t("VD: UBND tỉnh Đồng Nai") })}
         </div>
         <div className="org-upload">
           <span className="org-upload-preview org-upload-doc" aria-hidden="true">
@@ -270,11 +274,11 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
             )}
           </span>
           <div>
-            <b>Ảnh giấy phép hoặc quyết định thành lập</b>
-            <p>Chụp rõ số giấy phép, tên tổ chức và con dấu. Chỉ bạn và quản trị viên xem được ảnh này.</p>
+            <b>{t("Ảnh giấy phép hoặc quyết định thành lập")}</b>
+            <p>{t("Chụp rõ số giấy phép, tên tổ chức và con dấu. Chỉ bạn và quản trị viên xem được ảnh này.")}</p>
             {!isLocked("documentUrl") && (
               <label className="account-pill org-upload-button">
-                {uploading === "documentUrl" ? "Đang tải…" : form.documentUrl ? "Đổi ảnh" : "Tải ảnh lên"}
+                {uploading === "documentUrl" ? t("Đang tải…") : form.documentUrl ? t("Đổi ảnh") : t("Tải ảnh lên")}
                 <input className="sr-only" type="file" accept={ACCEPTED_IMAGE_TYPES.join(",")} disabled={uploading !== null} onChange={(event) => void upload("documentUrl", "organization_document", event)} />
               </label>
             )}
@@ -284,18 +288,18 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
       </fieldset>
 
       <fieldset className="org-form-section">
-        <legend>Liên hệ</legend>
+        <legend>{t("Liên hệ")}</legend>
         <div className="field-row field-row-2">
-          {text("email", "Email liên hệ", { type: "email", maxLength: 200, autoComplete: "email", placeholder: "lienhe@tochuc.vn" })}
-          {text("phone", "Số điện thoại", { type: "tel", maxLength: 20, autoComplete: "tel", placeholder: "0251 3822 000" })}
+          {text("email", t("Email liên hệ"), { type: "email", maxLength: 200, autoComplete: "email", placeholder: "lienhe@tochuc.vn" })}
+          {text("phone", t("Số điện thoại"), { type: "tel", maxLength: 20, autoComplete: "tel", placeholder: "0251 3822 000" })}
         </div>
-        {text("website", "Website (không bắt buộc)", { type: "url", maxLength: 300, placeholder: "https://" })}
+        {text("website", t("Website (không bắt buộc)"), { type: "url", maxLength: 300, placeholder: "https://" })}
         <div className="field-row field-row-2">
-          {text("address", "Địa chỉ trụ sở", { maxLength: 300, autoComplete: "street-address" })}
+          {text("address", t("Địa chỉ trụ sở"), { maxLength: 300, autoComplete: "street-address" })}
           <label className="field">
-            <span>Tỉnh/thành</span>
+            <span>{t("Tỉnh/thành")}</span>
             <select value={form.province} aria-invalid={Boolean(errors.province)} onChange={(event) => set("province", event.target.value)}>
-              <option value="">Chọn tỉnh/thành</option>
+              <option value="">{t("Chọn tỉnh/thành")}</option>
               {PROVINCES.map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
             {fieldError("province")}
@@ -304,21 +308,20 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
       </fieldset>
 
       <fieldset className="org-form-section">
-        <legend>Người đại diện</legend>
+        <legend>{t("Người đại diện")}</legend>
         <div className="field-row field-row-2">
           <label className="field">
-            <span>Họ tên</span>
+            <span>{t("Họ tên")}</span>
             <input value={representativeName} disabled readOnly />
-            <small>Lấy theo tài khoản đang đăng nhập.</small>
+            <small>{t("Lấy theo tài khoản đang đăng nhập.")}</small>
           </label>
-          {text("representativeTitle", "Chức vụ trong tổ chức", { maxLength: 100, placeholder: "VD: Giám đốc quỹ" })}
+          {text("representativeTitle", t("Chức vụ trong tổ chức"), { maxLength: 100, placeholder: t("VD: Giám đốc quỹ") })}
         </div>
         {!organization && (
           <label className="check-row">
             <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
             <span>
-              Tôi là người được tổ chức ủy quyền đăng ký và cam kết thông tin, giấy tờ cung cấp là chính xác. Tôi hiểu hồ
-              sơ có thể bị từ chối hoặc tạm ngưng nếu thông tin không đúng sự thật.
+              {t("Tôi là người được tổ chức ủy quyền đăng ký và cam kết thông tin, giấy tờ cung cấp là chính xác. Tôi hiểu hồ sơ có thể bị từ chối hoặc tạm ngưng nếu thông tin không đúng sự thật.")}
             </span>
           </label>
         )}
@@ -327,7 +330,7 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
       {submitError && <p className="form-error" role="alert">{submitError}</p>}
       <div className="org-form-actions">
         <button className="button button-primary button-lg" type="submit" disabled={busy || uploading !== null}>
-          {busy ? "Đang gửi…" : organization ? (["needs_info", "rejected"].includes(organization.status) ? "Lưu và gửi xét lại" : "Lưu thay đổi") : "Gửi hồ sơ xác minh"}
+          {busy ? t("Đang gửi…") : organization ? (["needs_info", "rejected"].includes(organization.status) ? t("Lưu và gửi xét lại") : t("Lưu thay đổi")) : t("Gửi hồ sơ xác minh")}
         </button>
       </div>
     </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 export const PAGE_SIZE = 10;
 
 type PaginationProps = {
@@ -24,6 +25,7 @@ function pageItems(page: number, count: number): Array<number | null> {
 }
 
 export function Pagination({ page, total, pageSize = PAGE_SIZE, onChange, disabled }: PaginationProps) {
+  const t = useT();
   const count = Math.ceil(total / pageSize);
   if (count <= 1) return null;
 
@@ -31,10 +33,10 @@ export function Pagination({ page, total, pageSize = PAGE_SIZE, onChange, disabl
   const to = Math.min(total, (page + 1) * pageSize);
 
   return (
-    <nav className="pagination" aria-label="Phân trang">
+    <nav className="pagination" aria-label={t("Phân trang")}>
       <span className="pagination-info">{from}–{to} / {total.toLocaleString("vi-VN")}</span>
       <div className="pagination-pages">
-        <button type="button" disabled={disabled || page === 0} onClick={() => onChange(page - 1)} aria-label="Trang trước">‹</button>
+        <button type="button" disabled={disabled || page === 0} onClick={() => onChange(page - 1)} aria-label={t("Trang trước")}>‹</button>
         {pageItems(page, count).map((item, index) =>
           item === null ? (
             <span className="pagination-gap" key={`gap-${index}`}>…</span>

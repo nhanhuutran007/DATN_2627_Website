@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { useIsAuthenticated } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
 
 const TABS = [
   { href: "/ho-so", label: "Tài khoản" },
@@ -24,6 +25,7 @@ export function isSettingsTabSwitch(from: string, to: string): boolean {
  * chỉ phần nội dung bên dưới đổi và hiện dần. Chưa đăng nhập thì để trang tự hiện màn hình đăng nhập.
  */
 export function AccountShell({ children }: { children: ReactNode }) {
+  const t = useT();
   const pathname = usePathname();
   const loggedIn = useIsAuthenticated();
 
@@ -32,8 +34,8 @@ export function AccountShell({ children }: { children: ReactNode }) {
   return (
     <main className="account-page">
       <div className="account-wrap">
-        <h1>Cài đặt</h1>
-        <nav className="account-tabs" aria-label="Mục cài đặt">
+        <h1>{t("Cài đặt")}</h1>
+        <nav className="account-tabs" aria-label={t("Mục cài đặt")}>
           {TABS.map((tab) => {
             const active = tab.href === pathname;
             return (
@@ -44,7 +46,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
                 key={tab.href}
                 scroll={false}
               >
-                {tab.label}
+                {t(tab.label)}
               </Link>
             );
           })}

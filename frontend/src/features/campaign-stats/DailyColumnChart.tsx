@@ -1,4 +1,7 @@
+"use client";
+
 import { useId, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export type DailyValue = {
   /** `YYYY-MM-DD` (UTC). */
@@ -26,6 +29,7 @@ function shortDate(date: string): string {
  * vùng bấm/rê là cả cột chiều cao (rộng hơn vạch). Có bảng số liệu đi kèm.
  */
 export function DailyColumnChart({ title, points, color, format }: DailyColumnChartProps) {
+  const t = useT();
   const id = useId();
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(0, ...points.map((point) => point.value));
@@ -44,7 +48,7 @@ export function DailyColumnChart({ title, points, color, format }: DailyColumnCh
         <div
           className="daily-chart-bars"
           role="group"
-          aria-label={`${title}: ${points.length} ngày gần nhất, tổng ${format(total)}`}
+          aria-label={t("{title}: {length} ngày gần nhất, tổng {v3}", { title, length: points.length, v3: format(total) })}
         >
           {points.map((point, index) => {
             const height = max > 0 ? (point.value / max) * 100 : 0;
@@ -73,7 +77,7 @@ export function DailyColumnChart({ title, points, color, format }: DailyColumnCh
           >
             <b>{shortDate(current.date)}</b>
             <span>{format(current.value)}</span>
-            {current.note && <small>{current.note}</small>}
+            {current.note && <small>{t(current.note)}</small>}
           </div>
         )}
       </div>
@@ -85,10 +89,10 @@ export function DailyColumnChart({ title, points, color, format }: DailyColumnCh
       </div>
 
       <details className="daily-chart-table">
-        <summary aria-controls={`${id}-table`}>Xem bảng số liệu</summary>
+        <summary aria-controls={`${id}-table`}>{t("Xem bảng số liệu")}</summary>
         <div className="table-wrap" id={`${id}-table`}>
           <table className="data-table">
-            <thead><tr><th scope="col">Ngày</th><th scope="col" className="num">{title}</th></tr></thead>
+            <thead><tr><th scope="col">{t("Ngày")}</th><th scope="col" className="num">{title}</th></tr></thead>
             <tbody>
               {points.filter((point) => point.value > 0).map((point) => (
                 <tr key={point.date}>
@@ -96,7 +100,7 @@ export function DailyColumnChart({ title, points, color, format }: DailyColumnCh
                   <td className="num">{format(point.value)}{point.note ? ` (${point.note})` : ""}</td>
                 </tr>
               ))}
-              {total === 0 && <tr><td colSpan={2} className="hint">Chưa có số liệu trong khoảng này.</td></tr>}
+              {total === 0 && <tr><td colSpan={2} className="hint">{t("Chưa có số liệu trong khoảng này.")}</td></tr>}
             </tbody>
           </table>
         </div>

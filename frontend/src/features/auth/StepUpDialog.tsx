@@ -19,6 +19,7 @@ import {
   verifyStepUpCode,
   type StepUpResult,
 } from "@/lib/api";
+import { useT } from "@/lib/i18n/client";
 
 const ACTION_LABELS: Record<string, string> = {
   change_password: "đổi mật khẩu",
@@ -83,6 +84,7 @@ export function StepUpDialog() {
 }
 
 function StepUpView({ pending, onDone }: { pending: Pending; onDone: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const settled = useRef(false);
   const id = useId();
@@ -135,7 +137,7 @@ function StepUpView({ pending, onDone }: { pending: Pending; onDone: () => void 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!/^\d{6}$/.test(code)) {
-      setError("Mã xác minh gồm 6 chữ số.");
+      setError(t("Mã xác minh gồm 6 chữ số."));
       return;
     }
     setStatus("verifying");
@@ -143,7 +145,7 @@ function StepUpView({ pending, onDone }: { pending: Pending; onDone: () => void 
     try {
       finish(await verifyStepUpCode(pending.purpose, code));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không xác minh được mã, vui lòng thử lại.");
+      setError(err instanceof Error ? err.message : t("Không xác minh được mã, vui lòng thử lại."));
       setStatus("sent");
     }
   };
@@ -159,13 +161,13 @@ function StepUpView({ pending, onDone }: { pending: Pending; onDone: () => void 
       }}
     >
       <form className="app-dialog-body step-up-body" onSubmit={submit} noValidate>
-        <h2 id={`${id}-title`} className="app-dialog-title">Xác minh để {action}</h2>
+        <h2 id={`${id}-title`} className="app-dialog-title">{t("Xác minh để")} {action}</h2>
         <p id={`${id}-message`} className="app-dialog-message">
           {status === "sending" ? (
-            "Đang gửi mã xác minh…"
+            t("Đang gửi mã xác minh…")
           ) : (
             <>
-              Chúng tôi đã gửi mã 6 số tới {email ? <b>{email}</b> : "email của bạn"}. Mã hết hạn sau 10 phút.
+              {t("Chúng tôi đã gửi mã 6 số tới")} {email ? <b>{email}</b> : t("email của bạn")}{t(". Mã hết hạn sau 10 phút.")}
             </>
           )}
         </p>
@@ -188,15 +190,15 @@ function StepUpView({ pending, onDone }: { pending: Pending; onDone: () => void 
           disabled={cooldown > 0 || status !== "sent"}
           onClick={() => void resend()}
         >
-          {cooldown > 0 ? `Gửi lại mã sau ${cooldown} giây` : "Gửi lại mã"}
+          {cooldown > 0 ? t("Gửi lại mã sau {cooldown} giây", { cooldown }) : t("Gửi lại mã")}
         </button>
 
         <div className="app-dialog-actions">
           <button className="button button-outline" type="button" onClick={() => finish(null)}>
-            Hủy
+            {t("Hủy")}
           </button>
           <button className="button button-primary" type="submit" disabled={status !== "sent" || code.length !== CODE_LENGTH}>
-            {status === "verifying" ? "Đang xác minh…" : "Xác nhận"}
+            {status === "verifying" ? t("Đang xác minh…") : t("Xác nhận")}
           </button>
         </div>
       </form>
@@ -216,6 +218,7 @@ type CodeInputProps = {
  * dán (hoặc trình duyệt tự điền `one-time-code`) cả mã thì rải đều vào các ô.
  */
 function CodeInput({ digits, invalid, describedBy, onChange }: CodeInputProps) {
+  const t = useT();
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
 
   const focusBox = (index: number) => {
@@ -258,7 +261,7 @@ function CodeInput({ digits, invalid, describedBy, onChange }: CodeInputProps) {
   };
 
   return (
-    <div className="step-up-code" role="group" aria-label="Mã xác minh 6 chữ số" aria-describedby={describedBy}>
+    <div className="step-up-code" role="group" aria-label={t("Mã xác minh 6 chữ số")} aria-describedby={describedBy}>
       {digits.map((digit, index) => (
         <input
           key={index}
@@ -270,7 +273,7 @@ function CodeInput({ digits, invalid, describedBy, onChange }: CodeInputProps) {
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}
           maxLength={index === 0 ? CODE_LENGTH : 1}
-          aria-label={`Chữ số thứ ${index + 1}`}
+          aria-label={t("Chữ số thứ {v1}", { v1: index + 1 })}
           aria-invalid={invalid}
           autoFocus={index === 0}
           onFocus={(event) => event.target.select()}

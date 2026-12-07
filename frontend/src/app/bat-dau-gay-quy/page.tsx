@@ -17,15 +17,20 @@ import {
 import { categoryIcon } from "@/lib/covers";
 import type { Campaign } from "@/lib/data/campaigns";
 import { formatVndShort } from "@/lib/format";
+import { getLocale, getT } from "@/lib/i18n/server";
+import type { Translator } from "@/lib/i18n/translate";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Bắt đầu gây quỹ",
-  description:
-    "Cách bắt đầu một chiến dịch gây quỹ trên Góp Mầm: soạn hồ sơ, được kiểm duyệt, chia sẻ để nhận ủng hộ và báo cáo chi tiêu minh bạch.",
-  alternates: { canonical: "/bat-dau-gay-quy" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Bắt đầu gây quỹ"),
+    description:
+      t("Cách bắt đầu một chiến dịch gây quỹ trên Góp Mầm: soạn hồ sơ, được kiểm duyệt, chia sẻ để nhận ủng hộ và báo cáo chi tiêu minh bạch."),
+    alternates: { canonical: "/bat-dau-gay-quy" },
+  };
+}
 
 /** Dùng khi không tải được danh mục từ server. */
 const FALLBACK_CATEGORIES = ["Giáo dục", "Môi trường", "Nông nghiệp", "Y tế", "Khởi nghiệp", "Công nghệ"];
@@ -48,62 +53,64 @@ async function loadStart(): Promise<StartData> {
 
 type Step = { title: string; text: string; mock: ReactNode };
 
-const steps: Step[] = [
+function buildSteps(t: Translator): Step[] {
+  return [
   {
-    title: "Tạo hồ sơ chiến dịch",
-    text: "Trình soạn 8 bước giúp bạn kể câu chuyện, lập kế hoạch theo mốc và ngân sách rồi đặt mục tiêu. Lưu nháp bất cứ lúc nào.",
+    title: t("Tạo hồ sơ chiến dịch"),
+    text: t("Trình soạn 8 bước giúp bạn kể câu chuyện, lập kế hoạch theo mốc và ngân sách rồi đặt mục tiêu. Lưu nháp bất cứ lúc nào."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-title">Dự án của bạn thuộc lĩnh vực nào?</p>
+        <p className="start-mock-title">{t("Dự án của bạn thuộc lĩnh vực nào?")}</p>
         <div className="start-mock-chips">
           {(["Giáo dục", "Môi trường", "Y tế"] as const).map((name) => (
-            <span key={name}><Icon name={categoryIcon(name)} size={22} />{name}</span>
+            <span key={name}><Icon name={categoryIcon(name)} size={22} />{t(name)}</span>
           ))}
         </div>
       </div>
     ),
   },
   {
-    title: "Được quản trị viên xét duyệt",
-    text: "Quản trị viên kiểm tra nội dung và kế hoạch sử dụng quỹ, rồi duyệt, yêu cầu bổ sung hoặc từ chối kèm lý do.",
+    title: t("Được quản trị viên xét duyệt"),
+    text: t("Quản trị viên kiểm tra nội dung và kế hoạch sử dụng quỹ, rồi duyệt, yêu cầu bổ sung hoặc từ chối kèm lý do."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-label">Trạng thái hồ sơ</p>
+        <p className="start-mock-label">{t("Trạng thái hồ sơ")}</p>
         <div className="start-mock-row">
           <span className="start-mock-badge"><Icon name="shield" size={18} /></span>
-          <span><b>Đã duyệt</b><small>Sẵn sàng phát hành</small></span>
+          <span><b>{t("Đã duyệt")}</b><small>{t("Sẵn sàng phát hành")}</small></span>
           <span className="start-mock-ok"><Icon name="check" size={14} /></span>
         </div>
       </div>
     ),
   },
   {
-    title: "Chia sẻ và nhận ủng hộ",
-    text: "Gửi liên kết dự án cho bạn bè, cộng đồng. Mỗi khoản ủng hộ chỉ được cộng khi cổng thanh toán xác nhận.",
+    title: t("Chia sẻ và nhận ủng hộ"),
+    text: t("Gửi liên kết dự án cho bạn bè, cộng đồng. Mỗi khoản ủng hộ chỉ được cộng khi cổng thanh toán xác nhận."),
     mock: (
       <div className="start-mock start-mock-share">
         <span className="start-mock-float start-mock-float-a" aria-hidden="true">f</span>
         <span className="start-mock-float start-mock-float-b" aria-hidden="true"><Icon name="message" size={14} /></span>
-        <p className="start-mock-label">Chia sẻ dự án</p>
-        <p className="start-mock-big">Sao chép liên kết <Icon name="copy" size={18} /></p>
+        <p className="start-mock-label">{t("Chia sẻ dự án")}</p>
+        <p className="start-mock-big">{t("Sao chép liên kết")} <Icon name="copy" size={18} /></p>
       </div>
     ),
   },
   {
-    title: "Báo cáo tiến độ, chi tiêu",
-    text: "Đăng cập nhật theo từng mốc, khai khoản chi kèm ảnh chứng từ để người ủng hộ thấy tiền được dùng vào đâu.",
+    title: t("Báo cáo tiến độ, chi tiêu"),
+    text: t("Đăng cập nhật theo từng mốc, khai khoản chi kèm ảnh chứng từ để người ủng hộ thấy tiền được dùng vào đâu."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-title">Khoản chi mốc 1</p>
+        <p className="start-mock-title">{t("Khoản chi mốc 1")}</p>
         <div className="start-mock-row">
           <span className="start-mock-badge"><Icon name="receipt" size={18} /></span>
-          <span><b>12.000.000 ₫</b><small>2 chứng từ</small></span>
+          <span><b>12.000.000 ₫</b><small>{t("2 chứng từ")}</small></span>
           <span className="start-mock-ok"><Icon name="check" size={14} /></span>
         </div>
       </div>
     ),
   },
-];
+  ];
+}
 
 const reasons: Array<{ icon: IconName; title: string; text: string }> = [
   { icon: "shield", title: "Hồ sơ được kiểm duyệt", text: "Chiến dịch chỉ công khai sau khi quản trị viên duyệt, giúp người ủng hộ yên tâm hơn." },
@@ -133,31 +140,31 @@ const faqs: Array<{ question: string; answer: string }> = [
 ];
 
 export default async function StartFundraisingPage() {
+  const t = await getT();
   const { stats, campaigns, categories } = await loadStart();
   const headline =
     stats && stats.totalRaised > 0
-      ? `${formatVndShort(stats.totalRaised)} đã được ủng hộ cho các dự án cộng đồng`
-      : "Gây quỹ minh bạch cho dự án của bạn";
+      ? t("{amount} đã được ủng hộ cho các dự án cộng đồng", { amount: formatVndShort(stats.totalRaised, await getLocale()) })
+      : t("Gây quỹ minh bạch cho dự án của bạn");
 
   return (
     <main className="start-page">
       <section className="start-hero" aria-labelledby="start-title">
         <div className="container start-hero-inner">
           <div className="start-hero-copy">
-            <h1 id="start-title">Bắt đầu gây quỹ trên Góp Mầm</h1>
+            <h1 id="start-title">{t("Bắt đầu gây quỹ trên Góp Mầm")}</h1>
             <p>
-              Mọi thứ bạn cần để chiến dịch thành công: trình soạn hồ sơ từng bước, kiểm duyệt minh bạch, thanh toán
-              bằng mã QR và công cụ báo cáo tiến độ.
+              {t("Mọi thứ bạn cần để chiến dịch thành công: trình soạn hồ sơ từng bước, kiểm duyệt minh bạch, thanh toán bằng mã QR và công cụ báo cáo tiến độ.")}
             </p>
             <div className="start-hero-cta">
-              <Link className="button button-primary button-lg" href="/tao-chien-dich">Tạo chiến dịch</Link>
-              <a className="start-hero-link" href="#cac-buoc">Xem các bước</a>
+              <Link className="button button-primary button-lg" href="/tao-chien-dich">{t("Tạo chiến dịch")}</Link>
+              <a className="start-hero-link" href="#cac-buoc">{t("Xem các bước")}</a>
             </div>
           </div>
           <div className="start-hero-media">
             <Image
               src="/images/cover-library.webp"
-              alt="Học sinh vùng cao trong lớp học ở Bát Xát, Lào Cai"
+              alt={t("Học sinh vùng cao trong lớp học ở Bát Xát, Lào Cai")}
               fill
               priority
               sizes="(max-width: 900px) 100vw, 560px"
@@ -169,17 +176,17 @@ export default async function StartFundraisingPage() {
       <section className="start-steps" id="cac-buoc" aria-labelledby="cac-buoc-title">
         <div className="container">
           <div className="start-head">
-            <span className="start-badge"><Icon name="check" size={14} /> Không thu phí tạo chiến dịch</span>
+            <span className="start-badge"><Icon name="check" size={14} /> {t("Không thu phí tạo chiến dịch")}</span>
             <h2 id="cac-buoc-title">{headline}</h2>
-            <p>Chỉ với vài bước, dự án của bạn có thể đến với những người sẵn lòng chung tay.</p>
+            <p>{t("Chỉ với vài bước, dự án của bạn có thể đến với những người sẵn lòng chung tay.")}</p>
           </div>
           <ol className="start-step-grid">
-            {steps.map((step, index) => (
+            {buildSteps(t).map((step, index) => (
               <li key={step.title}>
                 <div className="start-step-visual">{step.mock}</div>
-                <span className="start-step-no">Bước {index + 1}</span>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
+                <span className="start-step-no">{t("Bước")} {index + 1}</span>
+                <h3>{t(step.title)}</h3>
+                <p>{t(step.text)}</p>
               </li>
             ))}
           </ol>
@@ -189,16 +196,16 @@ export default async function StartFundraisingPage() {
       <section className="start-why" aria-labelledby="vi-sao-title">
         <div className="container">
           <div className="start-head">
-            <h2 id="vi-sao-title">Vì sao gây quỹ trên Góp Mầm?</h2>
-            <p>Nền tảng được xây dựng để người ủng hộ luôn biết tiền của mình đang ở đâu và được dùng vào việc gì.</p>
-            <Link className="button button-outline start-pill-button" href="/tao-chien-dich">Tạo chiến dịch</Link>
+            <h2 id="vi-sao-title">{t("Vì sao gây quỹ trên Góp Mầm?")}</h2>
+            <p>{t("Nền tảng được xây dựng để người ủng hộ luôn biết tiền của mình đang ở đâu và được dùng vào việc gì.")}</p>
+            <Link className="button button-outline start-pill-button" href="/tao-chien-dich">{t("Tạo chiến dịch")}</Link>
           </div>
           <ul className="start-reasons">
             {reasons.map((reason) => (
               <li key={reason.title}>
                 <Icon name={reason.icon} size={40} />
-                <h3>{reason.title}</h3>
-                <p>{reason.text}</p>
+                <h3>{t(reason.title)}</h3>
+                <p>{t(reason.text)}</p>
               </li>
             ))}
           </ul>
@@ -209,13 +216,13 @@ export default async function StartFundraisingPage() {
         <section className="block block-soft" aria-labelledby="dang-gay-quy-title">
           <div className="container">
             <div className="start-head">
-              <h2 id="dang-gay-quy-title">Ủng hộ với sự an tâm</h2>
-              <p>Các chiến dịch đang gây quỹ đều đã qua kiểm duyệt và công khai sổ cái giao dịch.</p>
+              <h2 id="dang-gay-quy-title">{t("Ủng hộ với sự an tâm")}</h2>
+              <p>{t("Các chiến dịch đang gây quỹ đều đã qua kiểm duyệt và công khai sổ cái giao dịch.")}</p>
             </div>
             <div className="card-grid">
               {spreadCategoryImages(campaigns).map((campaign) => <CampaignCard campaign={campaign} key={campaign.slug} />)}
             </div>
-            <div className="block-more"><Link className="button button-outline" href="/du-an">Xem tất cả dự án</Link></div>
+            <div className="block-more"><Link className="button button-outline" href="/du-an">{t("Xem tất cả dự án")}</Link></div>
           </div>
         </section>
       )}
@@ -223,15 +230,15 @@ export default async function StartFundraisingPage() {
       <section className="start-causes" aria-labelledby="linh-vuc-title">
         <div className="container">
           <div className="start-head">
-            <h2 id="linh-vuc-title">Gây quỹ cho mọi lĩnh vực</h2>
-            <p>Chọn lĩnh vực của dự án để bắt đầu soạn hồ sơ ngay.</p>
+            <h2 id="linh-vuc-title">{t("Gây quỹ cho mọi lĩnh vực")}</h2>
+            <p>{t("Chọn lĩnh vực của dự án để bắt đầu soạn hồ sơ ngay.")}</p>
           </div>
           <ul className="start-cause-grid">
             {categories.map((name) => (
               <li key={name}>
                 <Link href={`/tao-chien-dich?linh-vuc=${encodeURIComponent(name)}`}>
                   <Icon name={categoryIcon(name)} size={44} />
-                  <span>{name}</span>
+                  <span>{t(name)}</span>
                 </Link>
               </li>
             ))}
@@ -241,14 +248,14 @@ export default async function StartFundraisingPage() {
 
       <section className="start-faq" aria-labelledby="hoi-dap-title">
         <div className="container start-faq-inner">
-          <h2 id="hoi-dap-title">Câu hỏi thường gặp</h2>
+          <h2 id="hoi-dap-title">{t("Câu hỏi thường gặp")}</h2>
           {faqs.map((faq) => (
             <details key={faq.question}>
               <summary>
-                {faq.question}
+                {t(faq.question)}
                 <Icon name="chevron-down" size={18} />
               </summary>
-              <p>{faq.answer}</p>
+              <p>{t(faq.answer)}</p>
             </details>
           ))}
         </div>
@@ -257,10 +264,10 @@ export default async function StartFundraisingPage() {
       <section className="cta-band" aria-labelledby="start-cta-title">
         <div className="container cta-inner">
           <div>
-            <h2 id="start-cta-title">Sẵn sàng gieo mầm cho dự án của bạn?</h2>
-            <p>Soạn hồ sơ từng bước, lưu nháp bất cứ lúc nào và gửi để quản trị viên xét duyệt.</p>
+            <h2 id="start-cta-title">{t("Sẵn sàng gieo mầm cho dự án của bạn?")}</h2>
+            <p>{t("Soạn hồ sơ từng bước, lưu nháp bất cứ lúc nào và gửi để quản trị viên xét duyệt.")}</p>
           </div>
-          <Link className="button button-white button-lg" href="/tao-chien-dich">Tạo chiến dịch ngay</Link>
+          <Link className="button button-white button-lg" href="/tao-chien-dich">{t("Tạo chiến dịch ngay")}</Link>
         </div>
       </section>
     </main>

@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
@@ -9,6 +11,7 @@ import {
   type PickedOrganization,
 } from "@/lib/api/organizations";
 import { OrganizationLogo } from "./OrganizationLogo";
+import { useT } from "@/lib/i18n/client";
 
 type OrganizationPickerProps = {
   value: PickedOrganization | null;
@@ -20,6 +23,7 @@ const SEARCH_DELAY_MS = 300;
 
 /** Tìm và chọn một tổ chức đã xác minh (danh bạ công khai chỉ trả tổ chức verified). */
 export function OrganizationPicker({ value, onChange, disabled = false }: OrganizationPickerProps) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [items, setItems] = useState<Organization[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -50,9 +54,9 @@ export function OrganizationPicker({ value, onChange, disabled = false }: Organi
         <OrganizationLogo organization={value} size="sm" />
         <span>
           <b>{value.name}</b>
-          <small><Icon name="shield" size={13} /> Tổ chức đã xác minh{value.province ? ` · ${value.province}` : ""}</small>
+          <small><Icon name="shield" size={13} /> {t("Tổ chức đã xác minh")}{value.province ? ` · ${value.province}` : ""}</small>
         </span>
-        <button type="button" className="link-button" disabled={disabled} onClick={() => onChange(null)}>Đổi tổ chức</button>
+        <button type="button" className="link-button" disabled={disabled} onClick={() => onChange(null)}>{t("Đổi tổ chức")}</button>
       </div>
     );
   }
@@ -61,23 +65,23 @@ export function OrganizationPicker({ value, onChange, disabled = false }: Organi
     <div className="org-picker">
       <label className="org-picker-search">
         <Icon name="search" size={18} />
-        <span className="sr-only">Tìm tổ chức</span>
+        <span className="sr-only">{t("Tìm tổ chức")}</span>
         <input
           type="search"
           value={q}
-          placeholder="Tìm theo tên tổ chức…"
+          placeholder={t("Tìm theo tên tổ chức…")}
           disabled={disabled}
           onChange={(event) => setQ(event.target.value)}
         />
       </label>
       {failed ? (
-        <p className="hint" role="alert">Không tải được danh sách tổ chức. Vui lòng thử lại.</p>
+        <p className="hint" role="alert">{t("Không tải được danh sách tổ chức. Vui lòng thử lại.")}</p>
       ) : items === null ? (
-        <p className="hint">Đang tải…</p>
+        <p className="hint">{t("Đang tải…")}</p>
       ) : items.length === 0 ? (
         <p className="hint">
-          Không tìm thấy tổ chức đã xác minh nào{q.trim() ? ` khớp “${q.trim()}”` : ""}. Tổ chức cần{" "}
-          <a href="/danh-cho-to-chuc" target="_blank" rel="noopener">đăng ký và được xác minh</a> trước.
+          {t("Không tìm thấy tổ chức đã xác minh nào")}{q.trim() ? t(" khớp “{v1}”", { v1: q.trim() }) : ""}{t(". Tổ chức cần")}{" "}
+          <a href="/danh-cho-to-chuc" target="_blank" rel="noopener">{t("đăng ký và được xác minh")}</a> {t("trước.")}
         </p>
       ) : (
         <ul className="org-picker-list">
@@ -87,7 +91,7 @@ export function OrganizationPicker({ value, onChange, disabled = false }: Organi
                 <OrganizationLogo organization={organization} size="sm" />
                 <span>
                   <b>{organization.name}</b>
-                  <small>{ORGANIZATION_TYPE_LABEL[organization.type]} · {organization.province}</small>
+                  <small>{t(ORGANIZATION_TYPE_LABEL[organization.type])} · {organization.province}</small>
                 </span>
               </button>
             </li>

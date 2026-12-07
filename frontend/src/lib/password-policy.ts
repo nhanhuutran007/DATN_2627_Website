@@ -1,4 +1,4 @@
-import type { Translator } from "@/lib/i18n/translate";
+import { createTranslator, type Translator } from "@/lib/i18n/translate";
 
 /** Khớp `backend/src/common/validators/is-strong-password.ts` (máy chủ kiểm tra lại). */
 export const PASSWORD_MAX_LENGTH = 72;
@@ -16,7 +16,7 @@ export function isStrongPassword(value: string): boolean {
 }
 
 /** Thông báo lỗi khi gửi form với mật khẩu chưa đạt. */
-export function passwordPolicyError(value: string, t: Translator = (text) => text): string | null {
+export function passwordPolicyError(value: string, t: Translator = createTranslator("vi")): string | null {
   if (value.length > PASSWORD_MAX_LENGTH) return t("Mật khẩu tối đa {n} ký tự.", { n: PASSWORD_MAX_LENGTH });
   const unmet = PASSWORD_RULES.filter((rule) => !rule.test(value)).map((rule) => t(rule.label).toLowerCase());
   return unmet.length ? t("Mật khẩu cần có {list}.", { list: unmet.join(", ") }) : null;

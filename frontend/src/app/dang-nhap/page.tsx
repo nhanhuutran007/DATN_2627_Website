@@ -26,7 +26,7 @@ export default async function LoginPage() {
       <div className="signin-card">
         <Link className="logo signin-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
           <LogoMark className="logo-mark" />
-          <span className="logo-text">GÓP <b>MẦM</b></span>
+          <span className="logo-text">{t("GÓP")} <b>{t("MẦM")}</b></span>
         </Link>
         <Suspense fallback={<p className="signin-lead">{t("Đang tải…")}</p>}>
           <LoginForm />

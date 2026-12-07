@@ -33,7 +33,7 @@ const HEADINGS: Record<Step, { title: string; lead: string }> = {
 };
 
 /** Vào thẳng /dang-ky: chưa kiểm tra email nên lời dẫn không nói "email này". */
-const DIRECT_REGISTER_LEAD = "Một tài khoản để ủng hộ hoặc gây quỹ cho dự án của bạn.";
+const DIRECT_REGISTER_LEAD = "Tài khoản để ủng hộ mọi người hoặc gây quỹ cho dự án của bạn.";
 
 function loginMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -128,7 +128,7 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
     event.preventDefault();
     const value = email.trim();
     if (!EMAIL_PATTERN.test(value)) {
-      setError("Vui lòng nhập địa chỉ email hợp lệ.");
+      setError(t("Vui lòng nhập địa chỉ email hợp lệ."));
       return;
     }
     setBusy(true);
@@ -141,8 +141,8 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 429
-          ? "Bạn thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại."
-          : "Không kết nối được máy chủ. Vui lòng thử lại sau.",
+          ? t("Bạn thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại.")
+          : t("Không kết nối được máy chủ. Vui lòng thử lại sau."),
       );
     } finally {
       setBusy(false);
@@ -151,7 +151,7 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
 
   const signIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!password) return setError("Vui lòng nhập mật khẩu.");
+    if (!password) return setError(t("Vui lòng nhập mật khẩu."));
     setBusy(true);
     setError("");
     try {
@@ -165,11 +165,11 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
   const signUp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const emailValue = email.trim();
-    if (!EMAIL_PATTERN.test(emailValue)) return setError("Vui lòng nhập địa chỉ email hợp lệ.");
+    if (!EMAIL_PATTERN.test(emailValue)) return setError(t("Vui lòng nhập địa chỉ email hợp lệ."));
     // Tên tiếng Việt viết theo thứ tự "Họ Tên".
     const fullName = `${lastName.trim()} ${firstName.trim()}`.trim();
-    if (!firstName.trim() || !lastName.trim()) return setError("Vui lòng nhập đủ họ và tên.");
-    if (fullName.length > 100) return setError("Họ tên tối đa 100 ký tự.");
+    if (!firstName.trim() || !lastName.trim()) return setError(t("Vui lòng nhập đủ họ và tên."));
+    if (fullName.length > 100) return setError(t("Họ tên tối đa 100 ký tự."));
     const policyError = passwordPolicyError(password, t);
     if (policyError) return setError(policyError);
     setBusy(true);
@@ -189,7 +189,7 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
         setEmail(emailValue);
         setEmailChecked(true);
         goTo("password");
-        setError("Email này đã có tài khoản. Nhập mật khẩu để đăng nhập.");
+        setError(t("Email này đã có tài khoản. Nhập mật khẩu để đăng nhập."));
         return;
       }
       setError(registerMessage(err));

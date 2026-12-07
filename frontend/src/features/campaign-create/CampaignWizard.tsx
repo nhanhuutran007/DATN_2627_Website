@@ -47,6 +47,7 @@ import {
 } from "@/lib/api/progress";
 import { createRewardTier, deleteRewardTier, fetchManagedRewardTiers, type RewardTier } from "@/lib/api/rewards";
 import { useAuthUser, useRedirectAdmin } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Thứ tự bước theo Kickstarter: dự án là gì → kể chuyện → kế hoạch chi tiêu → rồi mới chốt mục tiêu
@@ -277,6 +278,7 @@ type Beneficiary = "self" | "organization";
 type EditState = "none" | "loading" | "ready" | "error";
 
 export function CampaignWizard({ initialCategory, initialOrganization, editId }: CampaignWizardProps) {
+  const t = useT();
   const router = useRouter();
   const user = useAuthUser();
   const redirecting = useRedirectAdmin();
@@ -374,7 +376,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
       .then(([campaign, rewardTiers, payout]) => {
         if (cancelled) return;
         if (campaign.ownerId !== userId || !EDITABLE_STATUSES.includes(campaign.status)) {
-          setError("Hồ sơ này không sửa được: chỉ sửa bản nháp, hồ sơ cần bổ sung hoặc bị từ chối của chính bạn.");
+          setError(t("Hồ sơ này không sửa được: chỉ sửa bản nháp, hồ sơ cần bổ sung hoặc bị từ chối của chính bạn."));
           setEditState("error");
           return;
         }
@@ -394,7 +396,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
         setSavedMilestoneIds((campaign.milestones ?? []).map((m) => m.id));
         const loadedTiers = toDraftTiers(rewardTiers);
         setTiers(loadedTiers.length > 0 ? loadedTiers : [{ ...emptyTier }]);
-        setSavedTierIds(rewardTiers.map((t) => t.id));
+        setSavedTierIds(rewardTiers.map((entry) => entry.id));
         if (campaign.organization) {
           setBeneficiary("organization");
           setOrganization({
@@ -422,7 +424,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
     return () => {
       cancelled = true;
     };
-  }, [editId, userId]);
+  }, [editId, userId, t]);
 
   const plannedBudget = milestones.reduce((sum, m) => sum + (Number(m.budget) || 0), 0);
   const target = Number(draft.target) || 0;
@@ -432,20 +434,20 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
 
   const checks = useMemo(
     () => [
-      { ok: draft.title.trim().length >= 10, label: "Tên dự án rõ ràng (từ 10 ký tự)" },
-      { ok: draft.summary.trim().length > 0, label: "Có mô tả ngắn hiển thị ở danh sách" },
-      { ok: storyLength >= MIN_STORY, label: `Câu chuyện đủ chi tiết (từ ${MIN_STORY} ký tự)` },
-      { ok: htmlToText(draft.budget).length > 0, label: "Có dự toán sử dụng vốn" },
-      { ok: htmlToText(draft.risks).length > 0, label: "Có nêu rủi ro và phương án ứng phó" },
-      { ok: namedMilestones(milestones).length >= 2, label: "Kế hoạch có ít nhất 2 mốc" },
+      { ok: draft.title.trim().length >= 10, label: t("Tên dự án rõ ràng (từ 10 ký tự)") },
+      { ok: draft.summary.trim().length > 0, label: t("Có mô tả ngắn hiển thị ở danh sách") },
+      { ok: storyLength >= MIN_STORY, label: t("Câu chuyện đủ chi tiết (từ {MIN_STORY} ký tự)", { MIN_STORY }) },
+      { ok: htmlToText(draft.budget).length > 0, label: t("Có dự toán sử dụng vốn") },
+      { ok: htmlToText(draft.risks).length > 0, label: t("Có nêu rủi ro và phương án ứng phó") },
+      { ok: namedMilestones(milestones).length >= 2, label: t("Kế hoạch có ít nhất 2 mốc") },
       {
         ok: target > 0 && plannedBudget > 0 && Math.abs(plannedBudget - target) / target <= 0.1,
-        label: "Tổng ngân sách các mốc khớp mục tiêu (lệch không quá 10%)",
+        label: t("Tổng ngân sách các mốc khớp mục tiêu (lệch không quá 10%)"),
       },
-      { ok: isImageValue(draft.imageUrl), label: "Có ảnh đại diện cho dự án" },
-      { ok: !bankDraftError(bank), label: "Đã khai báo tài khoản nhận tiền" },
+      { ok: isImageValue(draft.imageUrl), label: t("Có ảnh đại diện cho dự án") },
+      { ok: !bankDraftError(bank), label: t("Đã khai báo tài khoản nhận tiền") },
     ],
-    [draft, milestones, plannedBudget, storyLength, target, bank],
+    [draft, milestones, plannedBudget, storyLength, target, bank, t],
   );
   const passed = checks.filter((check) => check.ok).length;
 
@@ -563,7 +565,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
       setBusy(true);
       try {
         await persist();
-        setNotice("Đã xác nhận và lưu tài khoản nhận tiền.");
+        setNotice(t("Đã xác nhận và lưu tài khoản nhận tiền."));
       } catch (err) {
         showError(messageFor(err));
         return;
@@ -656,7 +658,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
     setBusy(true);
     try {
       await persist();
-      setNotice("Đã lưu bản nháp. Bạn có thể tiếp tục chỉnh sửa và gửi duyệt ở bước cuối.");
+      setNotice(t("Đã lưu bản nháp. Bạn có thể tiếp tục chỉnh sửa và gửi duyệt ở bước cuối."));
     } catch (err) {
       showError(messageFor(err));
     } finally {
@@ -679,7 +681,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
       return;
     }
     if (!declared) {
-      showError("Vui lòng tích ô xác nhận cam kết ở cuối trang trước khi gửi duyệt.");
+      showError(t("Vui lòng tích ô xác nhận cam kết ở cuối trang trước khi gửi duyệt."));
       return;
     }
     setError("");
@@ -697,7 +699,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
 
   const done = submitted && campaignId;
   const side = done
-    ? { title: "Cảm ơn bạn đã gửi hồ sơ", intro: "Chúng tôi sẽ thông báo cho bạn ngay khi có kết quả xét duyệt." }
+    ? { title: t("Cảm ơn bạn đã gửi hồ sơ"), intro: t("Chúng tôi sẽ thông báo cho bạn ngay khi có kết quả xét duyệt.") }
     : STEPS[step];
 
   if (redirecting) return null;
@@ -705,18 +707,18 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
   return (
     <div className="create-shell">
       <aside className="create-side">
-        <Link className="create-logo" href="/" aria-label="Góp Mầm – Trang chủ">
+        <Link className="create-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
           <LogoMark size={36} />
         </Link>
         <div className="create-side-copy">
-          {!done && <p className="create-step-count">Bước {step + 1}/{STEPS.length}</p>}
-          <h1>{side.title}</h1>
-          <p>{side.intro}</p>
+          {!done && <p className="create-step-count">{t("Bước")} {step + 1}/{STEPS.length}</p>}
+          <h1>{t(side.title)}</h1>
+          <p>{t(side.intro)}</p>
         </div>
         {!done && (
           <p className="create-side-meta">
-            Hồ sơ đạt <b>{passed}/{checks.length}</b> tiêu chí
-            {campaignId && <> · Đã lưu nháp</>}
+            {t("Hồ sơ đạt")} <b>{passed}/{checks.length}</b> {t("tiêu chí")}
+            {campaignId && <> {t("· Đã lưu nháp")}</>}
           </p>
         )}
       </aside>
@@ -724,61 +726,60 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
       <section className="create-main">
         <div className="create-top">
           {user ? (
-            <Link href="/dashboard">Trang quản lý</Link>
+            <Link href="/dashboard">{t("Trang quản lý")}</Link>
           ) : (
-            <Link href={loginPath}>Đăng nhập</Link>
+            <Link href={loginPath}>{t("Đăng nhập")}</Link>
           )}
         </div>
 
         {done ? (
           <div className="create-body create-done" aria-live="polite">
             <span className="done-icon"><Icon name="check" size={30} /></span>
-            <h2>Đã gửi hồ sơ, đang chờ kiểm duyệt</h2>
+            <h2>{t("Đã gửi hồ sơ, đang chờ kiểm duyệt")}</h2>
             <p>
-              Quản trị viên sẽ phản hồi trong 24–48 giờ: duyệt, yêu cầu bổ sung hoặc từ chối kèm lý do. Khi được duyệt,
-              bạn tự bấm <b>Phát hành</b> trong trang quản lý để dự án hiện công khai — thời gian gây quỹ bắt đầu tính từ lúc đó.
+              {t("Quản trị viên sẽ phản hồi trong 24–48 giờ: duyệt, yêu cầu bổ sung hoặc từ chối kèm lý do. Khi được duyệt, bạn tự bấm")} <b>{t("Phát hành")}</b> {t("trong trang quản lý để dự án hiện công khai — thời gian gây quỹ bắt đầu tính từ lúc đó.")}
             </p>
             <div className="wizard-done-actions">
-              <Link className="button button-primary" href="/dashboard">Về trang quản lý</Link>
-              <Link className="button button-outline" href={`/du-an/${campaignId}`}>Xem hồ sơ</Link>
+              <Link className="button button-primary" href="/dashboard">{t("Về trang quản lý")}</Link>
+              <Link className="button button-outline" href={`/du-an/${campaignId}`}>{t("Xem hồ sơ")}</Link>
             </div>
           </div>
         ) : editId && editState !== "ready" ? (
           <div className="create-body" aria-live="polite">
             {!user ? (
               <p className="create-login-hint">
-                Vui lòng <Link href={loginPath}>đăng nhập</Link> để sửa hồ sơ dự án của bạn.
+                {t("Vui lòng")} <Link href={loginPath}>{t("đăng nhập")}</Link> {t("để sửa hồ sơ dự án của bạn.")}
               </p>
             ) : editState === "error" ? (
               <>
                 <p className="form-error" role="alert">{error}</p>
-                <Link className="button button-outline" href="/dashboard">Về trang quản lý</Link>
+                <Link className="button button-outline" href="/dashboard">{t("Về trang quản lý")}</Link>
               </>
             ) : (
-              <p>Đang tải hồ sơ…</p>
+              <p>{t("Đang tải hồ sơ…")}</p>
             )}
           </div>
         ) : (
-          <form ref={formRef} className="create-form" tabIndex={-1} onSubmit={submit} noValidate aria-label={STEPS[step].title}>
+          <form ref={formRef} className="create-form" tabIndex={-1} onSubmit={submit} noValidate aria-label={t(STEPS[step].title)}>
             <div className={`create-body${step === STEP_STORY || step === STEP_PLAN ? " create-body-wide" : ""}`}>
               {/* Thông báo ở đầu form để thấy ngay mà không cần cuộn xuống. */}
               {error && <p ref={errorRef} className="form-error create-alert" role="alert">{error}</p>}
               {notice && <p className="form-notice" role="status">{notice}</p>}
               {reviewNote && step === STEP_BASICS && (
                 <p className="form-notice" role="status">
-                  <b>Quản trị viên yêu cầu:</b> {reviewNote} Sửa các mục liên quan rồi gửi duyệt lại ở bước cuối.
+                  <b>{t("Quản trị viên yêu cầu:")}</b> {reviewNote} {t("Sửa các mục liên quan rồi gửi duyệt lại ở bước cuối.")}
                 </p>
               )}
               {!user && step === STEP_BASICS && (
                 <p className="create-login-hint">
-                  Bạn có thể soạn trước; cần <Link href={loginPath}>đăng nhập</Link> để lưu nháp hoặc gửi duyệt.
+                  {t("Bạn có thể soạn trước; cần")} <Link href={loginPath}>{t("đăng nhập")}</Link> {t("để lưu nháp hoặc gửi duyệt.")}
                 </p>
               )}
 
               {step === STEP_BASICS && (
                 <>
                   <fieldset className="create-q">
-                    <legend>Bạn gây quỹ cho ai?</legend>
+                    <legend>{t("Bạn gây quỹ cho ai?")}</legend>
                     <div className="create-beneficiary">
                       <button
                         type="button"
@@ -789,8 +790,8 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                         }}
                       >
                         <Icon name="user" size={22} />
-                        <b>Dự án của tôi</b>
-                        <small>Bạn hoặc nhóm của bạn trực tiếp thực hiện dự án.</small>
+                        <b>{t("Dự án của tôi")}</b>
+                        <small>{t("Bạn hoặc nhóm của bạn trực tiếp thực hiện dự án.")}</small>
                       </button>
                       <button
                         type="button"
@@ -801,8 +802,8 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                         }}
                       >
                         <Icon name="shield" size={22} />
-                        <b>Một tổ chức đã xác minh</b>
-                        <small>Gây quỹ cho quỹ, tổ chức xã hội nhân dịp sinh nhật, sự kiện hay tưởng nhớ.</small>
+                        <b>{t("Một tổ chức đã xác minh")}</b>
+                        <small>{t("Gây quỹ cho quỹ, tổ chức xã hội nhân dịp sinh nhật, sự kiện hay tưởng nhớ.")}</small>
                       </button>
                     </div>
                     {beneficiary === "organization" && (
@@ -815,18 +816,18 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                         }}
                       />
                     )}
-                    {collabBlocked && <p className="form-error" role="alert">{COLLAB_BLOCKED}</p>}
+                    {collabBlocked && <p className="form-error" role="alert">{t(COLLAB_BLOCKED)}</p>}
                   </fieldset>
                   <div className="create-q">
-                    <label htmlFor="create-location">Dự án được thực hiện ở đâu?</label>
-                    <p>Chọn tỉnh/thành nơi dự án diễn ra.</p>
+                    <label htmlFor="create-location">{t("Dự án được thực hiện ở đâu?")}</label>
+                    <p>{t("Chọn tỉnh/thành nơi dự án diễn ra.")}</p>
                     <select id="create-location" value={draft.location} onChange={(e) => update("location", e.target.value)}>
-                      <option value="" disabled>Chọn tỉnh/thành</option>
+                      <option value="" disabled>{t("Chọn tỉnh/thành")}</option>
                       {PROVINCES.map((province) => <option key={province}>{province}</option>)}
                     </select>
                   </div>
                   <fieldset className="create-q">
-                    <legend>Lĩnh vực nào mô tả đúng nhất dự án của bạn?</legend>
+                    <legend>{t("Lĩnh vực nào mô tả đúng nhất dự án của bạn?")}</legend>
                     <div className="create-chips">
                       {categoryChoices.map((category) => (
                         <button
@@ -836,8 +837,8 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                           type="button"
                           onClick={() => update("category", category)}
                         >
-                          {category}
-                          {!categories.includes(category) && " (đã ngừng nhận dự án mới)"}
+                          {t(category)}
+                          {!categories.includes(category) && t(" (đã ngừng nhận dự án mới)")}
                         </button>
                       ))}
                     </div>
@@ -848,23 +849,23 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
               {step === STEP_IDENTITY && (
                 <>
                   <div className="create-q">
-                    <label htmlFor="create-title">Đặt tên cho dự án</label>
-                    <input id="create-title" value={draft.title} maxLength={200} placeholder="Ví dụ: Thư viện nhỏ cho điểm trường vùng cao" onChange={(e) => update("title", e.target.value)} />
+                    <label htmlFor="create-title">{t("Đặt tên cho dự án")}</label>
+                    <input id="create-title" value={draft.title} maxLength={200} placeholder={t("Ví dụ: Thư viện nhỏ cho điểm trường vùng cao")} onChange={(e) => update("title", e.target.value)} />
                     <small>{draft.title.length}/200</small>
                   </div>
                   <div className="create-q">
-                    <label htmlFor="create-summary">Mô tả ngắn</label>
-                    <p>Tác động chính của dự án trong 1–2 câu, hiển thị ở danh sách dự án.</p>
+                    <label htmlFor="create-summary">{t("Mô tả ngắn")}</label>
+                    <p>{t("Tác động chính của dự án trong 1–2 câu, hiển thị ở danh sách dự án.")}</p>
                     <textarea id="create-summary" rows={3} maxLength={220} value={draft.summary} onChange={(e) => update("summary", e.target.value)} />
                     <small>{draft.summary.length}/220</small>
                   </div>
                   <div className="create-q">
                     <ImageUploader
-                      label="Ảnh đại diện dự án"
+                      label={t("Ảnh đại diện dự án")}
                       value={draft.imageUrl}
                       onChange={(url) => update("imageUrl", url)}
                       disabled={busy}
-                      hint="Bỏ trống sẽ dùng ảnh minh họa theo lĩnh vực."
+                      hint={t("Bỏ trống sẽ dùng ảnh minh họa theo lĩnh vực.")}
                       hintInside
                     />
                     <VideoInput value={draft.videoUrl} onChange={(url) => update("videoUrl", url)} disabled={busy} />
@@ -875,21 +876,21 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
               {step === STEP_STORY && (
                 <>
                   <div className="create-q">
-                    <span className="create-q-label">Câu chuyện dự án</span>
-                    <RichTextEditor value={draft.story} placeholder="Vấn đề là gì, ai được hưởng lợi, dự án giải quyết bằng cách nào…" disabled={busy} onChange={(html) => update("story", html)} />
-                    <small>{storyLength}/{MIN_STORY} ký tự tối thiểu</small>
+                    <span className="create-q-label">{t("Câu chuyện dự án")}</span>
+                    <RichTextEditor value={draft.story} placeholder={t("Vấn đề là gì, ai được hưởng lợi, dự án giải quyết bằng cách nào…")} disabled={busy} onChange={(html) => update("story", html)} />
+                    <small>{storyLength}/{MIN_STORY} {t("ký tự tối thiểu")}</small>
                   </div>
                   <div className="create-q">
                     <span className="create-q-label" id="create-risks-label">
-                      Rủi ro và phương án ứng phó <span className="required-mark" aria-hidden="true">*</span>
+                      {t("Rủi ro và phương án ứng phó")} <span className="required-mark" aria-hidden="true">*</span>
                     </span>
-                    <p>Rủi ro về tiến độ, chi phí, vận hành và cách bạn xử lý.</p>
+                    <p>{t("Rủi ro về tiến độ, chi phí, vận hành và cách bạn xử lý.")}</p>
                     <div className={`rich-field${fieldErrors.risks ? " is-invalid" : ""}`}>
-                      <RichTextEditor value={draft.risks} placeholder="Ví dụ: Giá sách tăng – ưu tiên đầu sách thiết yếu, kêu gọi tặng sách cũ" disabled={busy} onChange={(html) => update("risks", html)} />
+                      <RichTextEditor value={draft.risks} placeholder={t("Ví dụ: Giá sách tăng – ưu tiên đầu sách thiết yếu, kêu gọi tặng sách cũ")} disabled={busy} onChange={(html) => update("risks", html)} />
                     </div>
                     {fieldErrors.risks && <p className="field-error" role="alert">{fieldErrors.risks}</p>}
                   </div>
-                  <p className="hint"><span className="required-mark" aria-hidden="true">*</span> Bắt buộc trước khi gửi duyệt.</p>
+                  <p className="hint"><span className="required-mark" aria-hidden="true">*</span> {t("Bắt buộc trước khi gửi duyệt.")}</p>
                 </>
               )}
 
@@ -897,80 +898,80 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                 <>
                   <div className="create-q">
                     <span className="create-q-label" id="create-budget-label">
-                      Dự toán sử dụng vốn <span className="required-mark" aria-hidden="true">*</span>
+                      {t("Dự toán sử dụng vốn")} <span className="required-mark" aria-hidden="true">*</span>
                     </span>
-                    <p>Hạng mục, số tiền và căn cứ ước tính.</p>
+                    <p>{t("Hạng mục, số tiền và căn cứ ước tính.")}</p>
                     <div className={`rich-field${fieldErrors.budget ? " is-invalid" : ""}`}>
-                      <RichTextEditor value={draft.budget} placeholder="Ví dụ: Mua 500 đầu sách – 25.000.000 ₫ (theo báo giá nhà sách)" disabled={busy} onChange={(html) => update("budget", html)} />
+                      <RichTextEditor value={draft.budget} placeholder={t("Ví dụ: Mua 500 đầu sách – 25.000.000 ₫ (theo báo giá nhà sách)")} disabled={busy} onChange={(html) => update("budget", html)} />
                     </div>
                     {fieldErrors.budget && <p className="field-error" role="alert">{fieldErrors.budget}</p>}
                   </div>
                   <div className="create-q">
-                    <span className="create-q-label">Các mốc thực hiện</span>
-                    <p>Mỗi mốc là một đầu ra kiểm chứng được, kèm hạn và ngân sách.</p>
+                    <span className="create-q-label">{t("Các mốc thực hiện")}</span>
+                    <p>{t("Mỗi mốc là một đầu ra kiểm chứng được, kèm hạn và ngân sách.")}</p>
                   </div>
                   <div className="form">
                     {milestones.map((milestone, index) => (
                       <fieldset className="milestone" key={index}>
-                        <legend>Mốc {index + 1}</legend>
+                        <legend>{t("Mốc")} {index + 1}</legend>
                         <div className="field-row">
                           <label className="field field-span-4">
-                            <span>Tên mốc</span>
+                            <span>{t("Tên mốc")}</span>
                             <input
                               value={milestone.title}
-                              placeholder={MILESTONE_PLACEHOLDERS[index] ?? "Ví dụ: Mua sách và kệ"}
+                              placeholder={MILESTONE_PLACEHOLDERS[index] ?? t("Ví dụ: Mua sách và kệ")}
                               onChange={(e) => updateMilestone(index, "title", e.target.value)}
                             />
                           </label>
                           <label className="field field-span-2">
-                            <span>Hạn hoàn thành</span>
+                            <span>{t("Hạn hoàn thành")}</span>
                             <input type="date" min={minMilestoneDate(milestones, index)} value={milestone.deadline} onChange={(e) => updateMilestone(index, "deadline", e.target.value)} />
                           </label>
                           <label className="field field-span-2">
-                            <span>Ngân sách (VNĐ)</span>
-                            <MoneyInput value={milestone.budget} placeholder="0đ" onChange={(digits) => updateMilestone(index, "budget", digits)} />
+                            <span>{t("Ngân sách (VNĐ)")}</span>
+                            <MoneyInput value={milestone.budget} placeholder={t("0đ")} onChange={(digits) => updateMilestone(index, "budget", digits)} />
                           </label>
                           <label className="field field-span-4">
-                            <span>Kết quả đầu ra</span>
-                            <textarea rows={3} value={milestone.output} placeholder="Sản phẩm hoặc chỉ số có thể kiểm chứng (mỗi ý một dòng)" onChange={(e) => updateMilestone(index, "output", e.target.value)} />
+                            <span>{t("Kết quả đầu ra")}</span>
+                            <textarea rows={3} value={milestone.output} placeholder={t("Sản phẩm hoặc chỉ số có thể kiểm chứng (mỗi ý một dòng)")} onChange={(e) => updateMilestone(index, "output", e.target.value)} />
                           </label>
                         </div>
                         {milestones.length > 1 && (
                           <button className="link-danger" type="button" onClick={() => setMilestones((c) => c.filter((_, i) => i !== index))}>
-                            Xóa mốc này
+                            {t("Xóa mốc này")}
                           </button>
                         )}
                       </fieldset>
                     ))}
                     <div className="milestone-foot">
                       <button className="button button-outline" type="button" onClick={() => setMilestones((c) => [...c, { ...emptyMilestone }])}>
-                        + Thêm mốc
+                        {t("+ Thêm mốc")}
                       </button>
-                      <span>Tổng ngân sách các mốc: <b>{plannedBudget.toLocaleString("vi-VN")}&nbsp;₫</b>{target > 0 && ` / mục tiêu ${target.toLocaleString("vi-VN")}\u00A0₫`}</span>
+                      <span>{t("Tổng ngân sách các mốc:")} <b>{plannedBudget.toLocaleString("vi-VN")}&nbsp;₫</b>{target > 0 && t(" / mục tiêu {v1} ₫", { v1: target.toLocaleString("vi-VN") })}</span>
                     </div>
                   </div>
-                  <p className="hint"><span className="required-mark" aria-hidden="true">*</span> Bắt buộc trước khi gửi duyệt.</p>
+                  <p className="hint"><span className="required-mark" aria-hidden="true">*</span> {t("Bắt buộc trước khi gửi duyệt.")}</p>
                 </>
               )}
 
               {step === STEP_GOAL && (
                 <>
                   <div className="create-q">
-                    <label htmlFor="create-target">Bạn cần huy động bao nhiêu?</label>
-                    <p>Tối thiểu 1.000.000 ₫. Nên khớp với tổng ngân sách các mốc ở bước trước.</p>
-                    <MoneyInput id="create-target" value={draft.target} placeholder="50.000.000đ" onChange={(digits) => update("target", digits)} />
+                    <label htmlFor="create-target">{t("Bạn cần huy động bao nhiêu?")}</label>
+                    <p>{t("Tối thiểu 1.000.000 ₫. Nên khớp với tổng ngân sách các mốc ở bước trước.")}</p>
+                    <MoneyInput id="create-target" value={draft.target} placeholder={t("50.000.000đ")} onChange={(digits) => update("target", digits)} />
                     {plannedBudget >= MIN_TARGET && plannedBudget !== target && (
                       <button className="create-use-plan" type="button" onClick={() => update("target", String(plannedBudget))}>
                         <Icon name="check" size={15} />
-                        Dùng tổng ngân sách các mốc: {plannedBudget.toLocaleString("vi-VN")}&nbsp;₫
+                        {t("Dùng tổng ngân sách các mốc:")} {plannedBudget.toLocaleString("vi-VN")}&nbsp;₫
                       </button>
                     )}
                   </div>
                   <div className="create-q">
-                    <label htmlFor="create-deadline">Khi nào kết thúc gây quỹ?</label>
+                    <label htmlFor="create-deadline">{t("Khi nào kết thúc gây quỹ?")}</label>
                     <p>
-                      Thời gian gây quỹ tối thiểu là {MIN_DURATION_DAYS} ngày và tối đa {MAX_DURATION_DAYS} ngày kể từ lúc bạn bấm{" "}
-                      <b>Phát hành</b> sau khi hồ sơ được duyệt. Chọn ngày từ {formatDay(minDeadline())} đến {formatDay(maxDeadline())}.
+                      {t("Thời gian gây quỹ tối thiểu là")} {MIN_DURATION_DAYS} {t("ngày và tối đa")} {MAX_DURATION_DAYS} {t("ngày kể từ lúc bạn bấm")}{" "}
+                      <b>{t("Phát hành")}</b> {t("sau khi hồ sơ được duyệt. Chọn ngày từ")} {formatDay(minDeadline())} {t("đến")} {formatDay(maxDeadline())}.
                     </p>
                     <input
                       id="create-deadline"
@@ -984,7 +985,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                     <p className="create-deadline-note" id="create-deadline-note">
                       <Icon name="clock" size={15} />
                       <span>
-                        Quản trị viên duyệt hồ sơ trong 24–48 giờ, vì vậy hãy <b>dự trù thêm 2–3 ngày</b> chờ duyệt khi chọn ngày kết thúc.
+                        {t("Quản trị viên duyệt hồ sơ trong 24–48 giờ, vì vậy hãy")} <b>{t("dự trù thêm 2–3 ngày")}</b> {t("chờ duyệt khi chọn ngày kết thúc.")}
                       </span>
                     </p>
                   </div>
@@ -1014,7 +1015,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                 <div className="form">
                   {knownBanks.length > 0 && (
                     <div className="payout-reuse">
-                      <p className="hint">Dùng lại tài khoản đã khai báo ở dự án trước:</p>
+                      <p className="hint">{t("Dùng lại tài khoản đã khai báo ở dự án trước:")}</p>
                       <div className="payout-reuse-list">
                         {knownBanks.map((known) => {
                           const selected = bankKey(known) === bankKey(bankPayload(bank));
@@ -1037,7 +1038,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                     </div>
                   )}
                   <BankFields
-                    legend="Tài khoản nhận tiền gây quỹ"
+                    legend={t("Tài khoản nhận tiền gây quỹ")}
                     value={bank}
                     onChange={(next) => {
                       setBank(next);
@@ -1045,23 +1046,22 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                     }}
                     hint={
                       pickedOrganization
-                        ? "Gây quỹ cho tổ chức: nên dùng tài khoản đứng tên tổ chức thụ hưởng. Chỉ bạn và quản trị viên xem được."
-                        : "Tài khoản nên đứng tên bạn. Chỉ bạn và quản trị viên xem được."
+                        ? t("Gây quỹ cho tổ chức: nên dùng tài khoản đứng tên tổ chức thụ hưởng. Chỉ bạn và quản trị viên xem được.")
+                        : t("Tài khoản nên đứng tên bạn. Chỉ bạn và quản trị viên xem được.")
                     }
                   />
                   {user && !bankDraftError(bank) && bankKey(bankPayload(bank)) === savedBankKey ? (
                     <p className="form-notice" role="status">
-                      <Icon name="check" size={15} /> Tài khoản này đã được xác nhận và lưu cho dự án.
+                      <Icon name="check" size={15} /> {t("Tài khoản này đã được xác nhận và lưu cho dự án.")}
                     </p>
                   ) : (
                     <p className="hint">
-                      Khi bấm <b>Tiếp tục</b>, Góp Mầm gửi mã xác nhận gồm 6 chữ số tới email của bạn để lưu tài khoản (hiệu lực{" "}
-                      10 phút).
+                      {t("Khi bấm")} <b>{t("Tiếp tục")}</b>{t(", Góp Mầm gửi mã xác nhận gồm 6 chữ số tới email của bạn để lưu tài khoản (hiệu lực")}{" "}
+                      {t("10 phút).")}
                     </p>
                   )}
                   <p className="hint">
-                    Người ủng hộ chỉ thanh toán khi dự án đạt mục tiêu; hết hạn thanh toán (7 ngày), Góp Mầm chuyển toàn bộ tiền
-                    đã thu vào tài khoản này một lần.
+                    {t("Người ủng hộ chỉ thanh toán khi dự án đạt mục tiêu; hết hạn thanh toán (7 ngày), Góp Mầm chuyển toàn bộ tiền đã thu vào tài khoản này một lần.")}
                   </p>
                 </div>
               )}
@@ -1069,32 +1069,32 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
               {step === LAST_STEP && (
                 <div className="form">
                   <dl className="review-grid">
-                    <div className="review-grid-wide"><dt>Tên dự án</dt><dd>{draft.title || "—"}</dd></div>
-                    <div><dt>Gây quỹ cho</dt><dd>{pickedOrganization ? pickedOrganization.name : "Dự án của tôi"}</dd></div>
-                    <div><dt>Lĩnh vực</dt><dd>{draft.category || "—"}</dd></div>
-                    <div><dt>Video</dt><dd>{videoSource(draft.videoUrl) ? (isUploadedVideo(draft.videoUrl) ? "Video tải lên" : "Video YouTube") : "Không có"}</dd></div>
-                    <div><dt>Địa điểm</dt><dd>{draft.location || "—"}</dd></div>
-                    <div><dt>Mục tiêu</dt><dd>{target ? `${target.toLocaleString("vi-VN")}\u00A0₫` : "—"}</dd></div>
-                    <div><dt>Ngày kết thúc</dt><dd>{draft.deadline ? new Date(draft.deadline).toLocaleDateString("vi-VN") : "—"}</dd></div>
-                    <div><dt>Số mốc</dt><dd>{namedMilestones(milestones).length || "Chưa có"}</dd></div>
-                    <div><dt>Mức quà</dt><dd>{tiersToPayloads(tiers).length || "Không có"}</dd></div>
+                    <div className="review-grid-wide"><dt>{t("Tên dự án")}</dt><dd>{draft.title || "—"}</dd></div>
+                    <div><dt>{t("Gây quỹ cho")}</dt><dd>{pickedOrganization ? pickedOrganization.name : t("Dự án của tôi")}</dd></div>
+                    <div><dt>{t("Lĩnh vực")}</dt><dd>{draft.category || "—"}</dd></div>
+                    <div><dt>Video</dt><dd>{videoSource(draft.videoUrl) ? (isUploadedVideo(draft.videoUrl) ? t("Video tải lên") : "Video YouTube") : t("Không có")}</dd></div>
+                    <div><dt>{t("Địa điểm")}</dt><dd>{draft.location || "—"}</dd></div>
+                    <div><dt>{t("Mục tiêu")}</dt><dd>{target ? `${target.toLocaleString("vi-VN")}\u00A0₫` : "—"}</dd></div>
+                    <div><dt>{t("Ngày kết thúc")}</dt><dd>{draft.deadline ? new Date(draft.deadline).toLocaleDateString("vi-VN") : "—"}</dd></div>
+                    <div><dt>{t("Số mốc")}</dt><dd>{namedMilestones(milestones).length || t("Chưa có")}</dd></div>
+                    <div><dt>{t("Mức quà")}</dt><dd>{tiersToPayloads(tiers).length || t("Không có")}</dd></div>
                     <div>
-                      <dt>Tài khoản nhận tiền</dt>
-                      <dd>{bankDraftError(bank) ? "Chưa khai báo" : `${bank.bankName.trim()} ${maskAccount(bankPayload(bank).bankAccountNumber)}`}</dd>
+                      <dt>{t("Tài khoản nhận tiền")}</dt>
+                      <dd>{bankDraftError(bank) ? t("Chưa khai báo") : `${bank.bankName.trim()} ${maskAccount(bankPayload(bank).bankAccountNumber)}`}</dd>
                     </div>
                   </dl>
                   <div className="checklist-box">
-                    <h3>Tiêu chí hồ sơ ({passed}/{checks.length})</h3>
+                    <h3>{t("Tiêu chí hồ sơ (")}{passed}/{checks.length})</h3>
                     <ul>
                       {checks.map((check) => (
                         <li className={check.ok ? "is-ok" : "is-missing"} key={check.label}>
                           <Icon name={check.ok ? "check" : "alert"} size={15} />
-                          <span>{check.label}</span>
-                          <span className="sr-only">{check.ok ? " (đạt)" : " (chưa đạt)"}</span>
+                          <span>{t(check.label)}</span>
+                          <span className="sr-only">{check.ok ? t(" (đạt)") : t(" (chưa đạt)")}</span>
                         </li>
                       ))}
                     </ul>
-                    <p className="hint">Đây là danh sách tự kiểm tra, không phải điểm chấm. Quản trị viên là người quyết định duyệt hồ sơ.</p>
+                    <p className="hint">{t("Đây là danh sách tự kiểm tra, không phải điểm chấm. Quản trị viên là người quyết định duyệt hồ sơ.")}</p>
                   </div>
                   <label className={`check-row${error && !declared ? " is-invalid" : ""}`}>
                     <input
@@ -1105,7 +1105,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                         if (e.target.checked) setError("");
                       }}
                     />
-                    <span>Tôi xác nhận thông tin là trung thực và cam kết báo cáo tiến độ, chi tiêu theo kế hoạch đã nêu.</span>
+                    <span>{t("Tôi xác nhận thông tin là trung thực và cam kết báo cáo tiến độ, chi tiêu theo kế hoạch đã nêu.")}</span>
                   </label>
                 </div>
               )}
@@ -1115,7 +1115,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
               <div
                 className="create-progress"
                 role="progressbar"
-                aria-label="Tiến độ soạn hồ sơ"
+                aria-label={t("Tiến độ soạn hồ sơ")}
                 aria-valuemin={1}
                 aria-valuemax={STEPS.length}
                 aria-valuenow={step + 1}
@@ -1124,7 +1124,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
               </div>
               <div className="create-bar-inner">
                 {step > 0 ? (
-                  <button className="create-back" type="button" disabled={busy} aria-label="Quay lại bước trước" onClick={() => goTo(step - 1)}>
+                  <button className="create-back" type="button" disabled={busy} aria-label={t("Quay lại bước trước")} onClick={() => goTo(step - 1)}>
                     <Icon name="arrow-right" size={20} className="icon-flip" />
                   </button>
                 ) : (
@@ -1132,11 +1132,11 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                 )}
                 <div className="create-bar-actions">
                   <button className="button button-ghost" type="button" onClick={() => setPreviewOpen(true)}>
-                    <Icon name="eye" size={18} /> Xem trước
+                    <Icon name="eye" size={18} /> {t("Xem trước")}
                   </button>
-                  <button className="button button-ghost" type="button" disabled={busy} onClick={() => void saveDraft()}>Lưu nháp</button>
+                  <button className="button button-ghost" type="button" disabled={busy} onClick={() => void saveDraft()}>{t("Lưu nháp")}</button>
                   <button className="button button-primary create-next" type="submit" disabled={busy}>
-                    {busy ? "Đang lưu…" : step === LAST_STEP ? "Gửi duyệt" : "Tiếp tục"}
+                    {busy ? t("Đang lưu…") : step === LAST_STEP ? t("Gửi duyệt") : t("Tiếp tục")}
                   </button>
                 </div>
               </div>

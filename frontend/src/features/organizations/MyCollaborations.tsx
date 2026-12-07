@@ -20,6 +20,7 @@ import {
   type Collaboration,
 } from "@/lib/api/organization-members";
 import { fetchOrganization, updateOrganization, type Organization } from "@/lib/api/organizations";
+import { useT } from "@/lib/i18n/client";
 
 /** Chiến dịch đã công khai: đăng bài và báo cáo tiến độ được (giống bảng điều khiển chủ dự án). */
 const PUBLISHED: ApiCampaignStatus[] = ["approved", "active", "paused", "success", "failed", "ended"];
@@ -33,6 +34,7 @@ function errorText(err: unknown, fallback: string): string {
 
 /** Lời mời cộng tác đang chờ và các tổ chức mình đang cộng tác (trang Tổ chức của tôi). */
 export function MyCollaborations() {
+  const t = useT();
   const dialog = useDialog();
   const [items, setItems] = useState<Collaboration[] | null>(null);
   const [error, setError] = useState("");
@@ -61,8 +63,8 @@ export function MyCollaborations() {
   const act = async (item: Collaboration, kind: "accept" | "decline" | "leave") => {
     if (kind === "leave") {
       const ok = await dialog.confirm({
-        title: `Rời tổ chức “${item.organization.name}”?`,
-        message: "Bạn sẽ mất mọi quyền với tổ chức và các chiến dịch của tổ chức.",
+        title: t("Rời tổ chức “{name}”?", { name: item.organization.name }),
+        message: t("Bạn sẽ mất mọi quyền với tổ chức và các chiến dịch của tổ chức."),
         confirmLabel: "Rời tổ chức",
         tone: "danger",
       });
@@ -80,7 +82,7 @@ export function MyCollaborations() {
         setItems((list) => (list ?? []).filter((entry) => entry.memberId !== item.memberId));
       }
     } catch (err) {
-      setError(errorText(err, "Không thực hiện được. Vui lòng thử lại."));
+      setError(errorText(err, t("Không thực hiện được. Vui lòng thử lại.")));
     } finally {
       setBusy("");
     }
@@ -97,20 +99,20 @@ export function MyCollaborations() {
 
       {invitations.length > 0 && (
         <section className="collab-section" id="loi-moi" aria-labelledby="loi-moi-title">
-          <h2 id="loi-moi-title">Lời mời cộng tác</h2>
+          <h2 id="loi-moi-title">{t("Lời mời cộng tác")}</h2>
           <ul className="org-mine-list">
             {invitations.map((item) => (
               <li className="org-mine-item" key={item.memberId}>
                 <p>
-                  <b>{item.organization.name}</b> mời bạn làm <b>{item.title}</b>.
+                  <b>{item.organization.name}</b> {t("mời bạn làm")} <b>{t(item.title)}</b>.
                 </p>
-                <p className="hint">Quyền được giao: {permissionSummary(item)}</p>
+                <p className="hint">{t("Quyền được giao:")} {permissionSummary(item)}</p>
                 <div className="own-actions">
                   <button className="button button-primary button-sm" type="button" disabled={busy === item.memberId} onClick={() => act(item, "accept")}>
-                    Chấp nhận
+                    {t("Chấp nhận")}
                   </button>
                   <button className="button button-ghost button-sm" type="button" disabled={busy === item.memberId} onClick={() => act(item, "decline")}>
-                    Từ chối
+                    {t("Từ chối")}
                   </button>
                 </div>
               </li>
@@ -121,7 +123,7 @@ export function MyCollaborations() {
 
       {active.length > 0 && (
         <section className="collab-section" aria-labelledby="cong-tac-title">
-          <h2 id="cong-tac-title">Tổ chức bạn cộng tác</h2>
+          <h2 id="cong-tac-title">{t("Tổ chức bạn cộng tác")}</h2>
           <ul className="org-mine-list">
             {active.map((item) => {
               const { permissions } = item;
@@ -131,12 +133,12 @@ export function MyCollaborations() {
                   <div className="org-mine-head">
                     <div className="org-mine-title">
                       <h2>{item.organization.name}</h2>
-                      <p>{item.title} · {permissionSummary(item)}</p>
+                      <p>{t(item.title)} · {permissionSummary(item)}</p>
                     </div>
                   </div>
                   <div className="own-actions">
                     {verified && (
-                      <Link className="button button-outline button-sm" href={`/to-chuc/${item.organization.slug}`}>Trang công khai</Link>
+                      <Link className="button button-outline button-sm" href={`/to-chuc/${item.organization.slug}`}>{t("Trang công khai")}</Link>
                     )}
                     {permissions.editProfile && verified && (
                       <button
@@ -145,20 +147,20 @@ export function MyCollaborations() {
                         aria-expanded={isOpen(item.memberId, "profile", "profile")}
                         onClick={() => toggle(item.memberId, "profile", "profile")}
                       >
-                        Sửa giới thiệu
+                        {t("Sửa giới thiệu")}
                       </button>
                     )}
                     <button className="button button-ghost button-sm" type="button" disabled={busy === item.memberId} onClick={() => act(item, "leave")}>
-                      Rời tổ chức
+                      {t("Rời tổ chức")}
                     </button>
                   </div>
                   {isOpen(item.memberId, "profile", "profile") && <CollaboratorProfileForm slug={item.organization.slug} />}
 
                   {(permissions.postUpdates || permissions.reportProgress || permissions.manageRewards) && (
                     <div className="collab-campaigns">
-                      <h3>Chiến dịch của tổ chức</h3>
+                      <h3>{t("Chiến dịch của tổ chức")}</h3>
                       {item.campaigns.length === 0 && (
-                        <p className="hint">Người đại diện chưa tạo chiến dịch nào cho tổ chức.</p>
+                        <p className="hint">{t("Người đại diện chưa tạo chiến dịch nào cho tổ chức.")}</p>
                       )}
                       <ul>
                         {item.campaigns.map((campaign) => {
@@ -166,11 +168,11 @@ export function MyCollaborations() {
                           return (
                             <li key={campaign.id}>
                               <div className="collab-campaign-head">
-                                <Link href={`/du-an/${campaign.id}`}>{campaign.title}</Link>
+                                <Link href={`/du-an/${campaign.id}`}>{t(campaign.title)}</Link>
                                 <div className="own-actions">
                                   {permissions.postUpdates && published && (
                                     <button className="button button-ghost button-sm" type="button" aria-expanded={isOpen(item.memberId, campaign.id, "posts")} onClick={() => toggle(item.memberId, campaign.id, "posts")}>
-                                      Bài cập nhật
+                                      {t("Bài cập nhật")}
                                     </button>
                                   )}
                                   {permissions.postUpdates && (
@@ -180,12 +182,12 @@ export function MyCollaborations() {
                                   )}
                                   {permissions.reportProgress && published && (
                                     <button className="button button-ghost button-sm" type="button" aria-expanded={isOpen(item.memberId, campaign.id, "progress")} onClick={() => toggle(item.memberId, campaign.id, "progress")}>
-                                      Tiến độ
+                                      {t("Tiến độ")}
                                     </button>
                                   )}
                                   {permissions.manageRewards && (
                                     <button className="button button-ghost button-sm" type="button" aria-expanded={isOpen(item.memberId, campaign.id, "rewards")} onClick={() => toggle(item.memberId, campaign.id, "rewards")}>
-                                      Mức quà
+                                      {t("Mức quà")}
                                     </button>
                                   )}
                                 </div>
@@ -225,6 +227,7 @@ type IntroForm = Pick<Organization, "mission" | "email" | "phone" | "address"> &
 
 /** Cộng tác viên có quyền "Sửa hồ sơ": chỉ phần giới thiệu và liên hệ, không đụng thông tin pháp lý. */
 function CollaboratorProfileForm({ slug }: { slug: string }) {
+  const t = useT();
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [form, setForm] = useState<IntroForm | null>(null);
   const [busy, setBusy] = useState(false);
@@ -240,14 +243,14 @@ function CollaboratorProfileForm({ slug }: { slug: string }) {
         setForm({ mission: org.mission, email: org.email, phone: org.phone, address: org.address, website: org.website ?? "", logoUrl: org.logoUrl ?? "" });
       })
       .catch(() => {
-        if (active) setError("Không tải được hồ sơ tổ chức.");
+        if (active) setError(t("Không tải được hồ sơ tổ chức."));
       });
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, t]);
 
-  if (!organization || !form) return error ? <p className="form-error" role="alert">{error}</p> : <p className="hint" role="status">Đang tải…</p>;
+  if (!organization || !form) return error ? <p className="form-error" role="alert">{error}</p> : <p className="hint" role="status">{t("Đang tải…")}</p>;
 
   const set = (field: keyof IntroForm) => (value: string) => setForm((current) => (current ? { ...current, [field]: value } : current));
 
@@ -266,9 +269,9 @@ function CollaboratorProfileForm({ slug }: { slug: string }) {
         logoUrl: form.logoUrl,
       });
       setOrganization(saved);
-      setNotice("Đã lưu thay đổi.");
+      setNotice(t("Đã lưu thay đổi."));
     } catch (err) {
-      setError(errorText(err, "Không lưu được hồ sơ."));
+      setError(errorText(err, t("Không lưu được hồ sơ.")));
     } finally {
       setBusy(false);
     }
@@ -276,10 +279,10 @@ function CollaboratorProfileForm({ slug }: { slug: string }) {
 
   return (
     <form className="form collab-profile" onSubmit={submit} noValidate>
-      <p className="hint">Thông tin pháp lý (tên, số giấy phép, giấy tờ) chỉ người đại diện thay đổi được.</p>
+      <p className="hint">{t("Thông tin pháp lý (tên, số giấy phép, giấy tờ) chỉ người đại diện thay đổi được.")}</p>
       <ImageUploader label="Logo" value={form.logoUrl} purpose="organization_logo" disabled={busy} onChange={set("logoUrl")} />
       <label className="field">
-        <span>Giới thiệu sứ mệnh</span>
+        <span>{t("Giới thiệu sứ mệnh")}</span>
         <textarea rows={5} value={form.mission} onChange={(e) => set("mission")(e.target.value)} />
       </label>
       <label className="field">
@@ -287,20 +290,20 @@ function CollaboratorProfileForm({ slug }: { slug: string }) {
         <input value={form.website} onChange={(e) => set("website")(e.target.value)} placeholder="https://" />
       </label>
       <label className="field">
-        <span>Email liên hệ</span>
+        <span>{t("Email liên hệ")}</span>
         <input type="email" value={form.email} onChange={(e) => set("email")(e.target.value)} />
       </label>
       <label className="field">
-        <span>Số điện thoại</span>
+        <span>{t("Số điện thoại")}</span>
         <input value={form.phone} onChange={(e) => set("phone")(e.target.value)} />
       </label>
       <label className="field">
-        <span>Địa chỉ</span>
+        <span>{t("Địa chỉ")}</span>
         <input value={form.address} onChange={(e) => set("address")(e.target.value)} />
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="form-notice" role="status">{notice}</p>}
-      <button className="button button-primary button-sm" type="submit" disabled={busy}>{busy ? "Đang lưu…" : "Lưu giới thiệu"}</button>
+      <button className="button button-primary button-sm" type="submit" disabled={busy}>{busy ? t("Đang lưu…") : t("Lưu giới thiệu")}</button>
     </form>
   );
 }

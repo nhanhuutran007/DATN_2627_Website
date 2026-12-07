@@ -212,7 +212,7 @@ export function FaqChat() {
               </p>
               {turns.map((turn) => (
                 <div key={turn.id} className="faq-turn">
-                  <p className="faq-msg faq-msg-user">{turn.question}</p>
+                  <p className="faq-msg faq-msg-user">{t(turn.question)}</p>
                   {turn.answer.kind === "ai" ? (
                     <div className="faq-msg faq-msg-bot">
                       <AiText text={turn.answer.text} onNavigate={() => setOpen(false)} />

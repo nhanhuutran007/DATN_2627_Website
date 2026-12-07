@@ -15,6 +15,7 @@ import {
   type NotificationPage,
   type NotificationType,
 } from "@/lib/api/notifications";
+import { useT } from "@/lib/i18n/client";
 
 const PAGE_SIZE = 20;
 
@@ -64,6 +65,7 @@ type FilterKey = "all" | "unread";
 type ListSnapshot = { items: AppNotification[]; total: number; page: number };
 
 export function NotificationCenter() {
+  const t = useT();
   const user = useAuthUser();
   const router = useRouter();
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -154,11 +156,11 @@ export function NotificationCenter() {
     return (
       <main className="container gate">
         <span className="gate-icon"><Icon name="bell" size={28} /></span>
-        <h1>Đăng nhập để xem thông báo</h1>
-        <p>Thông báo về kết quả xét duyệt, khoản ủng hộ và tiến độ các dự án bạn theo dõi sẽ hiện ở đây.</p>
+        <h1>{t("Đăng nhập để xem thông báo")}</h1>
+        <p>{t("Thông báo về kết quả xét duyệt, khoản ủng hộ và tiến độ các dự án bạn theo dõi sẽ hiện ở đây.")}</p>
         <div className="gate-actions">
-          <Link className="button button-primary" href="/dang-nhap?next=/thong-bao">Đăng nhập</Link>
-          <Link className="button button-outline" href="/dang-ky">Tạo tài khoản</Link>
+          <Link className="button button-primary" href="/dang-nhap?next=/thong-bao">{t("Đăng nhập")}</Link>
+          <Link className="button button-outline" href="/dang-ky">{t("Tạo tài khoản")}</Link>
         </div>
       </main>
     );
@@ -192,36 +194,36 @@ export function NotificationCenter() {
   return (
     <>
       <section className="account-intro" aria-labelledby="notification-title">
-        <h2 id="notification-title">Không bỏ lỡ cập nhật nào</h2>
+        <h2 id="notification-title">{t("Không bỏ lỡ cập nhật nào")}</h2>
         <p>
-          Kết quả xét duyệt, khoản ủng hộ và tiến độ của các dự án bạn tạo, ủng hộ hoặc theo dõi đều được gửi về đây.{" "}
-          {unread > 0 ? <b>Bạn có {unread} thông báo chưa đọc.</b> : "Bạn đã đọc hết thông báo."}
+          {t("Kết quả xét duyệt, khoản ủng hộ và tiến độ của các dự án bạn tạo, ủng hộ hoặc theo dõi đều được gửi về đây.")}{" "}
+          {unread > 0 ? <b>{t("Bạn có")} {unread} {t("thông báo chưa đọc.")}</b> : t("Bạn đã đọc hết thông báo.")}
         </p>
-        <p className="notification-retention">Thông báo được lưu {RETENTION_DAYS} ngày. Biên nhận và lịch sử ủng hộ vẫn lưu đầy đủ trong tài khoản.</p>
+        <p className="notification-retention">{t("Thông báo được lưu")} {RETENTION_DAYS} {t("ngày. Biên nhận và lịch sử ủng hộ vẫn lưu đầy đủ trong tài khoản.")}</p>
       </section>
 
       <div className="notification-tools">
-        <div className="notification-filter" role="group" aria-label="Lọc thông báo">
-          <button className="account-chip" type="button" aria-pressed={!unreadOnly} onClick={() => changeFilter(false)}>Tất cả</button>
-          <button className="account-chip" type="button" aria-pressed={unreadOnly} onClick={() => changeFilter(true)}>Chưa đọc</button>
+        <div className="notification-filter" role="group" aria-label={t("Lọc thông báo")}>
+          <button className="account-chip" type="button" aria-pressed={!unreadOnly} onClick={() => changeFilter(false)}>{t("Tất cả")}</button>
+          <button className="account-chip" type="button" aria-pressed={unreadOnly} onClick={() => changeFilter(true)}>{t("Chưa đọc")}</button>
         </div>
         <button className="account-pill" type="button" disabled={busy || unread === 0} onClick={readAll}>
-          Đánh dấu tất cả đã đọc
+          {t("Đánh dấu tất cả đã đọc")}
         </button>
       </div>
 
-      {state === "loading" && <p className="empty-line" role="status">Đang tải thông báo…</p>}
+      {state === "loading" && <p className="empty-line" role="status">{t("Đang tải thông báo…")}</p>}
 
       {state === "error" && (
         <div className="form-error" role="alert">
-          Không tải được thông báo. <button className="link-button" type="button" onClick={retry}>Thử lại</button>
+          {t("Không tải được thông báo.")} <button className="link-button" type="button" onClick={retry}>{t("Thử lại")}</button>
         </div>
       )}
 
       {state === "ready" && items.length === 0 && (
         <div className="empty-box">
-          <p>{unreadOnly ? "Không có thông báo chưa đọc." : "Chưa có thông báo nào."}</p>
-          <Link className="button button-outline" href="/du-an">Khám phá dự án</Link>
+          <p>{unreadOnly ? t("Không có thông báo chưa đọc.") : t("Chưa có thông báo nào.")}</p>
+          <Link className="button button-outline" href="/du-an">{t("Khám phá dự án")}</Link>
         </div>
       )}
 
@@ -229,7 +231,7 @@ export function NotificationCenter() {
         <div className="notification-groups">
           {groupByTime(items).map((group) => (
             <section className="notification-group" key={group.label} aria-label={group.label}>
-              <h3>{group.label}</h3>
+              <h3>{t(group.label)}</h3>
               <ul className="notification-list list-reveal">
                 {group.items.map((item) => (
                   <li key={item.id}>
@@ -242,11 +244,11 @@ export function NotificationCenter() {
                         <Icon name={ICONS[item.type] ?? "bell"} size={18} />
                       </span>
                       <span className="notification-body">
-                        <b>{item.title}</b>
-                        <span>{item.message}</span>
+                        <b>{t(item.title)}</b>
+                        <span>{t(item.message)}</span>
                         <small>
                           <time dateTime={item.createdAt}>{timeAgo(item.createdAt)}</time>
-                          {!item.isRead && <span className="sr-only"> · chưa đọc</span>}
+                          {!item.isRead && <span className="sr-only"> {t("· chưa đọc")}</span>}
                         </small>
                       </span>
                       {!item.isRead && <span className="notification-dot" aria-hidden="true" />}
@@ -261,7 +263,7 @@ export function NotificationCenter() {
 
       {state === "ready" && items.length < total && (
         <div className="notification-more">
-          <button className="account-pill" type="button" onClick={loadMore}>Xem thêm</button>
+          <button className="account-pill" type="button" onClick={loadMore}>{t("Xem thêm")}</button>
         </div>
       )}
     </>

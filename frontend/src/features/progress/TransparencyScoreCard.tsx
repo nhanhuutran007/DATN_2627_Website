@@ -20,7 +20,7 @@ export function TransparencyScoreCard({ score, id }: TransparencyScoreCardProps)
     return (
       <div className="transparency-card" id={id}>
         <h3>{t("Điểm minh bạch")}</h3>
-        <p className="hint">{TRANSPARENCY_UNRATED_LABEL[score.reason]}</p>
+        <p className="hint">{t(TRANSPARENCY_UNRATED_LABEL[score.reason])}</p>
       </div>
     );
   }
@@ -30,7 +30,7 @@ export function TransparencyScoreCard({ score, id }: TransparencyScoreCardProps)
       <div className="transparency-head">
         <h3>{t("Điểm minh bạch")}</h3>
         <p className="transparency-score"><b>{score.score}</b>/100</p>
-        <span className={`tag ${TRANSPARENCY_GRADE_TONE[score.grade]}`}>{TRANSPARENCY_GRADE_LABEL[score.grade]}</span>
+        <span className={`tag ${TRANSPARENCY_GRADE_TONE[score.grade]}`}>{t(TRANSPARENCY_GRADE_LABEL[score.grade])}</span>
       </div>
       <ul className="transparency-criteria">
         {score.criteria.map((criterion) => {
@@ -38,13 +38,13 @@ export function TransparencyScoreCard({ score, id }: TransparencyScoreCardProps)
           return (
             <li key={criterion.key}>
               <span className="transparency-criterion-name">
-                <b>{criterion.label}</b>
+                <b>{t(criterion.label)}</b>
                 <span className="num">{percent === null ? t("Chưa áp dụng") : `${percent}%`}</span>
               </span>
               <span className="transparency-bar" aria-hidden="true">
                 <span style={{ width: `${percent ?? 0}%` }} />
               </span>
-              <small>{criterion.detail}</small>
+              <small>{t(criterion.detail)}</small>
             </li>
           );
         })}

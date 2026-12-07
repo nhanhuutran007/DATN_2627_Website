@@ -123,6 +123,22 @@ h3 {
   letter-spacing: -0.015em;
 }
 
+/* Tiêu đề (tên dự án, thẻ chiến dịch, bài cập nhật, mức quà…) không để một chữ lẻ rơi xuống dòng cuối:
+   trình duyệt ngắt sớm hơn một chữ ở dòng trên để dòng cuối có ít nhất 2 chữ ("bán trú" thay vì "trú").
+   Trình duyệt chưa hỗ trợ thì ngắt dòng như cũ. Tiêu đề nào đã đặt `balance` riêng vẫn giữ `balance`. */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: pretty;
+}
+
+/* Ô mật khẩu đã có nút ẩn/hiện riêng: tắt nút con mắt có sẵn của Edge để không bị 2 con mắt. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
 ::selection {
   color: var(--white);
   background: var(--primary);

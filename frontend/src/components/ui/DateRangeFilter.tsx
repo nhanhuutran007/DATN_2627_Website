@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 /** Khoảng ngày "yyyy-mm-dd" (giờ máy người dùng); chuỗi rỗng = không giới hạn đầu đó. */
 export type DateRange = { preset: DateRangePreset; from: string; to: string };
 
@@ -69,6 +70,7 @@ export function DateRangeFilter({
   onChange: (next: DateRange) => void;
   label?: string;
 }) {
+  const t = useT();
   const today = isoDay(new Date());
   return (
     <div className="date-range-filter">
@@ -84,7 +86,7 @@ export function DateRangeFilter({
       >
         {(Object.keys(PRESET_LABEL) as DateRangePreset[]).map((preset) => (
           <option key={preset || "all"} value={preset}>
-            {PRESET_LABEL[preset]}
+            {t(PRESET_LABEL[preset])}
           </option>
         ))}
       </select>
@@ -93,7 +95,7 @@ export function DateRangeFilter({
           <input
             className="filter-button"
             type="date"
-            aria-label="Từ ngày"
+            aria-label={t("Từ ngày")}
             value={value.from}
             max={value.to || today}
             onChange={(event) => onChange({ ...value, from: event.target.value })}
@@ -102,7 +104,7 @@ export function DateRangeFilter({
           <input
             className="filter-button"
             type="date"
-            aria-label="Đến ngày"
+            aria-label={t("Đến ngày")}
             value={value.to}
             min={value.from || undefined}
             max={today}

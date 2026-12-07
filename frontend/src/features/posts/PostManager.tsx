@@ -18,6 +18,7 @@ import {
   type PostVisibility,
 } from "@/lib/api/posts";
 import { formatDay } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 function errorText(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
@@ -32,6 +33,7 @@ const EMPTY: PostInput = { title: "", content: "", imageUrl: "", visibility: "pu
 
 /** Chủ dự án soạn, sửa, xóa bài cập nhật ("Cập nhật #N") trong bảng điều khiển. */
 export function PostManager({ campaignId }: { campaignId: string }) {
+  const t = useT();
   const dialog = useDialog();
   const [posts, setPosts] = useState<ApiPost[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -49,17 +51,17 @@ export function PostManager({ campaignId }: { campaignId: string }) {
         setLoadError("");
       })
       .catch((err: unknown) => {
-        if (active) setLoadError(errorText(err, "Không tải được bài cập nhật."));
+        if (active) setLoadError(errorText(err, t("Không tải được bài cập nhật.")));
       });
     return () => {
       active = false;
     };
-  }, [campaignId, reloadKey]);
+  }, [campaignId, reloadKey, t]);
 
   const remove = async (post: ApiPost) => {
     const ok = await dialog.confirm({
-      title: `Xóa "Cập nhật #${post.number}"?`,
-      message: "Bài và lượt thích sẽ bị xóa vĩnh viễn. Số thứ tự của các bài khác giữ nguyên.",
+      title: t("Xóa \"Cập nhật #{number}\"?", { number: post.number }),
+      message: t("Bài và lượt thích sẽ bị xóa vĩnh viễn. Số thứ tự của các bài khác giữ nguyên."),
       confirmLabel: "Xóa bài",
       tone: "danger",
     });
@@ -69,7 +71,7 @@ export function PostManager({ campaignId }: { campaignId: string }) {
       if (editing?.id === post.id) setEditing(null);
       reload();
     } catch (err) {
-      setLoadError(errorText(err, "Không xóa được bài."));
+      setLoadError(errorText(err, t("Không xóa được bài.")));
     }
   };
 
@@ -88,23 +90,23 @@ export function PostManager({ campaignId }: { campaignId: string }) {
       />
 
       <div className="post-manager-list">
-        <h3>Bài đã đăng</h3>
+        <h3>{t("Bài đã đăng")}</h3>
         {loadError && <p className="form-error" role="alert">{loadError}</p>}
-        {posts === null && !loadError && <p className="hint" role="status">Đang tải…</p>}
-        {posts?.length === 0 && <p className="hint">Chưa có bài nào. Bài đầu tiên sẽ là “Cập nhật #1”.</p>}
+        {posts === null && !loadError && <p className="hint" role="status">{t("Đang tải…")}</p>}
+        {posts?.length === 0 && <p className="hint">{t("Chưa có bài nào. Bài đầu tiên sẽ là “Cập nhật #1”.")}</p>}
         {posts && posts.length > 0 && (
           <ul>
             {posts.map((post) => (
               <li key={post.id}>
                 <div>
-                  <b>#{post.number} · {post.title}</b>
+                  <b>#{post.number} · {t(post.title)}</b>
                   <span className="hint">
-                    {formatDay(post.createdAt)} · {post.visibility === "backers" ? "Chỉ người ủng hộ" : "Công khai"} · {post.likeCount} lượt thích
+                    {formatDay(post.createdAt)} · {post.visibility === "backers" ? t("Chỉ người ủng hộ") : t("Công khai")} · {post.likeCount} {t("lượt thích")}
                   </span>
                 </div>
                 <div className="post-manager-actions">
-                  <button className="button button-ghost button-sm" type="button" onClick={() => setEditing(post)}>Sửa</button>
-                  <button className="button button-ghost button-sm" type="button" onClick={() => remove(post)}>Xóa</button>
+                  <button className="button button-ghost button-sm" type="button" onClick={() => setEditing(post)}>{t("Sửa")}</button>
+                  <button className="button button-ghost button-sm" type="button" onClick={() => remove(post)}>{t("Xóa")}</button>
                 </div>
               </li>
             ))}
@@ -122,6 +124,7 @@ type PostFormProps = {
 };
 
 function PostForm({ initial, onSubmit, onCancel }: PostFormProps) {
+  const t = useT();
   const id = useId();
   const [form, setForm] = useState<PostInput>(() =>
     initial
@@ -135,15 +138,15 @@ function PostForm({ initial, onSubmit, onCancel }: PostFormProps) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    if (form.title.trim().length < 3) return setError("Tiêu đề cần ít nhất 3 ký tự.");
-    if (length < POST_CONTENT_MIN) return setError(`Nội dung cần ít nhất ${POST_CONTENT_MIN} ký tự.`);
+    if (form.title.trim().length < 3) return setError(t("Tiêu đề cần ít nhất 3 ký tự."));
+    if (length < POST_CONTENT_MIN) return setError(t("Nội dung cần ít nhất {POST_CONTENT_MIN} ký tự.", { POST_CONTENT_MIN }));
     setBusy(true);
     setError("");
     try {
       await onSubmit({ ...form, title: form.title.trim(), content: form.content.trim() });
       setForm(EMPTY);
     } catch (err) {
-      setError(errorText(err, "Không lưu được bài. Vui lòng thử lại."));
+      setError(errorText(err, t("Không lưu được bài. Vui lòng thử lại.")));
     } finally {
       setBusy(false);
     }
@@ -153,21 +156,21 @@ function PostForm({ initial, onSubmit, onCancel }: PostFormProps) {
 
   return (
     <form className="progress-form" onSubmit={submit} noValidate>
-      <h3>{initial ? `Sửa "Cập nhật #${initial.number}"` : "Đăng bài cập nhật mới"}</h3>
+      <h3>{initial ? t("Sửa \"Cập nhật #{number}\"", { number: initial.number }) : t("Đăng bài cập nhật mới")}</h3>
       <p className="hint">
-        Kể cho người ủng hộ biết dự án đang ra sao: tin vui, khó khăn, ảnh hậu trường, thay đổi kế hoạch. Báo cáo chi tiêu kèm chứng từ vẫn đăng ở mục Tiến độ.
+        {t("Kể cho người ủng hộ biết dự án đang ra sao: tin vui, khó khăn, ảnh hậu trường, thay đổi kế hoạch. Báo cáo chi tiêu kèm chứng từ vẫn đăng ở mục Tiến độ.")}
       </p>
       <label className="field">
-        <span>Tiêu đề</span>
+        <span>{t("Tiêu đề")}</span>
         <input
           value={form.title}
           maxLength={POST_TITLE_MAX}
-          placeholder="Ví dụ: Đã nhận lô sách đầu tiên!"
+          placeholder={t("Ví dụ: Đã nhận lô sách đầu tiên!")}
           onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
         />
       </label>
       <label className="field">
-        <span>Nội dung</span>
+        <span>{t("Nội dung")}</span>
         <textarea
           rows={8}
           value={form.content}
@@ -176,34 +179,34 @@ function PostForm({ initial, onSubmit, onCancel }: PostFormProps) {
           onChange={(event) => setForm((current) => ({ ...current, content: event.target.value }))}
         />
         <small id={`${id}-count`} className="hint">
-          {length}/{POST_CONTENT_MAX} ký tự · để trống một dòng giữa các đoạn
+          {length}/{POST_CONTENT_MAX} {t("ký tự · để trống một dòng giữa các đoạn")}
         </small>
       </label>
       <ImageUploader
-        label="Ảnh minh họa (không bắt buộc)"
+        label={t("Ảnh minh họa (không bắt buộc)")}
         value={form.imageUrl ?? ""}
         purpose="progress_image"
         disabled={busy}
         onChange={(url) => setForm((current) => ({ ...current, imageUrl: url }))}
       />
       <fieldset className="post-visibility">
-        <legend>Ai được đọc bài này?</legend>
+        <legend>{t("Ai được đọc bài này?")}</legend>
         <label>
           <input type="radio" name={`${id}-visibility`} checked={form.visibility === "public"} onChange={() => setVisibility("public")} />
-          <span><b>Công khai</b> · mọi người đều đọc được, người theo dõi cũng nhận thông báo</span>
+          <span><b>{t("Công khai")}</b> {t("· mọi người đều đọc được, người theo dõi cũng nhận thông báo")}</span>
         </label>
         <label>
           <input type="radio" name={`${id}-visibility`} checked={form.visibility === "backers"} onChange={() => setVisibility("backers")} />
-          <span><b>Chỉ người ủng hộ</b> · người khác chỉ thấy tiêu đề</span>
+          <span><b>{t("Chỉ người ủng hộ")}</b> {t("· người khác chỉ thấy tiêu đề")}</span>
         </label>
       </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="post-manager-actions">
         <button className="button button-primary" type="submit" disabled={busy}>
-          {busy ? "Đang lưu…" : initial ? "Lưu thay đổi" : "Đăng bài"}
+          {busy ? t("Đang lưu…") : initial ? t("Lưu thay đổi") : t("Đăng bài")}
         </button>
         {onCancel && (
-          <button className="button button-ghost" type="button" disabled={busy} onClick={onCancel}>Hủy sửa</button>
+          <button className="button button-ghost" type="button" disabled={busy} onClick={onCancel}>{t("Hủy sửa")}</button>
         )}
       </div>
     </form>

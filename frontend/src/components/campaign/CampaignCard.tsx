@@ -35,7 +35,7 @@ export function CampaignCard({ campaign, showAiReason = false, onOpen }: Campaig
         {!open && <span className="c-card-status">{t(campaign.status)}</span>}
       </Link>
       <div className="c-card-body">
-        <h3 className="c-card-title"><Link href={href} onClick={onOpen}>{campaign.title}</Link></h3>
+        <h3 className="c-card-title"><Link href={href} onClick={onOpen}>{t(campaign.title)}</Link></h3>
         <p className="c-card-by">
           {campaign.organization ? (
             <><Icon name="shield" size={13} /> {t("cho {name}", { name: campaign.organization.name })}</>

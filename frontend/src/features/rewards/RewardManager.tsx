@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ApiError } from "@/lib/api";
@@ -13,6 +15,7 @@ import { formatVnd } from "@/lib/format";
 
 import { RewardCard } from "./RewardCard";
 import { draftToPayload, emptyTier, RewardTierFields, tierToDraft, validateTiers, type DraftTier } from "./RewardTiersEditor";
+import { useT } from "@/lib/i18n/client";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -39,6 +42,7 @@ function message(err: unknown, fallback: string): string {
  * sửa/ngừng nhận từng mức, thêm mức mới, và danh sách người nhận quà (backer report).
  */
 export function RewardManager({ campaignId, closed, endDate }: { campaignId: string; closed: boolean; endDate?: string }) {
+  const t = useT();
   // Mức quà mới: hạn chọn không muộn hơn ngày kết thúc, quà giao sau khi kết thúc.
   const deadline = endDate ? localDay(endDate) : "";
   const newTierRules = { deadline, requireDelivery: true };
@@ -70,7 +74,7 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
     };
   }, [campaignId, reloadKey]);
 
-  const replace = (updated: RewardTier) => setTiers((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+  const replace = (updated: RewardTier) => setTiers((prev) => prev.map((entry) => (entry.id === updated.id ? updated : entry)));
 
   const toggle = async (tier: RewardTier) => {
     setBusy(tier.id);
@@ -78,9 +82,9 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
     try {
       const updated = await updateRewardTier(tier.id, { isActive: !tier.isActive });
       replace(updated);
-      setNotice(updated.isActive ? `Đã mở lại mức "${tier.title}".` : `Đã ngừng nhận mức "${tier.title}".`);
+      setNotice(updated.isActive ? t("Đã mở lại mức \"{title}\".", { title: tier.title }) : t("Đã ngừng nhận mức \"{title}\".", { title: tier.title }));
     } catch (err) {
-      setError(message(err, "Không cập nhật được mức quà."));
+      setError(message(err, t("Không cập nhật được mức quà.")));
     } finally {
       setBusy(null);
     }
@@ -94,7 +98,7 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
       setError(invalid);
       return;
     }
-    const original = tiers.find((t) => t.id === editing.id);
+    const original = tiers.find((entry) => entry.id === editing.id);
     const payload = draftToPayload(editing.draft);
     // Sau khi có người chọn, không gửi lại số tiền (máy chủ chặn đổi số tiền khi đã phát hành).
     if (original && Number(original.minAmount) === payload.minAmount) delete (payload as { minAmount?: number }).minAmount;
@@ -104,9 +108,9 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
       const updated = await updateRewardTier(editing.id, payload);
       replace(updated);
       setEditing(null);
-      setNotice(`Đã lưu mức "${updated.title}".`);
+      setNotice(t("Đã lưu mức \"{title}\".", { title: updated.title }));
     } catch (err) {
-      setError(message(err, "Không lưu được mức quà."));
+      setError(message(err, t("Không lưu được mức quà.")));
     } finally {
       setBusy(null);
     }
@@ -116,7 +120,7 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
     event.preventDefault();
     const invalid = validateTiers([draft], newTierRules);
     if (invalid || !draft.title.trim()) {
-      setError(invalid || "Vui lòng nhập thông tin mức quà.");
+      setError(invalid || t("Vui lòng nhập thông tin mức quà."));
       return;
     }
     setBusy("new");
@@ -126,20 +130,20 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
       setTiers((prev) => [...prev, created]);
       setDraft({ ...emptyTier, items: [] });
       setAdding(false);
-      setNotice(`Đã thêm mức "${created.title}".`);
+      setNotice(t("Đã thêm mức \"{title}\".", { title: created.title }));
     } catch (err) {
-      setError(message(err, "Không thêm được mức quà."));
+      setError(message(err, t("Không thêm được mức quà.")));
     } finally {
       setBusy(null);
     }
   };
 
-  if (state === "loading") return <p className="hint" role="status">Đang tải mức quà…</p>;
+  if (state === "loading") return <p className="hint" role="status">{t("Đang tải mức quà…")}</p>;
   if (state === "error") {
     return (
       <p className="form-error" role="alert">
-        Không tải được mức quà.{" "}
-        <button className="link-button" type="button" onClick={() => { setState("loading"); setReloadKey((k) => k + 1); }}>Thử lại</button>
+        {t("Không tải được mức quà.")}{" "}
+        <button className="link-button" type="button" onClick={() => { setState("loading"); setReloadKey((k) => k + 1); }}>{t("Thử lại")}</button>
       </p>
     );
   }
@@ -149,7 +153,7 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
   return (
     <div className="reward-manager">
       {tiers.length === 0 ? (
-        <p className="hint">Chiến dịch chưa có mức quà nào.</p>
+        <p className="hint">{t("Chiến dịch chưa có mức quà nào.")}</p>
       ) : (
         <ul className="reward-manager-grid">
           {tiers.map((tier) => (
@@ -163,9 +167,9 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
                   />
                   <div className="own-actions">
                     <button className="button button-primary button-sm" type="submit" disabled={busy === tier.id}>
-                      {busy === tier.id ? "Đang lưu…" : "Lưu mức quà"}
+                      {busy === tier.id ? t("Đang lưu…") : t("Lưu mức quà")}
                     </button>
-                    <button className="button button-ghost button-sm" type="button" onClick={() => setEditing(null)}>Hủy</button>
+                    <button className="button button-ghost button-sm" type="button" onClick={() => setEditing(null)}>{t("Hủy")}</button>
                   </div>
                 </form>
               ) : (
@@ -175,10 +179,10 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
                     !closed && (
                       <div className="own-actions">
                         <button className="button button-outline button-sm" type="button" onClick={() => { setEditing({ id: tier.id, draft: tierToDraft(tier) }); setError(""); }}>
-                          Sửa
+                          {t("Sửa")}
                         </button>
                         <button className="button button-ghost button-sm" type="button" disabled={busy === tier.id} onClick={() => toggle(tier)}>
-                          {tier.isActive ? "Ngừng nhận" : "Mở lại"}
+                          {tier.isActive ? t("Ngừng nhận") : t("Mở lại")}
                         </button>
                       </div>
                     )
@@ -193,18 +197,18 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
       {!closed && tiers.length < 10 && (
         adding ? (
           <form className="reward-add" onSubmit={add}>
-            <p className="reward-add-title">Thêm mức quà</p>
+            <p className="reward-add-title">{t("Thêm mức quà")}</p>
             <RewardTierFields tier={draft} dateRules={newTierRules} onChange={setDraft} />
             <div className="own-actions">
               <button className="button button-primary button-sm" type="submit" disabled={busy === "new"}>
-                {busy === "new" ? "Đang thêm…" : "Thêm mức"}
+                {busy === "new" ? t("Đang thêm…") : t("Thêm mức")}
               </button>
-              <button className="button button-ghost button-sm" type="button" onClick={() => setAdding(false)}>Hủy</button>
+              <button className="button button-ghost button-sm" type="button" onClick={() => setAdding(false)}>{t("Hủy")}</button>
             </div>
           </form>
         ) : (
           <button className="button button-outline button-sm reward-add-open" type="button" onClick={() => setAdding(true)}>
-            + Thêm mức quà
+            {t("+ Thêm mức quà")}
           </button>
         )
       )}
@@ -214,26 +218,26 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
 
       <div className="reward-claims">
         <p className="reward-add-title">
-          Người nhận quà ({claims.length}){shippingClaims.length > 0 && ` · ${shippingClaims.length} cần gửi tận nơi`}
+          {t("Người nhận quà (")}{claims.length}){shippingClaims.length > 0 && t(" · {length} cần gửi tận nơi", { length: shippingClaims.length })}
         </p>
         {claims.length > 0 && (
           <p className="hint">
-            Gồm cả khoản đang cam kết (chưa trừ tiền). Chỉ gửi quà cho khoản “Đã thanh toán”; thông tin gửi quà không chia sẻ cho bên khác.
+            {t("Gồm cả khoản đang cam kết (chưa trừ tiền). Chỉ gửi quà cho khoản “Đã thanh toán”; thông tin gửi quà không chia sẻ cho bên khác.")}
           </p>
         )}
         {claims.length === 0 ? (
-          <p className="hint">Chưa có khoản ủng hộ nào kèm quà.</p>
+          <p className="hint">{t("Chưa có khoản ủng hộ nào kèm quà.")}</p>
         ) : (
           <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th scope="col">Người ủng hộ</th>
-                  <th scope="col">Phần quà</th>
-                  <th scope="col" className="num">Số tiền</th>
-                  <th scope="col">Trạng thái</th>
-                  <th scope="col">Ngày</th>
-                  <th scope="col">Gửi quà tới</th>
+                  <th scope="col">{t("Người ủng hộ")}</th>
+                  <th scope="col">{t("Phần quà")}</th>
+                  <th scope="col" className="num">{t("Số tiền")}</th>
+                  <th scope="col">{t("Trạng thái")}</th>
+                  <th scope="col">{t("Ngày")}</th>
+                  <th scope="col">{t("Gửi quà tới")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -244,7 +248,7 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
                       <td>{claim.backerName}</td>
                       <td>{claim.tierTitle}</td>
                       <td className="num">{formatVnd(claim.amount)}</td>
-                      <td><span className={`tag ${status.tone}`}>{status.label}</span></td>
+                      <td><span className={`tag ${status.tone}`}>{t(status.label)}</span></td>
                       <td className="nowrap">{claim.completedAt ? new Date(claim.completedAt).toLocaleDateString("vi-VN") : "—"}</td>
                       <td>
                         {claim.recipient ? (
@@ -254,7 +258,7 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
                             {claim.recipient.address}
                           </>
                         ) : (
-                          <span className="hint">Không cần giao, hoặc khoản cũ chưa có địa chỉ</span>
+                          <span className="hint">{t("Không cần giao, hoặc khoản cũ chưa có địa chỉ")}</span>
                         )}
                       </td>
                     </tr>
