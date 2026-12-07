@@ -87,7 +87,8 @@ import {
 import { useAuthUser } from "@/lib/auth";
 import { formatCurrency } from "@/lib/data/campaigns";
 import { paymentMethodLabel } from "@/lib/format";
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/config";
 import type { Translator } from "@/lib/i18n/translate";
 
 const DONATION_STATUS_LABEL: Record<AdminDonation["status"], string> = {
@@ -288,8 +289,15 @@ function formatTimestamp(): string {
   return `${hours}:${minutes} · ${day}/${month}/${now.getFullYear()}`;
 }
 
-function evidenceSummary(evidences: Record<string, number>, t: Translator): string {
+function evidenceSummary(
+  evidences: Record<string, number>,
+  t: Translator,
+  locale: Locale,
+  entityType: AdminRiskAlert["entityType"],
+): string {
   const parts: string[] = [];
+  const decimal = (value: number) =>
+    value.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 2 });
   if (evidences.contribution_count_1h) {
     parts.push(t("{contribution_count_1h} giao dịch từ cùng một tài khoản trong 1 giờ", { contribution_count_1h: evidences.contribution_count_1h }));
   }
@@ -299,8 +307,22 @@ function evidenceSummary(evidences: Record<string, number>, t: Translator): stri
   if (evidences.total_payment_count) {
     parts.push(t("{total_payment_count} giao dịch", { total_payment_count: evidences.total_payment_count }));
   }
+  // z-score của khoản lớn nhất (trên log số tiền) đi kèm tỷ lệ so với trung vị: z chỉ đo độ lệch
+  // tương đối, tỷ lệ cho admin thấy khoản đó thực sự lớn hơn bao nhiêu.
   if (evidences.amount_z_score) {
-    parts.push(`z = ${evidences.amount_z_score}`);
+    parts.push(`z = ${decimal(evidences.amount_z_score)}`);
+  }
+  if (evidences.amount_max_median_ratio) {
+    parts.push(t("khoản lớn nhất gấp {v1} lần trung vị", { v1: decimal(evidences.amount_max_median_ratio) }));
+  }
+  // Tuổi tài khoản (đặc trưng mô hình học máy dựa vào nhiều nhất); 0 = tạo trong ngày.
+  if (typeof evidences.new_account_days === "number") {
+    const days = evidences.new_account_days;
+    if (entityType === "campaign") {
+      parts.push(days < 1 ? t("tài khoản chủ dự án tạo hôm nay") : t("tài khoản chủ dự án tạo {v1} ngày trước", { v1: days }));
+    } else {
+      parts.push(days < 1 ? t("tài khoản tạo hôm nay") : t("tài khoản tạo {v1} ngày trước", { v1: days }));
+    }
   }
   if (evidences.near_duplicate_receipts) {
     parts.push(t("{near_duplicate_receipts} ảnh chứng từ gần giống ảnh đã dùng", { near_duplicate_receipts: evidences.near_duplicate_receipts }));
@@ -391,6 +413,7 @@ async function loadPage<T>(
 
 export function AdminDashboard() {
   const t = useT();
+  const locale = useLocale();
   const user = useAuthUser();
   const isAdmin = user?.role === "admin";
   const dialog = useDialog();
@@ -801,7 +824,7 @@ export function AdminDashboard() {
             {t("Tài khoản")} <b>{adminUser.name}</b> ({adminUser.email}{t(") sẽ bị đăng xuất ngay trên mọi thiết bị và không đăng nhập được cho tới khi mở khóa.")}
           </>
         ),
-        label: t("Lý do khóa (lưu nhật ký kiểm toán)"),
+        label: t("Lý do khóa (lưu nhật ký thao tác)"),
         placeholder: t("VD: Đăng nhiều bình luận spam, mạo danh tổ chức từ thiện…"),
         minLength: 5,
         maxLength: 500,
@@ -891,7 +914,7 @@ export function AdminDashboard() {
             : t("Ghi rõ vì sao cảnh báo này không đáng lo (vd. đã xác minh danh tính, số liệu bất thường có lý do).")}
         </>
       ),
-      label: t("Lý do (lưu nhật ký kiểm toán)"),
+      label: t("Lý do (lưu nhật ký thao tác)"),
       placeholder: resolving ? t("VD: Đã gọi xác minh chủ dự án, yêu cầu bổ sung hóa đơn…") : t("VD: Lượt ủng hộ tăng đột biến do được báo chí đưa tin…"),
       minLength: 5,
       maxLength: 1000,
@@ -954,7 +977,7 @@ export function AdminDashboard() {
         title: resolving ? t("Xác nhận vi phạm") : t("Bỏ qua báo cáo"),
         message: (
           <>
-            {t("Báo cáo về")} <b>{title}</b>{t(". Ghi chú được lưu vào nhật ký kiểm toán")}
+            {t("Báo cáo về")} <b>{title}</b>{t(". Ghi chú được lưu vào nhật ký thao tác")}
             {resolving ? t(" và dùng làm căn cứ xử lý.") : "."}
           </>
         ),
@@ -1729,7 +1752,7 @@ export function AdminDashboard() {
               <Icon name="shield" size={22} />
               <p>
                 <b>{t("AI không tự động xử phạt")}</b>
-                <span>{t("Cảnh báo AI chỉ giúp ưu tiên kiểm tra: không tự khóa tài khoản, tạm dừng chiến dịch hay công khai cáo buộc. Quản trị viên xem xét, ghi lý do và quyết định được lưu vào nhật ký kiểm toán.")}</span>
+                <span>{t("Cảnh báo AI chỉ giúp ưu tiên kiểm tra: không tự khóa tài khoản, tạm dừng chiến dịch hay công khai cáo buộc. Quản trị viên xem xét, ghi lý do và quyết định được lưu vào nhật ký thao tác.")}</span>
               </p>
             </div>
             <form
@@ -1815,7 +1838,7 @@ export function AdminDashboard() {
                       </h3>
                       <p>{alert.entityId.slice(0, 8).toUpperCase()} · {riskEntityLabel(alert)} {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(RISK_METHOD_TEXT[alert.method])}</p>
                       <small><b>{t("Nguyên nhân:")}</b> {riskReasonSummary(alert)}</small>
-                      <small><b>{t("Bằng chứng:")}</b> {evidenceSummary(alert.evidences, t)}</small>
+                      <small><b>{t("Bằng chứng:")}</b> {evidenceSummary(alert.evidences, t, locale, alert.entityType)}</small>
                       {alert.reasons.map((reason) => reason.images && (
                         <div className="risk-receipts" key={reason.images.current}>
                           <a href={resolveMediaUrl(reason.images.current)} target="_blank" rel="noreferrer">
@@ -2345,7 +2368,7 @@ export function AdminDashboard() {
           {showing("cai-dat", "sao-luu") && <BackupManager />}
           {view === "to-chuc" && <OrganizationReview />}
 
-          {view === "nhat-ky-kiem-toan" && (
+          {view === "nhat-ky-thao-tac" && (
           <AuditLogViewer onShowUser={setViewingUserId} />
           )}
         </div>

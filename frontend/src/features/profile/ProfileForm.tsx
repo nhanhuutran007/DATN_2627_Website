@@ -406,7 +406,7 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
           <section className="account-row" aria-labelledby="account-admin-label">
             <div className="account-row-main">
               <h2 id="account-admin-label" className="account-label">{t("Quyền quản trị")}</h2>
-              <p className="account-value">{t("Duyệt chiến dịch, xử lý báo cáo vi phạm, hoàn tiền và xem nhật ký kiểm toán.")}</p>
+              <p className="account-value">{t("Duyệt chiến dịch, xử lý báo cáo vi phạm, hoàn tiền và xem nhật ký thao tác.")}</p>
             </div>
             <Link className="account-pill" href="/admin">{t("Mở trang quản trị")}</Link>
           </section>

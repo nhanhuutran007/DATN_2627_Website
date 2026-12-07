@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
       { source: "/admin/binh-luan", destination: "/admin/bao-cao?tab=binh-luan", permanent: true },
       { source: "/admin/hoan-tien", destination: "/admin/hoan-rut-tien", permanent: true },
       { source: "/admin/rut-tien", destination: "/admin/hoan-rut-tien?tab=rut-tien", permanent: true },
+      // "Nhật ký kiểm toán" đổi tên thành "Nhật ký thao tác".
+      { source: "/admin/nhat-ky-kiem-toan", destination: "/admin/nhat-ky-thao-tac", permanent: true },
     ];
   },
 };

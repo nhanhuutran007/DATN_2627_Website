@@ -116,7 +116,7 @@ export default async function PrivacyPolicyPage() {
         <section>
           <h2>{t("Bảo vệ tài khoản")}</h2>
           <p>
-            {t("Tài khoản bị tạm khóa sau nhiều lần đăng nhập sai liên tiếp, các thao tác quan trọng (xét duyệt, hoàn tiền, thay đổi vai trò…) được ghi vào nhật ký kiểm toán, và bạn có thể đăng xuất khỏi mọi thiết bị.")}
+            {t("Tài khoản bị tạm khóa sau nhiều lần đăng nhập sai liên tiếp, các thao tác quan trọng (xét duyệt, hoàn tiền, thay đổi vai trò…) được ghi vào nhật ký thao tác, và bạn có thể đăng xuất khỏi mọi thiết bị.")}
           </p>
         </section>
 

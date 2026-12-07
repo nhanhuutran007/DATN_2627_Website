@@ -371,7 +371,7 @@ export function StatsExport() {
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <p className="risk-footnote">
-        <Icon name="shield" size={15} /> {t("File chỉ chứa số liệu tổng hợp: không tên, email, số điện thoại hay danh tính người ủng hộ; chủ dự án được giả danh (mã CDA-…). Mỗi lần xuất được ghi nhật ký kiểm toán.")}
+        <Icon name="shield" size={15} /> {t("File chỉ chứa số liệu tổng hợp: không tên, email, số điện thoại hay danh tính người ủng hộ; chủ dự án được giả danh (mã CDA-…). Mỗi lần xuất được ghi nhật ký thao tác.")}
       </p>
       <p className="risk-footnote">
         <Icon name="clock" size={15} /> {t("Ngày ghi dạng năm-tháng-ngày theo giờ Việt Nam. Mở bằng Excel mà cột ngày hiện")} <code>#####</code> {t("là do cột hẹp: bấm đúp vào mép tiêu đề cột để nới rộng.")}

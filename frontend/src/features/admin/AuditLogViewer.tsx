@@ -199,7 +199,7 @@ function AuditDetail({ entry, actorLabel, onShowUser, onFilterEntity }: DetailPr
   );
 }
 
-/** Nhật ký kiểm toán: lọc theo nhóm, đối tượng, người thực hiện, khoảng ngày; hiển thị tên thay cho mã. */
+/** Nhật ký thao tác: lọc theo nhóm, đối tượng, người thực hiện, khoảng ngày; hiển thị tên thay cho mã. */
 export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) => void }) {
   const t = useT();
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -221,7 +221,7 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
           setExpanded(null);
           setError(null);
         })
-        .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t("Không tải được nhật ký kiểm toán")))
+        .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t("Không tải được nhật ký thao tác")))
         .finally(() => setLoading(false)),
     [t],
   );
@@ -245,11 +245,10 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
     filters.group || filters.entity || filters.from || filters.to || filters.actor || filters.target || !filters.hideSessions;
 
   return (
-    <section className="admin-card admin-table-card" id="nhat-ky-kiem-toan">
+    <section className="admin-card admin-table-card" id="nhat-ky-thao-tac">
       <div className="card-heading">
         <div>
-          <p className="eyebrow">{t("Truy vết thay đổi")}</p>
-          <h2>{loading && items.length === 0 ? t("Nhật ký kiểm toán") : t("{v1} bản ghi", { v1: total.toLocaleString("vi-VN") })}</h2>
+          <h2>{loading && items.length === 0 ? t("Nhật ký thao tác") : t("{v1} bản ghi", { v1: total.toLocaleString("vi-VN") })}</h2>
         </div>
       </div>
 

@@ -5330,7 +5330,7 @@ button {
 }
 
 /* Nhật ký: "Tên (email)" được xuống dòng để cột Chi tiết không bị đẩy khuất */
-#nhat-ky-kiem-toan td:nth-child(4) {
+#nhat-ky-thao-tac td:nth-child(4) {
   min-width: 170px;
   white-space: normal;
 }
@@ -5946,8 +5946,8 @@ button {
   font-size: 0.75rem;
 }
 
-/* ---------- Nhật ký kiểm toán ---------- */
-#nhat-ky-kiem-toan .audit-time {
+/* ---------- Nhật ký thao tác ---------- */
+#nhat-ky-thao-tac .audit-time {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -5970,7 +5970,7 @@ button {
 .audit-content { color: #067647; background: #ecfdf3; }
 .audit-system { color: #b42318; background: #fef3f2; }
 
-#nhat-ky-kiem-toan .audit-entity-name {
+#nhat-ky-thao-tac .audit-entity-name {
   color: var(--navy);
   font: inherit;
   font-weight: 600;
@@ -5978,18 +5978,18 @@ button {
   text-decoration: none;
 }
 
-#nhat-ky-kiem-toan button.audit-entity-name:hover {
+#nhat-ky-thao-tac button.audit-entity-name:hover {
   color: var(--primary);
   text-decoration: underline;
 }
 
-#nhat-ky-kiem-toan .audit-sub {
+#nhat-ky-thao-tac .audit-sub {
   display: block;
   color: var(--muted);
   font-size: 0.76rem;
 }
 
-#nhat-ky-kiem-toan td.mono {
+#nhat-ky-thao-tac td.mono {
   color: var(--text-2);
   font-size: 0.8rem;
 }
@@ -15842,21 +15842,21 @@ html:has(dialog:modal) .admin-sidebar {
   margin: 0;
 }
 
-.email-master-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  align-items: center;
+/* Cụm 3 nút bật/tắt nhanh: 3 cột bằng nhau dưới công tắc tổng, xuống 1 cột trên điện thoại. */
+.email-master-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 620px;
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 
-.email-master-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-left: auto;
+.email-master-actions .button {
+  justify-content: center;
+  width: 100%;
+  white-space: nowrap;
 }
 
 .email-warning {
@@ -15927,7 +15927,7 @@ html:has(dialog:modal) .admin-sidebar {
 
 @media (max-width: 560px) {
   .email-master-actions {
-    margin-left: 0;
+    grid-template-columns: 1fr;
   }
 }
 

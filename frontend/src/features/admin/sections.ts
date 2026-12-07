@@ -40,7 +40,7 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
     sections: [
       { slug: "nguoi-dung", label: "Người dùng", title: "Người dùng", icon: "users" },
       { slug: "cai-dat", label: "Cài đặt", title: "Cài đặt hệ thống", icon: "settings" },
-      { slug: "nhat-ky-kiem-toan", label: "Nhật ký kiểm toán", title: "Nhật ký kiểm toán", icon: "clock" },
+      { slug: "nhat-ky-thao-tac", label: "Nhật ký thao tác", title: "Nhật ký thao tác", icon: "clock" },
     ],
   },
 ];

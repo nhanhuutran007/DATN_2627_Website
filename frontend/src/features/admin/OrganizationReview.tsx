@@ -56,7 +56,7 @@ function waiting(value: string, t: Translator): string {
   return days <= 0 ? t("hôm nay") : t("{days} ngày trước", { days });
 }
 
-/** Hàng chờ xác minh tổ chức: admin xem giấy phép rồi quyết định, mọi quyết định ghi nhật ký kiểm toán. */
+/** Hàng chờ xác minh tổ chức: admin xem giấy phép rồi quyết định, mọi quyết định ghi nhật ký thao tác. */
 export function OrganizationReview() {
   const t = useT();
   const dialog = useDialog();
@@ -109,7 +109,7 @@ export function OrganizationReview() {
             : decision === "suspended"
               ? t("Trang tổ chức sẽ tạm ẩn và không nhận chiến dịch mới; chiến dịch đang chạy giữ nguyên.")
               : t("Người đại diện sẽ thấy lý do; hồ sơ bị từ chối không còn giữ số giấy phép."),
-        label: t("Lý do (lưu nhật ký kiểm toán)"),
+        label: t("Lý do (lưu nhật ký thao tác)"),
         placeholder: decision === "needs_info" ? t("VD: Ảnh giấy phép bị mờ, vui lòng chụp lại rõ số quyết định…") : t("VD: Số giấy phép không khớp với cơ quan cấp…"),
         minLength: MIN_NOTES,
         maxLength: 1000,

@@ -13,8 +13,6 @@ import {
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 
-type Notice = { tone: "ok" | "error"; text: string } | null;
-
 function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
 }
@@ -59,7 +57,8 @@ export function EmailSettingsManager() {
   const [settings, setSettings] = useState<EmailSettings | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
+  // Chỉ báo khi lưu lỗi: công tắc đã tự cho thấy trạng thái mới nên không cần thông báo "đã bật/tắt".
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -71,14 +70,13 @@ export function EmailSettingsManager() {
     };
   }, [t]);
 
-  const save = async (patch: EmailSettingsPatch, success: string) => {
+  const save = async (patch: EmailSettingsPatch) => {
     setBusy(true);
-    setNotice(null);
+    setSaveError("");
     try {
       setSettings(await updateEmailSettings(patch));
-      setNotice({ tone: "ok", text: success });
     } catch (err) {
-      setNotice({ tone: "error", text: errorText(err, t("Không lưu được cài đặt email.")) });
+      setSaveError(errorText(err, t("Không lưu được cài đặt email.")));
     } finally {
       setBusy(false);
     }
@@ -86,19 +84,16 @@ export function EmailSettingsManager() {
 
   const setAll = (value: boolean) => {
     if (!settings) return;
-    const categories = Object.fromEntries(settings.categories.map((c) => [c.key, value]));
-    void save({ categories }, value ? t("Đã bật mọi loại email.") : t("Đã tắt mọi loại email."));
+    void save({ categories: Object.fromEntries(settings.categories.map((c) => [c.key, value])) });
   };
 
   const setBulk = (value: boolean) => {
     if (!settings) return;
-    const categories = Object.fromEntries(settings.categories.filter((c) => c.bulk).map((c) => [c.key, value]));
-    void save({ categories }, value ? t("Đã bật các email gửi hàng loạt.") : t("Đã tắt các email gửi hàng loạt."));
+    void save({ categories: Object.fromEntries(settings.categories.filter((c) => c.bulk).map((c) => [c.key, value])) });
   };
 
   const toggle = (category: EmailCategorySetting) => {
-    const next = !category.enabled;
-    void save({ categories: { [category.key]: next } }, t(next ? "Đã bật email “{name}”." : "Đã tắt email “{name}”.", { name: t(category.label) }));
+    void save({ categories: { [category.key]: !category.enabled } });
   };
 
   if (error) {
@@ -116,8 +111,6 @@ export function EmailSettingsManager() {
     );
   }
 
-  const enabledCount = settings.categories.filter((c) => c.enabled).length;
-  const total = settings.categories.length;
   const otpOff = !settings.enabled || settings.categories.some((c) => c.key === "step_up_code" && !c.enabled);
 
   return (
@@ -133,37 +126,30 @@ export function EmailSettingsManager() {
             disabled={busy}
             labelId="email-master-title"
             descId="email-master-desc"
-            onChange={() =>
-              void save({ enabled: !settings.enabled }, settings.enabled ? t("Đã tắt toàn bộ email.") : t("Đã bật lại email."))
-            }
+            onChange={() => void save({ enabled: !settings.enabled })}
           />
         </div>
-        <div className="email-master-foot">
-          <span
-            className={`stat-flag ${settings.enabled ? "is-ok" : "is-warn"}`}
-            title={settings.updatedAt ? t("Cập nhật lần cuối {v1}", { v1: formatDateTime(settings.updatedAt) }) : undefined}
-          >
-            {settings.enabled ? t("Đang gửi {enabledCount}/{total} loại", { enabledCount, total }) : t("Đang tắt toàn bộ")}
-          </span>
-          <div className="email-master-actions">
-            <button type="button" className="button button-outline button-sm" disabled={busy} onClick={() => setBulk(false)}>
-              {t("Tắt email hàng loạt")}
-            </button>
-            <button type="button" className="button button-outline button-sm" disabled={busy} onClick={() => setAll(false)}>
-              {t("Tắt tất cả loại")}
-            </button>
-            <button type="button" className="button button-outline button-sm" disabled={busy} onClick={() => setAll(true)}>
-              {t("Bật tất cả loại")}
-            </button>
-          </div>
+        <div
+          className="email-master-actions"
+          role="group"
+          aria-label={t("Bật/tắt nhanh")}
+          title={settings.updatedAt ? t("Cập nhật lần cuối {v1}", { v1: formatDateTime(settings.updatedAt) }) : undefined}
+        >
+          <button type="button" className="button button-outline button-sm" disabled={busy} onClick={() => setBulk(false)}>
+            {t("Tắt email hàng loạt")}
+          </button>
+          <button type="button" className="button button-outline button-sm" disabled={busy} onClick={() => setAll(false)}>
+            {t("Tắt tất cả loại")}
+          </button>
+          <button type="button" className="button button-outline button-sm" disabled={busy} onClick={() => setAll(true)}>
+            {t("Bật tất cả loại")}
+          </button>
         </div>
         {otpOff && (
           <p className="email-warning" role="note">{t("Mã OTP đang tắt — thao tác cần mã xác minh sẽ không nhận được email.")}</p>
         )}
-        {notice && (
-          <p className={notice.tone === "ok" ? "admin-notice" : "form-error"} role={notice.tone === "ok" ? "status" : "alert"}>
-            {t(notice.text)}
-          </p>
+        {saveError && (
+          <p className="form-error" role="alert">{saveError}</p>
         )}
       </section>
 

@@ -1,4 +1,4 @@
-/** Nhãn tiếng Việt cho nhật ký kiểm toán. Nhóm phải khớp `AUDIT_ACTION_GROUPS` ở backend. */
+/** Nhãn tiếng Việt cho nhật ký thao tác. Nhóm phải khớp `AUDIT_ACTION_GROUPS` ở backend. */
 
 export type AuditGroup = "auth" | "account" | "finance" | "content" | "system";
 

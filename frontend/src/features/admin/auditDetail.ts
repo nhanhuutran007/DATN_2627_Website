@@ -8,7 +8,7 @@ import { AUDIT_FIELD_LABEL } from "./auditLabels";
 import { CAMPAIGN_STATUS_LABEL, USER_ROLE_LABEL, USER_STATUS_LABEL } from "./labels";
 
 /**
- * Diễn giải phần "Chi tiết" của nhật ký kiểm toán cho admin: đổi mã trạng thái/lý do thành câu dễ hiểu,
+ * Diễn giải phần "Chi tiết" của nhật ký thao tác cho admin: đổi mã trạng thái/lý do thành câu dễ hiểu,
  * định dạng tiền/ngày, và gợi ý việc cần làm với các sự kiện cần chú ý.
  */
 

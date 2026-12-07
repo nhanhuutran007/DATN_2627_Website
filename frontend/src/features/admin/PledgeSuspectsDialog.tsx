@@ -84,7 +84,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
           {t("Các cam kết")} <b>{t("chưa thanh toán")}</b> {t("của những tài khoản đã chọn cho “")}{campaignTitle}{t("” sẽ bị hủy và trừ khỏi tiến độ. Khoản đã thanh toán không bị ảnh hưởng. Cần nhập mã xác minh gửi qua email.")}
         </>
       ),
-      label: t("Lý do (lưu nhật ký kiểm toán)"),
+      label: t("Lý do (lưu nhật ký thao tác)"),
       placeholder: t("VD: Cùng IP và tạo cùng ngày với chủ dự án, không thanh toán…"),
       minLength: 5,
       maxLength: 500,
