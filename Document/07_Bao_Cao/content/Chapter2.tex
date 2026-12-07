@@ -6,25 +6,13 @@ Chương này trình bày các kiến thức nền tảng mà đề tài sử d�
 
 \subsubsection{Khái niệm và các hình thức}
 
-Gây quỹ cộng đồng là việc một cá nhân hoặc tổ chức kêu gọi nhiều người đóng góp, mỗi người một khoản tương đối nhỏ, thông qua một nền tảng trực tuyến, để thực hiện một dự án cụ thể \citep{mollick2014dynamics}. Theo quyền lợi mà người đóng góp nhận lại, có bốn hình thức chính \citep{belleflamme2014crowdfunding}:
-
-\begin{itemize}
-    \item \textbf{Quyên góp (donation-based):} người ủng hộ không nhận lại lợi ích vật chất, thường gặp ở các dự án từ thiện, xã hội.
-    \item \textbf{Đổi quà (reward-based):} người ủng hộ nhận sản phẩm, quà tặng hoặc trải nghiệm tương ứng với mức ủng hộ; thường gặp ở dự án sáng tạo, khởi nghiệp.
-    \item \textbf{Cho vay (lending-based):} người đóng góp cho vay và nhận lại gốc kèm lãi.
-    \item \textbf{Góp vốn (equity-based):} người đóng góp nhận cổ phần của doanh nghiệp.
-\end{itemize}
+Gây quỹ cộng đồng là việc một cá nhân hoặc tổ chức kêu gọi nhiều người đóng góp, mỗi người một khoản tương đối nhỏ, thông qua một nền tảng trực tuyến, để thực hiện một dự án cụ thể \citep{mollick2014dynamics}. Theo quyền lợi mà người đóng góp nhận lại, có bốn hình thức chính \citep{belleflamme2014crowdfunding}. Ở hình thức \textbf{quyên góp} (donation-based), người ủng hộ không nhận lại lợi ích vật chất; hình thức này thường gặp ở các dự án từ thiện, xã hội. Với hình thức \textbf{đổi quà} (reward-based), người ủng hộ nhận sản phẩm, quà tặng hoặc trải nghiệm tương ứng với mức ủng hộ, thường gặp ở dự án sáng tạo, khởi nghiệp. Hai hình thức còn lại mang tính tài chính: ở hình thức \textbf{cho vay} (lending-based), người đóng góp cho vay và nhận lại gốc kèm lãi, còn ở hình thức \textbf{góp vốn} (equity-based), người đóng góp nhận cổ phần của doanh nghiệp.
 
 Góp Mầm kết hợp hai hình thức đầu: chiến dịch xã hội có thể chỉ nhận ủng hộ, còn chiến dịch khởi nghiệp có thể kèm các mức quà. Hai hình thức cho vay và góp vốn liên quan tới quy định về chứng khoán, tín dụng nên nằm ngoài phạm vi đề tài.
 
 \subsubsection{Mô hình ``giữ tất cả'' và ``tất cả hoặc không''}\label{sec:tat_ca_hoac_khong}
 
-Theo cách xử lý số tiền khi chiến dịch kết thúc, có hai mô hình \citep{cumming2020crowdfunding}:
-
-\begin{itemize}
-    \item \textbf{Giữ tất cả (keep-it-all):} chủ dự án nhận toàn bộ số tiền đã huy động dù có đạt mục tiêu hay không; mô hình này phổ biến ở các nền tảng gây quỹ từ thiện, cá nhân (ví dụ GoFundMe).
-    \item \textbf{Tất cả hoặc không (all-or-nothing):} người ủng hộ chỉ cam kết; tiền chỉ được thu khi chiến dịch đạt mục tiêu trước hạn, nếu không thì cam kết bị hủy và không ai mất tiền; đây là mô hình thường gặp ở các nền tảng gây quỹ cho dự án sáng tạo, khởi nghiệp (ví dụ Kickstarter \citep{kickstarter_rules}).
-\end{itemize}
+Theo cách xử lý số tiền khi chiến dịch kết thúc, có hai mô hình \citep{cumming2020crowdfunding}. Ở mô hình \textbf{giữ tất cả} (keep-it-all), chủ dự án nhận toàn bộ số tiền đã huy động dù có đạt mục tiêu hay không; mô hình này phổ biến ở các nền tảng gây quỹ từ thiện, cá nhân như GoFundMe. Ngược lại, ở mô hình \textbf{tất cả hoặc không} (all-or-nothing), người ủng hộ chỉ cam kết và tiền chỉ được thu khi chiến dịch đạt mục tiêu trước hạn; nếu không đạt, cam kết bị hủy và không ai mất tiền. Đây là mô hình thường gặp ở các nền tảng gây quỹ cho dự án sáng tạo, khởi nghiệp như Kickstarter \citep{kickstarter_rules}.
 
 Mô hình tất cả hoặc không giảm rủi ro cho người ủng hộ, vì một dự án thiếu vốn sẽ không phải thực hiện dở dang, và tạo động lực để chủ dự án đặt mục tiêu thực tế. \citet{cumming2020crowdfunding} cho thấy các chiến dịch theo mô hình này có xu hướng đặt mục tiêu cao hơn nhưng lại có tỷ lệ thành công cao hơn, vì cam kết không thu tiền đóng vai trò như một tín hiệu đáng tin cậy về chất lượng dự án. Từ các phân tích trên, nhóm chọn mô hình tất cả hoặc không cho Góp Mầm và điều chỉnh cho phù hợp với điều kiện thanh toán trong nước: vì chuyển khoản ngân hàng không thể ``giữ chỗ'' trước như thẻ tín dụng, người ủng hộ chỉ ghi nhận cam kết khi chiến dịch đang gây quỹ và được gửi mã QR để chuyển khoản sau khi chiến dịch đạt mục tiêu.
 
@@ -48,14 +36,7 @@ Next.js là framework xây dựng trên React \citep{nextjs_docs}. Ngoài render
 
 \subsubsection{NestJS và kiến trúc nhiều lớp}
 
-NestJS là framework Node.js viết bằng TypeScript, tổ chức ứng dụng thành các module, mỗi module gồm controller, service và provider được kết nối bằng cơ chế tiêm phụ thuộc (dependency injection) \citep{nestjs_docs}. Mỗi yêu cầu đi qua chuỗi thành phần có sẵn của framework:
-
-\begin{itemize}
-    \item \textbf{Guard:} quyết định yêu cầu có được xử lý hay không, dùng cho xác thực và phân quyền theo vai trò (JWT, RolesGuard).
-    \item \textbf{Pipe:} kiểm tra và chuyển đổi dữ liệu đầu vào theo đối tượng truyền dữ liệu (DTO) khai báo bằng \texttt{class-validator}.
-    \item \textbf{Interceptor:} bọc quanh việc xử lý, ví dụ ẩn các trường nhạy cảm (mật khẩu đã băm, trạng thái khóa) trước khi trả kết quả cho máy khách.
-    \item \textbf{Controller -- Service -- Repository:} controller nhận yêu cầu HTTP, service chứa nghiệp vụ, repository truy cập cơ sở dữ liệu qua ORM.
-\end{itemize}
+NestJS là framework Node.js viết bằng TypeScript, tổ chức ứng dụng thành các module, mỗi module gồm controller, service và provider được kết nối bằng cơ chế tiêm phụ thuộc (dependency injection) \citep{nestjs_docs}. Mỗi yêu cầu đi qua một chuỗi thành phần có sẵn của framework. Đầu tiên, \textbf{guard} quyết định yêu cầu có được xử lý hay không và được dùng cho xác thực, phân quyền theo vai trò (JWT, RolesGuard). Tiếp theo, \textbf{pipe} kiểm tra và chuyển đổi dữ liệu đầu vào theo đối tượng truyền dữ liệu (DTO) khai báo bằng \texttt{class-validator}. \textbf{Interceptor} bọc quanh việc xử lý, chẳng hạn ẩn các trường nhạy cảm (mật khẩu đã băm, trạng thái khóa) trước khi trả kết quả cho máy khách. Phần xử lý chính được chia theo ba lớp \textbf{controller -- service -- repository}: controller nhận yêu cầu HTTP, service chứa nghiệp vụ và repository truy cập cơ sở dữ liệu qua ORM.
 
 TypeORM là thư viện ánh xạ đối tượng -- quan hệ (ORM) cho TypeScript, cho phép khai báo bảng dưới dạng lớp thực thể và thay đổi lược đồ cơ sở dữ liệu bằng migration có thứ tự, có hàm hoàn tác \citep{typeorm_docs}. ORM sinh truy vấn có tham số nên hạn chế được tấn công chèn mã SQL.
 
@@ -85,13 +66,7 @@ Cổng thanh toán báo kết quả cho nền tảng qua thông báo thanh toán
 
 \subsubsection{Idempotency, cập nhật có điều kiện và khóa phân tán}
 
-Trong hệ thống phân tán, một yêu cầu có thể bị gửi lại (người dùng bấm hai lần, mạng chập chờn, cổng thanh toán gửi IPN lặp). Các kỹ thuật sau giúp mỗi giao dịch chỉ được ghi nhận đúng một lần \citep{kleppmann2017ddia}:
-
-\begin{itemize}
-    \item \textbf{Khóa idempotency:} client gửi kèm một khóa duy nhất cho mỗi thao tác; máy chủ gặp lại khóa đã xử lý thì trả về kết quả cũ thay vì tạo bản ghi mới.
-    \item \textbf{Cập nhật có điều kiện:} câu lệnh cập nhật chỉ đổi trạng thái khi bản ghi vẫn đang ở trạng thái mong đợi (ví dụ \texttt{UPDATE \ldots{} WHERE status = 'pending'}); khi hai tiến trình xử lý đồng thời, chỉ một tiến trình cập nhật thành công, tiến trình còn lại thấy số dòng bị ảnh hưởng bằng 0 và bỏ qua.
-    \item \textbf{Khóa có thời hạn thuê (lease):} khi nhiều bản ứng dụng cùng chạy tác vụ định kỳ, mỗi lượt chỉ bản nào giành được khóa mới được chạy; khóa tự hết hạn sau một khoảng thời gian để không bị kẹt khi tiến trình giữ khóa gặp sự cố.
-\end{itemize}
+Trong hệ thống phân tán, một yêu cầu có thể bị gửi lại (người dùng bấm hai lần, mạng chập chờn, cổng thanh toán gửi IPN lặp). Ba kỹ thuật sau giúp mỗi giao dịch chỉ được ghi nhận đúng một lần \citep{kleppmann2017ddia}. Với \textbf{khóa idempotency}, client gửi kèm một khóa duy nhất cho mỗi thao tác; khi gặp lại khóa đã xử lý, máy chủ trả về kết quả cũ thay vì tạo bản ghi mới. Với \textbf{cập nhật có điều kiện}, câu lệnh cập nhật chỉ đổi trạng thái khi bản ghi vẫn đang ở trạng thái mong đợi (ví dụ \texttt{UPDATE \ldots{} WHERE status = 'pending'}); khi hai tiến trình xử lý đồng thời, chỉ một tiến trình cập nhật thành công, tiến trình còn lại thấy số dòng bị ảnh hưởng bằng 0 và bỏ qua. Cuối cùng, \textbf{khóa có thời hạn thuê} (lease) được dùng khi nhiều bản ứng dụng cùng chạy tác vụ định kỳ: mỗi lượt chỉ bản nào giành được khóa mới được chạy, và khóa tự hết hạn sau một khoảng thời gian để không bị kẹt khi tiến trình giữ khóa gặp sự cố.
 
 \subsubsection{Các rủi ro bảo mật ứng dụng web}
 
@@ -111,16 +86,11 @@ Mô hình đơn giản, dễ giải thích và thường được dùng làm ph�
 
 \subsubsection{Cây quyết định và các phương pháp tổ hợp}
 
-Cây quyết định chia không gian đặc trưng thành các vùng bằng chuỗi điều kiện, nắm bắt tốt quan hệ phi tuyến và tương tác giữa các đặc trưng nhưng dễ quá khớp. Hai cách tổ hợp nhiều cây phổ biến là:
-
-\begin{itemize}
-    \item \textbf{Rừng ngẫu nhiên (Random Forest):} huấn luyện nhiều cây độc lập trên các mẫu bootstrap và tập con đặc trưng ngẫu nhiên, rồi lấy trung bình dự đoán của các cây để giảm phương sai \citep{breiman2001rf}.
-    \item \textbf{Tăng cường gradient (Gradient Boosting):} xây dựng các cây \emph{tuần tự}, mỗi cây mới học phần sai số còn lại của các cây trước theo hướng giảm gradient của hàm mất mát \citep{friedman2001gbm}:
-    \begin{equation}
-        F_m(\mathbf{x}) = F_{m-1}(\mathbf{x}) + \eta \, h_m(\mathbf{x}), \qquad h_m \approx -\left.\frac{\partial L(y, F)}{\partial F}\right|_{F = F_{m-1}}
-    \end{equation}
-    trong đó $\eta$ là tốc độ học và $h_m$ là cây thứ $m$.
-\end{itemize}
+Cây quyết định chia không gian đặc trưng thành các vùng bằng chuỗi điều kiện, nắm bắt tốt quan hệ phi tuyến và tương tác giữa các đặc trưng nhưng dễ quá khớp. Có hai cách tổ hợp nhiều cây phổ biến. \textbf{Rừng ngẫu nhiên} (Random Forest) huấn luyện nhiều cây độc lập trên các mẫu bootstrap và tập con đặc trưng ngẫu nhiên, rồi lấy trung bình dự đoán của các cây để giảm phương sai \citep{breiman2001rf}. Trong khi đó, \textbf{tăng cường gradient} (Gradient Boosting) xây dựng các cây \emph{tuần tự}, mỗi cây mới học phần sai số còn lại của các cây trước theo hướng giảm gradient của hàm mất mát \citep{friedman2001gbm}:
+\begin{equation}
+    F_m(\mathbf{x}) = F_{m-1}(\mathbf{x}) + \eta \, h_m(\mathbf{x}), \qquad h_m \approx -\left.\frac{\partial L(y, F)}{\partial F}\right|_{F = F_{m-1}}
+\end{equation}
+trong đó $\eta$ là tốc độ học và $h_m$ là cây thứ $m$.
 
 \textbf{HistGradientBoosting} của scikit-learn là một bản tăng cường gradient lấy cảm hứng từ LightGBM \citep{ke2017lightgbm}: các giá trị đặc trưng liên tục được gom vào tối đa 255 khoảng (histogram) trước khi tìm điểm chia, nhờ đó huấn luyện nhanh trên hàng trăm nghìn mẫu, hỗ trợ trực tiếp giá trị thiếu và đặc trưng phân loại. Đây là mô hình chính của đề tài cho cả dự đoán thành công và phát hiện gian lận.
 
@@ -138,20 +108,19 @@ Với dữ liệu có yếu tố thời gian, việc chia ngẫu nhiên tập hu
 
 \subsubsection{Thước đo đánh giá mô hình phân loại}
 
-\begin{itemize}
-    \item \textbf{ROC-AUC:} diện tích dưới đường cong ROC (tỷ lệ dương thật theo tỷ lệ dương giả khi thay đổi ngưỡng), bằng xác suất một mẫu dương ngẫu nhiên được chấm điểm cao hơn một mẫu âm ngẫu nhiên \citep{fawcett2006roc}. Giá trị 0,5 tương đương đoán ngẫu nhiên, 1 là xếp hạng hoàn hảo.
-    \item \textbf{PR-AUC:} diện tích dưới đường cong độ chính xác -- độ phủ. Với dữ liệu mất cân bằng như gian lận (khoảng 3,5\% giao dịch), PR-AUC phản ánh chất lượng tốt hơn ROC-AUC; mốc so sánh là tỷ lệ lớp dương, tức điểm của một bộ phân loại đoán ngẫu nhiên \citep{saito2015pr}.
-    \item \textbf{Brier score:} sai số bình phương trung bình giữa xác suất dự đoán $p_i$ và nhãn thật $y_i$, càng nhỏ càng tốt \citep{brier1950verification}:
-    \begin{equation}
-        \text{Brier} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2
-    \end{equation}
-    \item \textbf{Sai số hiệu chuẩn kỳ vọng (ECE):} chia các dự đoán vào $M$ khoảng xác suất $B_m$, rồi lấy trung bình có trọng số độ chênh giữa tỷ lệ thực tế $\text{acc}(B_m)$ và xác suất dự đoán trung bình $\text{conf}(B_m)$ \citep{guo2017calibration}:
-    \begin{equation}
-        \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
-    \end{equation}
-    Một mô hình được hiệu chuẩn tốt khi trong các chiến dịch được dự đoán 70\%, khoảng 70\% thực sự thành công. Khi xác suất bị lệch, có thể hiệu chỉnh bằng hồi quy isotonic hoặc hàm sigmoid \citep{niculescu2005predicting}.
-    \item \textbf{Mức quan trọng hoán vị (permutation importance):} đo mức giảm hiệu năng khi xáo trộn ngẫu nhiên giá trị của một đặc trưng, cho biết mô hình dựa vào đặc trưng đó đến đâu \citep{breiman2001rf}.
-\end{itemize}
+Thước đo đầu tiên là \textbf{ROC-AUC}, diện tích dưới đường cong ROC (tỷ lệ dương thật theo tỷ lệ dương giả khi thay đổi ngưỡng), bằng xác suất một mẫu dương ngẫu nhiên được chấm điểm cao hơn một mẫu âm ngẫu nhiên \citep{fawcett2006roc}; giá trị 0,5 tương đương đoán ngẫu nhiên, 1 là xếp hạng hoàn hảo. \textbf{PR-AUC} là diện tích dưới đường cong độ chính xác -- độ phủ. Với dữ liệu mất cân bằng như gian lận (khoảng 3,5\%), PR-AUC phản ánh chất lượng tốt hơn ROC-AUC; mốc so sánh là tỷ lệ lớp dương, tức điểm của một bộ phân loại đoán ngẫu nhiên \citep{saito2015pr}.
+
+Để đánh giá độ tin cậy của xác suất, đề tài dùng \textbf{Brier score}, sai số bình phương trung bình giữa xác suất dự đoán $p_i$ và nhãn thật $y_i$ \citep{brier1950verification}, càng nhỏ càng tốt:
+\begin{equation}
+    \text{Brier} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2
+\end{equation}
+Bên cạnh đó là \textbf{sai số hiệu chuẩn kỳ vọng} (ECE): các dự đoán được chia vào $M$ khoảng xác suất $B_m$, rồi lấy trung bình có trọng số độ chênh giữa tỷ lệ thực tế $\text{acc}(B_m)$ và xác suất dự đoán trung bình $\text{conf}(B_m)$ \citep{guo2017calibration}:
+\begin{equation}
+    \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
+\end{equation}
+Một mô hình được hiệu chuẩn tốt khi trong các chiến dịch được dự đoán 70\%, khoảng 70\% thực sự thành công. Khi xác suất bị lệch, có thể hiệu chỉnh bằng hồi quy isotonic hoặc hàm sigmoid \citep{niculescu2005predicting}.
+
+Để giải thích mô hình, đề tài dùng \textbf{mức quan trọng hoán vị} (permutation importance), đo mức giảm hiệu năng khi xáo trộn ngẫu nhiên giá trị của một đặc trưng, cho biết mô hình dựa vào đặc trưng đó đến đâu \citep{breiman2001rf}.
 
 Với hệ gợi ý, đề tài dùng \textbf{Hit@K} (tỷ lệ trường hợp mục đúng nằm trong $K$ mục đầu) và \textbf{MRR} (trung bình nghịch đảo thứ hạng của mục đúng):
 \begin{equation}

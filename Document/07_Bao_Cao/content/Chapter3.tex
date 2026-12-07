@@ -152,14 +152,14 @@ Thiết kế này tuân theo nguyên tắc thanh toán không dùng tiền mặt
 \hinhngang{ST02_TrangThaiGiaoDich.png}{Sơ đồ trạng thái giao dịch ủng hộ}{fig:st02}
 \hinhngang{SD05_TaiTroDuAn.png}{Sơ đồ tuần tự cam kết ủng hộ}{fig:sd05}
 \hinhngang{SD06_TatToanCamKet.png}{Sơ đồ tuần tự tất toán cam kết khi chiến dịch khép lại}{fig:sd06}
-\hinhngang{SD12_TaiTroQuaSePay_P1.png}{Sơ đồ tuần tự thanh toán qua SePay (phần 1)}{fig:sd12}
-\hinhngang{SD12_TaiTroQuaSePay_P2.png}{Sơ đồ tuần tự thanh toán qua SePay (phần 2)}{fig:sd12b}
+\hinhngang{SD12_TaiTroQuaSePay_P1.png}{Sơ đồ tuần tự thanh toán qua SePay, phần 1}{fig:sd12}
+\hinhngang{SD12_TaiTroQuaSePay_P2.png}{Sơ đồ tuần tự thanh toán qua SePay, phần 2}{fig:sd12b}
 
 \subsubsection{Hoàn tiền và giải ngân}
 
 Chính sách hoàn tiền là hệ quả trực tiếp của mô hình tất cả hoặc không đã chọn ở Mục~\ref{sec:tat_ca_hoac_khong}: vì tiền chỉ được thu khi chiến dịch đạt mục tiêu, người ủng hộ không tự yêu cầu hoàn tiền. Trước khi chiến dịch kết thúc, họ có thể rút cam kết; chiến dịch không đạt hoặc bị hủy thì cam kết tự được giải phóng mà không trừ tiền. Hoàn tiền chỉ là nghiệp vụ ngoại lệ khi tiền đã thu nhưng chưa giải ngân, chẳng hạn quản trị viên dừng một chiến dịch gian lận sau khi đã thu: hệ thống mở hồ sơ hoàn cho từng khoản, người ủng hộ bổ sung tài khoản nhận (cần OTP), quản trị viên chuyển khoản trả lại rồi nhập mã giao dịch thật làm bằng chứng, vì SePay không có API chi tiền. Khi chiến dịch thành công, quản trị viên giải ngân \emph{đúng một lần} vào tài khoản nhận tiền mà chủ dự án đã khai báo; sau giải ngân, khoản ủng hộ của chiến dịch không còn được hoàn (Hình~\ref{fig:ad06}, Hình~\ref{fig:ad14}).
 
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD06_HoanTien.png}{Sơ đồ hoạt động hoàn tiền (ngoại lệ do quản trị viên xử lý)}{fig:ad06}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD06_HoanTien.png}{Sơ đồ hoạt động hoàn tiền do quản trị viên xử lý}{fig:ad06}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD14_GiaiNganChoChuDuAn.png}{Sơ đồ hoạt động giải ngân cho chủ dự án}{fig:ad14}
 
 \subsubsection{Minh bạch tiến độ và chi tiêu}
@@ -521,10 +521,10 @@ Giao diện được thiết kế theo hướng tối giản, tập trung vào t
 
 Wireframe của các trang chính được trình bày từ Hình~\ref{fig:w01} đến Hình~\ref{fig:w07}.
 
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P1.png}{Wireframe trang chủ (phần 1)}{fig:w01}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P2.png}{Wireframe trang chủ (phần 2)}{fig:w01b}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P1.png}{Wireframe trang chủ, phần 1}{fig:w01}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P2.png}{Wireframe trang chủ, phần 2}{fig:w01b}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W02_DanhSachDuAn.png}{Wireframe trang danh sách dự án}{fig:w02}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P1.png}{Wireframe trang chi tiết dự án (phần 1)}{fig:w03}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P2.png}{Wireframe trang chi tiết dự án (phần 2)}{fig:w03b}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P1.png}{Wireframe trang chi tiết dự án, phần 1}{fig:w03}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P2.png}{Wireframe trang chi tiết dự án, phần 2}{fig:w03b}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W04_DangNhap.png}{Wireframe trang đăng nhập}{fig:w04}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W07_TaoChienDich.png}{Wireframe trang tạo chiến dịch}{fig:w07}

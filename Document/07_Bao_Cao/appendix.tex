@@ -10,9 +10,9 @@ Phụ lục bổ sung các nội dung không đưa vào phần chính của báo
 
 \subsection*{A.1 Xử lý thông báo thanh toán IPN của SePay}
 
-Khối lệnh~\ref{lst:ipn} trích phương thức xử lý IPN trong \texttt{DonationsService}. Mọi trường hợp không hợp lệ đều được ghi nhật ký kiểm toán; chỉ thông báo đã thanh toán, đúng loại tiền và đúng số tiền mới được chuyển sang bước cập nhật có điều kiện \texttt{applyPaymentResult}.
+Khối lệnh~\ref{lst:ipn} trích phương thức xử lý IPN trong \texttt{DonationsService} (tệp \path{backend/src/modules/donations/donations.service.ts}). Mọi trường hợp không hợp lệ đều được ghi nhật ký kiểm toán; chỉ thông báo đã thanh toán, đúng loại tiền và đúng số tiền mới được chuyển sang bước cập nhật có điều kiện \texttt{applyPaymentResult}.
 
-\begin{lstlisting}[style=customcode, language=TypeScript, caption={Xử lý IPN của SePay (backend/src/modules/donations/donations.service.ts)}, label={lst:ipn}]
+\begin{lstlisting}[style=customcode, language=TypeScript, caption={Xử lý IPN của SePay}, label={lst:ipn}]
 async handleSepayIpn(body: unknown, secretKey: string | undefined): Promise<SepayIpnResult> {
   if (!this.sepay || !this.sepay.verifyIpnSecret(secretKey)) {
     await this.auditService.record({
@@ -40,9 +40,9 @@ async handleSepayIpn(body: unknown, secretKey: string | undefined): Promise<Sepa
 
 \subsection*{A.2 Khóa tác vụ định kỳ khi chạy nhiều bản backend}
 
-Decorator \texttt{@ExclusiveJob} (Khối lệnh~\ref{lst:lock}) bọc phương thức của tác vụ: chỉ bản backend giành được khóa mới chạy lượt đó. Câu lệnh SQL chỉ ghi đè chủ khóa khi khóa đã hết hạn, sau đó tiến trình đọc lại cột \path{locked_by} để biết mình có phải chủ khóa hay không; chỉ tiến trình giữ khóa mới chạy tác vụ.
+Decorator \texttt{@ExclusiveJob} (Khối lệnh~\ref{lst:lock}, thư mục \path{backend/src/common/scheduler}) bọc phương thức của tác vụ: chỉ bản backend giành được khóa mới chạy lượt đó. Câu lệnh SQL chỉ ghi đè chủ khóa khi khóa đã hết hạn, sau đó tiến trình đọc lại cột \path{locked_by} để biết mình có phải chủ khóa hay không; chỉ tiến trình giữ khóa mới chạy tác vụ.
 
-\begin{lstlisting}[style=customcode, language=TypeScript, caption={Decorator ExclusiveJob và câu lệnh giành khóa (backend/src/common/scheduler)}, label={lst:lock}]
+\begin{lstlisting}[style=customcode, language=TypeScript, caption={Decorator ExclusiveJob và câu lệnh giành khóa}, label={lst:lock}]
 const ACQUIRE_SQL = `
   INSERT INTO scheduler_locks (name, locked_until, locked_by)
   VALUES (?, DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? SECOND), ?)
@@ -82,9 +82,9 @@ async settle(): Promise<void> { /* ... */ }
 
 \subsection*{A.3 Giải thích dự đoán theo từng chiến dịch}
 
-Khối lệnh~\ref{lst:explain} trích hàm tính mức ảnh hưởng của từng đặc trưng trong dịch vụ AI: thay giá trị của một đặc trưng bằng lưới giá trị tham chiếu, giữ nguyên các đặc trưng khác, lấy trung bình xác suất làm mặt bằng và báo phần chênh lệch.
+Khối lệnh~\ref{lst:explain} trích hàm tính mức ảnh hưởng của từng đặc trưng trong dịch vụ AI (tệp \path{ai-service/app/services/predictor.py}): thay giá trị của một đặc trưng bằng lưới giá trị tham chiếu, giữ nguyên các đặc trưng khác, lấy trung bình xác suất làm mặt bằng và báo phần chênh lệch.
 
-\begin{lstlisting}[style=customcode, language=Python, caption={Tính yếu tố ảnh hưởng của dự đoán (ai-service/app/services/predictor.py)}, label={lst:explain}]
+\begin{lstlisting}[style=customcode, language=Python, caption={Tính yếu tố ảnh hưởng của dự đoán}, label={lst:explain}]
 def _explain(self, model, vector, names, category_options, category_grid, probability):
     actual = np.asarray(vector, dtype=float)
     column = self._category_column(names)
