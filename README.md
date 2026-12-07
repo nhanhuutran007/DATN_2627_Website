@@ -614,6 +614,7 @@ DATN_2627_Website/
   - `/dang-ky` dùng chung thẻ của `/dang-nhap` (bỏ `RegisterForm`).
   - Tạo chiến dịch 8 bước theo thứ tự: thông tin chung → giới thiệu dự án (tên, mô tả ngắn, ảnh, video) → câu chuyện và rủi ro → kế hoạch sử dụng vốn theo mốc → mục tiêu và thời hạn (nút dùng tổng ngân sách các mốc làm mục tiêu) → quà tri ân → tài khoản nhận tiền → kiểm tra và gửi duyệt.
   - Mỗi lĩnh vực ở `/bat-dau-gay-quy` có biểu tượng riêng; sửa chữ rớt dòng ở tiêu đề trang chủ và trang tạo chiến dịch.
+- Giao diện tiếng Anh đợt 2 (07/12/2026, không cần migration): mọi trang ngoài khu quản trị đã có bản tiếng Anh — trình tạo chiến dịch, dashboard, cài đặt, thông báo, tổ chức, biên nhận, tìm kiếm, trang tĩnh; tiêu đề tab (`generateMetadata`), tên lĩnh vực, nhãn bộ lọc, loại hình tổ chức, chú thích ảnh, thông báo kiểm tra ô nhập; số tiền rút gọn theo ngôn ngữ (`formatVndShort(value, locale)`: "2,9 tỷ" / "2.9 billion ₫"). Còn tiếng Việt: trang quản trị, thông báo lỗi từ máy chủ, nội dung người dùng. Kèm: tiêu đề h1–h4 `text-wrap: pretty`, tắt nút con mắt có sẵn của Edge ở ô mật khẩu, bỏ phụ đề mục nổi bật trang chủ, câu dẫn trang đăng ký mới.
 
 _Cập nhật lần cuối: 07/12/2026._
 
