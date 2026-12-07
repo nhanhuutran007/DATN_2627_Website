@@ -42,6 +42,10 @@ export type Organization = {
   createdAt: string;
   /** Chỉ có ở API của người đại diện và admin. */
   documentUrl?: string;
+  /** Tài khoản ngân hàng đứng tên tổ chức (chỉ người đại diện và admin); null = hồ sơ cũ chưa khai báo. */
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankAccountName?: string | null;
   reviewNotes?: string | null;
   reviewedAt?: string | null;
   /** Kèm theo ở danh bạ công khai và danh sách admin. */
@@ -65,6 +69,9 @@ export type OrganizationPayload = {
   logoUrl?: string;
   documentUrl: string;
   representativeTitle: string;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountName: string;
 };
 
 export type OrganizationPage = { items: Organization[]; total: number; limit: number; offset: number };
@@ -80,6 +87,19 @@ export function toPicked(organization: Organization): PickedOrganization {
     logoUrl: organization.logoUrl ?? null,
     province: organization.province,
   };
+}
+
+/** Tổ chức đã xác minh mình được tạo dự án cho (người đại diện hoặc cộng tác viên), kèm tài khoản nhận tiền. */
+export type FundableOrganization = PickedOrganization & {
+  province: string;
+  role: "representative" | "collaborator";
+  bankName: string | null;
+  bankAccountNumber: string | null;
+  bankAccountName: string | null;
+};
+
+export function fetchFundableOrganizations(): Promise<FundableOrganization[]> {
+  return api.get<FundableOrganization[]>("/organizations/fundable");
 }
 
 export type ReviewDecision = "verified" | "needs_info" | "rejected" | "suspended";

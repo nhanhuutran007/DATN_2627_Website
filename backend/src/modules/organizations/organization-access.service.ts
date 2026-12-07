@@ -11,8 +11,8 @@ import { Organization, OrganizationStatus } from "./entities/organization.entity
  * Kiểm tra quyền dùng chung cho mọi module quản lý chiến dịch. Chủ chiến dịch và admin
  * luôn được phép. Ngoài ra, với chiến dịch của một tổ chức (không bị tạm ngưng) do chính
  * người đại diện tạo, cộng tác viên đang hoạt động có quyền nào thì làm được việc đó.
- * Cộng tác viên không tự tạo chiến dịch cho tổ chức (xem `assertCanReceiveCampaigns`);
- * chiến dịch người khác tạo để gây quỹ cho tổ chức chỉ thuộc về người tạo.
+ * Cộng tác viên đang hoạt động cũng tạo được chiến dịch cho tổ chức (xem `assertCanReceiveCampaigns`);
+ * chiến dịch đó thuộc về chính cộng tác viên, người ngoài tổ chức thì không tạo được.
  */
 @Injectable()
 export class OrganizationAccessService {
@@ -60,8 +60,9 @@ export class OrganizationAccessService {
     return this.memberRepo.findOne({ where: { organizationId, userId, status: MemberStatus.ACTIVE } });
   }
 
-  /** Đang là cộng tác viên hoặc có lời mời chờ nhận của tổ chức. */
-  isMemberOrInvited(organizationId: string, userId: string): Promise<boolean> {
-    return this.memberRepo.exists({ where: { organizationId, userId } });
+  /** Tổ chức mà người dùng đang là cộng tác viên (đã nhận lời mời). */
+  async activeOrganizationIds(userId: string): Promise<string[]> {
+    const rows = await this.memberRepo.find({ where: { userId, status: MemberStatus.ACTIVE }, select: { organizationId: true } });
+    return rows.map((row) => row.organizationId);
   }
 }

@@ -49,6 +49,13 @@ export class OrganizationsController {
     return this.organizationsService.listMine(user);
   }
 
+  /** Tổ chức đã xác minh mình được tạo dự án cho (đại diện/cộng tác viên), kèm tài khoản ngân hàng. */
+  @Get("fundable")
+  @UseGuards(JwtAuthGuard)
+  fundable(@GetCurrentUser() user: User) {
+    return this.organizationsService.listFundable(user);
+  }
+
   @Get(":slug")
   findOne(@Param("slug") slug: string) {
     return this.organizationsService.findPublic(slug);

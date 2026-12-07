@@ -21,6 +21,12 @@ import { OrganizationStatus, OrganizationType } from "../entities/organization.e
 
 const trim = ({ value }: TransformFnParams): unknown => (typeof value === "string" ? value.trim() : value);
 const PHONE = /^\+?[0-9 .-]{8,20}$/;
+/** Chuẩn hóa giống `RefundBankInfoDto`: số tài khoản bỏ khoảng trắng/dấu, tên chủ tài khoản viết hoa. */
+const accountDigits = ({ value }: TransformFnParams): unknown => (typeof value === "string" ? value.replace(/[\s.-]/g, "") : value);
+const accountName = ({ value }: TransformFnParams): unknown =>
+  typeof value === "string" ? value.trim().replace(/\s+/g, " ").toUpperCase() : value;
+const ACCOUNT_NUMBER = /^\d{6,19}$/;
+const ACCOUNT_NAME = /^[\p{L} ]+$/u;
 
 /** Thông tin giới thiệu: người đại diện sửa được cả khi tổ chức đã xác minh. */
 class OrganizationProfileFields {
@@ -143,6 +149,25 @@ export class CreateOrganizationDto {
   @MinLength(2)
   @MaxLength(100)
   representativeTitle!: string;
+
+  /** Tài khoản ngân hàng đứng tên tổ chức: dự án gây quỹ cho tổ chức chỉ nhận tiền vào đây. */
+  @Transform(trim)
+  @IsString()
+  @MinLength(2, { message: "Tên ngân hàng cần ít nhất 2 ký tự." })
+  @MaxLength(100)
+  bankName!: string;
+
+  @Transform(accountDigits)
+  @IsString()
+  @Matches(ACCOUNT_NUMBER, { message: "Số tài khoản chỉ gồm 6–19 chữ số." })
+  bankAccountNumber!: string;
+
+  @Transform(accountName)
+  @IsString()
+  @MinLength(3, { message: "Tên chủ tài khoản cần từ 3 đến 70 ký tự." })
+  @MaxLength(70, { message: "Tên chủ tài khoản cần từ 3 đến 70 ký tự." })
+  @Matches(ACCOUNT_NAME, { message: "Tên chủ tài khoản chỉ gồm chữ cái và khoảng trắng, không chứa chữ số." })
+  bankAccountName!: string;
 }
 
 /**
@@ -185,6 +210,27 @@ export class UpdateOrganizationDto extends OrganizationProfileFields {
   @MinLength(2)
   @MaxLength(100)
   representativeTitle?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(2, { message: "Tên ngân hàng cần ít nhất 2 ký tự." })
+  @MaxLength(100)
+  bankName?: string;
+
+  @IsOptional()
+  @Transform(accountDigits)
+  @IsString()
+  @Matches(ACCOUNT_NUMBER, { message: "Số tài khoản chỉ gồm 6–19 chữ số." })
+  bankAccountNumber?: string;
+
+  @IsOptional()
+  @Transform(accountName)
+  @IsString()
+  @MinLength(3, { message: "Tên chủ tài khoản cần từ 3 đến 70 ký tự." })
+  @MaxLength(70, { message: "Tên chủ tài khoản cần từ 3 đến 70 ký tự." })
+  @Matches(ACCOUNT_NAME, { message: "Tên chủ tài khoản chỉ gồm chữ cái và khoảng trắng, không chứa chữ số." })
+  bankAccountName?: string;
 }
 
 export const REVIEW_DECISIONS = [

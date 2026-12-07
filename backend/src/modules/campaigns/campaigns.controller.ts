@@ -21,6 +21,7 @@ import { RolesGuard } from "../auth/guards/roles.guard";
 import { CategoriesService } from "../categories/categories.service";
 import { OrganizationsService } from "../organizations/organizations.service";
 import { User, UserRole } from "../users/entities/user.entity";
+import { CampaignPayoutService } from "./campaign-payout.service";
 import { CampaignsService } from "./campaigns.service";
 import {
   CampaignQueryDto,
@@ -38,6 +39,7 @@ export class CampaignsController {
     private readonly campaignsService: CampaignsService,
     private readonly categoriesService: CategoriesService,
     private readonly organizationsService: OrganizationsService,
+    private readonly payoutService: CampaignPayoutService,
   ) {}
 
   @Get()
@@ -49,6 +51,13 @@ export class CampaignsController {
   @UseGuards(JwtAuthGuard)
   findMine(@Query() query: CampaignQueryDto, @GetCurrentUser() user: User) {
     return this.campaignsService.findAll(query, user.id);
+  }
+
+  /** Người đại diện tổ chức: dự án cộng tác viên tạo đã được duyệt, chờ mình phát hành. */
+  @Get("awaiting-publish")
+  @UseGuards(JwtAuthGuard)
+  awaitingPublish(@GetCurrentUser() user: User) {
+    return this.campaignsService.listAwaitingPublish(user);
   }
 
   /** Thống kê công khai toàn nền tảng (tính từ dữ liệu thật, không số mô phỏng). */
@@ -76,8 +85,13 @@ export class CampaignsController {
   @UseGuards(JwtAuthGuard, NonAdminGuard)
   async create(@Body() dto: CreateCampaignDto, @GetCurrentUser() user: User) {
     await this.categoriesService.assertUsable(dto.category);
-    if (dto.organizationId) await this.organizationsService.assertCanReceiveCampaigns(dto.organizationId, user);
-    return this.campaignsService.create(dto, user);
+    const organization = dto.organizationId
+      ? await this.organizationsService.assertCanReceiveCampaigns(dto.organizationId, user)
+      : null;
+    const campaign = await this.campaignsService.create(dto, user);
+    // Gây quỹ cho tổ chức: tài khoản nhận tiền luôn là tài khoản của tổ chức.
+    if (organization) await this.payoutService.useOrganizationAccount(campaign.id, organization, user);
+    return campaign;
   }
 
   @Patch(":id")
@@ -90,17 +104,28 @@ export class CampaignsController {
     if (dto.category !== undefined) {
       await this.categoriesService.assertUsable(dto.category);
     }
-    if (dto.organizationId) await this.organizationsService.assertCanReceiveCampaigns(dto.organizationId, user);
-    return this.campaignsService.update(id, dto, user);
+    const organization = dto.organizationId
+      ? await this.organizationsService.assertCanReceiveCampaigns(dto.organizationId, user)
+      : null;
+    const campaign = await this.campaignsService.update(id, dto, user);
+    if (organization) await this.payoutService.useOrganizationAccount(campaign.id, organization, user);
+    return campaign;
   }
 
   @Post(":id/submit")
   @UseGuards(JwtAuthGuard, NonAdminGuard)
-  submit(@Param("id", ParseUUIDPipe) id: string, @GetCurrentUser() user: User) {
+  async submit(@Param("id", ParseUUIDPipe) id: string, @GetCurrentUser() user: User) {
+    // Kiểm tra lại lúc gửi duyệt: chặn cả bản nháp cũ đã gắn tổ chức trước khi có quy tắc này,
+    // hoặc người tạo đã rời đội ngũ; đồng bộ tài khoản nhận tiền theo tài khoản hiện tại của tổ chức.
+    const current = await this.campaignsService.findById(id);
+    if (current.organizationId && current.ownerId === user.id) {
+      const organization = await this.organizationsService.assertCanReceiveCampaigns(current.organizationId, user);
+      await this.payoutService.useOrganizationAccount(id, organization, user);
+    }
     return this.campaignsService.submitForReview(id, user);
   }
 
-  /** Chủ dự án tự phát hành sau khi được duyệt (approved → active); có thể chọn lại ngày kết thúc. */
+  /** Chủ dự án (dự án tổ chức: người đại diện tổ chức) tự phát hành sau khi được duyệt (approved → active); có thể chọn lại ngày kết thúc. */
   @Post(":id/publish")
   @UseGuards(JwtAuthGuard, NonAdminGuard)
   publish(

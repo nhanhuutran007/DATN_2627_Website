@@ -44,6 +44,10 @@ const DAY_MS = 86_400_000;
 
 type Task = { key: string; icon: IconName; text: string; href: string };
 
+/** Dự án của tổ chức mà mình không phải người đại diện: chỉ người đại diện tổ chức phát hành được. */
+const awaitsRepresentative = (c: ApiCampaign) =>
+  Boolean(c.organization?.representativeId && c.ownerId && c.organization.representativeId !== c.ownerId);
+
 /** Câu việc cần làm đã dịch; tên chiến dịch điền qua `{title}` để từ điển khớp được câu gốc. */
 function buildTasks(campaigns: ApiCampaign[], t: Translator): Task[] {
   const now = Date.now();
@@ -55,7 +59,9 @@ function buildTasks(campaigns: ApiCampaign[], t: Translator): Task[] {
     if (c.status === "needs_info") {
       tasks.push({ key: `${c.id}-info`, icon: "message", text: t("Quản trị viên yêu cầu bổ sung cho “{title}”.", { title: c.title }), href: "#chien-dich" });
     }
-    if (c.status === "approved") {
+    if (c.status === "approved" && awaitsRepresentative(c)) {
+      tasks.push({ key: `${c.id}-publish`, icon: "clock", text: t("“{title}” đã được duyệt, đang chờ người đại diện tổ chức phát hành.", { title: c.title }), href: "#chien-dich" });
+    } else if (c.status === "approved") {
       tasks.push({ key: `${c.id}-publish`, icon: "check", text: t("“{title}” đã được duyệt — bấm Phát hành khi bạn sẵn sàng mở gây quỹ.", { title: c.title }), href: "#chien-dich" });
     }
     if (c.status === "pending") {
@@ -245,7 +251,10 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                     {t("Xóa")}
                   </button>
                 )}
-                {c.status === "approved" && (
+                {c.status === "approved" && awaitsRepresentative(c) && (
+                  <span className="tag tag-blue">{t("Chờ người đại diện tổ chức phát hành")}</span>
+                )}
+                {c.status === "approved" && !awaitsRepresentative(c) && (
                   <button
                     className="button button-primary button-sm"
                     type="button"

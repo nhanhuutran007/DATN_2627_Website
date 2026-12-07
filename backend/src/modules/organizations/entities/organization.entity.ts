@@ -73,6 +73,22 @@ export class Organization extends BaseEntity {
   @Column({ name: "document_url", length: 500 })
   documentUrl!: string;
 
+  /**
+   * Tài khoản ngân hàng đứng tên tổ chức: dự án gây quỹ cho tổ chức chỉ nhận tiền vào đây.
+   * Chỉ người đại diện, cộng tác viên và admin xem. NULL = hồ sơ cũ chưa khai báo.
+   */
+  @Expose({ groups: [USER_PRIVATE_GROUP] })
+  @Column({ name: "bank_name", type: "varchar", length: 100, nullable: true })
+  bankName?: string | null;
+
+  @Expose({ groups: [USER_PRIVATE_GROUP] })
+  @Column({ name: "bank_account_number", type: "varchar", length: 30, nullable: true })
+  bankAccountNumber?: string | null;
+
+  @Expose({ groups: [USER_PRIVATE_GROUP] })
+  @Column({ name: "bank_account_name", type: "varchar", length: 100, nullable: true })
+  bankAccountName?: string | null;
+
   @Column({ name: "representative_id" })
   representativeId!: string;
 

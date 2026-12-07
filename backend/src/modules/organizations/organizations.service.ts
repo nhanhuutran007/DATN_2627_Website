@@ -36,6 +36,12 @@ const RESERVED_SLUGS = ["dang-ky", "cua-toi"];
 /** Thông tin pháp lý: khóa sau khi xác minh, muốn đổi phải liên hệ admin. */
 const LEGAL_FIELDS = ["name", "type", "registrationNumber", "issuedBy", "documentUrl", "representativeTitle"] as const;
 
+/**
+ * Tài khoản nhận tiền của tổ chức: khóa sau khi xác minh (đổi nơi nhận tiền là cách chiếm tiền phổ biến),
+ * trừ khi hồ sơ cũ chưa khai báo thì người đại diện được bổ sung lần đầu.
+ */
+const BANK_FIELDS = ["bankName", "bankAccountNumber", "bankAccountName"] as const;
+
 /** Hồ sơ còn "sống" (chặn trùng số giấy phép); hồ sơ bị từ chối không giữ chỗ. */
 const ACTIVE_STATUSES = [
   OrganizationStatus.PENDING,
@@ -86,6 +92,18 @@ const REVIEW_MESSAGES: Record<OrganizationStatus, { title: string; message: stri
   [OrganizationStatus.PENDING]: null,
 };
 
+export type FundableOrganization = {
+  id: string;
+  slug: string;
+  name: string;
+  logoUrl: string | null;
+  province: string;
+  role: "representative" | "collaborator";
+  bankName: string | null;
+  bankAccountNumber: string | null;
+  bankAccountName: string | null;
+};
+
 export type OrganizationStats = { campaignCount: number; totalRaised: number };
 export type OrganizationWithStats = Organization & OrganizationStats;
 export type OrganizationList<T = Organization> = { items: T[]; total: number; limit: number; offset: number };
@@ -102,6 +120,10 @@ export function slugify(name: string): string {
     .slice(0, 120)
     .replace(/-+$/g, "");
   return slug || "to-chuc";
+}
+
+export function hasBankAccount(organization: Pick<Organization, "bankName" | "bankAccountNumber" | "bankAccountName">): boolean {
+  return Boolean(organization.bankName && organization.bankAccountNumber && organization.bankAccountName);
 }
 
 function escapeLike(value: string): string {
@@ -212,6 +234,9 @@ export class OrganizationsService {
       if (locked && (LEGAL_FIELDS as readonly string[]).includes(field)) {
         throw new BadRequestException("Thông tin pháp lý đã được xác minh, vui lòng liên hệ quản trị viên để thay đổi.");
       }
+      if (locked && (BANK_FIELDS as readonly string[]).includes(field) && hasBankAccount(organization)) {
+        throw new BadRequestException("Tài khoản ngân hàng của tổ chức đã được xác minh, vui lòng liên hệ quản trị viên để thay đổi.");
+      }
       oldValues[field] = current[field] ?? null;
       newValues[field] = value;
     }
@@ -319,24 +344,56 @@ export class OrganizationsService {
     return saved;
   }
 
-  /** Chiến dịch chỉ được gây quỹ cho tổ chức đã xác minh. */
   /**
-   * Tổ chức nhận được chiến dịch gây quỹ: phải đã xác minh. Cộng tác viên (kể cả đang chờ nhận
-   * lời) không được tự tạo chiến dịch cho tổ chức mình cộng tác: chỉ người đại diện tạo, cộng tác
-   * viên làm việc trên chiến dịch đó theo quyền được giao. Người ngoài vẫn gây quỹ cho tổ chức được
-   * (chiến dịch thuộc riêng họ, đội ngũ tổ chức không có quyền).
+   * Tổ chức nhận được chiến dịch gây quỹ: phải đã xác minh, đã khai báo tài khoản ngân hàng, và người tạo
+   * phải là người đại diện hoặc cộng tác viên đang hoạt động của tổ chức. Người ngoài không được lấy danh
+   * nghĩa tổ chức để quyên góp. Trả về tổ chức (kèm tài khoản) để chiến dịch dùng đúng tài khoản đó.
    */
-  async assertCanReceiveCampaigns(organizationId: string, user?: Pick<User, "id">): Promise<Organization> {
+  async assertCanReceiveCampaigns(organizationId: string, user: Pick<User, "id">): Promise<Organization> {
     const organization = await this.organizationRepo.findOneBy({ id: organizationId });
     if (!organization || organization.status !== OrganizationStatus.VERIFIED) {
       throw new BadRequestException("Tổ chức không tồn tại hoặc chưa được xác minh để nhận gây quỹ.");
     }
-    if (user && this.access && organization.representativeId !== user.id && (await this.access.isMemberOrInvited(organization.id, user.id))) {
+    if (!(await this.isTeamMember(organization, user))) {
       throw new ForbiddenException(
-        "Cộng tác viên không được tạo chiến dịch cho tổ chức. Hãy nhờ người đại diện tạo; bạn sẽ quản lý chiến dịch theo quyền được giao.",
+        "Chỉ người đại diện và cộng tác viên của tổ chức mới được tạo dự án gây quỹ cho tổ chức này.",
+      );
+    }
+    if (!hasBankAccount(organization)) {
+      throw new BadRequestException(
+        "Tổ chức chưa khai báo tài khoản ngân hàng. Người đại diện cần cập nhật hồ sơ tổ chức trước khi tạo dự án.",
       );
     }
     return organization;
+  }
+
+  /** Tổ chức đã xác minh mà người dùng được tạo dự án cho (đại diện hoặc cộng tác viên đang hoạt động). */
+  async listFundable(user: Pick<User, "id">): Promise<FundableOrganization[]> {
+    const memberOf = this.access ? await this.access.activeOrganizationIds(user.id) : [];
+    const rows = await this.organizationRepo.find({
+      where: [
+        { representativeId: user.id, status: OrganizationStatus.VERIFIED },
+        ...(memberOf.length ? [{ id: In(memberOf), status: OrganizationStatus.VERIFIED }] : []),
+      ],
+      order: { name: "ASC" },
+    });
+    // Đối tượng thường (không qua nhóm serialize riêng tư): cộng tác viên không cần thấy ảnh giấy phép.
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      logoUrl: row.logoUrl ?? null,
+      province: row.province,
+      role: row.representativeId === user.id ? "representative" : "collaborator",
+      bankName: row.bankName ?? null,
+      bankAccountNumber: row.bankAccountNumber ?? null,
+      bankAccountName: row.bankAccountName ?? null,
+    }));
+  }
+
+  private async isTeamMember(organization: Organization, user: Pick<User, "id">): Promise<boolean> {
+    if (organization.representativeId === user.id) return true;
+    return !!this.access && !!(await this.access.activeMember(organization.id, user.id));
   }
 
   /**

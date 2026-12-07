@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok, rejects } from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 
 import { CampaignPayoutService } from "../src/modules/campaigns/campaign-payout.service";
 import { UserRole } from "../src/modules/users/entities/user.entity";
@@ -13,7 +13,9 @@ const STRANGER = { id: "user-2", role: UserRole.USER } as any;
 const ADMIN = { id: "admin-1", role: UserRole.ADMIN } as any;
 const INPUT = { bankName: "Vietcombank", bankAccountNumber: "0123456789", bankAccountName: "NGUYEN VAN A" };
 
-function setup() {
+const ORG = { id: "org-1", name: "Quỹ Sách", bankName: "BIDV", bankAccountNumber: "5555666677", bankAccountName: "QUY SACH" };
+
+function setup(organizationId: string | null = null) {
   const rows = new Map<string, any>();
   const payoutRepo: any = {
     create: (dto: any) => dto,
@@ -25,12 +27,13 @@ function setup() {
     },
   };
   const campaignRepo: any = {
-    findOne: async ({ where }: any) => (where.id === CAMPAIGN_ID ? { id: CAMPAIGN_ID, ownerId: OWNER.id, title: "Giếng nước" } : null),
+    findOne: async ({ where }: any) => (where.id === CAMPAIGN_ID ? { id: CAMPAIGN_ID, ownerId: OWNER.id, title: "Giếng nước", organizationId } : null),
   };
   const audit = makeAuditRecorder();
   const notified: any[] = [];
   const notifications: any = { notify: async (input: any) => notified.push(input) };
-  const service = new CampaignPayoutService(payoutRepo, campaignRepo, audit.service, notifications);
+  const organizationRepo: any = { findOneBy: async ({ id }: any) => (id === ORG.id ? ORG : null) };
+  const service = new CampaignPayoutService(payoutRepo, campaignRepo, audit.service, notifications, null, null, organizationRepo);
   return { service, audit, notified };
 }
 
@@ -60,5 +63,18 @@ describe("CampaignPayoutService", () => {
     await rejects(service.get(CAMPAIGN_ID, STRANGER), NotFoundException);
     await rejects(service.set(CAMPAIGN_ID, INPUT, STRANGER), ForbiddenException);
     await rejects(service.set(CAMPAIGN_ID, INPUT, ADMIN), ForbiddenException);
+  });
+
+  it("dự án gây quỹ cho tổ chức chỉ dùng tài khoản của tổ chức", async () => {
+    const { service, audit } = setup(ORG.id);
+    await rejects(service.set(CAMPAIGN_ID, INPUT, OWNER), BadRequestException);
+
+    await service.useOrganizationAccount(CAMPAIGN_ID, ORG, OWNER);
+    equal((await service.get(CAMPAIGN_ID, OWNER))?.bankAccountNumber, "5555666677");
+    equal(audit.entries[0].action, "campaign.payout.organization");
+    // Đã khớp thì không ghi lại.
+    await service.useOrganizationAccount(CAMPAIGN_ID, ORG, OWNER);
+    equal(audit.entries.length, 1);
+    await service.set(CAMPAIGN_ID, { bankName: "BIDV", bankAccountNumber: "5555666677", bankAccountName: "QUY SACH" }, OWNER);
   });
 });

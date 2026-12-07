@@ -35,6 +35,9 @@ const baseDto = () => ({
   province: "Đồng Nai",
   documentUrl: "/api/v1/media/org-documents/123e4567-e89b-12d3-a456-426614174999.jpg",
   representativeTitle: "Giám đốc quỹ",
+  bankName: "Vietcombank",
+  bankAccountNumber: "0123456789",
+  bankAccountName: "QUY BAO TRO TRE EM DONG NAI",
 });
 
 const docUrl = (name: string) => `/api/v1/media/org-documents/${name}.jpg`;
@@ -247,9 +250,33 @@ describe("OrganizationsService", () => {
 
   it("should only accept campaigns for verified organizations", async () => {
     const organization = await service.create(baseDto(), REP);
-    await expectStatus(service.assertCanReceiveCampaigns(organization.id), 400);
+    await expectStatus(service.assertCanReceiveCampaigns(organization.id, REP), 400);
     organization.status = OrganizationStatus.VERIFIED;
-    equal((await service.assertCanReceiveCampaigns(organization.id)).id, organization.id);
-    await expectStatus(service.assertCanReceiveCampaigns(ORG_ID), 400);
+    equal((await service.assertCanReceiveCampaigns(organization.id, REP)).id, organization.id);
+    await expectStatus(service.assertCanReceiveCampaigns(ORG_ID, REP), 400);
+  });
+
+  it("should block outsiders from raising funds in an organization's name", async () => {
+    const organization = await service.create(baseDto(), REP);
+    organization.status = OrganizationStatus.VERIFIED;
+    await expectStatus(service.assertCanReceiveCampaigns(organization.id, OTHER), 403);
+  });
+
+  it("should lock a verified organization's bank account but let legacy profiles add one", async () => {
+    const organization = await service.create(baseDto(), REP);
+    organization.status = OrganizationStatus.VERIFIED;
+    await expectStatus(service.update(organization.id, { bankAccountNumber: "9999999999" }, REP), 400);
+
+    organization.bankName = null;
+    organization.bankAccountNumber = null;
+    organization.bankAccountName = null;
+    await expectStatus(service.assertCanReceiveCampaigns(organization.id, REP), 400);
+    const saved = await service.update(
+      organization.id,
+      { bankName: "BIDV", bankAccountNumber: "9999999999", bankAccountName: "QUY BAO TRO" },
+      REP,
+    );
+    equal(saved.bankAccountNumber, "9999999999");
+    equal((await service.assertCanReceiveCampaigns(organization.id, REP)).id, organization.id);
   });
 });

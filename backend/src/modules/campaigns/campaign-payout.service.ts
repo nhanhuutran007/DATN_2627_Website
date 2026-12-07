@@ -1,10 +1,11 @@
-import { ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 
 import { AuditService } from "../../common/audit/audit.service";
 import { NotificationType } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
+import { Organization } from "../organizations/entities/organization.entity";
 import { UserBankAccount } from "../users/entities/user-bank-account.entity";
 import { User, UserRole } from "../users/entities/user.entity";
 import { CampaignDisbursement } from "./entities/campaign-disbursement.entity";
@@ -32,6 +33,13 @@ export type PayoutDisbursementView = {
 };
 
 const maskAccount = (value: string) => `•••• ${value.slice(-4)}`;
+const sameAccount = (
+  a: { bankName?: string | null; bankAccountNumber?: string | null; bankAccountName?: string | null },
+  b: PayoutAccountInput,
+) =>
+  (a.bankName ?? "").trim().toLowerCase() === b.bankName.trim().toLowerCase() &&
+  a.bankAccountNumber === b.bankAccountNumber &&
+  (a.bankAccountName ?? "").toUpperCase() === b.bankAccountName.toUpperCase();
 const describe = (a: PayoutAccountInput) => `${a.bankName} ${maskAccount(a.bankAccountNumber)} (${a.bankAccountName})`;
 
 /**
@@ -54,6 +62,9 @@ export class CampaignPayoutService {
     @Optional()
     @InjectRepository(UserBankAccount)
     private readonly userBankRepo: Repository<UserBankAccount> | null = null,
+    @Optional()
+    @InjectRepository(Organization)
+    private readonly organizationRepo: Repository<Organization> | null = null,
   ) {}
 
   /** Chủ dự án hoặc admin; `null` = chưa khai báo. */
@@ -114,6 +125,13 @@ export class CampaignPayoutService {
     if (campaign.ownerId !== owner.id) {
       throw new ForbiddenException("Chỉ chủ dự án được khai báo tài khoản nhận tiền.");
     }
+    // Dự án gây quỹ cho tổ chức: tiền chỉ được chuyển vào tài khoản đứng tên tổ chức.
+    if (campaign.organizationId && this.organizationRepo) {
+      const organization = await this.organizationRepo.findOneBy({ id: campaign.organizationId });
+      if (!organization || !sameAccount(organization, input)) {
+        throw new BadRequestException("Dự án gây quỹ cho tổ chức chỉ nhận tiền vào tài khoản ngân hàng của tổ chức.");
+      }
+    }
     const previous = await this.payoutRepo.findOne({ where: { campaignId } });
     await this.payoutRepo.save(
       this.payoutRepo.create({
@@ -147,6 +165,34 @@ export class CampaignPayoutService {
     // Đọc lại để có `updated_at` đúng của bản ghi vừa lưu.
     const saved = await this.payoutRepo.findOneOrFail({ where: { campaignId } });
     return this.toView(saved);
+  }
+
+  /**
+   * Dự án gây quỹ cho tổ chức: đặt tài khoản nhận tiền đúng bằng tài khoản của tổ chức (không cần OTP vì
+   * tài khoản do tổ chức khai báo, người tạo dự án không chọn được). Không đổi gì nếu đã khớp.
+   */
+  async useOrganizationAccount(
+    campaignId: string,
+    organization: Pick<Organization, "name" | "bankName" | "bankAccountNumber" | "bankAccountName">,
+    actor: Pick<User, "id">,
+  ): Promise<void> {
+    if (!organization.bankName || !organization.bankAccountNumber || !organization.bankAccountName) return;
+    const input: PayoutAccountInput = {
+      bankName: organization.bankName,
+      bankAccountNumber: organization.bankAccountNumber,
+      bankAccountName: organization.bankAccountName,
+    };
+    const previous = await this.payoutRepo.findOne({ where: { campaignId } });
+    if (previous && sameAccount(previous, input)) return;
+    await this.payoutRepo.save(this.payoutRepo.create({ campaignId, ...input, updatedBy: actor.id }));
+    await this.auditService.record({
+      userId: actor.id,
+      action: "campaign.payout.organization",
+      entity: "campaign",
+      entityId: campaignId,
+      ...(previous ? { oldValues: { account: describe(previous) } } : {}),
+      newValues: { account: describe(input), organization: organization.name },
+    });
   }
 
   private async getCampaign(id: string): Promise<Campaign> {

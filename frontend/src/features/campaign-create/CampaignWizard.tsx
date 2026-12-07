@@ -38,8 +38,7 @@ import {
   type CreateCampaignPayload,
 } from "@/lib/api/campaigns";
 import { useCategories } from "@/lib/api/categories";
-import { fetchMyCollaborations } from "@/lib/api/organization-members";
-import type { PickedOrganization } from "@/lib/api/organizations";
+import { fetchFundableOrganizations, type FundableOrganization, type PickedOrganization } from "@/lib/api/organizations";
 import {
   createMilestone,
   deleteMilestone,
@@ -336,16 +335,19 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
   const [editState, setEditState] = useState<EditState>(editId ? "loading" : "none");
   const [reviewNote, setReviewNote] = useState("");
   const userId = user?.id;
-  // Tổ chức mình là cộng tác viên (hoặc có lời mời chờ): không được tạo chiến dịch cho tổ chức đó.
-  const [collabOrgIds, setCollabOrgIds] = useState<string[]>([]);
+  // Tổ chức đã xác minh mình được tạo dự án cho (người đại diện hoặc cộng tác viên đang hoạt động).
+  const [fundable, setFundable] = useState<FundableOrganization[] | null>(null);
+  const [fundableFailed, setFundableFailed] = useState(false);
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    fetchMyCollaborations()
+    fetchFundableOrganizations()
       .then((list) => {
-        if (active) setCollabOrgIds(list.map((item) => item.organization.id));
+        if (active) setFundable(list);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setFundableFailed(true);
+      });
     return () => {
       active = false;
     };
@@ -371,9 +373,33 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
       active = false;
     };
   }, [userId, editId]);
-  const COLLAB_BLOCKED =
-    "Bạn là cộng tác viên của tổ chức này nên không tự tạo dự án cho tổ chức được. Hãy nhờ người đại diện tạo; bạn sẽ quản lý dự án theo quyền được giao.";
-  const collabBlocked = !!pickedOrganization && collabOrgIds.includes(pickedOrganization.id);
+  const pickedFundable = pickedOrganization ? fundable?.find((item) => item.id === pickedOrganization.id) ?? null : null;
+  // Người ngoài (vd. mở từ `?to-chuc=` của tổ chức khác) không được lấy danh nghĩa tổ chức để quyên góp.
+  const organizationProblem = !pickedOrganization || fundable === null
+    ? ""
+    : !pickedFundable
+      ? "Chỉ người đại diện và cộng tác viên của tổ chức mới được tạo dự án gây quỹ cho tổ chức này."
+      : !pickedFundable.bankAccountNumber
+        ? "Tổ chức chưa khai báo tài khoản ngân hàng. Người đại diện cần cập nhật hồ sơ tổ chức trước khi tạo dự án."
+        : "";
+  // Tài khoản nhận tiền của dự án tổ chức = tài khoản của tổ chức (máy chủ tự gắn khi lưu, không cần OTP).
+  const organizationBank = pickedFundable?.bankAccountNumber
+    ? { bankName: pickedFundable.bankName ?? "", bankAccountNumber: pickedFundable.bankAccountNumber, bankAccountName: pickedFundable.bankAccountName ?? "" }
+    : null;
+  const organizationBankKey = organizationBank ? bankKey(organizationBank) : "";
+  // Đổi tổ chức (hoặc tải xong danh sách): điền tài khoản của tổ chức; bỏ chọn tổ chức thì nhập tài khoản riêng
+  // (lưu lại sẽ cần OTP). Cập nhật ngay khi render thay vì trong effect.
+  const [appliedOrganizationBankKey, setAppliedOrganizationBankKey] = useState("");
+  if (organizationBankKey !== appliedOrganizationBankKey) {
+    setAppliedOrganizationBankKey(organizationBankKey);
+    if (organizationBank) {
+      setBank({ bankName: organizationBank.bankName, accountNumber: organizationBank.bankAccountNumber, accountName: organizationBank.bankAccountName });
+      setSavedBankKey(organizationBankKey);
+    } else {
+      setBank(EMPTY_BANK);
+      setSavedBankKey("");
+    }
+  }
   const loginPath = editId ? `/dang-nhap?next=${encodeURIComponent(`/tao-chien-dich?sua=${editId}`)}` : "/dang-nhap?next=/tao-chien-dich";
 
   // Sửa hồ sơ đã lưu: nạp lại toàn bộ form, mốc và mức quà; các lần lưu sau thay thế đúng bản ghi cũ.
@@ -482,7 +508,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
   const validateStep = (index: number, forDraft = false): string => {
     if (index === STEP_BASICS) {
       if (beneficiary === "organization" && !organization) return t("Vui lòng chọn tổ chức bạn gây quỹ cho.");
-      if (collabBlocked) return t(COLLAB_BLOCKED);
+      if (organizationProblem) return t(organizationProblem);
       if (!draft.location.trim()) return t("Vui lòng chọn tỉnh/thành nơi thực hiện dự án.");
       if (!draft.category) return t("Vui lòng chọn lĩnh vực của dự án.");
     }
@@ -811,13 +837,15 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                         }}
                       >
                         <Icon name="shield" size={22} />
-                        <b>{t("Một tổ chức đã xác minh")}</b>
-                        <small>{t("Gây quỹ cho quỹ, tổ chức xã hội nhân dịp sinh nhật, sự kiện hay tưởng nhớ.")}</small>
+                        <b>{t("Tổ chức của tôi")}</b>
+                        <small>{t("Tổ chức đã xác minh bạn đại diện hoặc cộng tác. Tiền về tài khoản của tổ chức.")}</small>
                       </button>
                     </div>
                     {beneficiary === "organization" && (
                       <OrganizationPicker
                         value={organization}
+                        options={fundable}
+                        failed={fundableFailed}
                         disabled={busy}
                         onChange={(next) => {
                           setOrganization(next);
@@ -825,7 +853,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                         }}
                       />
                     )}
-                    {collabBlocked && <p className="form-error" role="alert">{t(COLLAB_BLOCKED)}</p>}
+                    {organizationProblem && <p className="form-error" role="alert">{t(organizationProblem)}</p>}
                   </fieldset>
                   <div className="create-q">
                     <label htmlFor="create-location">{t("Dự án được thực hiện ở đâu?")}</label>
@@ -1020,7 +1048,30 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                 />
               )}
 
-              {step === STEP_PAYOUT && (
+              {step === STEP_PAYOUT && pickedOrganization && (
+                <div className="form">
+                  <fieldset className="refund-bank">
+                    <legend>{t("Tài khoản nhận tiền gây quỹ")}</legend>
+                    {organizationBank ? (
+                      <>
+                        <p className="form-notice" role="status">
+                          <Icon name="shield" size={15} /> {organizationBank.bankName} · {maskAccount(organizationBank.bankAccountNumber)} · {organizationBank.bankAccountName}
+                        </p>
+                        <p className="hint">
+                          {t("Dự án gây quỹ cho {name} chỉ nhận tiền vào tài khoản ngân hàng của tổ chức đã khai báo khi đăng ký; không đổi được ở đây.", { name: pickedOrganization.name })}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="form-error" role="alert">{t(organizationProblem || "Tổ chức chưa khai báo tài khoản ngân hàng.")}</p>
+                    )}
+                  </fieldset>
+                  <p className="hint">
+                    {t("Người ủng hộ chỉ thanh toán khi dự án đạt mục tiêu; hết hạn thanh toán (7 ngày), Góp Mầm chuyển toàn bộ tiền đã thu vào tài khoản này một lần.")}
+                  </p>
+                </div>
+              )}
+
+              {step === STEP_PAYOUT && !pickedOrganization && (
                 <div className="form">
                   {knownBanks.length > 0 && (
                     <div className="payout-reuse">
@@ -1053,11 +1104,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                       setBank(next);
                       setNotice("");
                     }}
-                    hint={
-                      pickedOrganization
-                        ? t("Gây quỹ cho tổ chức: nên dùng tài khoản đứng tên tổ chức thụ hưởng. Chỉ bạn và quản trị viên xem được.")
-                        : t("Tài khoản nên đứng tên bạn. Chỉ bạn và quản trị viên xem được.")
-                    }
+                    hint={t("Tài khoản nên đứng tên bạn. Chỉ bạn và quản trị viên xem được.")}
                   />
                   {user && !bankDraftError(bank) && bankKey(bankPayload(bank)) === savedBankKey ? (
                     <p className="form-notice" role="status">

@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok, rejects } from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
-import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { FindOperator } from "typeorm";
 
 import type { MemberPermissionsDto } from "../src/modules/organizations/dto/organization-member.dto";
@@ -104,6 +104,9 @@ describe("Cộng tác viên tổ chức", () => {
       representativeTitle: "Giám đốc",
       status: OrganizationStatus.VERIFIED,
       logoUrl: null,
+      bankName: "Vietcombank",
+      bankAccountNumber: "0123456789",
+      bankAccountName: "QUY SACH",
     };
     const orgRepo = makeRepo([organization]);
     users = makeRepo([rep, collab, outsider, makeUser(ADMIN, UserRole.ADMIN)] as unknown as Row[]);
@@ -180,7 +183,7 @@ describe("Cộng tác viên tổ chức", () => {
     equal(await access.canOnCampaign(repCampaign, rep, OrgPermission.REPORT_PROGRESS), true);
   });
 
-  it("cộng tác viên (kể cả đang chờ nhận lời) không được tạo chiến dịch cho tổ chức", async () => {
+  it("chỉ người đại diện và cộng tác viên đang hoạt động được tạo chiến dịch cho tổ chức", async () => {
     const { OrganizationsService } = await import("../src/modules/organizations/organizations.service");
     const orgService = new OrganizationsService(
       makeRepo([organization]) as never,
@@ -191,12 +194,15 @@ describe("Cộng tác viên tổ chức", () => {
       access,
     );
     equal((await orgService.assertCanReceiveCampaigns(ORG, rep)).id, ORG);
-    equal((await orgService.assertCanReceiveCampaigns(ORG, outsider)).id, ORG);
+    await rejects(orgService.assertCanReceiveCampaigns(ORG, outsider), ForbiddenException);
 
     const view = await invite();
     await rejects(orgService.assertCanReceiveCampaigns(ORG, collab), ForbiddenException);
     await service.accept(view.id, collab);
-    await rejects(orgService.assertCanReceiveCampaigns(ORG, collab), ForbiddenException);
+    equal((await orgService.assertCanReceiveCampaigns(ORG, collab)).id, ORG);
+
+    organization.bankAccountNumber = null;
+    await rejects(orgService.assertCanReceiveCampaigns(ORG, rep), BadRequestException);
   });
 
   it("sửa quyền, từ chối lời mời, gỡ và tự rời", async () => {

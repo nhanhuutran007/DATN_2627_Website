@@ -103,6 +103,8 @@ export type ApiCampaignOrganization = {
   name: string;
   logoUrl?: string | null;
   status: string;
+  /** Người đại diện: dự án của tổ chức chỉ người này phát hành. */
+  representativeId?: string;
 };
 
 export type CampaignListResponse = {
@@ -206,6 +208,11 @@ export async function setCampaignPrelaunch(id: string, enabled: boolean): Promis
 /** Chủ dự án phát hành chiến dịch đã duyệt; `endDate` (ISO) khi chọn lại ngày kết thúc. */
 export async function publishCampaign(id: string, endDate?: string): Promise<ApiCampaign> {
   return api.post<ApiCampaign>(`/campaigns/${encodeURIComponent(id)}/publish`, endDate ? { endDate } : {});
+}
+
+/** Người đại diện tổ chức: dự án cộng tác viên tạo đã được duyệt, chờ mình phát hành. */
+export async function fetchAwaitingPublish(): Promise<ApiCampaign[]> {
+  return api.get<ApiCampaign[]>("/campaigns/awaiting-publish");
 }
 
 export async function deleteCampaign(id: string): Promise<void> {

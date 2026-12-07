@@ -253,6 +253,14 @@ export function OrganizationReview() {
                                   <div><dt>Website</dt><dd><a href={organization.website} target="_blank" rel="noopener noreferrer nofollow">{organization.website}</a></dd></div>
                                 )}
                                 {organization.representative?.email && <div><dt>{t("Email người đại diện")}</dt><dd>{organization.representative.email}</dd></div>}
+                                <div>
+                                  <dt>{t("Tài khoản ngân hàng")}</dt>
+                                  <dd>
+                                    {organization.bankAccountNumber
+                                      ? `${organization.bankName} · ${organization.bankAccountNumber} · ${organization.bankAccountName}`
+                                      : t("Chưa khai báo")}
+                                  </dd>
+                                </div>
                                 {organization.status === "verified" && (
                                   <div><dt>{t("Đã huy động")}</dt><dd>{formatVnd(organization.totalRaised ?? 0)} · {organization.campaignCount ?? 0} {t("chiến dịch")}</dd></div>
                                 )}

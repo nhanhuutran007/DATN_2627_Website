@@ -349,7 +349,9 @@ export class CampaignsService {
    */
   async findVisible(id: string, viewer: Pick<User, "id" | "role"> | null): Promise<Campaign> {
     const campaign = await this.findById(id);
-    const privileged = viewer !== null && (viewer.id === campaign.ownerId || viewer.role === UserRole.ADMIN);
+    const privileged =
+      viewer !== null &&
+      (viewer.id === campaign.ownerId || viewer.role === UserRole.ADMIN || viewer.id === this.publisherIdOf(campaign));
     if (UNPUBLISHED_STATUSES.includes(campaign.status) && !privileged && !isPrelaunch(campaign)) {
       throw new NotFoundException("Campaign not found");
     }
@@ -598,6 +600,7 @@ export class CampaignsService {
     });
     const notices = campaignStatusNotifications(saved, CampaignStatus.PENDING, CampaignStatus.APPROVED);
     if (notices.owner) await this.notificationsService.notify(notices.owner).catch(() => undefined);
+    await this.notifyRepresentativeToPublish(saved).catch(() => undefined);
     return saved;
   }
 
@@ -609,9 +612,7 @@ export class CampaignsService {
    */
   async publish(id: string, currentUser: User, endDate?: string): Promise<Campaign> {
     const campaign = await this.findById(id);
-    if (campaign.ownerId !== currentUser.id) {
-      throw new ForbiddenException("Chỉ chủ dự án mới được phát hành chiến dịch");
-    }
+    this.assertCanPublish(campaign, currentUser, "Chỉ chủ dự án mới được phát hành chiến dịch");
     if (campaign.status !== CampaignStatus.APPROVED) {
       throw new ConflictException("Chỉ phát hành được chiến dịch đã được duyệt và chưa phát hành");
     }
@@ -642,6 +643,11 @@ export class CampaignsService {
       oldValues: previous,
       newValues: { status: saved.status, startDate: now, endDate: nextEnd },
     });
+    // Người đại diện phát hành dự án do cộng tác viên tạo: báo cho người tạo.
+    if (saved.ownerId !== currentUser.id) {
+      const notices = campaignStatusNotifications(saved, CampaignStatus.APPROVED, CampaignStatus.ACTIVE);
+      if (notices.owner) await this.notificationsService.notify(notices.owner).catch(() => undefined);
+    }
     // Người đã bấm "Báo tôi khi mở gây quỹ" ở trang sắp ra mắt nhận thông báo + email.
     if (saved.prelaunchAt) {
       await this.notificationsService.notifyCampaignFollowers(saved.id, {
@@ -662,9 +668,7 @@ export class CampaignsService {
    */
   async setPrelaunch(id: string, currentUser: User, enabled: boolean): Promise<Campaign> {
     const campaign = await this.findById(id);
-    if (campaign.ownerId !== currentUser.id) {
-      throw new ForbiddenException("Chỉ chủ dự án mới bật được trang sắp ra mắt");
-    }
+    this.assertCanPublish(campaign, currentUser, "Chỉ chủ dự án mới bật được trang sắp ra mắt");
     if (campaign.status !== CampaignStatus.APPROVED) {
       throw new ConflictException("Chỉ bật trang sắp ra mắt cho chiến dịch đã được duyệt và chưa phát hành");
     }
@@ -757,6 +761,7 @@ export class CampaignsService {
     if (notices.backers) {
       await this.notificationsService.notifyCampaignBackers(saved.id, notices.backers, [saved.ownerId]);
     }
+    if (saved.status === CampaignStatus.APPROVED) await this.notifyRepresentativeToPublish(saved).catch(() => undefined);
     return saved;
   }
 
@@ -938,6 +943,54 @@ export class CampaignsService {
       activeCampaigns: num(row?.activeCampaigns),
       successfulCampaigns: num(row?.successfulCampaigns),
     };
+  }
+
+  /**
+   * Người được phát hành (và bật trang sắp ra mắt): dự án của tổ chức thì chỉ người đại diện tổ chức —
+   * cộng tác viên tạo và gửi duyệt được nhưng không tự đưa dự án mang danh tổ chức ra công khai;
+   * dự án cá nhân thì chủ dự án.
+   */
+  publisherIdOf(campaign: Pick<Campaign, "ownerId" | "organizationId" | "organization">): string | null {
+    if (!campaign.organizationId) return campaign.ownerId;
+    const organization = campaign.organization as Organization | null | undefined;
+    return organization?.representativeId ?? null;
+  }
+
+  private assertCanPublish(campaign: Campaign, user: User, ownerMessage: string): void {
+    if (this.publisherIdOf(campaign) === user.id) return;
+    if (campaign.organizationId && campaign.ownerId === user.id) {
+      throw new ForbiddenException("Dự án của tổ chức chỉ người đại diện tổ chức mới được phát hành. Người đại diện đã nhận thông báo để phát hành.");
+    }
+    throw new ForbiddenException(ownerMessage);
+  }
+
+  /** Dự án tổ chức do cộng tác viên tạo vừa được duyệt: báo người đại diện vào phát hành. */
+  private async notifyRepresentativeToPublish(campaign: Campaign): Promise<void> {
+    const representativeId = this.publisherIdOf(campaign);
+    if (!campaign.organizationId || !representativeId || representativeId === campaign.ownerId) return;
+    const organization = campaign.organization as Organization | null | undefined;
+    await this.notificationsService.notify({
+      userId: representativeId,
+      type: NotificationType.CAMPAIGN_APPROVED,
+      title: "Dự án của tổ chức chờ bạn phát hành",
+      message: `Dự án "${campaign.title}" do cộng tác viên tạo cho ${organization?.name ?? "tổ chức"} đã được duyệt. Vào Tổ chức của tôi để xem và phát hành.`,
+      link: "/to-chuc/cua-toi",
+      relatedId: campaign.id,
+      email: true,
+    });
+  }
+
+  /** Dự án đã duyệt của các tổ chức mình đại diện, do cộng tác viên tạo, đang chờ mình phát hành. */
+  async listAwaitingPublish(user: Pick<User, "id">): Promise<Campaign[]> {
+    return this.campaignRepo
+      .createQueryBuilder("c")
+      .innerJoinAndSelect("c.organization", "o")
+      .leftJoinAndSelect("c.owner", "u")
+      .where("c.status = :status", { status: CampaignStatus.APPROVED })
+      .andWhere("o.representativeId = :userId", { userId: user.id })
+      .andWhere("c.ownerId <> :userId", { userId: user.id })
+      .orderBy("c.updatedAt", "DESC")
+      .getMany();
   }
 
   private assertCanManage(campaign: Campaign, user: User): void {

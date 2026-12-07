@@ -655,6 +655,24 @@ describe("CampaignsService", () => {
       );
     });
 
+    it("dự án tổ chức do cộng tác viên tạo: chỉ người đại diện tổ chức phát hành được", async () => {
+      const REP_ID = "123e4567-e89b-12d3-a456-426614174888";
+      const campaign = {
+        ...createMockRepo().mockCampaign,
+        status: CampaignStatus.APPROVED,
+        endDate: new Date(Date.now() + 30 * DAY),
+        organizationId: "123e4567-e89b-12d3-a456-426614174999",
+        organization: { id: "123e4567-e89b-12d3-a456-426614174999", name: "Quỹ Sách", representativeId: REP_ID },
+      };
+      repo.findOne = async () => campaign;
+      repo.update = async (where: any) => ({ affected: where.status === campaign.status ? 1 : 0 });
+      // Cộng tác viên (chủ dự án) không phát hành, không bật trang sắp ra mắt được.
+      await rejects(campaignsService.publish(ID, makeUser()), (err: { status: number }) => err.status === 403);
+      await rejects(campaignsService.setPrelaunch(ID, makeUser(), true), (err: { status: number }) => err.status === 403);
+      const saved = await campaignsService.publish(ID, makeUser(UserRole.USER, REP_ID));
+      equal(saved.status, CampaignStatus.ACTIVE);
+    });
+
     it("chưa được duyệt thì không phát hành được", async () => {
       repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.PENDING });
       await rejects(campaignsService.publish(ID, makeUser()), (err: { status: number }) => err.status === 409);

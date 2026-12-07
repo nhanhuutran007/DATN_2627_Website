@@ -3,6 +3,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Icon } from "@/components/ui/Icon";
+import { BankFields, bankDraftError, bankPayload, EMPTY_BANK, maskAccount, type BankDraft } from "@/features/finance/BankFields";
 import { ApiError, resolveMediaUrl } from "@/lib/api";
 import { useCategories } from "@/lib/api/categories";
 import { ACCEPTED_IMAGE_TYPES, uploadImage, validateImageFile, type MediaPurpose } from "@/lib/api/media";
@@ -17,7 +18,7 @@ import {
 import { PROVINCES } from "@/lib/provinces";
 import { useT } from "@/lib/i18n/client";
 
-type FormState = Omit<OrganizationPayload, "category" | "website" | "logoUrl"> & {
+type FormState = Omit<OrganizationPayload, "category" | "website" | "logoUrl" | "bankName" | "bankAccountNumber" | "bankAccountName"> & {
   category: string;
   website: string;
   logoUrl: string;
@@ -66,6 +67,15 @@ function fromOrganization(organization: Organization): FormState {
   };
 }
 
+function bankFrom(organization?: Organization): BankDraft {
+  if (!organization?.bankAccountNumber) return EMPTY_BANK;
+  return {
+    bankName: organization.bankName ?? "",
+    accountNumber: organization.bankAccountNumber,
+    accountName: organization.bankAccountName ?? "",
+  };
+}
+
 /** Kiểm tra phía trình duyệt cho phản hồi nhanh; backend vẫn kiểm tra lại. */
 function validate(form: FormState): Partial<Record<FieldName, string>> {
   const errors: Partial<Record<FieldName, string>> = {};
@@ -94,6 +104,8 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
   const t = useT();
   const categories = useCategories();
   const [form, setForm] = useState<FormState>(() => (organization ? fromOrganization(organization) : EMPTY));
+  const [bank, setBank] = useState<BankDraft>(() => bankFrom(organization));
+  const [bankError, setBankError] = useState("");
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [uploading, setUploading] = useState<"logoUrl" | "documentUrl" | null>(null);
   const [agreed, setAgreed] = useState(Boolean(organization));
@@ -102,6 +114,8 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
 
   const locked = organization?.status === "verified" || organization?.status === "suspended";
   const isLocked = (field: FieldName) => locked && LEGAL.includes(field);
+  // Tài khoản nhận tiền khóa sau khi xác minh (khớp backend); hồ sơ cũ chưa có thì được bổ sung.
+  const bankLocked = locked && Boolean(organization?.bankAccountNumber);
 
   const set = (field: FieldName, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -133,7 +147,9 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
     setSubmitError("");
     const found = validate(form);
     setErrors(found);
-    if (Object.keys(found).length > 0) {
+    const bankProblem = bankLocked ? "" : bankDraftError(bank, t);
+    setBankError(bankProblem);
+    if (Object.keys(found).length > 0 || bankProblem) {
       setSubmitError(t("Vui lòng kiểm tra lại các mục được đánh dấu."));
       return;
     }
@@ -156,13 +172,16 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
       logoUrl: form.logoUrl || undefined,
       documentUrl: form.documentUrl,
       representativeTitle: form.representativeTitle.trim(),
+      ...bankPayload(bank),
     };
     setBusy(true);
     try {
       if (organization) {
         // Không gửi lại thông tin pháp lý đã khóa.
         const changes = Object.fromEntries(
-          Object.entries(payload).filter(([field]) => !isLocked(field as FieldName)),
+          Object.entries(payload).filter(
+            ([field]) => !isLocked(field as FieldName) && !(bankLocked && field.startsWith("bank")),
+          ),
         ) as Partial<OrganizationPayload>;
         onSaved(await updateOrganization(organization.id, changes));
       } else {
@@ -305,6 +324,29 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
             {fieldError("province")}
           </label>
         </div>
+      </fieldset>
+
+      <fieldset className="org-form-section">
+        <legend>{t("Tài khoản ngân hàng của tổ chức")}</legend>
+        {bankLocked ? (
+          <p className="org-form-note">
+            <Icon name="shield" size={16} /> {bank.bankName} {maskAccount(bank.accountNumber)} · {bank.accountName}.{" "}
+            {t("Tài khoản đã được xác minh cùng hồ sơ. Muốn đổi, vui lòng liên hệ quản trị viên.")}
+          </p>
+        ) : (
+          <>
+            <BankFields
+              legend={t("Tài khoản nhận tiền gây quỹ")}
+              value={bank}
+              onChange={(next) => {
+                setBank(next);
+                setBankError("");
+              }}
+              hint={t("Tài khoản phải đứng tên tổ chức. Mọi dự án gây quỹ cho tổ chức chỉ nhận tiền vào tài khoản này. Chỉ bạn, cộng tác viên và quản trị viên xem được.")}
+            />
+            {bankError && <small className="field-error" role="alert">{bankError}</small>}
+          </>
+        )}
       </fieldset>
 
       <fieldset className="org-form-section">

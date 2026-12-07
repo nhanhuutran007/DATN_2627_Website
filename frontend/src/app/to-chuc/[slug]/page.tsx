@@ -73,7 +73,6 @@ export default async function OrganizationProfilePage({ params }: OrganizationPa
   const organization = await loadOrganization(slug);
   if (!organization) notFound();
   const [campaigns, team] = await Promise.all([loadCampaigns(organization.id), loadTeam(organization.slug)]);
-  const fundraiseHref = `/tao-chien-dich?to-chuc=${encodeURIComponent(organization.slug)}`;
   const active = (campaigns ?? []).filter((campaign) => campaign.status === "Đang gây quỹ");
 
   return (
@@ -128,8 +127,7 @@ export default async function OrganizationProfilePage({ params }: OrganizationPa
               <p className="hint" role="alert">{t("Không tải được danh sách chiến dịch.")}</p>
             ) : campaigns.length === 0 ? (
               <div className="empty-box">
-                <p>{t("Chưa có chiến dịch nào. Hãy là người đầu tiên gây quỹ cho")} {organization.name}.</p>
-                <Link className="button button-primary button-sm" href={fundraiseHref}>{t("Bắt đầu gây quỹ")}</Link>
+                <p>{t("Tổ chức chưa mở chiến dịch gây quỹ nào.")}</p>
               </div>
             ) : (
               <div className="cf-grid org-profile-campaigns">
@@ -173,9 +171,6 @@ export default async function OrganizationProfilePage({ params }: OrganizationPa
                   {t("Ủng hộ ngay")}
                 </Link>
               )}
-              <Link className={`button ${active[0] ? "button-dark" : "button-primary"} button-block button-lg`} href={fundraiseHref}>
-                {t("Gây quỹ cho tổ chức")}
-              </Link>
             </div>
             {active[0] && <p className="hint">{t("“Ủng hộ ngay” chuyển tới chiến dịch đang gây quỹ nổi bật nhất của tổ chức.")}</p>}
           </section>

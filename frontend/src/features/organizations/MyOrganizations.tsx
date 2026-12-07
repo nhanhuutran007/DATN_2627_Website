@@ -11,9 +11,11 @@ import {
   fetchMyOrganizations,
   type Organization,
 } from "@/lib/api/organizations";
+import { fetchAwaitingPublish, type ApiCampaign } from "@/lib/api/campaigns";
 import { useAuthUser, useRedirectAdmin } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { MyCollaborations } from "./MyCollaborations";
+import { OrganizationPublishQueue } from "./OrganizationPublishQueue";
 import { OrganizationForm } from "./OrganizationForm";
 import { OrganizationLogo } from "./OrganizationLogo";
 import { OrganizationTeamManager } from "./OrganizationTeamManager";
@@ -38,6 +40,12 @@ export function MyOrganizations() {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [teamId, setTeamId] = useState<string | null>(null);
+  // Dự án cộng tác viên tạo đã được duyệt, chờ người đại diện phát hành; hiện trong thẻ của từng tổ chức.
+  const [awaiting, setAwaiting] = useState<ApiCampaign[]>([]);
+  const loadAwaiting = () =>
+    fetchAwaitingPublish()
+      .then(setAwaiting)
+      .catch(() => undefined);
   const [notice, setNotice] = useState(searchParams.get("da-gui") ? "Đã gửi hồ sơ. Quản trị viên sẽ xem xét và thông báo kết quả cho bạn." : "");
 
   useEffect(() => {
@@ -52,6 +60,11 @@ export function MyOrganizations() {
       .catch(() => {
         if (!cancelled) setState("error");
       });
+    fetchAwaitingPublish()
+      .then((list) => {
+        if (!cancelled) setAwaiting(list);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -86,7 +99,9 @@ export function MyOrganizations() {
             <h1>{t("Tổ chức của tôi")}</h1>
             <p className="org-lead">{t("Hồ sơ tổ chức bạn đại diện, đội ngũ cộng tác viên và các tổ chức bạn cộng tác.")}</p>
           </div>
-          <Link className="button button-outline" href="/to-chuc/dang-ky">{t("Đăng ký tổ chức khác")}</Link>
+          {state === "ready" && items.length > 0 && (
+            <Link className="button button-outline" href="/to-chuc/dang-ky">{t("Đăng ký tổ chức khác")}</Link>
+          )}
         </div>
 
         {notice && <p className="form-notice" role="status">{notice}</p>}
@@ -149,6 +164,13 @@ export function MyOrganizations() {
                     </button>
                   )}
                 </div>
+                <OrganizationPublishQueue
+                  campaigns={awaiting.filter((campaign) => campaign.organizationId === organization.id)}
+                  onPublished={async (campaign) => {
+                    setNotice(t("Đã phát hành “{title}”. Dự án đã hiện công khai và bắt đầu nhận ủng hộ.", { title: campaign.title }));
+                    await loadAwaiting();
+                  }}
+                />
                 {teamOpen && <OrganizationTeamManager organizationId={organization.id} />}
                 {editing && (
                   <div className="org-mine-edit">
