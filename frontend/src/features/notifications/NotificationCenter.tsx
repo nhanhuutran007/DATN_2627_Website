@@ -15,7 +15,8 @@ import {
   type NotificationPage,
   type NotificationType,
 } from "@/lib/api/notifications";
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { notificationText } from "./notificationText";
 
 const PAGE_SIZE = 20;
 
@@ -66,6 +67,7 @@ type ListSnapshot = { items: AppNotification[]; total: number; page: number };
 
 export function NotificationCenter() {
   const t = useT();
+  const locale = useLocale();
   const user = useAuthUser();
   const router = useRouter();
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -244,10 +246,10 @@ export function NotificationCenter() {
                         <Icon name={ICONS[item.type] ?? "bell"} size={18} />
                       </span>
                       <span className="notification-body">
-                        <b>{t(item.title)}</b>
-                        <span>{t(item.message)}</span>
+                        <b>{notificationText(item.title, t)}</b>
+                        <span>{notificationText(item.message, t)}</span>
                         <small>
-                          <time dateTime={item.createdAt}>{timeAgo(item.createdAt)}</time>
+                          <time dateTime={item.createdAt}>{timeAgo(item.createdAt, locale)}</time>
                           {!item.isRead && <span className="sr-only"> {t("· chưa đọc")}</span>}
                         </small>
                       </span>

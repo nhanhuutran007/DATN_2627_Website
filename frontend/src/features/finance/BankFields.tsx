@@ -4,6 +4,10 @@ import { useEffect, useId } from "react";
 
 import { fetchMyBankAccount } from "@/lib/api/users";
 import { useT } from "@/lib/i18n/client";
+import { createTranslator, type Translator } from "@/lib/i18n/translate";
+
+/** Mặc định (không truyền `t`): thông báo tiếng Việt như cũ. */
+const VI = createTranslator("vi");
 
 /** Tài khoản ngân hàng nhận tiền (hoàn tiền SePay): ô nhập + kiểm tra giống máy chủ. */
 
@@ -24,13 +28,13 @@ const ACCOUNT_NAME_PATTERN = /^[\p{L} ]+$/u;
 const normalizeName = (value: string) => value.trim().replace(/\s+/g, " ");
 
 /** Lỗi của riêng tên chủ tài khoản, hoặc "" (để hiện ngay dưới ô khi đang nhập). */
-export function accountNameError(value: string): string {
+export function accountNameError(value: string, t: Translator = VI): string {
   const name = normalizeName(value);
-  if (!name) return "Vui lòng nhập tên chủ tài khoản.";
-  if (/\d/.test(name)) return "Tên chủ tài khoản không được chứa chữ số.";
-  if (!ACCOUNT_NAME_PATTERN.test(name)) return "Tên chủ tài khoản chỉ gồm chữ cái và khoảng trắng.";
+  if (!name) return t("Vui lòng nhập tên chủ tài khoản.");
+  if (/\d/.test(name)) return t("Tên chủ tài khoản không được chứa chữ số.");
+  if (!ACCOUNT_NAME_PATTERN.test(name)) return t("Tên chủ tài khoản chỉ gồm chữ cái và khoảng trắng.");
   if (name.length < ACCOUNT_NAME_MIN || name.length > ACCOUNT_NAME_MAX) {
-    return `Tên chủ tài khoản cần từ ${ACCOUNT_NAME_MIN} đến ${ACCOUNT_NAME_MAX} ký tự.`;
+    return t("Tên chủ tài khoản cần từ {min} đến {max} ký tự.", { min: ACCOUNT_NAME_MIN, max: ACCOUNT_NAME_MAX });
   }
   return "";
 }
@@ -40,10 +44,10 @@ export type BankDraft = { bankName: string; accountNumber: string; accountName: 
 export const EMPTY_BANK: BankDraft = { bankName: "", accountNumber: "", accountName: "" };
 
 /** Lỗi đầu tiên của tài khoản nhận hoàn (khớp kiểm tra ở server), hoặc "". */
-export function bankDraftError(bank: BankDraft): string {
-  if (bank.bankName.trim().length < 2) return "Vui lòng nhập tên ngân hàng.";
-  if (!ACCOUNT_PATTERN.test(accountDigits(bank.accountNumber))) return "Số tài khoản chỉ gồm 6–19 chữ số.";
-  return accountNameError(bank.accountName);
+export function bankDraftError(bank: BankDraft, t: Translator = VI): string {
+  if (bank.bankName.trim().length < 2) return t("Vui lòng nhập tên ngân hàng.");
+  if (!ACCOUNT_PATTERN.test(accountDigits(bank.accountNumber))) return t("Số tài khoản chỉ gồm 6–19 chữ số.");
+  return accountNameError(bank.accountName, t);
 }
 
 export function bankPayload(bank: BankDraft) {
@@ -88,7 +92,7 @@ export function BankFields({
   const t = useT();
   const banksId = useId();
   // Báo lỗi tên ngay khi đã nhập (ô trống thì chờ tới lúc lưu mới báo).
-  const nameError = value.accountName.trim() ? accountNameError(value.accountName) : "";
+  const nameError = value.accountName.trim() ? accountNameError(value.accountName, t) : "";
   return (
     <fieldset className="refund-bank">
       <legend>{legend}</legend>

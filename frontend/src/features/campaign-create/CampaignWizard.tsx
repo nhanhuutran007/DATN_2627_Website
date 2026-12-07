@@ -48,6 +48,7 @@ import {
 import { createRewardTier, deleteRewardTier, fetchManagedRewardTiers, type RewardTier } from "@/lib/api/rewards";
 import { useAuthUser, useRedirectAdmin } from "@/lib/auth";
 import { useT } from "@/lib/i18n/client";
+import type { Translator } from "@/lib/i18n/translate";
 
 /**
  * Thứ tự bước: dự án là gì → kể chuyện → chốt mục tiêu và thời hạn → chia mục tiêu thành dự toán và mốc
@@ -189,15 +190,17 @@ const milestoneHasContent = (m: DraftMilestone) => Boolean(m.title.trim() || m.d
 /** Mốc đã đặt tên: chỉ những mốc này được lưu và tính vào "Số mốc". */
 const namedMilestones = (milestones: DraftMilestone[]) => milestones.filter((m) => m.title.trim());
 
-function validateMilestones(milestones: DraftMilestone[]): string {
+function validateMilestones(milestones: DraftMilestone[], t: Translator): string {
   const today = toDateInput(new Date());
   let previous: { label: string; deadline: string } | null = null;
   for (const [index, m] of milestones.entries()) {
-    if (!m.title.trim() && milestoneHasContent(m)) return `Mốc ${index + 1}: vui lòng nhập tên mốc (hoặc xóa mốc này).`;
+    const label = t("Mốc {n}", { n: index + 1 });
+    if (!m.title.trim() && milestoneHasContent(m)) return t("{label}: vui lòng nhập tên mốc (hoặc xóa mốc này).", { label });
     if (!m.deadline) continue;
-    const label = `Mốc ${index + 1}`;
-    if (m.deadline < today) return `Hạn hoàn thành của ${label} không được ở quá khứ.`;
-    if (previous && m.deadline < previous.deadline) return `Hạn của ${label} phải từ ngày hạn của ${previous.label} trở về sau.`;
+    if (m.deadline < today) return t("Hạn hoàn thành của {label} không được ở quá khứ.", { label });
+    if (previous && m.deadline < previous.deadline) {
+      return t("Hạn của {label} phải từ ngày hạn của {previous} trở về sau.", { label, previous: previous.label });
+    }
     previous = { label, deadline: m.deadline };
   }
   return "";
@@ -466,8 +469,8 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
 
   /** Lỗi của riêng ô dự toán / rủi ro (bắt buộc). */
   const budgetFieldErrors = () => ({
-    ...(htmlToText(draft.budget) ? {} : { budget: "Vui lòng nhập dự toán sử dụng vốn." }),
-    ...(htmlToText(draft.risks) ? {} : { risks: "Vui lòng nêu rủi ro và phương án ứng phó." }),
+    ...(htmlToText(draft.budget) ? {} : { budget: t("Vui lòng nhập dự toán sử dụng vốn.") }),
+    ...(htmlToText(draft.risks) ? {} : { risks: t("Vui lòng nêu rủi ro và phương án ứng phó.") }),
   });
 
   const updateMilestone = (index: number, key: keyof DraftMilestone, value: string) => {
@@ -478,42 +481,42 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
   /** Lỗi của một bước; `forDraft` chỉ đòi các trường bắt buộc để lưu nháp (bước câu chuyện chỉ cần tên). */
   const validateStep = (index: number, forDraft = false): string => {
     if (index === STEP_BASICS) {
-      if (beneficiary === "organization" && !organization) return "Vui lòng chọn tổ chức bạn gây quỹ cho.";
-      if (collabBlocked) return COLLAB_BLOCKED;
-      if (!draft.location.trim()) return "Vui lòng chọn tỉnh/thành nơi thực hiện dự án.";
-      if (!draft.category) return "Vui lòng chọn lĩnh vực của dự án.";
+      if (beneficiary === "organization" && !organization) return t("Vui lòng chọn tổ chức bạn gây quỹ cho.");
+      if (collabBlocked) return t(COLLAB_BLOCKED);
+      if (!draft.location.trim()) return t("Vui lòng chọn tỉnh/thành nơi thực hiện dự án.");
+      if (!draft.category) return t("Vui lòng chọn lĩnh vực của dự án.");
     }
     if (index === STEP_GOAL) {
-      if (target < MIN_TARGET) return "Mục tiêu tối thiểu là 1.000.000 ₫.";
-      if (!draft.deadline) return "Vui lòng chọn ngày kết thúc gây quỹ.";
+      if (target < MIN_TARGET) return t("Mục tiêu tối thiểu là 1.000.000 ₫.");
+      if (!draft.deadline) return t("Vui lòng chọn ngày kết thúc gây quỹ.");
       if (draft.deadline < minDeadline()) {
-        return `Ngày kết thúc phải từ ${formatDay(minDeadline())} trở đi (tối thiểu ${MIN_DURATION_DAYS} ngày gây quỹ).`;
+        return t("Ngày kết thúc phải từ {date} trở đi (tối thiểu {n} ngày gây quỹ).", { date: formatDay(minDeadline()), n: MIN_DURATION_DAYS });
       }
       if (draft.deadline > maxDeadline()) {
-        return `Ngày kết thúc muộn nhất là ${formatDay(maxDeadline())} (tối đa ${MAX_DURATION_DAYS} ngày gây quỹ).`;
+        return t("Ngày kết thúc muộn nhất là {date} (tối đa {n} ngày gây quỹ).", { date: formatDay(maxDeadline()), n: MAX_DURATION_DAYS });
       }
     }
     if (index === STEP_IDENTITY) {
-      if (!draft.title.trim()) return "Vui lòng đặt tên cho dự án.";
-      if (draft.imageUrl.trim() && !isImageValue(draft.imageUrl.trim())) return "Link ảnh phải bắt đầu bằng http:// hoặc https://";
-      if (draft.videoUrl.trim() && !videoSource(draft.videoUrl.trim())) return "Video phải là link YouTube hoặc file đã tải lên.";
+      if (!draft.title.trim()) return t("Vui lòng đặt tên cho dự án.");
+      if (draft.imageUrl.trim() && !isImageValue(draft.imageUrl.trim())) return t("Link ảnh phải bắt đầu bằng http:// hoặc https://");
+      if (draft.videoUrl.trim() && !videoSource(draft.videoUrl.trim())) return t("Video phải là link YouTube hoặc file đã tải lên.");
     }
     if (index === STEP_STORY && !forDraft) {
-      if (storyLength < MIN_STORY) return `Câu chuyện cần ít nhất ${MIN_STORY} ký tự.`;
+      if (storyLength < MIN_STORY) return t("Câu chuyện cần ít nhất {n} ký tự.", { n: MIN_STORY });
       const { risks } = budgetFieldErrors();
       if (risks) return risks;
     }
     if (index === STEP_PLAN) {
       const { budget } = budgetFieldErrors();
       if (budget && !forDraft) return budget;
-      return validateMilestones(milestones);
+      return validateMilestones(milestones, t);
     }
-    if (index === STEP_REWARDS) return validateTiers(tiers, { deadline: draft.deadline, requireDelivery: true });
+    if (index === STEP_REWARDS) return validateTiers(tiers, { deadline: draft.deadline, requireDelivery: true }, t);
     if (index === STEP_PAYOUT) {
       const blank = !bank.bankName.trim() && !bank.accountNumber.trim() && !bank.accountName.trim();
       // Lưu nháp được khi chưa nhập; gửi duyệt thì bắt buộc (như Kickstarter).
       if (forDraft && blank) return "";
-      return bankDraftError(bank);
+      return bankDraftError(bank, t);
     }
     return "";
   };
@@ -925,7 +928,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                             <span>{t("Tên mốc")}</span>
                             <input
                               value={milestone.title}
-                              placeholder={MILESTONE_PLACEHOLDERS[index] ?? t("Ví dụ: Mua sách và kệ")}
+                              placeholder={t(MILESTONE_PLACEHOLDERS[index] ?? "Ví dụ: Mua sách và kệ")}
                               onChange={(e) => updateMilestone(index, "title", e.target.value)}
                             />
                           </label>
@@ -1077,7 +1080,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                   <dl className="review-grid">
                     <div className="review-grid-wide"><dt>{t("Tên dự án")}</dt><dd>{draft.title || "—"}</dd></div>
                     <div><dt>{t("Gây quỹ cho")}</dt><dd>{pickedOrganization ? pickedOrganization.name : t("Dự án của tôi")}</dd></div>
-                    <div><dt>{t("Lĩnh vực")}</dt><dd>{draft.category || "—"}</dd></div>
+                    <div><dt>{t("Lĩnh vực")}</dt><dd>{draft.category ? t(draft.category) : "—"}</dd></div>
                     <div><dt>Video</dt><dd>{videoSource(draft.videoUrl) ? (isUploadedVideo(draft.videoUrl) ? t("Video tải lên") : "Video YouTube") : t("Không có")}</dd></div>
                     <div><dt>{t("Địa điểm")}</dt><dd>{draft.location || "—"}</dd></div>
                     <div><dt>{t("Mục tiêu")}</dt><dd>{target ? `${target.toLocaleString("vi-VN")}\u00A0₫` : "—"}</dd></div>

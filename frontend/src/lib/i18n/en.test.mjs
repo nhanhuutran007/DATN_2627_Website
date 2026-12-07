@@ -77,3 +77,18 @@ test("bản dịch giữ đủ chỗ điền {tên}", () => {
   const wrong = [...dictionary].filter(([vi, en]) => placeholders(vi).join() !== placeholders(en).join());
   assert.deepEqual(wrong, []);
 });
+
+// Thông báo lưu sẵn tiếng Việt được dịch bằng cách khớp mẫu câu (features/notifications/notificationText.ts):
+// mọi mẫu, đoạn cuối và phần đổi mốc đều phải có bản dịch.
+test("mọi mẫu câu thông báo đều có bản dịch tiếng Anh", () => {
+  const source = readFileSync(join(SRC, "features/notifications/notificationText.ts"), "utf8");
+  const templates = [];
+  for (const name of ["NOTIFICATION_TEMPLATES", "NOTIFICATION_SUFFIXES", "MILESTONE_CHANGE_PARTS"]) {
+    const start = source.indexOf(`export const ${name} = [`);
+    assert.ok(start >= 0, name);
+    const body = source.slice(start, source.indexOf("] as const;", start));
+    for (const m of body.matchAll(/"((?:[^"\\]|\\.)*)"/g)) templates.push(JSON.parse(`"${m[1]}"`));
+  }
+  assert.ok(templates.length > 100);
+  assert.deepEqual(templates.filter((text) => !dictionary.has(text)), []);
+});

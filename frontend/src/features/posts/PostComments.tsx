@@ -9,7 +9,7 @@ import { COMMENT_MAX, deleteComment, updateComment, type CampaignCommentView } f
 import { fetchPostComments, postPostComment, type ApiPost } from "@/lib/api/posts";
 import { useAuthUser, type AuthUser } from "@/lib/auth";
 import { timeAgo } from "@/lib/time";
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 const PAGE_SIZE = 10;
 
@@ -151,6 +151,7 @@ type ItemProps = {
 
 function CommentItem({ comment, post, user, isReply, onReplyPosted, onDeleted }: ItemProps) {
   const t = useT();
+  const locale = useLocale();
   const dialog = useDialog();
   const [replying, setReplying] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -190,7 +191,7 @@ function CommentItem({ comment, post, user, isReply, onReplyPosted, onDeleted }:
           <b>{comment.author.name}</b>
           {comment.isOwner && <span className="tag tag-green">{t("Chủ dự án")}</span>}
           {comment.isAdmin && <span className="tag tag-blue">{t("Quản trị viên")}</span>}
-          <time dateTime={comment.createdAt}>{timeAgo(comment.createdAt)}</time>
+          <time dateTime={comment.createdAt}>{timeAgo(comment.createdAt, locale)}</time>
           {editedAt && <span className="comment-edited" title={t("Sửa lúc {v1}", { v1: new Date(editedAt).toLocaleString("vi-VN") })}>{t("(đã chỉnh sửa)")}</span>}
         </header>
         {editing ? (

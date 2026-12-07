@@ -17,7 +17,7 @@ import {
 import { REPORT_REASON_LABEL, submitReport, type ReportReason } from "@/lib/api/reports";
 import { useAuthUser, type AuthUser } from "@/lib/auth";
 import { timeAgo } from "@/lib/time";
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /** Trang chiến dịch gọn: ban đầu chỉ 3 luồng mới nhất, "Xem thêm" tải tiếp từng PAGE_SIZE. */
 const INITIAL_SIZE = 3;
@@ -168,6 +168,7 @@ type ItemProps = {
 
 function CommentItem({ comment, campaignId, user, isReply, onReplyPosted, onDeleted }: ItemProps) {
   const t = useT();
+  const locale = useLocale();
   const [mode, setMode] = useState<"none" | "reply" | "report">("none");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -200,7 +201,7 @@ function CommentItem({ comment, campaignId, user, isReply, onReplyPosted, onDele
           <b>{comment.author.name}</b>
           {comment.isOwner && <span className="tag tag-green">{t("Chủ dự án")}</span>}
           {comment.kind === "question" && <span className="tag">{t("Câu hỏi")}</span>}
-          <time dateTime={comment.createdAt}>{timeAgo(comment.createdAt)}</time>
+          <time dateTime={comment.createdAt}>{timeAgo(comment.createdAt, locale)}</time>
         </header>
         <p className="comment-text">{comment.content}</p>
         {error && <p className="form-error" role="alert">{error}</p>}

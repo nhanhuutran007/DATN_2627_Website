@@ -39,7 +39,7 @@ function RefundBankForm({ request, onSaved }: { request: RefundRequest; onSaved:
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const invalid = bankDraftError(bank);
+    const invalid = bankDraftError(bank, t);
     if (invalid) {
       setError(invalid);
       return;

@@ -34,6 +34,7 @@ import viTranslations from "ckeditor5/translations/vi.js";
 import "ckeditor5/ckeditor5.css";
 
 import { resolveMediaUrl } from "@/lib/api";
+import { useLocale, useT } from "@/lib/i18n/client";
 import { uploadImage, validateImageFile } from "@/lib/api/media";
 
 /** Ảnh chèn vào nội dung được tải lên kho media của hệ thống, HTML chỉ lưu link. */
@@ -77,10 +78,15 @@ function StripPastedStyles(editor: Editor) {
   );
 }
 
+/** Tên các kiểu chữ trong ô chọn "Đoạn văn / Tiêu đề", dịch theo ngôn ngữ đang chọn. */
+const HEADING_TITLE = {
+  paragraph: "Đoạn văn",
+  heading3: "Tiêu đề",
+  heading4: "Tiêu đề nhỏ",
+} as const;
+
 const CONFIG: EditorConfig = {
   licenseKey: "GPL",
-  language: "vi",
-  translations: [viTranslations],
   plugins: [
     Essentials, Paragraph, Heading, Bold, Italic, Underline, Strikethrough, Link, AutoLink,
     List, BlockQuote, Table, TableToolbar, PasteFromOffice,
@@ -93,13 +99,6 @@ const CONFIG: EditorConfig = {
       "link", "insertImage", "insertTable", "blockQuote", "|", "bulletedList", "numberedList",
     ],
     shouldNotGroupWhenFull: false,
-  },
-  heading: {
-    options: [
-      { model: "paragraph", title: "Đoạn văn", class: "ck-heading_paragraph" },
-      { model: "heading3", view: "h3", title: "Tiêu đề", class: "ck-heading_heading3" },
-      { model: "heading4", view: "h4", title: "Tiêu đề nhỏ", class: "ck-heading_heading4" },
-    ],
   },
   image: {
     toolbar: ["imageTextAlternative", "toggleImageCaption", "|", "imageStyle:inline", "imageStyle:block", "imageStyle:side"],
@@ -118,10 +117,29 @@ type Props = {
 
 /** Trình soạn thảo định dạng (CKEditor 5): kiểu chữ, danh sách, liên kết, ảnh, bảng. */
 export default function RichTextEditor({ value, onChange, placeholder, disabled }: Props) {
-  const config = useMemo(() => ({ ...CONFIG, placeholder }), [placeholder]);
+  const t = useT();
+  const locale = useLocale();
+  const config = useMemo<EditorConfig>(
+    () => ({
+      ...CONFIG,
+      placeholder,
+      // Giao diện CKEditor (nút, chú thích): tiếng Việt dùng bản dịch đi kèm, tiếng Anh là mặc định của CKEditor.
+      ...(locale === "vi" ? { language: "vi", translations: [viTranslations] } : { language: "en" }),
+      heading: {
+        options: [
+          { model: "paragraph", title: t(HEADING_TITLE.paragraph), class: "ck-heading_paragraph" },
+          { model: "heading3", view: "h3", title: t(HEADING_TITLE.heading3), class: "ck-heading_heading3" },
+          { model: "heading4", view: "h4", title: t(HEADING_TITLE.heading4), class: "ck-heading_heading4" },
+        ],
+      },
+    }),
+    [placeholder, locale, t],
+  );
   return (
     <div className="rich-editor">
       <CKEditor
+        // CKEditor chỉ đọc cấu hình lúc khởi tạo: đổi ngôn ngữ thì dựng lại trình soạn thảo.
+        key={locale}
         editor={ClassicEditor}
         config={config}
         data={value}

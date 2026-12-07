@@ -91,7 +91,7 @@ export default async function OrganizationProfilePage({ params }: OrganizationPa
               <p className="org-profile-meta">
                 <span>{t(ORGANIZATION_TYPE_LABEL[organization.type])}</span>
                 <span><Icon name="location" size={14} /> {organization.province}</span>
-                {organization.category && <span>{organization.category}</span>}
+                {organization.category && <span>{t(organization.category)}</span>}
               </p>
             </div>
           </div>

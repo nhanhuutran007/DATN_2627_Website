@@ -93,7 +93,7 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
   const saveEdit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing) return;
-    const invalid = validateTiers([editing.draft]);
+    const invalid = validateTiers([editing.draft], {}, t);
     if (invalid) {
       setError(invalid);
       return;
@@ -118,7 +118,7 @@ export function RewardManager({ campaignId, closed, endDate }: { campaignId: str
 
   const add = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const invalid = validateTiers([draft], newTierRules);
+    const invalid = validateTiers([draft], newTierRules, t);
     if (invalid || !draft.title.trim()) {
       setError(invalid || t("Vui lòng nhập thông tin mức quà."));
       return;

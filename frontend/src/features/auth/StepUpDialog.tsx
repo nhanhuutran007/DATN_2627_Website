@@ -89,7 +89,7 @@ function StepUpView({ pending, onDone }: { pending: Pending; onDone: () => void 
   const settled = useRef(false);
   const id = useId();
   const email = getStoredUser()?.email;
-  const action = ACTION_LABELS[pending.purpose] ?? "tiếp tục";
+  const action = t(ACTION_LABELS[pending.purpose] ?? "tiếp tục");
 
   const [digits, setDigits] = useState<string[]>(EMPTY_CODE);
   const code = digits.join("");

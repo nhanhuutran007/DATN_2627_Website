@@ -82,7 +82,7 @@ export function UnpublishedCampaignPreview({ id }: { id: string }) {
       )}
       <h1>{t(campaign.title)}</h1>
       <p className="preview-meta">
-        {campaign.category}
+        {t(campaign.category)}
         {campaign.location ? ` · ${campaign.location}` : ""} {t("· Mục tiêu")} {formatVnd(Number(campaign.goalAmount))}
         {campaign.endDate ? t(" · Kết thúc {v1}", { v1: formatDate(campaign.endDate) }) : ""}
       </p>

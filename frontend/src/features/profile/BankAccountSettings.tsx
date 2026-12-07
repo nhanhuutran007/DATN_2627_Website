@@ -45,7 +45,7 @@ export function BankAccountSettings() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    const invalid = bankDraftError(bank);
+    const invalid = bankDraftError(bank, t);
     if (invalid) return setMessage({ tone: "error", text: invalid });
     setBusy(true);
     setMessage(null);

@@ -51,7 +51,7 @@ export function PayoutAccountPanel({ campaignId }: { campaignId: string }) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    const invalid = bankDraftError(bank);
+    const invalid = bankDraftError(bank, t);
     if (invalid) return setError(invalid);
     setBusy(true);
     setError("");

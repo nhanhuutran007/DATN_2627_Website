@@ -4,6 +4,10 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { ImageUploader } from "@/features/media/ImageUploader";
 import { MAX_REWARD_ITEMS, MIN_REWARD_AMOUNT, type RewardTier, type RewardTierPayload } from "@/lib/api/rewards";
 import { useT } from "@/lib/i18n/client";
+import { createTranslator, type Translator } from "@/lib/i18n/translate";
+
+/** Mặc định (không truyền `t`): thông báo tiếng Việt như cũ. */
+const VI = createTranslator("vi");
 
 export type DraftItem = { name: string; quantity: string };
 
@@ -95,35 +99,37 @@ export function tierDateBounds(tier: Pick<DraftTier, "until">, rules: TierDateRu
 }
 
 /** Kiểm tra các mức đã nhập (bỏ qua mức để trống hoàn toàn). Trả thông báo lỗi đầu tiên hoặc "". */
-export function validateTiers(tiers: DraftTier[], rules: TierDateRules = {}): string {
-  for (const [i, t] of tiers.entries()) {
-    if (isBlank(t)) continue;
-    const label = tiers.length > 1 ? `Mức quà ${i + 1}` : "Mức quà";
-    if (t.title.trim().length < 3) return `${label}: tên cần ít nhất 3 ký tự.`;
-    if (t.description.trim().length < 10) return `${label}: mô tả phần quà cần ít nhất 10 ký tự.`;
-    if (!(Number(t.minAmount) >= MIN_REWARD_AMOUNT)) return `${label}: số tiền tối thiểu từ ${MIN_REWARD_AMOUNT.toLocaleString("vi-VN")}\u00A0₫.`;
-    if (t.limit && !(Number(t.limit) >= 1 && Number.isInteger(Number(t.limit)))) return `${label}: số suất phải là số nguyên ≥ 1.`;
-    for (const item of t.items) {
+export function validateTiers(tiers: DraftTier[], rules: TierDateRules = {}, t: Translator = VI): string {
+  for (const [i, tier] of tiers.entries()) {
+    if (isBlank(tier)) continue;
+    const label = tiers.length > 1 ? t("Mức quà {n}", { n: i + 1 }) : t("Mức quà");
+    if (tier.title.trim().length < 3) return t("{label}: tên cần ít nhất 3 ký tự.", { label });
+    if (tier.description.trim().length < 10) return t("{label}: mô tả phần quà cần ít nhất 10 ký tự.", { label });
+    if (!(Number(tier.minAmount) >= MIN_REWARD_AMOUNT)) {
+      return t("{label}: số tiền tối thiểu từ {amount}.", { label, amount: `${MIN_REWARD_AMOUNT.toLocaleString("vi-VN")}\u00A0₫` });
+    }
+    if (tier.limit && !(Number(tier.limit) >= 1 && Number.isInteger(Number(tier.limit)))) return t("{label}: số suất phải là số nguyên ≥ 1.", { label });
+    for (const item of tier.items) {
       if (!item.name.trim()) continue;
-      if (item.name.trim().length < 2) return `${label}: tên món quà cần ít nhất 2 ký tự.`;
+      if (item.name.trim().length < 2) return t("{label}: tên món quà cần ít nhất 2 ký tự.", { label });
       const qty = Number(item.quantity || "1");
-      if (!(Number.isInteger(qty) && qty >= 1 && qty <= 1000)) return `${label}: số lượng mỗi món từ 1 đến 1000.`;
+      if (!(Number.isInteger(qty) && qty >= 1 && qty <= 1000)) return t("{label}: số lượng mỗi món từ 1 đến 1000.", { label });
     }
-    const bounds = tierDateBounds(t, rules);
-    if (t.until) {
-      if (t.until < bounds.untilMin) return `${label}: hạn chọn quà không được ở quá khứ.`;
-      if (bounds.untilMax && t.until > bounds.untilMax) {
-        return `${label}: hạn chọn quà không được muộn hơn ngày kết thúc gây quỹ (${formatDay(bounds.untilMax)}).`;
+    const bounds = tierDateBounds(tier, rules);
+    if (tier.until) {
+      if (tier.until < bounds.untilMin) return t("{label}: hạn chọn quà không được ở quá khứ.", { label });
+      if (bounds.untilMax && tier.until > bounds.untilMax) {
+        return t("{label}: hạn chọn quà không được muộn hơn ngày kết thúc gây quỹ ({date}).", { label, date: formatDay(bounds.untilMax) });
       }
     }
-    if (!t.delivery) {
-      if (rules.requireDelivery) return `${label}: vui lòng chọn thời gian dự kiến giao quà.`;
+    if (!tier.delivery) {
+      if (rules.requireDelivery) return t("{label}: vui lòng chọn thời gian dự kiến giao quà.", { label });
     } else if (rules.deadline) {
-      if (t.delivery < bounds.deliveryMin) {
-        return `${label}: dự kiến giao phải sau ngày kết thúc gây quỹ, từ ${formatDay(bounds.deliveryMin)} trở đi.`;
+      if (tier.delivery < bounds.deliveryMin) {
+        return t("{label}: dự kiến giao phải sau ngày kết thúc gây quỹ, từ {date} trở đi.", { label, date: formatDay(bounds.deliveryMin) });
       }
-      if (bounds.deliveryMax && t.delivery > bounds.deliveryMax) {
-        return `${label}: dự kiến giao không quá 2 năm sau khi kết thúc gây quỹ (muộn nhất ${formatDay(bounds.deliveryMax)}).`;
+      if (bounds.deliveryMax && tier.delivery > bounds.deliveryMax) {
+        return t("{label}: dự kiến giao không quá 2 năm sau khi kết thúc gây quỹ (muộn nhất {date}).", { label, date: formatDay(bounds.deliveryMax) });
       }
     }
   }
