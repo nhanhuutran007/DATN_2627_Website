@@ -62,6 +62,9 @@ locals {
     { name = "STRIPE_WEBHOOK_SECRET", value = var.stripe_webhook_secret },
     # Đăng nhập Google; để trống = ẩn nút Google. Origin <public_url> phải có trong OAuth client.
     { name = "GOOGLE_CLIENT_ID", value = var.google_client_id },
+    # Trợ lý AI hộp hỗ trợ; để trống = chỉ dùng bộ hỏi đáp có sẵn
+    { name = "CHATBOT_API_KEY", value = var.chatbot_api_key },
+    { name = "CHATBOT_MODEL", value = var.chatbot_model },
     # Chỉ dùng khi chạy migration/seed bằng ts-node (one-off task), bỏ bước typecheck cho nhanh
     { name = "TS_NODE_TRANSPILE_ONLY", value = "true" },
   ]

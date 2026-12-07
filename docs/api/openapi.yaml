@@ -2089,6 +2089,85 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SupportContact"
+  /support/chat/status:
+    get:
+      operationId: getSupportChatStatus
+      summary: Trợ lý AI của hộp hỗ trợ đã bật chưa (công khai)
+      description: Bật khi máy chủ có CHATBOT_API_KEY. Chưa bật thì hộp hỗ trợ chỉ dùng bộ hỏi đáp soạn sẵn.
+      responses:
+        "200":
+          description: Trạng thái
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled:
+                    type: boolean
+  /support/chat:
+    post:
+      operationId: askSupportChat
+      summary: Hỏi trợ lý AI về cách dùng Góp Mầm và thông tin công khai của dự án
+      description: >-
+        Công khai, giới hạn 10 câu hỏi/phút mỗi IP. Máy chủ chỉ đưa vào ngữ cảnh các dự án đang gây quỹ
+        hoặc đã kết thúc (tên, lĩnh vực, nơi thực hiện, số đã huy động, hạn, người tổ chức, đoạn đầu câu chuyện);
+        không đọc dữ liệu cá nhân hay giao dịch. Câu trả lời có thể chứa đường dẫn /du-an/{id}.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                messages:
+                  type: array
+                  minItems: 1
+                  maxItems: 12
+                  description: Hội thoại gần nhất; phần tử cuối là câu hỏi của người dùng.
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role:
+                        type: string
+                        enum: [user, assistant]
+                      content:
+                        type: string
+                        maxLength: 2000
+                pagePath:
+                  type: string
+                  maxLength: 200
+                  description: Trang đang xem (vd. /du-an/{id}) để ưu tiên dự án đó.
+      responses:
+        "200":
+          description: Câu trả lời
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reply, campaigns]
+                properties:
+                  reply:
+                    type: string
+                  campaigns:
+                    type: array
+                    description: Dự án được nhắc trong câu trả lời
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        title:
+                          type: string
+        "400":
+          description: Dữ liệu không hợp lệ
+        "429":
+          description: Hỏi quá nhiều lần
+        "503":
+          description: Trợ lý chưa bật (code chatbot_disabled), quá tải hoặc lỗi gọi mô hình
   /admin/automation-settings:
     get:
       operationId: adminGetAutomationSettings

@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Patch, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Patch, Post, UseGuards } from "@nestjs/common";
+
+import { RateLimit, RateLimitGuard } from "../../common/rate-limit/rate-limit.module";
 
 import { GetCurrentUser } from "../auth/decorators/get-current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
@@ -6,6 +8,8 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
 import { User, UserRole } from "../users/entities/user.entity";
 import { AutomationSettingsService } from "./automation-settings.service";
+import { ChatbotService } from "./chatbot.service";
+import { SupportChatDto } from "./dto/chat.dto";
 import { UpdateAutomationSettingsDto } from "./dto/automation-settings.dto";
 import { UpdateEmailSettingsDto } from "./dto/email-settings.dto";
 import { EmailSettingsService } from "./email-settings.service";
@@ -20,6 +24,28 @@ export class SupportContactController {
   @Get()
   get() {
     return this.supportService.getContact();
+  }
+}
+
+/**
+ * Trợ lý AI của hộp hỗ trợ (công khai, không cần đăng nhập). Chỉ đọc thông tin công khai của dự án.
+ * Giới hạn 10 câu hỏi/phút mỗi IP để không đốt hạn mức API.
+ */
+@Controller("support/chat")
+export class SupportChatController {
+  constructor(private readonly chatbot: ChatbotService) {}
+
+  @Get("status")
+  status() {
+    return this.chatbot.status();
+  }
+
+  @Post()
+  @HttpCode(200)
+  @UseGuards(RateLimitGuard)
+  @RateLimit({ limit: 10, windowMs: 60_000, keyPrefix: "support-chat" })
+  chat(@Body() dto: SupportChatDto) {
+    return this.chatbot.chat(dto);
   }
 }
 
