@@ -130,4 +130,44 @@ describe("ChatbotService", () => {
     equal(called.length, 2);
     ok(called[0] !== called[1]);
   });
+
+  it("model chính quá hạn (504) hoặc hết thời gian chờ thì chuyển sang model dự phòng", async () => {
+    process.env.CHATBOT_API_KEY = "test-key";
+    for (const failure of [new ApiError({ message: "Deadline expired", status: 504 }), new Error("Request timed out")]) {
+      const service = new ChatbotService(fakeRepo());
+      const called: string[] = [];
+      Object.assign(service, {
+        client: {
+          models: {
+            generateContent: async ({ model }: { model: string }) => {
+              called.push(model);
+              if (called.length === 1) throw failure;
+              return { candidates: [{ finishReason: "STOP" }], text: "Chào bạn!" };
+            },
+          },
+        },
+      });
+      const result = await service.chat({ messages: [{ role: "user", content: "xin chào" }] });
+      equal(result.reply, "Chào bạn!");
+      equal(called.length, 2);
+    }
+  });
+
+  it("khóa API sai (403) thì không thử model dự phòng", async () => {
+    process.env.CHATBOT_API_KEY = "test-key";
+    const service = new ChatbotService(fakeRepo());
+    let calls = 0;
+    Object.assign(service, {
+      client: {
+        models: {
+          generateContent: async () => {
+            calls += 1;
+            throw new ApiError({ message: "permission denied", status: 403 });
+          },
+        },
+      },
+    });
+    await rejects(service.chat({ messages: [{ role: "user", content: "xin chào" }] }), ServiceUnavailableException);
+    equal(calls, 1);
+  });
 });

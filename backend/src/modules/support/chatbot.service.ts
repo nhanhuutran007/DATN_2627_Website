@@ -15,9 +15,14 @@ const DETAIL_COUNT = 3;
 const DETAIL_CHARS = 1500;
 /** Gemini Flash: có gói miễn phí của Google AI Studio. */
 const DEFAULT_MODEL = "gemini-3.8-flash";
-/** Model nhẹ dùng khi model chính quá tải (503) hoặc hết hạn mức (429). */
+/** Model nhẹ dùng khi model chính lỗi tạm thời: quá tải (503), hết hạn mức (429), lỗi máy chủ (500) hay quá hạn (504). */
 const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
-const OVERLOADED = new Set([429, 503]);
+const FALL_BACK_STATUSES = new Set([429, 500, 503, 504]);
+/**
+ * Mỗi lần gọi chờ tối đa 25 giây và không tự thử lại: model chính treo thì chuyển ngay sang model dự phòng
+ * thay vì bắt người dùng đợi hai lượt timeout (~90 giây) rồi mới báo lỗi.
+ */
+const REQUEST_TIMEOUT_MS = 25_000;
 
 const STATUS_LABEL: Record<string, string> = {
   [CampaignStatus.ACTIVE]: "đang gây quỹ",
@@ -73,7 +78,7 @@ export class ChatbotService {
   constructor(@InjectRepository(Campaign) private readonly campaignRepo: Repository<Campaign>) {
     const apiKey = process.env.CHATBOT_API_KEY?.trim();
     this.client = apiKey
-      ? new GoogleGenAI({ apiKey, httpOptions: { timeout: 45_000, retryOptions: { attempts: 2 } } })
+      ? new GoogleGenAI({ apiKey, httpOptions: { timeout: REQUEST_TIMEOUT_MS, retryOptions: { attempts: 1 } } })
       : null;
     const primary = process.env.CHATBOT_MODEL?.trim() || DEFAULT_MODEL;
     const fallback = process.env.CHATBOT_FALLBACK_MODEL?.trim() ?? DEFAULT_FALLBACK_MODEL;
@@ -146,15 +151,20 @@ ${this.formatCatalog(catalog)}
     }
   }
 
-  /** Gọi lần lượt model chính rồi model dự phòng; chỉ chuyển sang model sau khi model trước quá tải. */
+  /**
+   * Gọi lần lượt model chính rồi model dự phòng; chuyển sang model sau khi model trước lỗi tạm thời
+   * (mã trong FALL_BACK_STATUSES) hoặc hết thời gian chờ phía máy mình (không có mã HTTP).
+   * Lỗi khóa/model sai (400/401/403) thì dừng luôn vì model khác cũng sẽ lỗi.
+   */
   private async generate(client: GoogleGenAI, contents: Content[], config: GenerateContentConfig) {
     for (let i = 0; ; i++) {
       try {
         return await client.models.generateContent({ model: this.models[i], contents, config });
       } catch (error) {
-        const canFallBack = error instanceof ApiError && OVERLOADED.has(error.status) && i + 1 < this.models.length;
-        if (!canFallBack) throw error;
-        this.logger.warn(`${this.models[i]} quá tải (${error.status}), chuyển sang ${this.models[i + 1]}`);
+        const transient = error instanceof ApiError ? FALL_BACK_STATUSES.has(error.status) : true;
+        if (!transient || i + 1 >= this.models.length) throw error;
+        const reason = error instanceof ApiError ? `lỗi ${error.status}` : "hết thời gian chờ";
+        this.logger.warn(`${this.models[i]} ${reason}, chuyển sang ${this.models[i + 1]}`);
       }
     }
   }
