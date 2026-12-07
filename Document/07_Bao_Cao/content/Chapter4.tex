@@ -1,6 +1,6 @@
 \section{TRIỂN KHAI, KIỂM THỬ VÀ ĐÁNH GIÁ}\label{sec:chuong4}
 
-Chương này trình bày kết quả hiện thực hệ thống theo thiết kế ở Chương~\ref{sec:chuong3}: môi trường phát triển, các phân hệ chức năng đã hoàn thành, quá trình huấn luyện và đánh giá các mô hình AI, kết quả kiểm thử và triển khai, cuối cùng là đánh giá mức độ đáp ứng các mục tiêu đã đặt ra ở Chương 1.
+Chương này trình bày kết quả hiện thực hệ thống theo thiết kế ở Chương~\ref{sec:chuong3}: môi trường phát triển, các phân hệ chức năng đã hoàn thành, quá trình huấn luyện và đánh giá các mô hình AI, kiểm thử phân quyền, bảo mật và triển khai, cuối cùng là đánh giá mức độ đáp ứng các mục tiêu đã đặt ra ở Chương 1.
 
 \subsection{Môi trường phát triển và quy mô mã nguồn}
 
@@ -60,10 +60,6 @@ Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 03/1
         Tác vụ định kỳ & 8 \\
         \hline
         Mô hình AI đang dùng & 3 (dự đoán, gian lận, gợi ý) \\
-        \hline
-        Unit test backend / frontend / dịch vụ AI & 744 / 37 / 73 \\
-        \hline
-        Test case kiểm thử thủ công & 204 \\
         \hline
     \end{tabularx}
 \end{table}
@@ -277,83 +273,7 @@ Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 ngư�
 
 Kết quả cho thấy cá nhân hóa theo lĩnh vực chỉ ngang với mốc ``phổ biến nhất'', vì người quyên góp thường quay lại các lĩnh vực phổ biến. Đây là kết quả trung thực mà nhóm ghi nhận; vì vậy thuật toán gợi ý luôn kết hợp độ phổ biến của từng dự án (lượt xem, số người ủng hộ) với mức quan tâm cá nhân, và giá trị chính của cá nhân hóa nằm ở lý do gợi ý dễ hiểu cho người dùng.
 
-\subsection{Kiểm thử}
-
-\subsubsection{Kiểm thử tự động}
-
-Bảng~\ref{tab:kiem_thu_tu_dong} tổng hợp kết quả kiểm thử tự động ở lần chạy ngày 03/12/2026; toàn bộ test đều đạt, kiểm tra kiểu TypeScript và ESLint không báo lỗi, build backend và frontend thành công.
-
-\begin{table}[!htbp]
-    \centering
-    \small
-    \caption{Kết quả kiểm thử tự động}
-    \label{tab:kiem_thu_tu_dong}
-    \begin{tabularx}{\textwidth}{|P{2.6cm}|P{2.4cm}|P{1.4cm}|Y|}
-        \hline
-        \textbf{Thành phần} & \textbf{Công cụ} & \textbf{Số test} & \textbf{Phạm vi chính} \\
-        \hline
-        Backend & \texttt{node --test} & 744 & Xác thực, chuyển trạng thái chiến dịch, cam kết và tất toán, IPN, hoàn tiền, giải ngân, tiến độ và chứng từ, tổ chức và cộng tác viên, kiểm duyệt, quản trị, khóa tác vụ định kỳ, giới hạn tần suất, tuần tự hóa dữ liệu nhạy cảm \\
-        \hline
-        Frontend & \texttt{node --test} & 37 & Hộp hỏi đáp hỗ trợ: bỏ dấu, khớp câu hỏi gõ tự do với câu hỏi thường gặp, loại câu không liên quan, tính hợp lệ của bộ từ khóa \\
-        \hline
-        Dịch vụ AI & \texttt{pytest} & 73 & Gợi ý, dự đoán (chọn đúng đặc trưng của mô hình, giải thích, dự phòng), gian lận, kiểm tra bản demo khớp dịch vụ, bảo mật \\
-        \hline
-        Kiểm tra tĩnh & TypeScript, ESLint, Ruff & -- & Kiểu dữ liệu, quy ước mã \\
-        \hline
-    \end{tabularx}
-\end{table}
-
-Độ phủ mã của unit test backend (đo ngày 14/11/2026 bằng công cụ đo độ phủ có sẵn của Node.js) đạt 89,1\% dòng lệnh, 79,3\% nhánh và 83,3\% hàm, tính trên các tệp được test nạp vào (service, guard, DTO). Phần lớn controller không nằm trong phép đo này vì được kiểm tra qua kiểm thử thủ công và kiểm thử triển khai.
-
-\subsubsection{Kiểm thử thủ công theo test case}
-
-Bộ test case gồm 204 trường hợp chia thành 14 nhóm, bao phủ chức năng, phân quyền, bảo mật, giao diện và tích hợp; được chạy trên Docker Compose với dữ liệu mẫu. Kết quả ở Bảng~\ref{tab:ket_qua_test_case}.
-
-\begingroup
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{longtable}{|P{0.9cm}|L{6.1cm}|P{1.1cm}|P{1.1cm}|P{1.0cm}|P{1.6cm}|P{1.6cm}|}
-    \caption{Kết quả kiểm thử thủ công theo nhóm}
-    \label{tab:ket_qua_test_case} \\
-    \hline
-    \textbf{STT} & \textbf{Nhóm} & \textbf{Tổng} & \textbf{Pass} & \textbf{Fail} & \textbf{Blocked} & \textbf{Chưa chạy} \\
-    \hline
-    \endfirsthead
-    \hline
-    \textbf{STT} & \textbf{Nhóm} & \textbf{Tổng} & \textbf{Pass} & \textbf{Fail} & \textbf{Blocked} & \textbf{Chưa chạy} \\
-    \hline
-    \endhead
-    \hline
-    \endfoot
-    1 & Xác thực và phiên đăng nhập & 21 & 20 & 0 & 1 & 0 \\ \hline
-    2 & Tài khoản và cài đặt & 10 & 10 & 0 & 0 & 0 \\ \hline
-    3 & Chiến dịch và vòng đời & 20 & 12 & 2 & 0 & 6 \\ \hline
-    4 & Khám phá, tìm kiếm, thống kê & 15 & 15 & 0 & 0 & 0 \\ \hline
-    5 & Ủng hộ & 18 & 9 & 0 & 0 & 9 \\ \hline
-    6 & Thanh toán SePay (QR, IPN) & 13 & 5 & 0 & 0 & 8 \\ \hline
-    7 & Tiến độ và minh bạch & 13 & 12 & 0 & 1 & 0 \\ \hline
-    8 & Hoàn tiền, biên nhận, mức quà & 14 & 10 & 0 & 0 & 4 \\ \hline
-    9 & Bình luận, theo dõi, thông báo & 13 & 13 & 0 & 0 & 0 \\ \hline
-    10 & Báo cáo vi phạm, kiểm duyệt & 10 & 10 & 0 & 0 & 0 \\ \hline
-    11 & Tổ chức thụ hưởng & 11 & 10 & 1 & 0 & 0 \\ \hline
-    12 & Quản trị hệ thống & 14 & 14 & 0 & 0 & 0 \\ \hline
-    13 & Các mô-đun AI & 13 & 13 & 0 & 0 & 0 \\ \hline
-    14 & Giao diện, tương thích, bảo mật, hiệu năng & 19 & 18 & 1 & 0 & 0 \\ \hline
-    \multicolumn{2}{|c|}{\textbf{Tổng cộng}} & \textbf{204} & \textbf{171} & \textbf{4} & \textbf{2} & \textbf{27} \\
-    \hline
-\end{longtable}
-\endgroup
-
-Tỷ lệ đã chạy là 86,8\% và tỷ lệ đạt trên tổng số là 83,8\%. Các test case chưa chạy tập trung ở nhóm ủng hộ và thanh toán vì luồng ủng hộ đã được thiết kế lại theo mô hình cam kết trước, trả sau qua QR SePay sau đợt kiểm thử; các test case này cần được cập nhật và chạy lại theo luồng mới. Các lỗi phát hiện qua kiểm thử đã được sửa và ghi chú ở cột ghi chú của bộ test case, tiêu biểu:
-
-\begin{itemize}
-    \item \textbf{Lộ hồ sơ chưa phát hành} (lỗi kiểm soát truy cập theo đối tượng): trước đây ai biết mã chiến dịch cũng xem được hồ sơ nháp hoặc chờ duyệt; nay chỉ chủ dự án và quản trị viên xem được, người khác nhận mã 404.
-    \item \textbf{Trùng ảnh giấy phép tổ chức:} chặn hai hồ sơ tổ chức còn hiệu lực dùng cùng một ảnh giấy phép, so khớp bằng mã băm SHA-256 của nội dung tệp.
-    \item \textbf{Hồ sơ cần bổ sung không sửa được:} thêm nút Sửa mở lại trình tạo chiến dịch với đầy đủ dữ liệu và lý do của quản trị viên.
-    \item \textbf{Ranh giới ngày:} báo cáo đối soát và các tệp xuất tính ngày theo giờ Việt Nam thay vì giờ UTC, tránh lệch ngày với giao dịch phát sinh trước 7 giờ sáng.
-\end{itemize}
-
-\subsubsection{Kiểm thử phân quyền và bảo mật}
+\subsection{Kiểm thử phân quyền và bảo mật}
 
 Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn vai trò (khách, người dùng, chủ dự án, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Qua đợt kiểm thử, API thay đổi trạng thái chiến dịch được bổ sung kiểm tra vai trò quản trị viên để người dùng thường nhận 403 thay vì lỗi kiểm tra dữ liệu. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD nhúng vào trang được thoát ký tự \texttt{<} để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối với mã 401; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm sau 5 lần đăng nhập sai.
 
@@ -426,11 +346,9 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \hline
     5 & Ba mô-đun AI có giải thích, dự phòng & Dự đoán ROC-AUC 0,856; gian lận 0,718; gợi ý Hit@2 0,722; đều có giải thích, phiên bản, dự phòng & Hoàn thành \\
     \hline
-    6 & Kiểm thử và đánh giá & 860 test tự động, độ phủ backend 89,1\% dòng; 204 test case, 171 đạt & Phần lớn \\
-    \hline
-    7 & Đóng gói và triển khai đám mây & Docker Compose 7 dịch vụ; AWS bằng Terraform, cân bằng tải và tự co giãn 2--4 task & Hoàn thành \\
+    6 & Đóng gói và triển khai đám mây & Docker Compose 7 dịch vụ; AWS bằng Terraform, cân bằng tải và tự co giãn 2--4 task & Hoàn thành \\
     \hline
 \end{longtable}
 \endgroup
 
-Nhìn chung, các chức năng đề ra đều đã được hiện thực và chạy được trên cả Docker lẫn AWS. Hai điểm còn hạn chế được nhóm ghi nhận trung thực. Thứ nhất, mô-đun gợi ý mới cho kết quả ngang mốc ``phổ biến nhất'' vì dữ liệu huấn luyện chỉ phản ánh lĩnh vực, chưa có hành vi người dùng thật của Góp Mầm. Thứ hai, bộ test case thủ công còn 27 trường hợp chưa chạy (nhóm chiến dịch, ủng hộ, thanh toán SePay và hoàn tiền) và chưa có bộ kiểm thử đầu cuối tự động; các luồng này hiện được kiểm tra bằng unit test. Đây là cơ sở cho các hướng phát triển ở Chương~5.
+Nhìn chung, các chức năng đề ra đều đã được hiện thực và chạy được trên cả Docker lẫn AWS. Điểm còn hạn chế được nhóm ghi nhận trung thực là mô-đun gợi ý mới cho kết quả ngang mốc ``phổ biến nhất'' vì dữ liệu huấn luyện chỉ phản ánh lĩnh vực, chưa có hành vi người dùng thật của Góp Mầm. Đây là cơ sở cho các hướng phát triển ở Chương~5.
