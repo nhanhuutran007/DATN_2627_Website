@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
@@ -8,16 +9,16 @@ import { ApiError } from "@/lib/api";
 import { fetchAuditLogs, type AuditLogEntry, type AuditLogQuery } from "@/lib/api/admin";
 import { formatDateTime } from "@/lib/format";
 
+import { auditFieldLabel, auditGuidance, auditValue, describeDevice, shortId } from "./auditDetail";
 import {
   AUDIT_ACTION_LABEL,
   AUDIT_ENTITY_LABEL,
-  AUDIT_FIELD_LABEL,
   AUDIT_GROUP_LABEL,
   auditGroup,
   type AuditGroup,
 } from "./auditLabels";
+import { sectionTabHref } from "./sections";
 import { useT } from "@/lib/i18n/client";
-import type { Translator } from "@/lib/i18n/translate";
 
 type Filters = {
   group: AuditGroup | "";
@@ -26,16 +27,17 @@ type Filters = {
   to: string;
   hideSessions: boolean;
   actor: { id: string; label: string } | null;
+  /** Lọc theo một đối tượng cụ thể (mở từ phần chi tiết). */
+  target: { id: string; label: string } | null;
 };
 
-const DEFAULT_FILTERS: Filters = { group: "", entity: "", from: "", to: "", hideSessions: true, actor: null };
-
-const shortId = (id: string) => id.slice(0, 8).toUpperCase();
+const DEFAULT_FILTERS: Filters = { group: "", entity: "", from: "", to: "", hideSessions: true, actor: null, target: null };
 
 function toQuery(filters: Filters, page: number): AuditLogQuery {
   return {
     group: filters.group || undefined,
     entity: filters.entity || undefined,
+    entityId: filters.target?.id,
     userId: filters.actor?.id,
     from: filters.from || undefined,
     to: filters.to || undefined,
@@ -45,41 +47,154 @@ function toQuery(filters: Filters, page: number): AuditLogQuery {
   };
 }
 
-/** Giá trị trong chi tiết thay đổi: mảng nối bằng mũi tên (vd. thứ tự), object rút gọn JSON. */
-function fieldValue(value: unknown, t: Translator): string {
-  if (value === undefined || value === null || value === "") return "—";
-  if (typeof value === "boolean") return value ? t("Có") : t("Không");
-  if (Array.isArray(value)) return value.map((item) => (typeof item === "object" ? JSON.stringify(item) : String(item))).join(" → ");
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
+type DetailProps = {
+  entry: AuditLogEntry;
+  actorLabel: string;
+  onShowUser?: (userId: string) => void;
+  onFilterEntity: () => void;
+};
 
-function ChangeTable({ entry }: { entry: AuditLogEntry }) {
+/** Chi tiết một bản ghi: việc cần làm (nếu có), bối cảnh, rồi bảng thay đổi đã diễn giải. */
+function AuditDetail({ entry, actorLabel, onShowUser, onFilterEntity }: DetailProps) {
   const t = useT();
+  const [copied, setCopied] = useState(false);
+  const guidance = auditGuidance(entry.action, entry.newValues);
   const before = entry.oldValues ?? {};
   const after = entry.newValues ?? {};
-  const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   const hasBefore = Object.keys(before).length > 0;
+  const show = (field: string, value: unknown) => auditValue(field, value, entry.entity, t);
+  const rows = [...new Set([...Object.keys(before), ...Object.keys(after)])].map((field) => {
+    const oldText = show(field, before[field]);
+    const newText = show(field, after[field]);
+    return { field, oldText, newText, changed: hasBefore && oldText !== newText };
+  });
+  // Trường đổi lên đầu để admin thấy ngay điều gì đã thay đổi.
+  rows.sort((a, b) => Number(b.changed) - Number(a.changed));
+  const changedCount = rows.filter((row) => row.changed).length;
+  const entityName = t(AUDIT_ENTITY_LABEL[entry.entity] ?? entry.entity);
+
+  const copyId = () => {
+    if (!entry.entityId) return;
+    void navigator.clipboard?.writeText(entry.entityId).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
   return (
     <div className="audit-changes">
-      <table>
-        <thead>
-          <tr><th>{t("Trường")}</th>{hasBefore && <th>{t("Trước")}</th>}<th>{hasBefore ? "Sau" : t("Giá trị")}</th></tr>
-        </thead>
-        <tbody>
-          {fields.map((field) => {
-            const changed = hasBefore && fieldValue(before[field], t) !== fieldValue(after[field], t);
-            return (
-              <tr key={field}>
-                <td title={field}>{t(AUDIT_FIELD_LABEL[field] ?? field)}</td>
-                {hasBefore && <td className={changed ? "audit-old" : undefined}>{fieldValue(before[field], t)}</td>}
-                <td className={changed ? "audit-new" : undefined}>{fieldValue(after[field], t)}</td>
+      {guidance && (
+        <div className={`audit-guide audit-guide-${guidance.tone}`} role="note">
+          <Icon name={guidance.tone === "info" ? "lifebuoy" : "alert"} size={16} />
+          <div>
+            <b>{guidance.tone === "danger" ? t("Cần xử lý ngay") : guidance.tone === "warning" ? t("Cần chú ý") : t("Ý nghĩa")}</b>
+            <p>{t(guidance.text)}</p>
+            {guidance.link && (
+              <Link className="audit-guide-link" href={sectionTabHref(guidance.link.section, guidance.link.tab ?? "")}>
+                {t(guidance.link.label)} <Icon name="arrow-right" size={14} />
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      <dl className="audit-meta">
+        <div>
+          <dt>{t("Hành động")}</dt>
+          <dd>
+            {t(AUDIT_ACTION_LABEL[entry.action] ?? entry.action)}
+            <small className="mono"> {entry.action}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>{t("Thời gian")}</dt>
+          <dd>{formatDateTime(entry.createdAt)}</dd>
+        </div>
+        <div>
+          <dt>{t("Người thực hiện")}</dt>
+          <dd>
+            {entry.userId ? actorLabel : t("Hệ thống (tự động)")}
+            {entry.actor?.email && <small> · {entry.actor.email}</small>}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("Đối tượng")}</dt>
+          <dd>
+            {entry.entityLabel ? <>{entry.entityLabel} <small>({entityName})</small></> : entityName}
+            {entry.entityId && (
+              <span className="audit-id">
+                <code title={entry.entityId}>{entry.entityId}</code>
+                <button type="button" onClick={copyId} title={t("Sao chép mã")} aria-label={t("Sao chép mã")}>
+                  <Icon name={copied ? "check" : "copy"} size={13} />
+                </button>
+              </span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("Địa chỉ IP")}</dt>
+          <dd className="mono">{entry.ipAddress ?? "—"}</dd>
+        </div>
+        <div>
+          <dt>{t("Thiết bị")}</dt>
+          <dd title={entry.userAgent ?? undefined}>{entry.userAgent ? describeDevice(entry.userAgent) : "—"}</dd>
+        </div>
+      </dl>
+
+      <div className="audit-detail-actions">
+        {entry.entityId && (
+          <button className="link-inline" type="button" onClick={onFilterEntity}>
+            {t("Xem toàn bộ lịch sử của đối tượng này")}
+          </button>
+        )}
+        {entry.entity === "user" && entry.entityId && onShowUser && (
+          <button className="link-inline" type="button" onClick={() => onShowUser(entry.entityId!)}>
+            {t("Mở hồ sơ tài khoản")}
+          </button>
+        )}
+        {entry.userId && onShowUser && entry.userId !== entry.entityId && (
+          <button className="link-inline" type="button" onClick={() => onShowUser(entry.userId!)}>
+            {t("Mở hồ sơ người thực hiện")}
+          </button>
+        )}
+      </div>
+
+      {rows.length > 0 && (
+        <>
+          <p className="audit-changes-title">
+            {hasBefore
+              ? changedCount > 0
+                ? t("Đã thay đổi {n} trường", { n: changedCount })
+                : t("Không có trường nào thay đổi giá trị")
+              : t("Thông tin được ghi lại")}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>{t("Trường")}</th>
+                {hasBefore && <th>{t("Trước")}</th>}
+                <th>{hasBefore ? t("Sau") : t("Giá trị")}</th>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {entry.userAgent && <p className="table-muted">{t("Thiết bị:")} {entry.userAgent}</p>}
+            </thead>
+            <tbody>
+              {rows.map(({ field, oldText, newText, changed }) => (
+                <tr key={field} className={hasBefore && !changed ? "audit-same" : undefined}>
+                  <td title={field}>{auditFieldLabel(field, t)}</td>
+                  {hasBefore && <td className={changed ? "audit-old" : undefined}>{oldText}</td>}
+                  <td className={changed ? "audit-new" : undefined}>
+                    {newText}
+                    {hasBefore && !changed && <small> {t("(không đổi)")}</small>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <details className="audit-raw">
+            <summary>{t("Dữ liệu gốc (cho kỹ thuật)")}</summary>
+            <pre>{JSON.stringify({ oldValues: entry.oldValues ?? null, newValues: entry.newValues ?? null, userAgent: entry.userAgent ?? null }, null, 2)}</pre>
+          </details>
+        </>
+      )}
     </div>
   );
 }
@@ -127,7 +242,7 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
   };
 
   const filtered =
-    filters.group || filters.entity || filters.from || filters.to || filters.actor || !filters.hideSessions;
+    filters.group || filters.entity || filters.from || filters.to || filters.actor || filters.target || !filters.hideSessions;
 
   return (
     <section className="admin-card admin-table-card" id="nhat-ky-kiem-toan">
@@ -154,7 +269,7 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
           className="filter-button"
           aria-label={t("Lọc theo đối tượng")}
           value={filters.entity}
-          onChange={(event) => apply({ entity: event.target.value })}
+          onChange={(event) => apply({ entity: event.target.value, target: null })}
         >
           <option value="">{t("Mọi đối tượng")}</option>
           {Object.entries(AUDIT_ENTITY_LABEL).map(([value, label]) => (
@@ -176,6 +291,12 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
             <button type="button" aria-label={t("Bỏ lọc người thực hiện")} onClick={() => apply({ actor: null })}>{t("×")}</button>
           </span>
         )}
+        {filters.target && (
+          <span className="audit-chip">
+            {t("Đối tượng:")} <b>{filters.target.label}</b>
+            <button type="button" aria-label={t("Bỏ lọc đối tượng")} onClick={() => apply({ target: null })}>{t("×")}</button>
+          </span>
+        )}
         {filtered && (
           <button className="link-inline" type="button" onClick={() => apply(DEFAULT_FILTERS)}>{t("Xóa bộ lọc")}</button>
         )}
@@ -189,7 +310,7 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
           <tbody>
             {items.map((entry) => {
               const group = auditGroup(entry.action);
-              const hasChanges = Boolean(entry.oldValues || entry.newValues);
+              const needsAttention = auditGuidance(entry.action, entry.newValues)?.tone === "danger";
               const isOpen = expanded === entry.id;
               const actorLabel = entry.actor?.name ?? (entry.userId ? t("Tài khoản {v1}", { v1: shortId(entry.userId) }) : t("Hệ thống"));
               return (
@@ -231,16 +352,27 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
                     </td>
                     <td className="mono">{entry.ipAddress ?? "—"}</td>
                     <td>
-                      {hasChanges && (
-                        <button className="audit-expand" type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : entry.id)}>
-                          {isOpen ? t("Thu gọn") : t("Chi tiết")}
-                        </button>
-                      )}
+                      <button className="audit-expand" type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : entry.id)}>
+                        {isOpen ? t("Thu gọn") : t("Chi tiết")}
+                      </button>
+                      {needsAttention && !isOpen && <span className="audit-flag" title={t("Cần chú ý")} aria-label={t("Cần chú ý")}>!</span>}
                     </td>
                   </tr>
                   {isOpen && (
                     <tr className="table-detail-row">
-                      <td colSpan={6}><ChangeTable entry={entry} /></td>
+                      <td colSpan={6}>
+                        <AuditDetail
+                          entry={entry}
+                          actorLabel={actorLabel}
+                          onShowUser={onShowUser}
+                          onFilterEntity={() =>
+                            apply({
+                              entity: entry.entity,
+                              target: { id: entry.entityId!, label: entry.entityLabel ?? `${t(AUDIT_ENTITY_LABEL[entry.entity] ?? entry.entity)} #${shortId(entry.entityId!)}` },
+                            })
+                          }
+                        />
+                      </td>
                     </tr>
                   )}
                 </Fragment>
