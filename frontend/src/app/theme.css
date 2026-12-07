@@ -107,6 +107,21 @@ body {
 @media screen and (min-width: 3200px) { :root { --page-zoom: 1.88; } }
 @media screen and (min-width: 3600px) { :root { --page-zoom: 2.1; } }
 
+/*
+ * Khu quản trị toàn bảng số liệu và chữ chú thích nhỏ: trang chung đang thu 90% trên laptop nên chữ
+ * admin quá nhỏ. Phóng riêng khu admin thêm 10% (≈ cỡ mặc định của trình duyệt trên laptop) và tính lại
+ * đơn vị chiều cao màn hình cho mức phóng mới để sidebar vẫn vừa đúng chiều cao cửa sổ.
+ */
+@media screen and (min-width: 1024px) {
+  .admin-page {
+    --admin-zoom: 1.1;
+    --vh-unit: calc(1vh / (var(--page-zoom) * var(--admin-zoom)));
+    --dvh-unit: calc(1dvh / (var(--page-zoom) * var(--admin-zoom)));
+    --vw-unit: calc(1vw / (var(--page-zoom) * var(--admin-zoom)));
+    zoom: var(--admin-zoom);
+  }
+}
+
 body {
   color: var(--text);
   font-family: var(--font-text);
@@ -363,7 +378,7 @@ input::-ms-clear {
 
 .recon-totals small {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 500;
 }
 
@@ -426,7 +441,7 @@ input::-ms-clear {
 #doi-soat .recon-groups th[colspan] {
   padding-block: 8px 0;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   letter-spacing: 0.04em;
   text-align: center;
 }
@@ -446,8 +461,16 @@ input::-ms-clear {
   display: block;
   margin-top: 4px;
   color: #b42318;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
+}
+#doi-soat .recon-fix {
+  margin-top: 6px;
+  white-space: nowrap;
+}
+#doi-soat td > b + small {
+  display: block;
+  margin-top: 2px;
 }
 
 .recon-bad {
@@ -478,7 +501,7 @@ input::-ms-clear {
 .refund-monitor-stats dd.stat-meta {
   margin-top: auto;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -495,7 +518,7 @@ input::-ms-clear {
   margin: 0;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
@@ -619,7 +642,7 @@ input::-ms-clear {
   border-radius: 999px;
   background: #d92d20;
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 700;
   line-height: 20px;
   text-align: center;
@@ -3963,7 +3986,7 @@ button {
 
 .review-grid dt {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .review-grid dd {
@@ -4693,7 +4716,7 @@ button {
   margin: 18px 0 6px;
   padding: 0 14px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4706,8 +4729,7 @@ button {
   padding: 0 12px;
 }
 
-.admin-sidebar nav a,
-.admin-logout {
+.admin-sidebar nav a {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -4755,24 +4777,9 @@ button {
   color: var(--white);
   border-radius: 999px;
   background: var(--primary);
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   font-style: normal;
   font-weight: 700;
-}
-
-.admin-logout {
-  width: 100%;
-  margin-top: 18px;
-  color: #e5484d;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.admin-logout:hover {
-  background: #fdecec;
 }
 
 /* Ghi chú chính sách ở đầu trang Cảnh báo rủi ro */
@@ -4845,8 +4852,36 @@ button {
   font-size: 0.9rem;
 }
 
-.admin-account:hover {
+.admin-account:hover,
+.admin-account[aria-expanded="true"] {
   border-color: var(--primary);
+}
+
+/* Nút tài khoản là nút mở menu (trước là liên kết tới Cài đặt) */
+button.admin-account {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.admin-account .gh-caret {
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.admin-account .gh-caret.is-open {
+  transform: rotate(180deg);
+}
+
+.admin-account-dropdown .gh-menu {
+  min-width: 280px;
+}
+
+/* "Xem trang công khai" mở tab mới: chữ và mũi tên trên cùng một hàng */
+.gh-menu-item.gh-menu-external {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .admin-account > span {
@@ -4935,13 +4970,11 @@ button {
 
 .is-rail .admin-brand .logo-text,
 .is-rail .admin-nav-label,
-.is-rail .admin-sidebar nav a span,
-.is-rail .admin-logout span {
+.is-rail .admin-sidebar nav a span {
   display: none;
 }
 
-.is-rail .admin-sidebar nav a,
-.is-rail .admin-logout {
+.is-rail .admin-sidebar nav a {
   position: relative;
   justify-content: center;
   padding: 12px 0;
@@ -4958,7 +4991,8 @@ button {
   top: 2px;
   right: 2px;
   padding: 0 5px;
-  font-size: 0.65rem;
+  /* huy hiệu nằm đè góc biểu tượng: giữ nhỏ để không che biểu tượng */
+  font-size: 0.68rem;
 }
 
 .admin-content-header h1 {
@@ -5056,7 +5090,7 @@ button {
 
 .admin-stat-grid em {
   color: var(--text-2);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-style: normal;
 }
 
@@ -5296,7 +5330,7 @@ button {
   padding: 10px 12px;
   color: var(--navy);
   background: var(--soft);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 600;
   text-align: left;
   text-transform: uppercase;
@@ -5371,7 +5405,7 @@ button {
   display: inline-flex;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -5392,7 +5426,7 @@ button {
   color: var(--text-2);
   border-radius: 999px;
   background: var(--soft);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -5464,7 +5498,7 @@ button {
   color: var(--text-2);
   border: 0;
   background: none;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .admin-table-card td > button.table-sub-action:hover {
@@ -5474,7 +5508,7 @@ button {
 .admin-table-card .featured-tag {
   margin-left: 6px;
   padding: 1px 8px;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   vertical-align: 1px;
 }
 
@@ -5828,6 +5862,78 @@ button {
   color: var(--text-2);
 }
 
+/* Mỗi nguyên nhân một dòng: mức ảnh hưởng · nguyên nhân · số liệu chứng minh */
+.risk-findings {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.risk-findings li {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: baseline;
+}
+
+.risk-findings b {
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.risk-finding-detail {
+  grid-column: 2;
+  color: var(--text-2);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.risk-strength {
+  grid-row: 1 / span 2;
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.risk-strength.is-strong {
+  background: #fee4e2;
+  color: #b42318;
+}
+
+.risk-strength.is-medium {
+  background: #fef0c7;
+  color: #93370d;
+}
+
+.risk-strength.is-weak {
+  background: #f2f4f7;
+  color: #475467;
+}
+
+.risk-list small.risk-context {
+  margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .risk-findings li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .risk-strength {
+    grid-row: auto;
+  }
+
+  .risk-finding-detail {
+    grid-column: 1;
+  }
+}
+
 .risk-list article > div:last-child > span {
   color: var(--muted);
   font-size: 0.8rem;
@@ -5840,7 +5946,7 @@ button {
   min-height: 30px;
   padding: 4px 8px;
   border-radius: 6px;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 700;
   text-align: center;
 }
@@ -5943,7 +6049,7 @@ button {
   color: #d8def0;
   border-radius: 8px;
   background: var(--navy);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 
 /* ---------- Nhật ký thao tác ---------- */
@@ -5957,7 +6063,7 @@ button {
   display: inline-block;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-2);
@@ -5986,7 +6092,7 @@ button {
 #nhat-ky-thao-tac .audit-sub {
   display: block;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
 }
 
 #nhat-ky-thao-tac td.mono {
@@ -6062,7 +6168,7 @@ button {
 
 .admin-table-card .audit-changes th {
   padding: 6px 10px;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
 }
 
 .admin-table-card .audit-changes td {
@@ -6091,7 +6197,7 @@ button {
 
 .audit-changes p {
   margin: 0;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
 
@@ -6151,7 +6257,7 @@ button {
 
 .audit-meta dt {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -6166,7 +6272,7 @@ button {
 
 .audit-meta small {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.8rem;
 }
 
 .audit-id {
@@ -6178,7 +6284,7 @@ button {
 
 .audit-id code {
   color: var(--text-2);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 
 .audit-id button {
@@ -6214,11 +6320,11 @@ button {
 }
 
 .audit-changes tr.audit-same small {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 
 .audit-raw summary {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .audit-raw pre {
@@ -6229,7 +6335,7 @@ button {
   color: #d8def0;
   border-radius: 8px;
   background: var(--navy);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -6244,7 +6350,7 @@ button {
   color: #fff;
   border-radius: 50%;
   background: #d92d20;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 700;
   vertical-align: middle;
 }
@@ -9192,7 +9298,7 @@ html:has(dialog:modal) .admin-sidebar {
 
 .review-facts dt {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .review-facts dd {
@@ -13221,7 +13327,7 @@ html:has(dialog:modal) .admin-sidebar {
 
 .manual-refund-bank dt {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .manual-refund-bank dd {
@@ -13290,7 +13396,7 @@ html:has(dialog:modal) .admin-sidebar {
 
 .bank-grid dt {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.8rem;
 }
 
 .bank-grid dd {
@@ -13312,7 +13418,7 @@ html:has(dialog:modal) .admin-sidebar {
   border-radius: 999px;
   color: var(--navy);
   background: var(--soft);
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -13322,7 +13428,7 @@ html:has(dialog:modal) .admin-sidebar {
   border-radius: 999px;
   color: var(--primary-dark);
   background: var(--primary-soft);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -15910,7 +16016,7 @@ html:has(dialog:modal) .admin-sidebar {
 .email-group h3 {
   margin: 4px 0 6px;
   color: var(--text-2);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;

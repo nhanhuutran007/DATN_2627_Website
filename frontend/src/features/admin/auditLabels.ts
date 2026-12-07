@@ -87,6 +87,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "refund.reject": "Từ chối hoàn tiền",
   "finance.export": "Xuất CSV đối soát",
   "finance.export_refunds": "Xuất CSV hoàn tiền",
+  "finance.reconcile.recalculate": "Tính lại số liệu chiến dịch theo sổ giao dịch",
   "campaign.submit": "Gửi duyệt chiến dịch",
   "campaign.moderate": "Duyệt / từ chối chiến dịch",
   "campaign.update": "Sửa chiến dịch",

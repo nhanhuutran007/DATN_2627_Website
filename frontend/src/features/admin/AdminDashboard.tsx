@@ -23,7 +23,8 @@ import { ScreeningBadge } from "@/features/admin/CampaignScreeningPanel";
 import { CopyableCode, DonationDetailDialog } from "@/features/admin/DonationDetailDialog";
 import { AuditLogViewer } from "@/features/admin/AuditLogViewer";
 import { PledgeSuspectsDialog } from "@/features/admin/PledgeSuspectsDialog";
-import { riskReasonText } from "@/features/admin/riskReasons";
+import { AdminAccountMenu } from "@/features/admin/AdminAccountMenu";
+import { RISK_STRENGTH_LABEL, riskFindings } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
 import {
   CAMPAIGN_STATUS_LABEL,
@@ -88,7 +89,6 @@ import { useAuthUser } from "@/lib/auth";
 import { formatCurrency } from "@/lib/data/campaigns";
 import { paymentMethodLabel } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n/client";
-import type { Locale } from "@/lib/i18n/config";
 import type { Translator } from "@/lib/i18n/translate";
 
 const DONATION_STATUS_LABEL: Record<AdminDonation["status"], string> = {
@@ -287,60 +287,6 @@ function formatTimestamp(): string {
   const day = String(now.getDate()).padStart(2, "0");
   const month = String(now.getMonth() + 1).padStart(2, "0");
   return `${hours}:${minutes} · ${day}/${month}/${now.getFullYear()}`;
-}
-
-function evidenceSummary(
-  evidences: Record<string, number>,
-  t: Translator,
-  locale: Locale,
-  entityType: AdminRiskAlert["entityType"],
-): string {
-  const parts: string[] = [];
-  const decimal = (value: number) =>
-    value.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 2 });
-  if (evidences.contribution_count_1h) {
-    parts.push(t("{contribution_count_1h} giao dịch từ cùng một tài khoản trong 1 giờ", { contribution_count_1h: evidences.contribution_count_1h }));
-  }
-  if (evidences.failed_payment_count) {
-    parts.push(t("{failed_payment_count} thanh toán thất bại", { failed_payment_count: evidences.failed_payment_count }));
-  }
-  if (evidences.total_payment_count) {
-    parts.push(t("{total_payment_count} giao dịch", { total_payment_count: evidences.total_payment_count }));
-  }
-  // z-score của khoản lớn nhất (trên log số tiền) đi kèm tỷ lệ so với trung vị: z chỉ đo độ lệch
-  // tương đối, tỷ lệ cho admin thấy khoản đó thực sự lớn hơn bao nhiêu.
-  if (evidences.amount_z_score) {
-    parts.push(`z = ${decimal(evidences.amount_z_score)}`);
-  }
-  if (evidences.amount_max_median_ratio) {
-    parts.push(t("khoản lớn nhất gấp {v1} lần trung vị", { v1: decimal(evidences.amount_max_median_ratio) }));
-  }
-  // Tuổi tài khoản (đặc trưng mô hình học máy dựa vào nhiều nhất); 0 = tạo trong ngày.
-  if (typeof evidences.new_account_days === "number") {
-    const days = evidences.new_account_days;
-    if (entityType === "campaign") {
-      parts.push(days < 1 ? t("tài khoản chủ dự án tạo hôm nay") : t("tài khoản chủ dự án tạo {v1} ngày trước", { v1: days }));
-    } else {
-      parts.push(days < 1 ? t("tài khoản tạo hôm nay") : t("tài khoản tạo {v1} ngày trước", { v1: days }));
-    }
-  }
-  if (evidences.near_duplicate_receipts) {
-    parts.push(t("{near_duplicate_receipts} ảnh chứng từ gần giống ảnh đã dùng", { near_duplicate_receipts: evidences.near_duplicate_receipts }));
-  }
-  // Dấu hiệu tài khoản clone cam kết thổi phồng (pledge-integrity).
-  const pct = (value: number) => `${Math.round(value * 100)}%`;
-  if (evidences.backers_shared_ip_owner) parts.push(t("{backers_shared_ip_owner} người cam kết chung IP với chủ dự án", { backers_shared_ip_owner: evidences.backers_shared_ip_owner }));
-  if (evidences.backers_same_bank_owner) parts.push(t("{backers_same_bank_owner} người cam kết trùng tài khoản ngân hàng với chủ dự án", { backers_same_bank_owner: evidences.backers_same_bank_owner }));
-  if ((evidences.backers_shared_ip_max_group ?? 0) >= 3) parts.push(t("{backers_shared_ip_max_group} người cam kết dùng chung một IP", { backers_shared_ip_max_group: evidences.backers_shared_ip_max_group }));
-  if (evidences.integrity_backer_count) {
-    if ((evidences.new_account_backer_ratio ?? 0) >= 0.5) parts.push(t("{v1} người cam kết là tài khoản mới", { v1: pct(evidences.new_account_backer_ratio) }));
-    if ((evidences.single_campaign_backer_ratio ?? 0) >= 0.8) parts.push(t("{v1} chưa ủng hộ dự án nào khác", { v1: pct(evidences.single_campaign_backer_ratio) }));
-    if ((evidences.pledge_burst_ratio ?? 0) >= 0.6) parts.push(t("{v1} cam kết dồn trong 1 giờ", { v1: pct(evidences.pledge_burst_ratio) }));
-  }
-  if ((evidences.payment_requested_count ?? 0) >= 3 && evidences.unpaid_pledge_ratio) {
-    parts.push(t("{v1} cam kết không được thanh toán", { v1: pct(evidences.unpaid_pledge_ratio) }));
-  }
-  return parts.length > 0 ? parts.join(" · ") : t("chưa có dữ liệu chi tiết");
 }
 
 const RISK_METHOD_TEXT: Record<AdminRiskAlert["method"], string> = {
@@ -1186,9 +1132,27 @@ export function AdminDashboard() {
   };
 
   // Cảnh báo cũ còn lưu cả luật điểm 0: chỉ hiện luật thực sự kích hoạt, nặng nhất trước
-  const riskReasonSummary = (alert: AdminRiskAlert) => {
-    const active = alert.reasons.filter((reason) => reason.weight > 0).sort((a, b) => b.weight - a.weight);
-    return active.length > 0 ? active.map((reason) => riskReasonText(reason, t)).join(" · ") : t("không có luật nào vượt ngưỡng");
+  /** Từng nguyên nhân kèm số liệu chứng minh, xếp theo mức ảnh hưởng tới điểm. */
+  const renderRiskFindings = (alert: AdminRiskAlert) => {
+    const { findings, context } = riskFindings(alert, t, locale);
+    return (
+      <>
+        {findings.length === 0 ? (
+          <small>{t("Không có dấu hiệu nào vượt ngưỡng.")}</small>
+        ) : (
+          <ul className="risk-findings">
+            {findings.map((finding) => (
+              <li key={finding.title}>
+                <span className={`risk-strength is-${finding.strength}`}>{t(RISK_STRENGTH_LABEL[finding.strength])}</span>
+                <b>{finding.title}</b>
+                {finding.detail && <span className="risk-finding-detail">{finding.detail}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {context.length > 0 && <small className="risk-context">{context.join(" · ")}</small>}
+      </>
+    );
   };
 
   const riskEntityLabel = (alert: AdminRiskAlert) =>
@@ -1408,9 +1372,6 @@ export function AdminDashboard() {
                 })}
               </div>
             ))}
-            <button className="admin-logout" type="button" title={t("Đăng xuất")} onClick={logout}>
-              <Icon name="logout" size={19} /> <span>{t("Đăng xuất")}</span>
-            </button>
           </nav>
         </aside>
 
@@ -1421,16 +1382,10 @@ export function AdminDashboard() {
               <h1>{t(section.title)}</h1>
               <span>{t("Dữ liệu cập nhật lúc")} {formatTimestamp()}</span>
             </div>
-            {/* Khu quản trị không dùng header của site: lối ra trang công khai, thông báo và tài khoản nằm ở đây */}
+            {/* Khu quản trị không dùng header của site: thông báo và menu tài khoản (kèm lối ra trang công khai, đăng xuất) nằm ở đây */}
             <div className="admin-topbar-actions">
-              <Link className="button button-outline button-sm" href="/" target="_blank" rel="noopener">
-                {t("Xem trang công khai")} <Icon name="arrow-right" size={15} />
-              </Link>
               <NotificationBell />
-              <Link className="admin-account" href="/ho-so" title={t("Cài đặt tài khoản")}>
-                <span>{user.name.charAt(0).toUpperCase()}</span>
-                <b>{user.name}</b>
-              </Link>
+              <AdminAccountMenu user={user} onLogout={logout} />
             </div>
           </header>
 
@@ -1837,8 +1792,7 @@ export function AdminDashboard() {
                         )}
                       </h3>
                       <p>{alert.entityId.slice(0, 8).toUpperCase()} · {riskEntityLabel(alert)} {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(RISK_METHOD_TEXT[alert.method])}</p>
-                      <small><b>{t("Nguyên nhân:")}</b> {riskReasonSummary(alert)}</small>
-                      <small><b>{t("Bằng chứng:")}</b> {evidenceSummary(alert.evidences, t, locale, alert.entityType)}</small>
+                      {renderRiskFindings(alert)}
                       {alert.reasons.map((reason) => reason.images && (
                         <div className="risk-receipts" key={reason.images.current}>
                           <a href={resolveMediaUrl(reason.images.current)} target="_blank" rel="noreferrer">

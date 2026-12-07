@@ -59,3 +59,139 @@ export function riskReasonText(reason: { group: string; label: string }, t: Tran
   }
   return label;
 }
+
+/** Một nguyên nhân kèm đúng bằng chứng của nó, viết bằng lời thường cho admin. */
+export type RiskFinding = {
+  title: string;
+  /** Số liệu chứng minh nguyên nhân; null nếu không có số liệu đi kèm. */
+  detail: string | null;
+  /** Mức ảnh hưởng tới điểm: theo điểm của luật (0–1). */
+  strength: "strong" | "medium" | "weak";
+};
+
+export const RISK_STRENGTH_LABEL: Record<RiskFinding["strength"], string> = {
+  strong: "Ảnh hưởng mạnh",
+  medium: "Ảnh hưởng vừa",
+  weak: "Ảnh hưởng nhẹ",
+};
+
+const strengthOf = (weight: number): RiskFinding["strength"] =>
+  weight >= 0.7 ? "strong" : weight >= 0.4 ? "medium" : "weak";
+
+/**
+ * Ghép nguyên nhân (`reasons`) với bằng chứng (`evidences`) thành từng dòng dễ đọc: mỗi nguyên nhân nói
+ * rõ số liệu nào dẫn tới nó, thay cho hai chuỗi rời "Nguyên nhân: … · …" và "Bằng chứng: … · …".
+ * Bằng chứng không thuộc nguyên nhân nào được trả trong `context` (vd. số giao dịch đã xét).
+ */
+export function riskFindings(
+  alert: { reasons: Array<{ group: string; label: string; weight: number }>; evidences: Record<string, number>; entityType: "campaign" | "user" },
+  t: Translator,
+  locale: "vi" | "en",
+): { findings: RiskFinding[]; context: string[] } {
+  const e = alert.evidences;
+  const used = new Set<string>();
+  const num = (value: number) => value.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 1 });
+  const pct = (value: number) => `${Math.round(value * 100)}%`;
+  const has = (key: string) => typeof e[key] === "number";
+  const take = (key: string) => {
+    used.add(key);
+    return e[key];
+  };
+  const owner = alert.entityType === "campaign";
+
+  const accountAge = (): string | null => {
+    if (!has("new_account_days")) return null;
+    const days = take("new_account_days");
+    if (owner) return days < 1 ? t("Tài khoản chủ dự án mới tạo hôm nay.") : t("Tài khoản chủ dự án mới tạo {v1} ngày.", { v1: num(days) });
+    return days < 1 ? t("Tài khoản mới tạo hôm nay.") : t("Tài khoản mới tạo {v1} ngày.", { v1: num(days) });
+  };
+
+  const detailOf = (group: string): string | null => {
+    switch (group) {
+      case "ML_CLASSIFIER": {
+        const age = accountAge();
+        return [t("Mô hình học từ giao dịch thật đã biết có gian lận hay không; đây là mức đáng ngờ, chưa phải bằng chứng gian lận."), age]
+          .filter(Boolean)
+          .join(" ");
+      }
+      case "RULE_BIG_JUMP":
+      case "amount": {
+        const parts: string[] = [];
+        if (has("amount_max_median_ratio")) {
+          parts.push(t("Khoản lớn nhất gấp {v1} lần một khoản ủng hộ thông thường (trung vị) của chiến dịch.", { v1: num(take("amount_max_median_ratio")) }));
+        }
+        if (has("amount_z_score")) {
+          parts.push(t("Độ lệch z = {v1} (từ 1,5 trở lên là khác thường).", { v1: num(take("amount_z_score")) }));
+        }
+        return parts.join(" ") || null;
+      }
+      case "RULE_NEW_ACCOUNT":
+        return accountAge();
+      case "RULE_HIGH_VOLUME":
+      case "frequency":
+        return has("contribution_count_1h")
+          ? t("Một tài khoản ủng hộ {v1} lần trong vòng 1 giờ.", { v1: take("contribution_count_1h") })
+          : null;
+      case "RULE_MANY_FAILED":
+      case "payment":
+        return has("failed_payment_count")
+          ? t("{v1} lần thanh toán thất bại.", { v1: take("failed_payment_count") })
+          : null;
+      case "RULE_NEW_ACCOUNT_BACKERS":
+        return has("new_account_backer_ratio")
+          ? t("{v1} người cam kết có tài khoản tạo chưa tới 7 ngày trước khi cam kết.", { v1: pct(take("new_account_backer_ratio")) })
+          : null;
+      case "RULE_SINGLE_CAMPAIGN_BACKERS":
+        return has("single_campaign_backer_ratio")
+          ? t("{v1} người cam kết chưa ủng hộ dự án nào khác.", { v1: pct(take("single_campaign_backer_ratio")) })
+          : null;
+      case "RULE_CLONE_PATTERN":
+        return t("Vừa nhiều tài khoản mới, vừa chỉ cam kết cho riêng dự án này: dấu hiệu tài khoản tạo hàng loạt.");
+      case "RULE_PLEDGE_BURST":
+        return has("pledge_burst_ratio")
+          ? t("{v1} lượt cam kết dồn vào cùng 1 giờ.", { v1: pct(take("pledge_burst_ratio")) })
+          : null;
+      case "RULE_SHARED_IP_WITH_OWNER":
+        return has("backers_shared_ip_owner")
+          ? t("{v1} người cam kết đăng nhập từ cùng địa chỉ IP với chủ dự án.", { v1: take("backers_shared_ip_owner") })
+          : null;
+      case "RULE_SAME_BANK_AS_OWNER":
+        return has("backers_same_bank_owner")
+          ? t("{v1} người cam kết khai cùng số tài khoản ngân hàng với chủ dự án.", { v1: take("backers_same_bank_owner") })
+          : null;
+      case "RULE_SHARED_IP_BACKERS":
+        return has("backers_shared_ip_max_group")
+          ? t("{v1} người cam kết dùng chung một địa chỉ IP.", { v1: take("backers_shared_ip_max_group") })
+          : null;
+      case "RULE_UNPAID_PLEDGES":
+        return has("unpaid_pledge_ratio")
+          ? t("{v1} cam kết không được thanh toán khi được yêu cầu.", { v1: pct(take("unpaid_pledge_ratio")) })
+          : null;
+      case "receipt":
+        return has("near_duplicate_receipts")
+          ? t("{v1} ảnh chứng từ gần giống ảnh đã dùng trước đó.", { v1: take("near_duplicate_receipts") })
+          : null;
+      default:
+        return null;
+    }
+  };
+
+  const findings = alert.reasons
+    .filter((reason) => reason.weight > 0)
+    .sort((a, b) => b.weight - a.weight)
+    .map((reason) => ({ title: riskReasonText(reason, t), detail: detailOf(reason.group), strength: strengthOf(reason.weight) }));
+
+  const context: string[] = [];
+  if (has("total_payment_count") && !used.has("total_payment_count")) {
+    context.push(t("Đã xét {v1} giao dịch", { v1: e.total_payment_count }));
+  }
+  if (has("integrity_backer_count") && e.integrity_backer_count > 0) {
+    context.push(t("{v1} người cam kết", { v1: e.integrity_backer_count }));
+  }
+  // Tuổi tài khoản chưa gắn với nguyên nhân nào vẫn đáng biết (mô hình dựa vào nó nhiều nhất).
+  if (has("new_account_days") && !used.has("new_account_days")) {
+    const age = accountAge();
+    if (age) context.push(age.replace(/\.$/, ""));
+  }
+  return { findings, context };
+}
