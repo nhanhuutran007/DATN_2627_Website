@@ -86,7 +86,7 @@ Các ảnh giao diện trong mục này được chụp trên bản chạy bằn
 
 \subsubsection{Phân hệ chủ dự án}
 
-\textbf{Trình tạo chiến dịch} toàn màn hình gồm 9 bước, lưu nháp tự động, cho phép chọn gây quỹ cho dự án của mình hoặc cho một tổ chức đã xác minh. Ở bước mục tiêu, panel gợi ý của AI ước lượng khả năng thành công và đề xuất mức mục tiêu, thời hạn hợp lý; ô ngày kết thúc nhắc dự trù thời gian chờ duyệt (Hình~\ref{fig:ui_tao_chien_dich}).
+\textbf{Trình tạo chiến dịch} toàn màn hình gồm 8 bước, lưu nháp tự động, cho phép chọn gây quỹ cho dự án của mình hoặc cho một tổ chức đã xác minh. Ở bước mục tiêu, panel gợi ý của AI ước lượng khả năng thành công và đề xuất mức mục tiêu, thời hạn hợp lý; ô ngày kết thúc nhắc dự trù thời gian chờ duyệt (Hình~\ref{fig:ui_tao_chien_dich}).
 
 \hinhchup{ui-tao-chien-dich.png}{Giao diện trình tạo chiến dịch}{fig:ui_tao_chien_dich}
 
@@ -103,7 +103,7 @@ Tổ chức đăng ký hồ sơ (tên, loại hình, số giấy phép, ảnh gi
 
 \subsubsection{Phân hệ quản trị}
 
-Trang quản trị có 11 mục chia ba nhóm trên thanh điều hướng, kèm số việc đang chờ ở từng mục: tổng quan; nhóm kiểm duyệt (duyệt chiến dịch, xác minh tổ chức, cảnh báo rủi ro, báo cáo và bình luận); nhóm tài chính (giao dịch, hoàn tiền và giải ngân, đối soát); nhóm hệ thống (người dùng, cài đặt gồm lĩnh vực, email, liên hệ hỗ trợ, sao lưu; nhật ký kiểm toán). Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động theo từng bước, điểm rủi ro, nhãn ``Quá 48 giờ'' khi quá hạn cam kết phản hồi, và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}). Cảnh báo rủi ro được xếp theo điểm, kèm lý do và nguồn chấm (kết hợp luật và mô hình, hoặc chỉ luật) (Hình~\ref{fig:ui_admin_rui_ro}). Các thao tác nhạy cảm như giải ngân, duyệt hoàn tiền, đổi vai trò, sao lưu và khôi phục đều yêu cầu OTP và được ghi nhật ký kiểm toán (Hình~\ref{fig:ui_admin_nhat_ky}).
+Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia ba nhóm trên thanh điều hướng, kèm số việc đang chờ ở từng mục: tổng quan; nhóm kiểm duyệt (duyệt chiến dịch, xác minh tổ chức, cảnh báo rủi ro, báo cáo và bình luận); nhóm tài chính (giao dịch, hoàn tiền và giải ngân, đối soát); nhóm hệ thống (người dùng, cài đặt gồm lĩnh vực, email, liên hệ hỗ trợ, sao lưu; nhật ký kiểm toán). Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động theo từng bước, điểm rủi ro, nhãn ``Quá 48 giờ'' khi quá hạn cam kết phản hồi, và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}). Cảnh báo rủi ro được xếp theo điểm, kèm lý do và nguồn chấm là kết hợp luật với mô hình hoặc chỉ luật (Hình~\ref{fig:ui_admin_rui_ro}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền, đổi vai trò, sao lưu và khôi phục đều yêu cầu OTP và được ghi nhật ký kiểm toán; nhật ký chỉ được ghi thêm, không thể sửa hay xóa (Hình~\ref{fig:ui_admin_nhat_ky}).
 
 \hinhchup{ui-admin-tong-quan.png}{Giao diện tổng quan quản trị}{fig:ui_admin_tong_quan}
 \hinhchup{ui-admin-xet-duyet.png}{Giao diện xét duyệt chiến dịch kèm kết quả sàng lọc tự động}{fig:ui_admin_duyet}
@@ -113,13 +113,9 @@ Trang quản trị có 11 mục chia ba nhóm trên thanh điều hướng, kèm
 
 \subsubsection{Hiện thực các cơ chế bảo đảm tính đúng}
 
-Một số cơ chế kỹ thuật được hiện thực như sau (trích đoạn mã ở Phụ lục):
+Ba cơ chế kỹ thuật quan trọng nhất được hiện thực như sau; trích đoạn mã tương ứng nằm ở Phụ lục. Trước hết, phần xử lý IPN của SePay (Khối lệnh~\ref{lst:ipn}) từ chối mọi thông báo sai khóa bí mật; khi không tìm thấy đơn hoặc số tiền không khớp, hệ thống chỉ ghi nhật ký kiểm toán mà không đổi trạng thái, và chỉ thông báo \texttt{ORDER\_PAID} với trạng thái \texttt{CAPTURED} cùng đúng số tiền mới được áp dụng. Nếu IPN bị lỡ, người ủng hộ hoặc quản trị viên có thể đối soát bằng API tra cứu đơn của SePay.
 
-\begin{itemize}
-    \item \textbf{Xử lý IPN của SePay} (Khối lệnh~\ref{lst:ipn}): từ chối khi sai khóa bí mật; không tìm thấy đơn hoặc số tiền không khớp thì chỉ ghi nhật ký kiểm toán, không đổi trạng thái; chỉ thông báo \texttt{ORDER\_PAID} với trạng thái \texttt{CAPTURED} và đúng số tiền mới được áp dụng. Nếu IPN bị lỡ, người ủng hộ hoặc quản trị viên có thể đối soát bằng API tra cứu đơn của SePay.
-    \item \textbf{Cập nhật có điều kiện:} việc chuyển một khoản ủng hộ sang trạng thái thành công chỉ thực hiện khi bản ghi vẫn ở trạng thái chờ, nên hai IPN đến cùng lúc chỉ được ghi nhận một lần.
-    \item \textbf{Khóa tác vụ định kỳ} (Khối lệnh~\ref{lst:lock}): câu lệnh \texttt{INSERT \ldots{} ON DUPLICATE KEY UPDATE} chỉ ghi đè chủ khóa khi khóa đã hết hạn, sau đó tiến trình đọc lại để biết mình có giữ khóa hay không. Cách kiểm tra bằng số dòng bị ảnh hưởng đã bị loại vì trình điều khiển \texttt{mysql2} bật cờ \texttt{CLIENT\_FOUND\_ROWS}, khiến số dòng không phản ánh đúng việc ghi.
-\end{itemize}
+Bên cạnh đó, việc chuyển một khoản ủng hộ sang trạng thái thành công dùng cập nhật có điều kiện: câu lệnh chỉ thực hiện khi bản ghi vẫn ở trạng thái chờ, nên hai IPN đến cùng lúc chỉ được ghi nhận một lần. Cuối cùng, khóa tác vụ định kỳ (Khối lệnh~\ref{lst:lock}) dùng câu lệnh \texttt{INSERT \ldots{} ON DUPLICATE KEY UPDATE} để chỉ ghi đè chủ khóa khi khóa đã hết hạn, sau đó tiến trình đọc lại để biết mình có giữ khóa hay không. Nhóm không kiểm tra bằng số dòng bị ảnh hưởng, vì trình điều khiển \texttt{mysql2} bật cờ \texttt{CLIENT\_FOUND\_ROWS} khiến con số này không phản ánh đúng việc ghi.
 
 \subsection{Huấn luyện và đánh giá các mô hình AI}
 
@@ -215,7 +211,7 @@ Hình~\ref{fig:ai_success_diag} gồm ba biểu đồ chẩn đoán của mô h�
 
 \textbf{Độ tin cậy của xác suất.} Đường hiệu chuẩn cho thấy trong khoảng xác suất dự đoán 0,45--0,85, mô hình đoán cao hơn tỷ lệ thực tế khoảng 7--12 điểm phần trăm. Notebook đã thử hiệu chỉnh bằng hồi quy isotonic và hàm sigmoid \citep{niculescu2005predicting} nhưng không tốt hơn trên tập kiểm định nên không áp dụng. Vì vậy giao diện luôn trình bày xác suất kèm mức so với tỷ lệ nền và các yếu tố cộng/trừ điểm, thay vì một con số tuyệt đối.
 
-\textbf{Thử nghiệm với Kiva.} Để đánh giá khả năng mở rộng sang dự án sinh kế, notebook huấn luyện thử một mô hình trên Kiva. Với các đặc trưng tương tự Góp Mầm (ngành, số tiền, số từ mô tả mục đích, tháng và thứ đăng), mô hình đạt ROC-AUC 0,827; thêm kỳ hạn, cách trả, số người vay thì đạt 0,896. Vì Kiva là cho vay vi mô với 93,6\% khoản vay đủ tiền, khác bản chất với gây quỹ tất cả hoặc không, mô hình này chỉ được ghi nhận kết quả, chưa đưa vào hệ thống.
+\textbf{Thử nghiệm với Kiva.} Để đánh giá khả năng mở rộng sang dự án sinh kế, notebook huấn luyện thử một mô hình trên Kiva. Với các đặc trưng tương tự Góp Mầm (ngành, số tiền, số từ mô tả mục đích, tháng và thứ đăng), mô hình đạt ROC-AUC 0,827; thêm kỳ hạn, cách trả, số người vay thì đạt 0,896. Vì Kiva là cho vay vi mô với 93,6\% khoản vay đủ tiền, khác bản chất với gây quỹ tất cả hoặc không, mô hình này chỉ được ghi nhận kết quả, chưa đưa vào hệ thống. Hình~\ref{fig:ai_kiva_diag} là các biểu đồ chẩn đoán của mô hình thử nghiệm này.
 
 \hinh[width=\textwidth,height=0.4\textheight,keepaspectratio]{ai-kiva-diagnostics.png}{Biểu đồ chẩn đoán mô hình thử nghiệm trên dữ liệu Kiva}{fig:ai_kiva_diag}
 
@@ -338,7 +334,7 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \endfoot
     1 & Cổng khám phá, tìm kiếm, theo dõi, ủng hộ & Trang chủ, khám phá, tìm kiếm có lọc ở máy chủ, chi tiết dự án, theo dõi, chia sẻ, bình luận, lời động viên & Hoàn thành \\
     \hline
-    2 & Không gian chủ dự án và tổ chức & Trình tạo 9 bước, phát hành, số liệu, mức quà, bài cập nhật, tiến độ kèm chứng từ; xác minh tổ chức, cộng tác viên & Hoàn thành \\
+    2 & Không gian chủ dự án và tổ chức & Trình tạo 8 bước, phát hành, số liệu, mức quà, bài cập nhật, tiến độ kèm chứng từ; xác minh tổ chức, cộng tác viên & Hoàn thành \\
     \hline
     3 & Ủng hộ tất cả hoặc không với cổng thật & Cam kết, tất toán, QR SePay, IPN xác thực, đối soát, hoàn tiền, giải ngân một lần; đã thử với tiền thật & Hoàn thành \\
     \hline
@@ -351,4 +347,4 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
 \end{longtable}
 \endgroup
 
-Nhìn chung, các chức năng đề ra đều đã được hiện thực và chạy được trên cả Docker lẫn AWS. Điểm còn hạn chế được nhóm ghi nhận trung thực là mô-đun gợi ý mới cho kết quả ngang mốc ``phổ biến nhất'' vì dữ liệu huấn luyện chỉ phản ánh lĩnh vực, chưa có hành vi người dùng thật của Góp Mầm. Đây là cơ sở cho các hướng phát triển ở Chương~5.
+Nhìn chung, các chức năng đề ra đều đã hiện thực và chạy được trên Docker lẫn AWS. Hạn chế chính là mô-đun gợi ý mới ngang mốc ``phổ biến nhất'' vì dữ liệu huấn luyện chỉ phản ánh lĩnh vực, chưa có hành vi người dùng thật; đây là cơ sở cho hướng phát triển ở Chương~5.

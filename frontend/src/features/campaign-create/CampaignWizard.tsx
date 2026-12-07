@@ -50,15 +50,15 @@ import { useAuthUser, useRedirectAdmin } from "@/lib/auth";
 import { useT } from "@/lib/i18n/client";
 
 /**
- * Thứ tự bước theo Kickstarter: dự án là gì → kể chuyện → kế hoạch chi tiêu → rồi mới chốt mục tiêu
- * (gợi ý bằng tổng ngân sách các mốc) → quà (phụ thuộc số tiền và hạn) → nhận tiền → gửi duyệt.
+ * Thứ tự bước: dự án là gì → kể chuyện → chốt mục tiêu và thời hạn → chia mục tiêu thành dự toán và mốc
+ * (ngân sách các mốc so với mục tiêu, hạn mốc biết trước hạn gây quỹ) → quà → nhận tiền → gửi duyệt.
  */
 const STEPS = [
   { title: "Hãy bắt đầu hành trình gây quỹ của bạn", intro: "Góp Mầm đồng hành cùng bạn qua từng bước." },
   { title: "Giới thiệu dự án", intro: "Tên, mô tả ngắn và hình ảnh là những gì người ủng hộ thấy đầu tiên ở danh sách dự án." },
   { title: "Kể câu chuyện của dự án", intro: "Vấn đề là gì, ai được hưởng lợi, bạn giải quyết bằng cách nào và đã lường trước những khó khăn gì." },
-  { title: "Lập kế hoạch sử dụng vốn", intro: "Tiền được dùng vào đâu và chia theo những mốc kiểm chứng được. Sau khi được duyệt, bạn báo cáo chi tiêu theo từng mốc." },
-  { title: "Đặt mục tiêu gây quỹ", intro: "Chọn số tiền cần huy động và thời hạn, dựa trên kế hoạch bạn vừa lập." },
+  { title: "Đặt mục tiêu gây quỹ", intro: "Chọn số tiền cần huy động và thời hạn. Ở bước sau, bạn sẽ lập kế hoạch sử dụng số tiền này." },
+  { title: "Lập kế hoạch sử dụng vốn", intro: "Chia số tiền mục tiêu thành dự toán và những mốc kiểm chứng được. Sau khi được duyệt, bạn báo cáo chi tiêu theo từng mốc." },
   { title: "Quà tri ân người ủng hộ", intro: "Không bắt buộc. Bạn có thể tặng quà theo mức ủng hộ để cảm ơn cộng đồng." },
   {
     title: "Tài khoản nhận tiền",
@@ -70,8 +70,8 @@ const STEPS = [
 const STEP_BASICS = 0;
 const STEP_IDENTITY = 1;
 const STEP_STORY = 2;
-const STEP_PLAN = 3;
-const STEP_GOAL = 4;
+const STEP_GOAL = 3;
+const STEP_PLAN = 4;
 const STEP_REWARDS = 5;
 const STEP_PAYOUT = 6;
 const LAST_STEP = STEPS.length - 1;
@@ -964,7 +964,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                 <>
                   <div className="create-q">
                     <label htmlFor="create-target">{t("Bạn cần huy động bao nhiêu?")}</label>
-                    <p>{t("Tối thiểu 1.000.000 ₫. Nên khớp với tổng ngân sách các mốc ở bước trước.")}</p>
+                    <p>{t("Tối thiểu 1.000.000 ₫. Tổng ngân sách các mốc ở bước sau cần khớp với số tiền này.")}</p>
                     <MoneyInput id="create-target" value={draft.target} placeholder={t("50.000.000đ")} onChange={(digits) => update("target", digits)} />
                     {plannedBudget >= MIN_TARGET && plannedBudget !== target && (
                       <button className="create-use-plan" type="button" onClick={() => update("target", String(plannedBudget))}>

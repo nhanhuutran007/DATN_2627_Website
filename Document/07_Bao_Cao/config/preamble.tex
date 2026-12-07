@@ -136,8 +136,12 @@
 \setcounter{totalnumber}{4}
 \usepackage{needspace}
 \usepackage[section]{placeins} % \FloatBarrier giữ hình trong đúng mục
-% Hình/bảng dùng [!htbp] (không ép [H]) để chữ lấp chỗ trống; chặn hình trôi qua tiểu mục kế tiếp.
-\AtBeginDocument{\pretocmd{\subsection}{\FloatBarrier}{}{}}
+\usepackage{flafter} % hình/bảng không bao giờ nằm phía trên chỗ được khai báo (trên tiêu đề mục của nó)
+% Hình/bảng dùng [!htbp] (không ép [H]) để chữ lấp chỗ trống; chặn hình trôi qua mục và tiểu mục kế tiếp.
+\AtBeginDocument{%
+  \pretocmd{\subsection}{\FloatBarrier}{}{}%
+  \pretocmd{\subsubsection}{\FloatBarrier}{}{}%
+}
 \usepackage{multicol} % khối lệnh dài chia hai cột (lstlisting multicols=2)
 \usepackage{pdflscape} % trang xoay ngang cho so do lon
 \usepackage{afterpage} % chen trang ngang khi trang hien tai da day, khong de trang trong

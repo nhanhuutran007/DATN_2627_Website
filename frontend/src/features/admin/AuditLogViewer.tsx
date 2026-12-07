@@ -306,7 +306,7 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
 
       <div className="table-scroll">
         <table>
-          <thead><tr><th>{t("Thời gian")}</th><th>{t("Hành động")}</th><th>{t("Đối tượng")}</th><th>{t("Người thực hiện")}</th><th>IP</th><th /></tr></thead>
+          <thead><tr><th>{t("Thời gian")}</th><th>{t("Hành động")}</th><th>{t("Đối tượng")}</th><th>{t("Người thực hiện")}</th><th>IP</th></tr></thead>
           <tbody>
             {items.map((entry) => {
               const group = auditGroup(entry.action);
@@ -315,12 +315,30 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
               const actorLabel = entry.actor?.name ?? (entry.userId ? t("Tài khoản {v1}", { v1: shortId(entry.userId) }) : t("Hệ thống"));
               return (
                 <Fragment key={entry.id}>
-                  <tr>
+                  <tr
+                    className={`audit-row${isOpen ? " is-open" : ""}`}
+                    tabIndex={0}
+                    aria-expanded={isOpen}
+                    title={isOpen ? t("Thu gọn") : t("Bấm để xem chi tiết")}
+                    onClick={(event) => {
+                      // Bấm vào tên người/đối tượng (nút lọc) không mở/đóng dòng.
+                      if ((event.target as HTMLElement).closest("button, a")) return;
+                      setExpanded(isOpen ? null : entry.id);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setExpanded(isOpen ? null : entry.id);
+                      }
+                    }}
+                  >
                     <td className="audit-time">{formatDateTime(entry.createdAt)}</td>
                     <td>
                       <span className={`audit-action audit-${group ?? "other"}`} title={entry.action}>
                         {t(AUDIT_ACTION_LABEL[entry.action] ?? entry.action)}
                       </span>
+                      {needsAttention && !isOpen && <span className="audit-flag" title={t("Cần chú ý")} aria-label={t("Cần chú ý")}>!</span>}
                     </td>
                     <td>
                       {entry.entityLabel && entry.entity === "user" && entry.entityId && onShowUser ? (
@@ -351,16 +369,10 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
                       {entry.actor?.email && <small className="audit-sub">{entry.actor.email}</small>}
                     </td>
                     <td className="mono">{entry.ipAddress ?? "—"}</td>
-                    <td>
-                      <button className="audit-expand" type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : entry.id)}>
-                        {isOpen ? t("Thu gọn") : t("Chi tiết")}
-                      </button>
-                      {needsAttention && !isOpen && <span className="audit-flag" title={t("Cần chú ý")} aria-label={t("Cần chú ý")}>!</span>}
-                    </td>
                   </tr>
                   {isOpen && (
                     <tr className="table-detail-row">
-                      <td colSpan={6}>
+                      <td colSpan={5}>
                         <AuditDetail
                           entry={entry}
                           actorLabel={actorLabel}
@@ -379,7 +391,7 @@ export function AuditLogViewer({ onShowUser }: { onShowUser?: (userId: string) =
               );
             })}
             {!loading && items.length === 0 && (
-              <tr><td colSpan={6}><span className="table-muted">{t("Không có bản ghi nào khớp bộ lọc.")}</span></td></tr>
+              <tr><td colSpan={5}><span className="table-muted">{t("Không có bản ghi nào khớp bộ lọc.")}</span></td></tr>
             )}
           </tbody>
         </table>

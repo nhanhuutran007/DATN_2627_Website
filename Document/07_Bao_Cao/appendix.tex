@@ -10,7 +10,7 @@ Phụ lục bổ sung các nội dung không đưa vào phần chính của báo
 
 \subsection*{A.1 Xử lý thông báo thanh toán IPN của SePay}
 
-Khối lệnh~\ref{lst:ipn} trích phương thức xử lý IPN trong \texttt{DonationsService} (tệp \path{backend/src/modules/donations/donations.service.ts}). Mọi trường hợp không hợp lệ đều được ghi nhật ký kiểm toán; chỉ thông báo đã thanh toán, đúng loại tiền và đúng số tiền mới được chuyển sang bước cập nhật có điều kiện \texttt{applyPaymentResult}.
+Khối lệnh~\ref{lst:ipn} trích phương thức xử lý IPN trong \texttt{DonationsService} (tệp \path{backend/src/modules/donations/donations.service.ts}). Mọi trường hợp không hợp lệ đều được ghi nhật ký kiểm toán; chỉ thông báo đã thanh toán, đúng loại tiền và đúng số tiền mới được chuyển sang bước cập nhật có điều kiện \texttt{applyPaymentResult}, nhờ đó cổng gửi lại cùng một thông báo cũng không bị ghi nhận hai lần.
 
 \begin{lstlisting}[style=customcode, language=TypeScript, caption={Xử lý IPN của SePay}, label={lst:ipn}]
 async handleSepayIpn(body: unknown, secretKey: string | undefined): Promise<SepayIpnResult> {
@@ -178,7 +178,7 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
 
 \subsection*{A.5 Hướng dẫn cài đặt và chạy hệ thống}
 
-\textbf{Yêu cầu:} Docker Desktop (hoặc Docker Engine kèm Compose), Git. Để phát triển không dùng Docker cần thêm Node.js 22, Python 3.12, MySQL 8 và Redis 7.
+\textbf{Yêu cầu:} Docker Desktop (hoặc Docker Engine kèm Compose), Git. Để phát triển không dùng Docker cần thêm Node.js 22, Python 3.12, MySQL 8 và Redis 7. Khối lệnh~\ref{lst:docker} chạy toàn bộ hệ thống, Khối lệnh~\ref{lst:test} chạy kiểm thử và Khối lệnh~\ref{lst:aws} triển khai lên AWS.
 
 \begin{lstlisting}[style=customcode, language=bash, caption={Chạy toàn bộ hệ thống bằng Docker Compose}, label={lst:docker}]
 git clone <dia chi kho ma nguon> DATN_2627_Website
@@ -216,6 +216,8 @@ terraform destroy
 \textbf{Huấn luyện lại mô hình AI:} mở notebook \path{ai-service/notebooks/train_real_data_colab.ipynb} trên Google Colab, chọn ``Run all''. Notebook tải dữ liệu, huấn luyện, so sánh cấu hình và đóng gói kết quả thành tệp zip; chép các tệp \path{success_*}, \path{fraud_*}, \path{category_similarity.json} vào \path{ai-service/models/} rồi khởi động lại dịch vụ AI. Thư mục \path{ai-service/demo/} có ứng dụng Streamlit để thử dự đoán và xem biểu đồ đánh giá.
 
 \subsection*{A.6 Danh mục dữ liệu huấn luyện}
+
+Bảng~\ref{tab:nguon_du_lieu} liệt kê các bộ dữ liệu công khai, cách gán nhãn, cách chia tập và tệp mô hình tạo ra từ mỗi bộ.
 
 \begin{table}[!htbp]
     \centering

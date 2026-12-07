@@ -92,7 +92,7 @@ Hình~\ref{fig:uc_tong_quat} là sơ đồ use case tổng quát của hệ th�
 
 Sơ đồ tổng quát gom chức năng thành các use case cấp cao, mỗi use case ứng với một nhóm màn hình hoặc một nhóm API; năm tác nhân gồm khách truy cập, người ủng hộ, chủ dự án, quản trị viên và tác nhân hệ thống \guillemotleft system\guillemotright{} Bộ lập lịch đại diện cho các tác vụ định kỳ. Các sơ đồ phân rã đi sâu vào từng nhóm và thể hiện thêm hệ thống bên ngoài tham gia vào use case: cổng thanh toán SePay, dịch vụ gửi email, đăng nhập Google và dịch vụ AI.
 
-Trong các sơ đồ phân rã, quan hệ \guillemotleft include\guillemotright{} chỉ bước bắt buộc luôn diễn ra cùng use case gốc, ví dụ xử lý yêu cầu hoàn tiền luôn kèm xác minh OTP qua email; quan hệ \guillemotleft extend\guillemotright{} chỉ hành vi tùy chọn trong một điều kiện nhất định, ví dụ hoàn tiền thủ công qua chuyển khoản chỉ xảy ra với khoản thanh toán qua SePay. Use case của người ủng hộ tập trung vào khám phá, cam kết và theo dõi dự án (Hình~\ref{fig:uc01}); chủ dự án có đủ vòng đời từ tạo hồ sơ chín bước đến phát hành, báo cáo tiến độ và nhận giải ngân (Hình~\ref{fig:uc02}); quản trị viên phụ trách xét duyệt, giám sát giao dịch, xử lý rủi ro và cấu hình nền tảng (Hình~\ref{fig:uc03}); tổ chức thụ hưởng đăng ký hồ sơ pháp lý, quản lý thành viên và nhận các chiến dịch gây quỹ cho mình (Hình~\ref{fig:uc04}).
+Trong các sơ đồ phân rã, quan hệ \guillemotleft include\guillemotright{} chỉ bước bắt buộc luôn diễn ra cùng use case gốc, ví dụ xử lý yêu cầu hoàn tiền luôn kèm xác minh OTP qua email; quan hệ \guillemotleft extend\guillemotright{} chỉ hành vi tùy chọn trong một điều kiện nhất định, ví dụ hoàn tiền thủ công qua chuyển khoản chỉ xảy ra với khoản thanh toán qua SePay. Use case của người ủng hộ tập trung vào khám phá, cam kết và theo dõi dự án (Hình~\ref{fig:uc01}); chủ dự án có đủ vòng đời từ tạo hồ sơ tám bước đến phát hành, báo cáo tiến độ và nhận giải ngân (Hình~\ref{fig:uc02}); quản trị viên phụ trách xét duyệt, giám sát giao dịch, xử lý rủi ro và cấu hình nền tảng (Hình~\ref{fig:uc03}); tổ chức thụ hưởng đăng ký hồ sơ pháp lý, quản lý thành viên và nhận các chiến dịch gây quỹ cho mình (Hình~\ref{fig:uc04}).
 
 \hinhngang{UC00_TongQuat.png}{Sơ đồ use case tổng quát}{fig:uc_tong_quat}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC01_KhachVaNguoiTaiTro.png}{Use case của khách truy cập và người ủng hộ}{fig:uc01}
@@ -191,6 +191,8 @@ Nguyên tắc xuyên suốt là \emph{nghiệp vụ và trạng thái tiền ch�
 \hinhngang{KT01_KienTrucTongThe.png}{Kiến trúc tổng thể của nền tảng Góp Mầm}{fig:kt01}
 
 \subsubsection{Công nghệ sử dụng}
+
+Bảng~\ref{tab:cong_nghe} tóm tắt công nghệ dùng ở từng tầng của hệ thống và lý do lựa chọn.
 
 \begin{table}[!htbp]
     \centering

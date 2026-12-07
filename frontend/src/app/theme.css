@@ -4903,6 +4903,12 @@ button {
     width: 272px;
     box-shadow: 8px 0 32px rgba(21, 29, 54, 0.18);
   }
+
+  /* nowrap ở trên chỉ để chữ không nhảy dòng lúc trượt ra; khi đã mở rộng, nhãn dài
+     (vd. "Hoàn tiền & giải ngân") phải xuống dòng, nếu không sẽ tràn xuống dưới số đếm. */
+  .admin-shell:not(.is-rail) .admin-sidebar nav a > span {
+    white-space: normal;
+  }
 }
 
 /* Cột nội dung cố định ở cột 2 để không nhảy sang khi sidebar thành lớp phủ */
@@ -5988,8 +5994,19 @@ button {
   font-size: 0.8rem;
 }
 
-.admin-table-card td > button.audit-expand {
-  color: var(--primary);
+/* Cả dòng nhật ký bấm được để mở chi tiết (không còn cột nút "Chi tiết") */
+.audit-row {
+  cursor: pointer;
+}
+
+.audit-row:hover > td,
+.audit-row.is-open > td {
+  background: var(--soft);
+}
+
+.audit-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 .audit-toggle {
@@ -6217,7 +6234,7 @@ button {
   word-break: break-all;
 }
 
-/* Chấm "!" cạnh nút Chi tiết cho sự kiện cần xử lý ngay */
+/* Chấm "!" cạnh tên hành động cho sự kiện cần xử lý ngay */
 .audit-flag {
   display: inline-grid;
   place-items: center;
