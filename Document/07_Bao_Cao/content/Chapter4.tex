@@ -103,13 +103,13 @@ Tổ chức đăng ký hồ sơ (tên, loại hình, số giấy phép, ảnh gi
 
 \subsubsection{Phân hệ quản trị}
 
-Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia ba nhóm trên thanh điều hướng, kèm số việc đang chờ ở từng mục: tổng quan; nhóm kiểm duyệt (duyệt chiến dịch, xác minh tổ chức, cảnh báo rủi ro, báo cáo và bình luận); nhóm tài chính (giao dịch, hoàn tiền và giải ngân, đối soát); nhóm hệ thống (người dùng, cài đặt gồm lĩnh vực, email, liên hệ hỗ trợ, sao lưu; nhật ký kiểm toán). Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động theo từng bước, điểm rủi ro, nhãn ``Quá 48 giờ'' khi quá hạn cam kết phản hồi, và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}). Cảnh báo rủi ro được xếp theo điểm, kèm lý do và nguồn chấm là kết hợp luật với mô hình hoặc chỉ luật (Hình~\ref{fig:ui_admin_rui_ro}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền, đổi vai trò, sao lưu và khôi phục đều yêu cầu OTP và được ghi nhật ký kiểm toán; nhật ký chỉ được ghi thêm, không thể sửa hay xóa (Hình~\ref{fig:ui_admin_nhat_ky}).
+Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia ba nhóm trên thanh điều hướng, kèm số việc đang chờ ở từng mục: tổng quan; nhóm kiểm duyệt (duyệt chiến dịch, xác minh tổ chức, cảnh báo rủi ro, báo cáo và bình luận); nhóm tài chính (giao dịch, hoàn tiền và giải ngân, đối soát); nhóm hệ thống (người dùng, cài đặt gồm lĩnh vực, email, liên hệ hỗ trợ, sao lưu; nhật ký thao tác). Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động theo từng bước, điểm rủi ro, nhãn ``Quá 48 giờ'' khi quá hạn cam kết phản hồi, và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}). Cảnh báo rủi ro được xếp theo điểm, kèm lý do và nguồn chấm là kết hợp luật với mô hình hoặc chỉ luật (Hình~\ref{fig:ui_admin_rui_ro}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền, đổi vai trò, sao lưu và khôi phục đều yêu cầu OTP và được ghi nhật ký kiểm toán; nhật ký chỉ được ghi thêm, không thể sửa hay xóa (Hình~\ref{fig:ui_admin_nhat_ky}).
 
 \hinhchup{ui-admin-tong-quan.png}{Giao diện tổng quan quản trị}{fig:ui_admin_tong_quan}
 \hinhchup{ui-admin-xet-duyet.png}{Giao diện xét duyệt chiến dịch kèm kết quả sàng lọc tự động}{fig:ui_admin_duyet}
 \hinhchup{ui-admin-canh-bao.png}{Giao diện cảnh báo rủi ro}{fig:ui_admin_rui_ro}
 \hinhchup{ui-admin-giai-ngan.png}{Giao diện giải ngân cho chủ dự án}{fig:ui_admin_giai_ngan}
-\hinhchup{ui-admin-nhat-ky.png}{Giao diện nhật ký kiểm toán}{fig:ui_admin_nhat_ky}
+\hinhchup{ui-admin-nhat-ky.png}{Giao diện nhật ký thao tác}{fig:ui_admin_nhat_ky}
 
 \subsubsection{Hiện thực các cơ chế bảo đảm tính đúng}
 
@@ -338,7 +338,7 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \hline
     3 & Ủng hộ tất cả hoặc không với cổng thật & Cam kết, tất toán, QR SePay, IPN xác thực, đối soát, hoàn tiền, giải ngân một lần; đã thử với tiền thật & Hoàn thành \\
     \hline
-    4 & Trang quản trị nền tảng & 11 mục, sàng lọc tự động, cảnh báo rủi ro, nhật ký kiểm toán, sao lưu và khôi phục, cấu hình email & Hoàn thành \\
+    4 & Trang quản trị nền tảng & 11 mục, sàng lọc tự động, cảnh báo rủi ro, nhật ký thao tác, sao lưu và khôi phục, cấu hình email & Hoàn thành \\
     \hline
     5 & Ba mô-đun AI có giải thích, dự phòng & Dự đoán ROC-AUC 0,856; gian lận 0,718; gợi ý Hit@2 0,722; đều có giải thích, phiên bản, dự phòng & Hoàn thành \\
     \hline

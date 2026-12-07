@@ -44,7 +44,11 @@ def style_dict(style):
 
 
 def style_str(d):
-    return ";".join(k if v is None else f"{k}={v}" for k, v in d.items()) + ";"
+    # Tên style (vd "swimlane") phải đứng trước các cặp khóa=giá trị: draw.io áp theo thứ tự,
+    # tên style đứng sau sẽ ghi đè fontSize về mặc định.
+    names = [k for k, v in d.items() if v is None]
+    pairs = [f"{k}={v}" for k, v in d.items() if v is not None]
+    return ";".join(names + pairs) + ";"
 
 
 def plain_lines(value):
@@ -521,7 +525,10 @@ def transform(path, f, sx=1.0, sy=1.0, widen=1.0):
             if float(ln.st.get("fontSize", 0)) < body:
                 ln.st["fontSize"] = f"{body:g}"
                 ln.st["startSize"] = f"{max(float(ln.st.get('startSize', 30)), body * 2.2):g}"
-                ln.el.set("style", style_str(ln.st))
+            # căn tên làn lên trên để nút bắt đầu nằm trong khung tiêu đề không đè lên chữ
+            ln.st["verticalAlign"] = "top"
+            ln.st["spacingTop"] = f"{0.12 * float(ln.st.get('startSize', 30)):.1f}"
+            ln.el.set("style", style_str(ln.st))
     xs, ys = [], []
     for c in cells:
         g = c.geo
