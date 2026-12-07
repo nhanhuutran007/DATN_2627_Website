@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { useDialog } from "@/components/ui/DialogProvider";
@@ -19,6 +20,18 @@ import {
 } from "@/lib/api/posts";
 import { formatDay } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { htmlToText, textToHtml } from "@/lib/rich-text";
+
+// CKEditor dùng `window`, chỉ tải ở trình duyệt (giống trình tạo dự án).
+const RichTextEditor = dynamic(() => import("@/components/ui/RichTextEditor"), {
+  ssr: false,
+  loading: () => <EditorLoading />,
+});
+
+function EditorLoading() {
+  const t = useT();
+  return <div className="rich-editor-loading">{t("Đang tải trình soạn thảo…")}</div>;
+}
 
 function errorText(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
@@ -128,18 +141,20 @@ function PostForm({ initial, onSubmit, onCancel }: PostFormProps) {
   const id = useId();
   const [form, setForm] = useState<PostInput>(() =>
     initial
-      ? { title: initial.title, content: initial.content ?? "", imageUrl: initial.imageUrl ?? "", visibility: initial.visibility }
+      ? { title: initial.title, content: textToHtml(initial.content ?? ""), imageUrl: initial.imageUrl ?? "", visibility: initial.visibility }
       : EMPTY,
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const length = form.content.trim().length;
+  // Đếm chữ người đọc thấy (không tính thẻ HTML).
+  const length = htmlToText(form.content).length;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     if (form.title.trim().length < 3) return setError(t("Tiêu đề cần ít nhất 3 ký tự."));
     if (length < POST_CONTENT_MIN) return setError(t("Nội dung cần ít nhất {POST_CONTENT_MIN} ký tự.", { POST_CONTENT_MIN }));
+    if (form.content.length > POST_CONTENT_MAX) return setError(t("Nội dung quá dài, vui lòng rút gọn."));
     setBusy(true);
     setError("");
     try {
@@ -169,19 +184,19 @@ function PostForm({ initial, onSubmit, onCancel }: PostFormProps) {
           onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
         />
       </label>
-      <label className="field">
-        <span>{t("Nội dung")}</span>
-        <textarea
-          rows={8}
-          value={form.content}
-          maxLength={POST_CONTENT_MAX}
-          aria-describedby={`${id}-count`}
-          onChange={(event) => setForm((current) => ({ ...current, content: event.target.value }))}
-        />
+      <div className="field">
+        <span id={`${id}-content`}>{t("Nội dung")}</span>
+        <div aria-labelledby={`${id}-content`} aria-describedby={`${id}-count`}>
+          <RichTextEditor
+            value={form.content}
+            disabled={busy}
+            onChange={(html) => setForm((current) => ({ ...current, content: html }))}
+          />
+        </div>
         <small id={`${id}-count`} className="hint">
-          {length}/{POST_CONTENT_MAX} {t("ký tự · để trống một dòng giữa các đoạn")}
+          {length}/{POST_CONTENT_MAX} {t("ký tự")}
         </small>
-      </label>
+      </div>
       <ImageUploader
         label={t("Ảnh minh họa (không bắt buộc)")}
         value={form.imageUrl ?? ""}

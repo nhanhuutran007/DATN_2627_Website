@@ -1,13 +1,13 @@
-import { deepEqual, equal, ok, rejects } from "node:assert/strict";
+import { deepEqual, equal, ok, rejects, throws } from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
-import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { FindOperator } from "typeorm";
 
 import { CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { DonationStatus } from "../src/modules/donations/entities/donation.entity";
 import { PostVisibility, type CampaignPost } from "../src/modules/posts/entities/campaign-post.entity";
-import { PostsService } from "../src/modules/posts/posts.service";
+import { cleanPostContent, PostsService } from "../src/modules/posts/posts.service";
 import { UserRole, UserStatus, type User } from "../src/modules/users/entities/user.entity";
 import { makeAuditRecorder } from "./helpers/audit";
 import { makeNotifierRecorder } from "./helpers/notifications";
@@ -215,5 +215,22 @@ describe("PostsService", () => {
     await rejects(service.remove(post.id, stranger), ForbiddenException);
     await service.remove(post.id, makeUser("00000000-0000-4000-8000-0000000000ad", UserRole.ADMIN));
     equal(postRepo.rows.length, 0);
+  });
+});
+
+describe("cleanPostContent", () => {
+  it("lọc thẻ nguy hiểm trong HTML từ trình soạn thảo, giữ định dạng", () => {
+    const html = cleanPostContent('<h3>Tin vui</h3><p>Đã nhận <strong>500 cuốn sách</strong> cho các em.</p><script>alert(1)</script><img src="javascript:x" onerror="x">');
+    ok(html.includes("<h3>Tin vui</h3>"));
+    ok(html.includes("<strong>500 cuốn sách</strong>"));
+    ok(!html.includes("script") && !html.includes("onerror") && !html.includes("javascript:"));
+  });
+
+  it("đếm độ dài theo chữ, không tính thẻ HTML", () => {
+    throws(() => cleanPostContent("<p><strong>ngắn</strong></p><p></p><p></p><p></p>"), BadRequestException);
+  });
+
+  it("văn bản thuần (bài cũ) giữ nguyên các đoạn", () => {
+    equal(cleanPostContent("Đoạn một.\r\n\r\n\r\nĐoạn hai."), "Đoạn một.\n\nĐoạn hai.");
   });
 });

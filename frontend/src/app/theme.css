@@ -12163,6 +12163,18 @@ html:has(dialog:modal) .admin-sidebar {
   margin-bottom: 0;
 }
 
+/* Bài cập nhật soạn bằng trình soạn thảo: thu gọn theo chiều cao, mờ dần ở cuối. */
+.post-body.is-collapsed {
+  max-height: 260px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+
+.post-body.rich-text p {
+  white-space: normal;
+}
+
 .post-locked {
   display: flex;
   gap: 14px;

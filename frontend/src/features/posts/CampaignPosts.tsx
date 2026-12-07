@@ -12,6 +12,8 @@ import { formatDateTime, formatDay } from "@/lib/format";
 
 import { PostComments } from "./PostComments";
 import { useT } from "@/lib/i18n/client";
+import { htmlToText, looksLikeHtml } from "@/lib/rich-text";
+import { sanitizeRichText } from "@/lib/rich-text.server";
 
 const PAGE_SIZE = 5;
 /** Bài dài hơn chừng này ký tự được thu gọn, bấm "Đọc tiếp" để mở. */
@@ -129,8 +131,10 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const long = (post.content?.length ?? 0) > COLLAPSE_AT;
-  const shown = post.content && long && !expanded ? `${post.content.slice(0, COLLAPSE_AT).trimEnd()}…` : post.content;
+  // Bài mới soạn bằng trình soạn thảo là HTML; bài cũ là văn bản thuần (đoạn cách nhau bằng dòng trống).
+  const isHtml = !!post.content && looksLikeHtml(post.content);
+  const long = (isHtml ? htmlToText(post.content ?? "") : (post.content ?? "")).length > COLLAPSE_AT;
+  const shown = post.content && !isHtml && long && !expanded ? `${post.content.slice(0, COLLAPSE_AT).trimEnd()}…` : post.content;
   const loginHref = `/dang-nhap?next=${encodeURIComponent(`/du-an/${campaignId}#cap-nhat`)}`;
 
   const toggleLike = async () => {
@@ -186,9 +190,16 @@ function PostCard({ post, campaignId, organizer, signedIn, onChange }: PostCardP
               <Image src={resolveMediaUrl(post.imageUrl)} alt={t("Ảnh của bài cập nhật #{number}", { number: post.number })} fill sizes="(max-width: 700px) 100vw, 640px" unoptimized />
             </div>
           )}
-          <div className="post-body">
-            {shown?.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-          </div>
+          {isHtml ? (
+            <div
+              className={`post-body rich-text${long && !expanded ? " is-collapsed" : ""}`}
+              dangerouslySetInnerHTML={{ __html: sanitizeRichText(post.content ?? "") }}
+            />
+          ) : (
+            <div className="post-body">
+              {shown?.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            </div>
+          )}
           {long && (
             <button className="link-inline" type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
               {expanded ? t("Thu gọn") : t("Đọc tiếp")}

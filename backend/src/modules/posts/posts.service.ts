@@ -11,6 +11,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, IsNull, QueryFailedError, Repository } from "typeorm";
 
 import { AuditService, truncateForAudit } from "../../common/audit/audit.service";
+import { looksLikeHtml, sanitizeRichText } from "../../common/html/rich-text";
 import { COMMENTABLE_STATUSES, sanitizeCommentContent } from "../comments/comments.service";
 import type { CommentListQueryDto, CommentThreadPage, CommentView, CreateCommentDto } from "../comments/dto/comment.dto";
 import { CampaignComment, CommentKind, CommentStatus } from "../comments/entities/campaign-comment.entity";
@@ -24,6 +25,7 @@ import { User, UserRole } from "../users/entities/user.entity";
 import {
   CreatePostDto,
   PostLikeState,
+  POST_CONTENT_MIN,
   PostListQueryDto,
   PostPage,
   PostView,
@@ -43,6 +45,20 @@ type Viewer = { user: User | null; canManage: boolean; isBacker: boolean };
  * dung với người chưa ủng hộ. Đăng bài thì báo cho người ủng hộ (và người theo dõi
  * nếu bài công khai).
  */
+/**
+ * Nội dung bài cập nhật: HTML từ trình soạn thảo thì lọc thẻ như mô tả dự án, văn bản thuần (bài cũ/API)
+ * thì chuẩn hóa như bình luận. Độ dài tối thiểu tính trên chữ người đọc thấy, không tính thẻ HTML.
+ */
+export function cleanPostContent(raw: string): string {
+  if (!looksLikeHtml(raw)) return sanitizeCommentContent(raw);
+  const html = sanitizeRichText(raw);
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  if (text.length < POST_CONTENT_MIN) {
+    throw new BadRequestException(`Nội dung cần ít nhất ${POST_CONTENT_MIN} ký tự.`);
+  }
+  return html;
+}
+
 @Injectable()
 export class PostsService {
   constructor(
@@ -260,7 +276,7 @@ export class PostsService {
       campaignId: campaign.id,
       authorId: user.id,
       title: dto.title.trim(),
-      content: sanitizeCommentContent(dto.content),
+      content: cleanPostContent(dto.content),
       imageUrl: dto.imageUrl || null,
       visibility,
       likeCount: 0,
@@ -282,7 +298,7 @@ export class PostsService {
     await this.assertCanManage(campaign, user);
     const before = { title: post.title, visibility: post.visibility, imageUrl: post.imageUrl ?? null, content: truncateForAudit(post.content) };
     if (dto.title !== undefined) post.title = dto.title.trim();
-    if (dto.content !== undefined) post.content = sanitizeCommentContent(dto.content);
+    if (dto.content !== undefined) post.content = cleanPostContent(dto.content);
     if (dto.imageUrl !== undefined) post.imageUrl = dto.imageUrl || null;
     if (dto.visibility !== undefined) post.visibility = dto.visibility;
     post.editedAt = new Date();
