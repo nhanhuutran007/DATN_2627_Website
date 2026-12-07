@@ -7,6 +7,7 @@ import { Donation } from "../donations/entities/donation.entity";
 import { CampaignFollow } from "../follows/entities/campaign-follow.entity";
 import { OrganizationsModule } from "../organizations/organizations.module";
 import { SupportModule } from "../support/support.module";
+import { AdminAutomationSettingsController } from "./campaign-automation.controller";
 import { CampaignExpiryService } from "./campaign-expiry.service";
 import { CampaignPayoutController, MyPayoutAccountsController } from "./campaign-payout.controller";
 import { CampaignPayoutService } from "./campaign-payout.service";
@@ -31,7 +32,7 @@ import { Milestone } from "./../progress/entities/milestone.entity";
     OrganizationsModule,
     SupportModule,
   ],
-  controllers: [MyPayoutAccountsController, CampaignPayoutController, CampaignsController, CampaignStatsController, CampaignScreeningController],
+  controllers: [MyPayoutAccountsController, CampaignPayoutController, CampaignsController, CampaignStatsController, CampaignScreeningController, AdminAutomationSettingsController],
   providers: [CampaignsService, CampaignPayoutService, CampaignExpiryService, CampaignStatsService, CampaignScreeningService],
   exports: [CampaignsService, CampaignScreeningService],
 })

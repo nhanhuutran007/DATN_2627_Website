@@ -516,15 +516,65 @@ export class CampaignsService {
       this.logger.error(`Không chấm điểm được chiến dịch ${campaign.id}: ${(error as Error).message}`);
       return campaign;
     }
-    const settings = this.automationSettings ? await this.automationSettings.get().catch(() => null) : null;
-    if (settings?.campaignReviewMode !== "auto_low_risk" || screening.recommendation !== "auto_approve") {
-      return campaign;
+    if (!(await this.autoApproveEnabled())) return campaign;
+    return (await this.autoApproveIfEligible(campaign, screening)) ?? campaign;
+  }
+
+  /**
+   * Admin bấm "Kiểm tra lại" một hồ sơ: chấm lại theo dữ liệu hiện tại; nếu hồ sơ đang chờ duyệt, chế độ
+   * tự duyệt đang bật và hồ sơ đủ điều kiện thì duyệt luôn (như khi chủ dự án vừa gửi).
+   */
+  async rescreen(id: string): Promise<ScreeningView> {
+    if (!this.screeningService) throw new ConflictException("Duyệt tự động chưa được bật trên máy chủ");
+    const screening = await this.screeningService.screen(id);
+    if (!(await this.autoApproveEnabled())) return screening;
+    const campaign = await this.campaignRepo.findOne({ where: { id } });
+    if (!campaign || campaign.status !== CampaignStatus.PENDING) return screening;
+    const approved = await this.autoApproveIfEligible(campaign, screening);
+    return approved ? { ...screening, autoApproved: true } : screening;
+  }
+
+  /**
+   * Chấm lại mọi hồ sơ đang chờ duyệt và tự duyệt hồ sơ đủ điều kiện. Chạy ngay khi admin bật chế độ
+   * tự duyệt rủi ro thấp, để hồ sơ gửi trước lúc bật không phải chờ admin. Chế độ đang tắt thì không làm gì.
+   * Lỗi chấm một hồ sơ không làm dừng các hồ sơ còn lại.
+   */
+  async autoReviewPending(): Promise<{ screened: number; approved: number; failed: number }> {
+    const result = { screened: 0, approved: 0, failed: 0 };
+    if (!this.screeningService || !(await this.autoApproveEnabled())) return result;
+    const pending = await this.campaignRepo.find({
+      where: { status: CampaignStatus.PENDING },
+      order: { submittedAt: "ASC" },
+    });
+    for (const campaign of pending) {
+      try {
+        const screening = await this.screeningService.screen(campaign.id);
+        result.screened += 1;
+        if (await this.autoApproveIfEligible(campaign, screening)) result.approved += 1;
+      } catch (error) {
+        result.failed += 1;
+        this.logger.error(`Không chấm lại được chiến dịch ${campaign.id}: ${(error as Error).message}`);
+      }
     }
+    return result;
+  }
+
+  private async autoApproveEnabled(): Promise<boolean> {
+    const settings = this.automationSettings ? await this.automationSettings.get().catch(() => null) : null;
+    return settings?.campaignReviewMode === "auto_low_risk";
+  }
+
+  /**
+   * Duyệt hồ sơ đang chờ nếu kết quả chấm đề xuất duyệt nhanh (pending → approved, không phát hành).
+   * Cập nhật có điều kiện theo trạng thái: admin vừa xử lý tay thì bỏ qua. Trả về null khi không duyệt.
+   */
+  private async autoApproveIfEligible(campaign: Campaign, screening: ScreeningView): Promise<Campaign | null> {
+    if (!this.screeningService || screening.recommendation !== "auto_approve") return null;
     const approved = await this.campaignRepo.update(
       { id: campaign.id, status: CampaignStatus.PENDING },
       { status: CampaignStatus.APPROVED },
     );
-    if (!approved.affected) return campaign;
+    if (!approved.affected) return null;
     await this.screeningService.markAutoApproved(campaign.id);
     const saved = { ...campaign, status: CampaignStatus.APPROVED } as Campaign;
     await this.auditService.record({

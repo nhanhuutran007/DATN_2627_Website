@@ -26,16 +26,20 @@ export function ScreeningBadge({ screening }: { screening?: ScreeningSummary | n
         {screening.score}/100 · {SCREENING_LEVEL_LABEL[screening.level]}
       </span>
       <small className="table-cell-note">
-        {screening.autoApproved ? "Hệ thống đã tự phát hành" : SCREENING_RECOMMENDATION_LABEL[screening.recommendation]}
+        {screening.autoApproved ? "Hệ thống đã tự duyệt" : SCREENING_RECOMMENDATION_LABEL[screening.recommendation]}
       </small>
     </span>
   );
 }
 
-/** Kết quả duyệt tự động trong hồ sơ duyệt: 4 bước kiểm tra, điểm rủi ro, đề xuất và lý do gợi ý. */
-export function CampaignScreeningPanel({ campaignId }: { campaignId: string }) {
+/**
+ * Kết quả duyệt tự động trong hồ sơ duyệt: 4 bước kiểm tra, điểm rủi ro, đề xuất và lý do gợi ý.
+ * "Kiểm tra lại" khi đang bật tự duyệt rủi ro thấp có thể duyệt luôn hồ sơ → gọi `onAutoApproved`.
+ */
+export function CampaignScreeningPanel({ campaignId, onAutoApproved }: { campaignId: string; onAutoApproved?: () => void }) {
   const [screening, setScreening] = useState<CampaignScreening | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -51,8 +55,15 @@ export function CampaignScreeningPanel({ campaignId }: { campaignId: string }) {
   const rerun = async () => {
     setBusy(true);
     setError("");
+    setNotice("");
     try {
-      setScreening(await rerunCampaignScreening(campaignId));
+      const wasApproved = screening?.autoApproved ?? false;
+      const next = await rerunCampaignScreening(campaignId);
+      setScreening(next);
+      if (next.autoApproved && !wasApproved) {
+        setNotice("Đã tự duyệt hồ sơ này.");
+        onAutoApproved?.();
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Không chạy lại được bước kiểm tra.");
     } finally {
@@ -69,6 +80,7 @@ export function CampaignScreeningPanel({ campaignId }: { campaignId: string }) {
         </button>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {notice && <p className="admin-notice" role="status">{notice}</p>}
       {!screening && !error && <p className="hint">Đang kiểm tra hồ sơ…</p>}
       {screening && (
         <>
@@ -80,7 +92,7 @@ export function CampaignScreeningPanel({ campaignId }: { campaignId: string }) {
               <p className="screening-level">{SCREENING_LEVEL_LABEL[screening.level]}</p>
               <p>
                 {screening.autoApproved
-                  ? "Hệ thống đã tự phát hành hồ sơ này (chế độ tự duyệt rủi ro thấp)."
+                  ? "Hệ thống đã tự duyệt hồ sơ này (chế độ tự duyệt rủi ro thấp). Chủ dự án tự bấm Phát hành."
                   : `Đề xuất: ${SCREENING_RECOMMENDATION_LABEL[screening.recommendation]}.`}
               </p>
             </div>

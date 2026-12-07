@@ -175,3 +175,90 @@ describe("CampaignsService — duyệt tự động khi gửi hồ sơ", () => {
     equal(updates.length, 0);
   });
 });
+
+describe("CampaignsService — chấm lại hồ sơ đang chờ", () => {
+  function setup(
+    mode: "manual_all" | "auto_low_risk",
+    campaigns: Array<{ id: string; status: CampaignStatus; recommendation: "auto_approve" | "manual_review" | "fail" }>,
+  ) {
+    const rows: any[] = campaigns.map((c) => ({ id: c.id, ownerId: `owner-${c.id}`, title: c.id, status: c.status }));
+    const updates: any[] = [];
+    const repo: any = {
+      findOne: async ({ where }: any) => rows.find((row) => row.id === where.id) ?? null,
+      find: async ({ where }: any) => rows.filter((row) => row.status === where.status),
+      update: async (where: any, patch: any) => {
+        const row = rows.find((r) => r.id === where.id && r.status === where.status);
+        if (!row) return { affected: 0 };
+        Object.assign(row, patch);
+        updates.push({ where, patch });
+        return { affected: 1 };
+      },
+    };
+    const marked: string[] = [];
+    const screened: string[] = [];
+    const screening: any = {
+      screen: async (id: string) => {
+        const spec = campaigns.find((c) => c.id === id)!;
+        if (spec.recommendation === "fail") throw new Error("lỗi chấm điểm");
+        screened.push(id);
+        return { campaignId: id, score: 5, level: "low", recommendation: spec.recommendation, rulesVersion: "t", checks: [], autoApproved: false };
+      },
+      markAutoApproved: async (id: string) => marked.push(id),
+    };
+    const settings: any = { get: async () => ({ campaignReviewMode: mode, updatedAt: null }) };
+    const audit = makeAuditRecorder();
+    const notifier = makeNotifierRecorder();
+    const service = new CampaignsService(repo, audit.service, notifier.service, screening, settings);
+    return { service, rows, updates, marked, screened, audit };
+  }
+
+  it("bật tự duyệt: chấm lại cả hàng chờ, duyệt hồ sơ đủ điều kiện, lỗi một hồ sơ không làm dừng các hồ sơ khác", async () => {
+    const { service, rows, marked, audit } = setup("auto_low_risk", [
+      { id: "a", status: CampaignStatus.PENDING, recommendation: "auto_approve" },
+      { id: "b", status: CampaignStatus.PENDING, recommendation: "manual_review" },
+      { id: "c", status: CampaignStatus.PENDING, recommendation: "fail" },
+      { id: "d", status: CampaignStatus.PENDING, recommendation: "auto_approve" },
+      { id: "e", status: CampaignStatus.DRAFT, recommendation: "auto_approve" },
+    ]);
+    deepEqual(await service.autoReviewPending(), { screened: 3, approved: 2, failed: 1 });
+    deepEqual(rows.map((r) => r.status), [
+      CampaignStatus.APPROVED,
+      CampaignStatus.PENDING,
+      CampaignStatus.PENDING,
+      CampaignStatus.APPROVED,
+      CampaignStatus.DRAFT,
+    ]);
+    deepEqual(marked, ["a", "d"]);
+    equal(audit.entries.filter((e) => e.action === "campaign.auto_approve").length, 2);
+  });
+
+  it("chế độ admin duyệt tất cả: không chấm lại hàng chờ, không duyệt hồ sơ nào", async () => {
+    const { service, screened, updates } = setup("manual_all", [
+      { id: "a", status: CampaignStatus.PENDING, recommendation: "auto_approve" },
+    ]);
+    deepEqual(await service.autoReviewPending(), { screened: 0, approved: 0, failed: 0 });
+    equal(screened.length, 0);
+    equal(updates.length, 0);
+  });
+
+  it("admin kiểm tra lại hồ sơ đang chờ khi đang bật tự duyệt: đủ điều kiện thì duyệt luôn", async () => {
+    const { service, rows } = setup("auto_low_risk", [{ id: "a", status: CampaignStatus.PENDING, recommendation: "auto_approve" }]);
+    const view = await service.rescreen("a");
+    equal(view.autoApproved, true);
+    equal(rows[0].status, CampaignStatus.APPROVED);
+  });
+
+  it("kiểm tra lại: chưa đủ điều kiện, đang tắt tự duyệt hoặc hồ sơ không còn chờ thì chỉ chấm điểm", async () => {
+    const review = setup("auto_low_risk", [{ id: "a", status: CampaignStatus.PENDING, recommendation: "manual_review" }]);
+    equal((await review.service.rescreen("a")).autoApproved, false);
+    equal(review.rows[0].status, CampaignStatus.PENDING);
+
+    const manual = setup("manual_all", [{ id: "a", status: CampaignStatus.PENDING, recommendation: "auto_approve" }]);
+    equal((await manual.service.rescreen("a")).autoApproved, false);
+    equal(manual.rows[0].status, CampaignStatus.PENDING);
+
+    const needsInfo = setup("auto_low_risk", [{ id: "a", status: CampaignStatus.NEEDS_INFO, recommendation: "auto_approve" }]);
+    equal((await needsInfo.service.rescreen("a")).autoApproved, false);
+    equal(needsInfo.updates.length, 0);
+  });
+});

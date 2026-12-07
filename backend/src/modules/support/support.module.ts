@@ -7,7 +7,6 @@ import { PlatformSetting } from "./entities/platform-setting.entity";
 import { AutomationSettingsService } from "./automation-settings.service";
 import { EmailSettingsService } from "./email-settings.service";
 import {
-  AdminAutomationSettingsController,
   AdminEmailSettingsController,
   AdminSupportContactController,
   SupportChatController,
@@ -17,7 +16,7 @@ import { SupportService } from "./support.service";
 
 @Module({
   imports: [TypeOrmModule.forFeature([PlatformSetting, Campaign])],
-  controllers: [SupportContactController, SupportChatController, AdminSupportContactController, AdminAutomationSettingsController, AdminEmailSettingsController],
+  controllers: [SupportContactController, SupportChatController, AdminSupportContactController, AdminEmailSettingsController],
   providers: [SupportService, AutomationSettingsService, EmailSettingsService, ChatbotService],
   exports: [SupportService, AutomationSettingsService, EmailSettingsService],
 })

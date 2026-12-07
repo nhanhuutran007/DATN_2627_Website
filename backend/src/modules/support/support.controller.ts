@@ -7,10 +7,8 @@ import { Roles } from "../auth/decorators/roles.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
 import { User, UserRole } from "../users/entities/user.entity";
-import { AutomationSettingsService } from "./automation-settings.service";
 import { ChatbotService } from "./chatbot.service";
 import { SupportChatDto } from "./dto/chat.dto";
-import { UpdateAutomationSettingsDto } from "./dto/automation-settings.dto";
 import { UpdateEmailSettingsDto } from "./dto/email-settings.dto";
 import { EmailSettingsService } from "./email-settings.service";
 import { UpdateSupportContactDto } from "./dto/support-contact.dto";
@@ -85,23 +83,5 @@ export class AdminEmailSettingsController {
   @Patch()
   update(@Body() dto: UpdateEmailSettingsDto, @GetCurrentUser() admin: User) {
     return this.emailSettings.update(dto, admin);
-  }
-}
-
-/** Cấu hình duyệt tự động chiến dịch và hoàn tiền tự động; mỗi lần lưu ghi nhật ký kiểm toán. */
-@Controller("admin/automation-settings")
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.ADMIN)
-export class AdminAutomationSettingsController {
-  constructor(private readonly automationSettings: AutomationSettingsService) {}
-
-  @Get()
-  get() {
-    return this.automationSettings.get();
-  }
-
-  @Patch()
-  update(@Body() dto: UpdateAutomationSettingsDto, @GetCurrentUser() admin: User) {
-    return this.automationSettings.update(dto, admin);
   }
 }

@@ -74,10 +74,13 @@ export function fetchAutomationSettings(): Promise<AutomationSettings> {
   return api.get<AutomationSettings>("/admin/automation-settings");
 }
 
+/** Kết quả chấm lại hàng chờ khi admin vừa bật chế độ tự duyệt rủi ro thấp. */
+export type AutoReviewResult = { screened: number; approved: number; failed: number };
+
 export function updateAutomationSettings(
   payload: Partial<Omit<AutomationSettings, "updatedAt">>,
-): Promise<AutomationSettings> {
-  return api.patch<AutomationSettings>("/admin/automation-settings", payload);
+): Promise<AutomationSettings & { autoReview?: AutoReviewResult }> {
+  return api.patch<AutomationSettings & { autoReview?: AutoReviewResult }>("/admin/automation-settings", payload);
 }
 
 export function fetchCampaignScreening(campaignId: string): Promise<CampaignScreening> {

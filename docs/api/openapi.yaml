@@ -2184,7 +2184,9 @@ paths:
     patch:
       operationId: adminUpdateAutomationSettings
       summary: Cập nhật cấu hình tự động (chỉ admin)
-      description: Trường không gửi giữ nguyên. Ghi audit `admin.automation.update`.
+      description: >-
+        Trường không gửi giữ nguyên. Ghi audit `admin.automation.update`. Khi gửi `campaignReviewMode: auto_low_risk`,
+        hệ thống chấm lại mọi hồ sơ `pending` và tự duyệt hồ sơ đủ điều kiện (→ `approved`); kết quả trả trong `autoReview`.
       security:
         - bearerAuth: []
       requestBody:
@@ -2201,7 +2203,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AutomationSettings"
+                allOf:
+                  - $ref: "#/components/schemas/AutomationSettings"
+                  - type: object
+                    properties:
+                      autoReview:
+                        type: object
+                        description: Chỉ có khi vừa bật `auto_low_risk`.
+                        properties:
+                          screened: { type: integer, description: Số hồ sơ đang chờ đã chấm lại }
+                          approved: { type: integer, description: Số hồ sơ được tự duyệt }
+                          failed: { type: integer, description: Số hồ sơ chấm lỗi (vẫn chờ admin) }
   /admin/email-settings:
     get:
       operationId: adminGetEmailSettings
@@ -2413,7 +2425,7 @@ paths:
       description: >-
         4 bước kiểm tra bằng luật — đủ thông tin bắt buộc, giấy tờ/xác minh (email, giấy phép tổ chức), nội dung cấm
         (từ khóa đã bỏ dấu), chấm điểm rủi ro 0–100. Tự chạy khi chủ dự án gửi duyệt; ở chế độ `auto_low_risk`, hồ sơ có
-        đề xuất `auto_approve` được chuyển thẳng `pending → active` (audit `campaign.auto_approve`, không có người thao tác).
+        đề xuất `auto_approve` được tự duyệt `pending → approved` (audit `campaign.auto_approve`, không có người thao tác).
         Hệ thống không bao giờ tự từ chối hay yêu cầu bổ sung.
       security:
         - bearerAuth: []
@@ -2427,6 +2439,9 @@ paths:
     post:
       operationId: adminRerunCampaignScreening
       summary: Chạy lại duyệt tự động (vd. sau khi chủ dự án xác minh email)
+      description: >-
+        Khi chế độ `auto_low_risk` đang bật, hồ sơ đang `pending` có đề xuất `auto_approve` được duyệt luôn
+        (`autoApproved: true`, audit `campaign.auto_approve`).
       security:
         - bearerAuth: []
       responses:

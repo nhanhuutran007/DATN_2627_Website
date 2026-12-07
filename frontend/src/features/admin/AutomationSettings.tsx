@@ -12,6 +12,7 @@ import {
   type AutomationSettings,
   type AutoRefundEvent,
   type AutoRefundSummary,
+  type AutoReviewResult,
   type CampaignReviewMode,
 } from "@/lib/api/automation";
 
@@ -19,7 +20,17 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
 }
 
-function useAutomationSettings() {
+/** Thông báo sau khi bật tự duyệt: số hồ sơ đang chờ đã được duyệt luôn. */
+function autoReviewText(result: AutoReviewResult): string {
+  if (result.screened === 0 && result.failed === 0) return "Không có hồ sơ nào đang chờ duyệt.";
+  const text =
+    result.approved > 0
+      ? `Đã tự duyệt ${result.approved} hồ sơ.`
+      : `Đã chấm lại ${result.screened} hồ sơ đang chờ, chưa có hồ sơ nào đủ điều kiện tự duyệt.`;
+  return result.failed > 0 ? `${text} ${result.failed} hồ sơ chưa chấm được, hãy kiểm tra lại sau.` : text;
+}
+
+function useAutomationSettings(onAutoApproved?: () => void) {
   const [settings, setSettings] = useState<AutomationSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -38,8 +49,10 @@ function useAutomationSettings() {
     setBusy(true);
     setNotice(null);
     try {
-      setSettings(await updateAutomationSettings(patch));
-      setNotice({ tone: "ok", text: success });
+      const { autoReview, ...next } = await updateAutomationSettings(patch);
+      setSettings(next);
+      setNotice({ tone: "ok", text: autoReview ? `${success} ${autoReviewText(autoReview)}` : success });
+      if (autoReview && autoReview.approved > 0) onAutoApproved?.();
     } catch (err) {
       setNotice({ tone: "error", text: errorText(err, "Không lưu được cấu hình.") });
     } finally {
@@ -68,13 +81,13 @@ const REVIEW_MODES: Array<{ value: CampaignReviewMode; title: string; text: stri
   {
     value: "auto_low_risk",
     title: "Tự phát hành hồ sơ rủi ro thấp",
-    text: "Hồ sơ đủ thông tin, chủ dự án đã xác minh email, không có nội dung cấm và rủi ro thấp được phát hành ngay. Còn lại chờ admin duyệt.",
+    text: "Hồ sơ đủ thông tin, chủ dự án đã xác minh email, không có nội dung cấm và rủi ro thấp được duyệt ngay, kể cả hồ sơ đang chờ. Còn lại chờ admin duyệt.",
   },
 ];
 
-/** Chọn chế độ duyệt chiến dịch (đặt ở mục "Duyệt chiến dịch"). */
-export function ReviewAutomationPanel() {
-  const { settings, busy, notice, save } = useAutomationSettings();
+/** Chọn chế độ duyệt chiến dịch (đặt ở mục "Duyệt chiến dịch"). `onAutoApproved`: tải lại hàng chờ khi có hồ sơ vừa được tự duyệt. */
+export function ReviewAutomationPanel({ onAutoApproved }: { onAutoApproved?: () => void }) {
+  const { settings, busy, notice, save } = useAutomationSettings(onAutoApproved);
   return (
     <section className="admin-card automation-card" aria-labelledby="review-automation-title">
       <div className="card-heading">

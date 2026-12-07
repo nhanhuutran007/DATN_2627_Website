@@ -18,6 +18,8 @@ type Props = {
   /** Nút quyết định (duyệt/bổ sung/từ chối…) — chỉ hiện sau khi đã mở hồ sơ. */
   actions: ReactNode;
   onClose: () => void;
+  /** Hồ sơ vừa được hệ thống tự duyệt khi admin bấm "Kiểm tra lại". */
+  onAutoApproved?: () => void;
 };
 
 const money = (value: number | string | null | undefined) => `${Number(value ?? 0).toLocaleString("vi-VN")}\u00A0₫`;
@@ -63,7 +65,7 @@ function DescriptionFrame({ html }: { html: string }) {
 }
 
 /** Hồ sơ đầy đủ của chiến dịch để admin xem trước khi quyết định duyệt. */
-export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose }: Props) {
+export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose, onAutoApproved }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<ApiCampaign | null>(null);
   const [tiers, setTiers] = useState<RewardTier[]>([]);
@@ -134,7 +136,7 @@ export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose }
 
         {detail && (
           <>
-            {detail.status !== "draft" && <CampaignScreeningPanel campaignId={campaign.id} />}
+            {detail.status !== "draft" && <CampaignScreeningPanel campaignId={campaign.id} onAutoApproved={onAutoApproved} />}
 
             <dl className="review-facts">
               <div><dt>Chủ dự án</dt><dd>{owner?.name ?? "—"}{campaign.owner?.email && <small>{campaign.owner.email}</small>}</dd></div>

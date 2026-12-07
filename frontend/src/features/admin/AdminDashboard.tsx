@@ -1504,7 +1504,9 @@ export function AdminDashboard() {
             </>
           )}
 
-          {view === "cho-duyet" && <ReviewAutomationPanel />}
+          {view === "cho-duyet" && (
+            <ReviewAutomationPanel onAutoApproved={() => void Promise.all([loadCampaigns(campaignFilter, campaignPaging.page), reloadOverview()])} />
+          )}
           {view === "cho-duyet" && (
           <section className="admin-card admin-table-card" id="cho-duyet">
             <div className="card-heading">
@@ -1702,6 +1704,10 @@ export function AdminDashboard() {
               statusLabel={CAMPAIGN_STATUS_LABEL[reviewing.status]}
               actions={tableActions(reviewing) ?? <span className="table-muted">Không cần thao tác</span>}
               onClose={() => setReviewing(null)}
+              onAutoApproved={() => {
+                setReviewing((current) => (current ? { ...current, status: "approved" } : current));
+                void Promise.all([loadCampaigns(campaignFilter, campaignPaging.page), reloadOverview()]);
+              }}
             />
           )}
 
