@@ -20,6 +20,19 @@ export const REFUND_METHOD_LABEL: Record<string, string> = {
   wallet: "Hoàn về ví Góp Mầm (cũ)",
 };
 
+/**
+ * Lý do do hệ thống tự ghi khi tạo hồ sơ hoàn (`AUTO_REFUND_REASON` ở backend, và câu của bản cũ còn trong dữ liệu).
+ * Chỉ các câu này được dịch; lý do người ủng hộ tự nhập hiện nguyên văn.
+ */
+export const SYSTEM_REFUND_REASON: Record<string, string> = {
+  stopped_after_collect: "Tự động: chiến dịch bị dừng hoặc hủy sau khi đã thu tiền, chưa giải ngân.",
+  legacy_goal_missed: "Tự động: chiến dịch kết thúc không đạt mục tiêu hoặc bị hủy.",
+};
+
+export function systemRefundReasonKey(reason: string): string | undefined {
+  return Object.keys(SYSTEM_REFUND_REASON).find((key) => SYSTEM_REFUND_REASON[key] === reason.trim());
+}
+
 /** Tài khoản nhận hoàn do người ủng hộ khai. */
 export type RefundBankAccount = { bankName: string; bankAccountNumber: string; bankAccountName: string };
 

@@ -17,6 +17,7 @@ import { ApiError } from "@/lib/api";
 import { cancelCampaign, deleteCampaign, submitCampaign, type ApiCampaign, type ApiCampaignStatus } from "@/lib/api/campaigns";
 import { formatVnd, formatVndCompact } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import type { Translator } from "@/lib/i18n/translate";
 
 const STATUS: Record<ApiCampaignStatus, { label: string; tone: string }> = {
   draft: { label: "Bản nháp", tone: "" },
@@ -43,32 +44,33 @@ const DAY_MS = 86_400_000;
 
 type Task = { key: string; icon: IconName; text: string; href: string };
 
-function buildTasks(campaigns: ApiCampaign[]): Task[] {
+/** Câu việc cần làm đã dịch; tên chiến dịch điền qua `{title}` để từ điển khớp được câu gốc. */
+function buildTasks(campaigns: ApiCampaign[], t: Translator): Task[] {
   const now = Date.now();
   const tasks: Task[] = [];
   for (const c of campaigns) {
     if (c.status === "draft") {
-      tasks.push({ key: `${c.id}-draft`, icon: "document", text: `“${c.title}” vẫn là bản nháp, chưa gửi duyệt.`, href: "#chien-dich" });
+      tasks.push({ key: `${c.id}-draft`, icon: "document", text: t("“{title}” vẫn là bản nháp, chưa gửi duyệt.", { title: c.title }), href: "#chien-dich" });
     }
     if (c.status === "needs_info") {
-      tasks.push({ key: `${c.id}-info`, icon: "message", text: `Quản trị viên yêu cầu bổ sung cho “${c.title}”.`, href: "#chien-dich" });
+      tasks.push({ key: `${c.id}-info`, icon: "message", text: t("Quản trị viên yêu cầu bổ sung cho “{title}”.", { title: c.title }), href: "#chien-dich" });
     }
     if (c.status === "approved") {
-      tasks.push({ key: `${c.id}-publish`, icon: "check", text: `“${c.title}” đã được duyệt — bấm Phát hành khi bạn sẵn sàng mở gây quỹ.`, href: "#chien-dich" });
+      tasks.push({ key: `${c.id}-publish`, icon: "check", text: t("“{title}” đã được duyệt — bấm Phát hành khi bạn sẵn sàng mở gây quỹ.", { title: c.title }), href: "#chien-dich" });
     }
     if (c.status === "pending") {
-      tasks.push({ key: `${c.id}-pending`, icon: "clock", text: `“${c.title}” đang chờ duyệt (thường trong 24–48 giờ).`, href: "#chien-dich" });
+      tasks.push({ key: `${c.id}-pending`, icon: "clock", text: t("“{title}” đang chờ duyệt (thường trong 24–48 giờ).", { title: c.title }), href: "#chien-dich" });
     }
     if (c.status === "paused") {
-      tasks.push({ key: `${c.id}-paused`, icon: "shield", text: `“${c.title}” đang bị tạm dừng, xem lý do để giải trình.`, href: "#chien-dich" });
+      tasks.push({ key: `${c.id}-paused`, icon: "shield", text: t("“{title}” đang bị tạm dừng, xem lý do để giải trình.", { title: c.title }), href: "#chien-dich" });
     }
     if (c.status === "active" && (c.milestones?.length ?? 0) === 0) {
-      tasks.push({ key: `${c.id}-plan`, icon: "chart", text: `“${c.title}” chưa có kế hoạch theo mốc để báo cáo chi tiêu.`, href: `/du-an/${c.id}` });
+      tasks.push({ key: `${c.id}-plan`, icon: "chart", text: t("“{title}” chưa có kế hoạch theo mốc để báo cáo chi tiêu.", { title: c.title }), href: `/du-an/${c.id}` });
     }
     if (c.status === "active") {
       const daysLeft = Math.ceil((new Date(c.endDate).getTime() - now) / DAY_MS);
       if (daysLeft >= 0 && daysLeft <= 7) {
-        tasks.push({ key: `${c.id}-ending`, icon: "clock", text: `“${c.title}” còn ${daysLeft} ngày gây quỹ.`, href: `/du-an/${c.id}` });
+        tasks.push({ key: `${c.id}-ending`, icon: "clock", text: daysLeft === 1 ? t("“{title}” còn 1 ngày gây quỹ.", { title: c.title }) : t("“{title}” còn {n} ngày gây quỹ.", { title: c.title, n: daysLeft }), href: `/du-an/${c.id}` });
       }
     }
   }
@@ -105,7 +107,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
     },
     { raised: 0, backers: 0, active: 0, pending: 0 },
   ), [campaigns]);
-  const tasks = useMemo(() => buildTasks(campaigns), [campaigns]);
+  const tasks = useMemo(() => buildTasks(campaigns, t), [campaigns, t]);
 
   const cancel = async (campaign: ApiCampaign) => {
     const backers = Number(campaign.backerCount) || 0;
@@ -193,7 +195,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
             {tasks.map((task) => (
               <li key={task.key}>
                 <span className="task-ico"><Icon name={task.icon} size={16} /></span>
-                <a href={task.href}>{t(task.text)}</a>
+                <a href={task.href}>{task.text}</a>
               </li>
             ))}
           </ul>
@@ -227,7 +229,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
                 <span className="num">{percent}%</span>
               </div>
               <div className="own-actions">
-                <Link className="button button-outline button-sm" href={`/du-an/${c.id}`}>Xem</Link>
+                <Link className="button button-outline button-sm" href={`/du-an/${c.id}`}>{t("Xem")}</Link>
                 {editable && (
                   <Link className="button button-outline button-sm" href={`/tao-chien-dich?sua=${c.id}`}>
                     {t("Sửa")}

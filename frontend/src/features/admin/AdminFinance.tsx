@@ -19,6 +19,8 @@ import {
   REFUND_METHOD_LABEL,
   REFUND_STATUS_LABEL,
   rejectRefund,
+  SYSTEM_REFUND_REASON,
+  systemRefundReasonKey,
   type ReconciliationReport,
   type RefundRequest,
   type RefundRequestStatus,
@@ -389,7 +391,12 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
                     <li><span>{t("Người yêu cầu")}</span> {r.user?.name ?? t("Người dùng")}</li>
                     {r.user?.email && <li><span>Email</span> {r.user.email}</li>}
                   </ul>
-                  <p className="report-quote">{t(r.reason)}</p>
+                  <p className="report-quote">
+                    {(() => {
+                      const key = systemRefundReasonKey(r.reason);
+                      return key ? t(SYSTEM_REFUND_REASON[key]) : r.reason;
+                    })()}
+                  </p>
                   {needsManualRefund(r.donation?.paymentMethod) && (
                     <div className="refund-bank-info">
                       <span className="refund-manual-tag">{t("Hoàn thủ công qua chuyển khoản")}</span>

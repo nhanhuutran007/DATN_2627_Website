@@ -73,7 +73,7 @@ export function UnpublishedCampaignPreview({ id }: { id: string }) {
   return (
     <main className="container preview-page">
       <p className="preview-banner" role="status">
-        <b>{reviewStatusLabel(campaign.status)}</b> {t("· Bản xem trước: hồ sơ chưa công khai, chỉ chủ dự án và quản trị viên xem được.")}
+        <b>{t(reviewStatusLabel(campaign.status))}</b> {t("· Bản xem trước: hồ sơ chưa công khai, chỉ chủ dự án và quản trị viên xem được.")}
       </p>
       {note && (
         <p className="preview-note">

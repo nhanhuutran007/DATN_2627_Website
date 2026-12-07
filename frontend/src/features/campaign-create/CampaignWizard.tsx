@@ -125,8 +125,13 @@ const CampaignPreview = dynamic(() => import("@/features/campaign-create/Campaig
 // CKEditor dùng `window`, chỉ tải ở trình duyệt.
 const RichTextEditor = dynamic(() => import("@/components/ui/RichTextEditor"), {
   ssr: false,
-  loading: () => <div className="rich-editor-loading">Đang tải trình soạn thảo…</div>,
+  loading: () => <EditorLoading />,
 });
+
+function EditorLoading() {
+  const t = useT();
+  return <div className="rich-editor-loading">{t("Đang tải trình soạn thảo…")}</div>;
+}
 
 /** Ngày theo giờ địa phương, định dạng yyyy-mm-dd như ô `<input type="date">`. */
 function toDateInput(d: Date) {

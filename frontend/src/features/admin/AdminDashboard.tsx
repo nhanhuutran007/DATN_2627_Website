@@ -23,6 +23,7 @@ import { ScreeningBadge } from "@/features/admin/CampaignScreeningPanel";
 import { CopyableCode, DonationDetailDialog } from "@/features/admin/DonationDetailDialog";
 import { AuditLogViewer } from "@/features/admin/AuditLogViewer";
 import { PledgeSuspectsDialog } from "@/features/admin/PledgeSuspectsDialog";
+import { riskReasonText } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
 import {
   CAMPAIGN_STATUS_LABEL,
@@ -218,10 +219,13 @@ const DONATION_COUNT_LABEL: Record<string, string> = {
   flagged: "có cảnh báo rủi ro",
 };
 
-function countTitle(total: number, noun: string, status: string, labels: Record<string, string>, t: Translator): string {
+/** `head` = "1 báo cáo" / "{n} báo cáo" đã dịch (tiếng Anh phân biệt số ít "1 report" và số nhiều). */
+function countTitle(head: string, status: string, labels: Record<string, string>, t: Translator): string {
   const suffix = labels[status] ? t(labels[status]) : "";
-  return `${total.toLocaleString("vi-VN")} ${noun}${suffix ? ` ${suffix}` : ""}`;
+  return `${head}${suffix ? ` ${suffix}` : ""}`;
 }
+
+const countN = (total: number) => ({ n: total.toLocaleString("vi-VN") });
 
 function money(value: number | string): string {
   return formatCurrency(Number(value) || 0);
@@ -1161,7 +1165,7 @@ export function AdminDashboard() {
   // Cảnh báo cũ còn lưu cả luật điểm 0: chỉ hiện luật thực sự kích hoạt, nặng nhất trước
   const riskReasonSummary = (alert: AdminRiskAlert) => {
     const active = alert.reasons.filter((reason) => reason.weight > 0).sort((a, b) => b.weight - a.weight);
-    return active.length > 0 ? active.map((reason) => reason.label).join(" · ") : t("không có luật nào vượt ngưỡng");
+    return active.length > 0 ? active.map((reason) => riskReasonText(reason, t)).join(" · ") : t("không có luật nào vượt ngưỡng");
   };
 
   const riskEntityLabel = (alert: AdminRiskAlert) =>
@@ -1510,7 +1514,7 @@ export function AdminDashboard() {
           {view === "cho-duyet" && (
           <section className="admin-card admin-table-card" id="cho-duyet">
             <div className="card-heading">
-              <div><p className="eyebrow">{t("Duyệt hồ sơ")}</p><h2>{countTitle(campaignPaging.total, t("chiến dịch"), campaignFilter.status, CAMPAIGN_COUNT_LABEL, t)}</h2></div>
+              <div><p className="eyebrow">{t("Duyệt hồ sơ")}</p><h2>{countTitle(campaignPaging.total === 1 ? t("1 chiến dịch") : t("{n} chiến dịch", countN(campaignPaging.total)), campaignFilter.status, CAMPAIGN_COUNT_LABEL, t)}</h2></div>
             </div>
             <form
               className="admin-filter-bar"
@@ -1714,7 +1718,7 @@ export function AdminDashboard() {
           {view === "rui-ro" && (
           <section className="admin-card risk-card" id="rui-ro">
             <div className="card-heading">
-              <div><p className="eyebrow">Human-in-the-loop · AI</p><h2>{countTitle(riskPaging.total, t("cảnh báo"), riskFilter.status, RISK_COUNT_LABEL, t)}</h2></div>
+              <div><p className="eyebrow">Human-in-the-loop · AI</p><h2>{countTitle(riskPaging.total === 1 ? t("1 cảnh báo") : t("{n} cảnh báo", countN(riskPaging.total)), riskFilter.status, RISK_COUNT_LABEL, t)}</h2></div>
               <div className="risk-heading-actions">
                 <button className="model-version" type="button" disabled={busy === "risks"} onClick={handleGenerateRisks}>
                   <Icon name="sparkles" size={15} /> {t("Quét lại")}
@@ -1837,7 +1841,7 @@ export function AdminDashboard() {
           {showing("bao-cao", "vi-pham") && (
           <section className="admin-card risk-card" id="bao-cao-vi-pham">
             <div className="card-heading">
-              <div><p className="eyebrow">{t("Kiểm duyệt nội dung")}</p><h2>{countTitle(reportPaging.total, t("báo cáo"), reportFilter.status, REPORT_COUNT_LABEL, t)}</h2></div>
+              <div><p className="eyebrow">{t("Kiểm duyệt nội dung")}</p><h2>{countTitle(reportPaging.total === 1 ? t("1 báo cáo") : t("{n} báo cáo", countN(reportPaging.total)), reportFilter.status, REPORT_COUNT_LABEL, t)}</h2></div>
             </div>
             <form
               className="admin-filter-bar"
@@ -1938,7 +1942,7 @@ export function AdminDashboard() {
           {showing("bao-cao", "binh-luan") && (
           <section className="admin-card risk-card" id="binh-luan">
             <div className="card-heading">
-              <div><p className="eyebrow">{t("Kiểm duyệt nội dung")}</p><h2>{countTitle(commentPaging.total, t("bình luận & câu hỏi"), commentFilter.status, COMMENT_COUNT_LABEL, t)}</h2></div>
+              <div><p className="eyebrow">{t("Kiểm duyệt nội dung")}</p><h2>{countTitle(commentPaging.total === 1 ? t("1 bình luận & câu hỏi") : t("{n} bình luận & câu hỏi", countN(commentPaging.total)), commentFilter.status, COMMENT_COUNT_LABEL, t)}</h2></div>
             </div>
             <form
               className="admin-filter-bar"
@@ -2062,7 +2066,7 @@ export function AdminDashboard() {
           {view === "giao-dich" && (
           <section className="admin-card admin-table-card" id="giao-dich">
             <div className="card-heading">
-              <div><p className="eyebrow">{t("Minh bạch quỹ")}</p><h2>{countTitle(donationPaging.total, t("giao dịch"), donationFilter.status, DONATION_COUNT_LABEL, t)}</h2></div>
+              <div><p className="eyebrow">{t("Minh bạch quỹ")}</p><h2>{countTitle(donationPaging.total === 1 ? t("1 giao dịch") : t("{n} giao dịch", countN(donationPaging.total)), donationFilter.status, DONATION_COUNT_LABEL, t)}</h2></div>
             </div>
             <form
               className="admin-filter-bar"

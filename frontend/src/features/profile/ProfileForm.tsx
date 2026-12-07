@@ -13,7 +13,7 @@ import { ApiError, logoutAllRequest, resolveMediaUrl } from "@/lib/api";
 import { ACCEPTED_IMAGE_TYPES, uploadImage, validateImageFile } from "@/lib/api/media";
 import { fetchMyProfile, updateMyProfile, type MyProfile, type ProfileUpdate } from "@/lib/api/users";
 import { useAuthUser, useIsAuthenticated } from "@/lib/auth";
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 const ROLE_LABEL: Record<MyProfile["role"], string> = {
   user: "Người ủng hộ",
@@ -162,6 +162,7 @@ const FIELD_ORDER: EditableField[] = ["name", "organization", "phone", "bio", "c
 
 function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
   const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const dialog = useDialog();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -231,7 +232,9 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
       cancelEdit();
       return;
     }
-    if (await persist(next, `Đã lưu ${FIELDS[editing].label.toLocaleLowerCase("vi")}.`)) cancelEdit();
+    // Tiếng Việt viết thường tên trường giữa câu ("Đã lưu số điện thoại."), tiếng Anh giữ hoa ("Phone number saved.").
+    const field = t(FIELDS[editing].label);
+    if (await persist(next, t("Đã lưu {field}.", { field: locale === "vi" ? field.toLocaleLowerCase("vi") : field }))) cancelEdit();
   };
 
   // Ảnh đại diện lưu ngay khi tải lên/gỡ.
@@ -337,7 +340,7 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
                         rows={4}
                         value={draft}
                         maxLength={meta.maxLength}
-                        placeholder={meta.placeholder}
+                        placeholder={meta.placeholder && t(meta.placeholder)}
                         aria-invalid={Boolean(fieldError)}
                         autoFocus
                         onChange={(event) => { setDraft(event.target.value); setFieldError(""); }}
@@ -349,7 +352,7 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
                         value={draft}
                         maxLength={meta.maxLength}
                         autoComplete={meta.autoComplete}
-                        placeholder={meta.placeholder}
+                        placeholder={meta.placeholder && t(meta.placeholder)}
                         aria-invalid={Boolean(fieldError)}
                         autoFocus
                         onChange={(event) => { setDraft(event.target.value); setFieldError(""); }}
@@ -364,7 +367,7 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
                     </div>
                   </form>
                 ) : (
-                  <p className={`account-value${value ? "" : " is-empty"}`}>{value || meta.empty}</p>
+                  <p className={`account-value${value ? "" : " is-empty"}`}>{value || (meta.empty && t(meta.empty))}</p>
                 )}
               </div>
               {editing !== field && (

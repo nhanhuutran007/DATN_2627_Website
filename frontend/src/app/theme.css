@@ -4740,7 +4740,16 @@ button {
   color: var(--primary);
 }
 
+/* Nhãn dài (vd. tiếng Anh) xuống dòng thay vì đẩy số đếm tràn ra ngoài sidebar */
+.admin-sidebar nav a > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
 .admin-sidebar nav a i {
+  flex: none;
   margin-left: auto;
   padding: 1px 8px;
   color: var(--white);
@@ -6067,6 +6076,160 @@ button {
   margin: 0;
   font-size: 0.76rem;
   overflow-wrap: anywhere;
+}
+
+.audit-changes {
+  gap: 12px;
+  padding: 4px 0;
+}
+
+/* Hộp "Cần làm gì" theo mức độ */
+.audit-guide {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid;
+  border-radius: 8px;
+  white-space: normal;
+}
+
+.audit-guide svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.audit-guide b {
+  font-size: 0.84rem;
+}
+
+.audit-changes .audit-guide p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.audit-guide-info { color: #3538cd; border-color: #c7d7fe; background: #f5f8ff; }
+.audit-guide-warning { color: #b54708; border-color: #fedf89; background: #fffaeb; }
+.audit-guide-danger { color: #b42318; border-color: #fecdca; background: #fef3f2; }
+
+.audit-guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+/* Bối cảnh: ai, khi nào, ở đâu */
+.audit-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+  white-space: normal;
+}
+
+.audit-meta dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.audit-meta dd {
+  margin: 2px 0 0;
+  color: var(--navy);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.audit-meta small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.audit-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.audit-id code {
+  color: var(--text-2);
+  font-size: 0.72rem;
+}
+
+.audit-id button {
+  display: inline-flex;
+  padding: 3px;
+  color: var(--muted);
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.audit-id button:hover {
+  color: var(--primary);
+  background: var(--soft);
+}
+
+.audit-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 0.84rem;
+}
+
+.audit-changes .audit-changes-title {
+  color: var(--text-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-table-card .audit-changes tr.audit-same td {
+  color: var(--muted);
+}
+
+.audit-changes tr.audit-same small {
+  font-size: 0.72rem;
+}
+
+.audit-raw summary {
+  font-size: 0.78rem;
+}
+
+.audit-raw pre {
+  max-height: 240px;
+  margin: 6px 0 0;
+  padding: 10px;
+  overflow: auto;
+  color: #d8def0;
+  border-radius: 8px;
+  background: var(--navy);
+  font-size: 0.72rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Chấm "!" cạnh nút Chi tiết cho sự kiện cần xử lý ngay */
+.audit-flag {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  color: #fff;
+  border-radius: 50%;
+  background: #d92d20;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
 }
 
 .admin-table-card details summary {

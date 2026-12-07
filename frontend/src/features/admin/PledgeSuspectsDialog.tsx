@@ -6,6 +6,7 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Icon } from "@/components/ui/Icon";
 import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type PledgeSuspectSignal } from "@/lib/api/admin";
 import { formatDateTime, formatVnd } from "@/lib/format";
+import { riskReasonText } from "@/features/admin/riskReasons";
 import { useT } from "@/lib/i18n/client";
 
 const SIGNAL_LABEL: Record<PledgeSuspectSignal, string> = {
@@ -140,7 +141,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
             {data.reasons.length > 0 && (
               <ul className="review-tiers">
                 {data.reasons.map((reason) => (
-                  <li key={reason.group}>{t(reason.label)}</li>
+                  <li key={reason.group}>{riskReasonText(reason, t)}</li>
                 ))}
               </ul>
             )}
