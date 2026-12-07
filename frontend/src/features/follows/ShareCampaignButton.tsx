@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useT } from "@/lib/i18n/client";
+import { withReferral, type ReferralSource } from "@/lib/referral";
 
 type ShareCampaignButtonProps = {
   campaignId: string;
@@ -13,7 +14,8 @@ type ShareCampaignButtonProps = {
 };
 
 export type ShareChannel = {
-  key: string;
+  /** Cũng là nguồn ghi vào khoản ủng hộ (`?ref=`). */
+  key: ReferralSource;
   label: string;
   /** Biểu tượng: chữ viết tắt thương hiệu hoặc icon nét chung. */
   glyph: { text: string } | { icon: IconName };
@@ -55,6 +57,7 @@ export function ShareCampaignButton({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // Link chia sẻ gắn `?ref=<kênh>` để chủ dự án biết khoản ủng hộ đến từ kênh nào (panel Số liệu).
   const show = () => {
     setUrl(`${window.location.origin}/du-an/${encodeURIComponent(campaignId)}`);
     setCanNativeShare(typeof navigator.share === "function");
@@ -64,7 +67,7 @@ export function ShareCampaignButton({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(withReferral(url, "link"));
       setCopied(true);
     } catch {
       // Trình duyệt chặn clipboard: chọn sẵn liên kết để người dùng tự sao chép.
@@ -74,7 +77,7 @@ export function ShareCampaignButton({
 
   const nativeShare = async () => {
     try {
-      await navigator.share({ title, text, url });
+      await navigator.share({ title, text, url: withReferral(url, "link") });
     } catch {
       // Người dùng đóng bảng chia sẻ: không cần báo gì.
     }
@@ -103,7 +106,7 @@ export function ShareCampaignButton({
 
         <div className="share-link">
           <label htmlFor={`${titleId}-link`}>{t("Liên kết dự án")}</label>
-          <input id={`${titleId}-link`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
+          <input id={`${titleId}-link`} readOnly value={url && withReferral(url, "link")} onFocus={(event) => event.currentTarget.select()} />
           <button type="button" onClick={copy} aria-live="polite">
             <Icon name={copied ? "check" : "copy"} size={16} /> {copied ? t("Đã sao chép") : t("Sao chép")}
           </button>
@@ -117,7 +120,7 @@ export function ShareCampaignButton({
               <li key={channel.key}>
                 <a
                   className="share-channel"
-                  href={channel.href(url, text)}
+                  href={channel.href(withReferral(url, channel.key), text)}
                   target={channel.key === "email" ? undefined : "_blank"}
                   rel="noopener noreferrer"
                 >

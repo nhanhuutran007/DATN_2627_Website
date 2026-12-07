@@ -14,7 +14,15 @@ type FollowCampaignButtonProps = {
   campaignId: string;
   /** Nút chữ nhỏ (cạnh "Báo cáo vi phạm") thay cho nút viền toàn chiều rộng. */
   compact?: boolean;
+  /**
+   * Trang "Sắp ra mắt": nút thành "Báo tôi khi mở gây quỹ"; như Kickstarter, số người chờ chỉ hiện
+   * khi từ 10 người trở lên.
+   */
+  prelaunch?: boolean;
 };
+
+/** Ngưỡng hiện số người đang chờ ở trang sắp ra mắt (Kickstarter: 10). */
+const PRELAUNCH_COUNT_MIN = 10;
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -26,7 +34,7 @@ function errorMessage(error: unknown): string {
 }
 
 /** Theo dõi để nhận thông báo khi chiến dịch có cập nhật, đạt mốc hoặc đổi trạng thái. */
-export function FollowCampaignButton({ campaignId, compact = false }: FollowCampaignButtonProps) {
+export function FollowCampaignButton({ campaignId, compact = false, prelaunch = false }: FollowCampaignButtonProps) {
   const t = useT();
   const loggedIn = useIsAuthenticated();
   const isAdmin = useIsAdmin();
@@ -68,6 +76,35 @@ export function FollowCampaignButton({ campaignId, compact = false }: FollowCamp
   const base = compact ? "follow-compact" : "button button-outline button-block";
 
   if (isAdmin) return null;
+
+  if (prelaunch) {
+    const waiting = status && status.followerCount >= PRELAUNCH_COUNT_MIN ? status.followerCount : null;
+    return (
+      <div className="follow-box prelaunch-follow">
+        {loggedIn ? (
+          <button
+            className={`button button-primary button-block button-lg${status?.following ? " is-following" : ""}`}
+            type="button"
+            aria-pressed={status?.following ?? false}
+            disabled={busy || !status}
+            onClick={toggle}
+          >
+            <Icon name={status?.following ? "check" : "bell"} size={18} />
+            {status?.following ? t("Đã bật thông báo khi mở") : t("Báo tôi khi mở gây quỹ")}
+          </button>
+        ) : (
+          <Link className="button button-primary button-block button-lg" href={`/dang-nhap?next=/du-an/${campaignId}`}>
+            <Icon name="bell" size={18} /> {t("Đăng nhập để nhận thông báo khi mở")}
+          </Link>
+        )}
+        {waiting !== null && (
+          <p className="prelaunch-waiting">{t("{n} người đang chờ dự án mở", { n: waiting.toLocaleString("vi-VN") })}</p>
+        )}
+        {status?.following && <p className="prelaunch-note">{t("Bạn sẽ nhận thông báo và email ngay khi dự án mở gây quỹ.")}</p>}
+        {error && <p className="form-error" role="alert">{t(error)}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className={compact ? "follow-box follow-box-compact" : "follow-box"}>

@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, IsNull, Repository } from "typeorm";
+import { In, IsNull, Not, Repository } from "typeorm";
 
 import { CampaignsService } from "../campaigns/campaigns.service";
+import { isPrelaunch } from "../campaigns/campaign-prelaunch";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { COUNTED_DONATION_STATUSES } from "../donations/entities/donation.entity";
 import { NotificationType } from "../notifications/entities/notification.entity";
@@ -67,7 +68,7 @@ export class FollowsService {
     if (campaign.ownerId === user.id) {
       throw new BadRequestException("Bạn là chủ dự án nên đã nhận mọi thông báo của chiến dịch này.");
     }
-    if (!FOLLOWABLE_STATUSES.includes(campaign.status)) {
+    if (!FOLLOWABLE_STATUSES.includes(campaign.status) && !isPrelaunch(campaign)) {
       throw new BadRequestException("Chiến dịch đã kết thúc, không thể theo dõi thêm.");
     }
     // INSERT IGNORE: bấm theo dõi hai lần (hoặc hai tab cùng lúc) không lỗi trùng khóa.
@@ -87,8 +88,12 @@ export class FollowsService {
   }
 
   async listMine(user: User, limit = 20, offset = 0): Promise<FollowedCampaignPage> {
+    // Gồm cả dự án "Sắp ra mắt" người dùng đã bấm "Báo tôi khi mở gây quỹ".
     const [follows, total] = await this.followRepo.findAndCount({
-      where: { userId: user.id, campaign: { status: In(VISIBLE_STATUSES) } },
+      where: [
+        { userId: user.id, campaign: { status: In(VISIBLE_STATUSES) } },
+        { userId: user.id, campaign: { status: CampaignStatus.APPROVED, prelaunchAt: Not(IsNull()) } },
+      ],
       relations: { campaign: true },
       order: { createdAt: "DESC" },
       skip: offset,
@@ -174,8 +179,8 @@ export class FollowsService {
 
   private async getVisibleCampaign(campaignId: string): Promise<Campaign> {
     const campaign = await this.campaignsService.findById(campaignId);
-    if (!VISIBLE_STATUSES.includes(campaign.status)) {
-      // Không tiết lộ chiến dịch chưa công khai.
+    if (!VISIBLE_STATUSES.includes(campaign.status) && !isPrelaunch(campaign)) {
+      // Không tiết lộ chiến dịch chưa công khai (trừ trang "Sắp ra mắt" chủ dự án đã bật).
       throw new NotFoundException("Campaign not found");
     }
     return campaign;

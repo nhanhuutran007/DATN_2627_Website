@@ -4,6 +4,7 @@ import { createTranslator, type Translator } from "@/lib/i18n/translate";
 export type CampaignStatus =
   | "Đang gây quỹ"
   | "Chờ phát hành"
+  | "Sắp ra mắt"
   | "Sắp kết thúc"
   | "Mới phát hành"
   | "Đã đạt mục tiêu"
@@ -30,6 +31,12 @@ export type Campaign = {
   status: CampaignStatus;
   /** Trạng thái gốc từ API; dữ liệu mẫu không có. */
   apiStatus?: ApiCampaignStatus;
+  /** Id chủ dự án (link tới hồ sơ công khai); dữ liệu mẫu không có. */
+  ownerId?: string;
+  /** "Góp Mầm chọn": admin đánh dấu nổi bật. */
+  featured?: boolean;
+  /** Trang "Sắp ra mắt": đã duyệt, chủ dự án bật trang này, chưa phát hành. */
+  prelaunch?: boolean;
   /** Lý do chủ dự án tự hủy (chỉ có khi `apiStatus = cancelled`). */
   cancelReason?: string | null;
   image:
@@ -391,6 +398,7 @@ export function campaignTimeLabel(campaign: Campaign, t: Translator = createTran
     return campaign.daysLeft === 1 ? t("Còn 1 ngày") : t("Ngày cuối");
   }
   if (campaign.status === "Chờ phát hành") return t("Chờ phát hành");
+  if (campaign.status === "Sắp ra mắt") return t("Sắp ra mắt");
   if (campaign.status === "Tạm dừng") return t("Tạm dừng");
   return t("Đã kết thúc");
 }

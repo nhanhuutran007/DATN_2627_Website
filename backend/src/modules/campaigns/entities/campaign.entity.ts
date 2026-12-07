@@ -83,6 +83,13 @@ export class Campaign extends BaseEntity {
   featuredAt?: Date | null;
 
   /**
+   * Chủ dự án bật trang "Sắp ra mắt" lúc nào (chỉ khi đã duyệt, chưa phát hành); NULL = không bật.
+   * Khi bật, ai cũng xem được trang dự án và bấm "Báo tôi khi mở gây quỹ".
+   */
+  @Column({ name: "prelaunch_at", type: "datetime", nullable: true })
+  prelaunchAt?: Date | null;
+
+  /**
    * Dự án mô phỏng (`npm run seed:ai-history`) chỉ để AI có dữ liệu học: không hiện ở danh sách,
    * tìm kiếm, "Câu chuyện thành công" hay số liệu công khai.
    */

@@ -203,6 +203,29 @@ export class CampaignQueryDto {
   @Max(365)
   endingWithinDays?: number;
 
+  /** Chỉ chiến dịch đang gây quỹ, phát hành trong N ngày qua ("Mới mở"). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  launchedWithinDays?: number;
+
+  /** Chỉ dự án "Góp Mầm chọn" (admin đánh dấu nổi bật). */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === "true" || value === "1")
+  @IsBoolean()
+  featured?: boolean;
+
+  /**
+   * Chỉ dự án "Sắp ra mắt": đã duyệt, chủ dự án bật trang sắp ra mắt, chưa phát hành.
+   * Khi bật thì bỏ qua `status`.
+   */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === "true" || value === "1")
+  @IsBoolean()
+  upcoming?: boolean;
+
   @IsOptional()
   @IsIn(["featured", "popular", "ending", "newest", "progress", "latest"])
   sort?: string = "popular";
@@ -219,6 +242,12 @@ export class CampaignQueryDto {
   @Min(1)
   @Max(100)
   limit?: number = 9;
+}
+
+/** Chủ dự án bật/tắt trang "Sắp ra mắt" cho chiến dịch đã duyệt, chưa phát hành. */
+export class SetPrelaunchDto {
+  @IsBoolean()
+  enabled!: boolean;
 }
 
 export class PublishCampaignDto {

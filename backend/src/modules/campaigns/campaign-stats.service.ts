@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Between, In, IsNull, Repository } from "typeorm";
+import { Between, In, IsNull, LessThan, Repository } from "typeorm";
 
 import { RateLimiterService } from "../../common/rate-limit/rate-limiter.service";
 import { COUNTED_DONATION_STATUSES, Donation, DonationStatus } from "../donations/entities/donation.entity";
@@ -32,6 +32,15 @@ export type ViewResult = { counted: boolean };
 
 export type DailyPoint = { date: string; views: number; donations: number; amount: number };
 
+/** Một nguồn trong biểu đồ "Nguồn ủng hộ"; `source` null = khoản tạo trước khi ghi nguồn. */
+export type ReferralPoint = { source: string | null; donations: number; amount: number };
+
+/**
+ * Người bấm "Báo tôi khi mở gây quỹ" ở trang sắp ra mắt (theo dõi trước lúc phát hành) và bao nhiêu
+ * người trong số đó đã ủng hộ. Null khi chủ dự án chưa từng bật trang sắp ra mắt.
+ */
+export type PrelaunchStats = { followers: number; converted: number };
+
 export type CampaignStats = {
   campaignId: string;
   viewCount: number;
@@ -43,7 +52,25 @@ export type CampaignStats = {
   conversionRate: number | null;
   days: number;
   daily: DailyPoint[];
+  /** Mọi lượt ủng hộ từ trước tới nay theo nguồn, nhiều lượt trước. */
+  referrals: ReferralPoint[];
+  prelaunch: PrelaunchStats | null;
 };
+
+/** Gộp lượt ủng hộ theo nguồn: số lượt gồm cả khoản đã hoàn/giải phóng, số tiền chỉ tính khoản còn hiệu lực. */
+export function summarizeReferrals(
+  donations: Array<Pick<Donation, "refSource" | "amount" | "status">>,
+): ReferralPoint[] {
+  const bySource = new Map<string | null, ReferralPoint>();
+  for (const donation of donations) {
+    const source = donation.refSource ?? null;
+    const point = bySource.get(source) ?? { source, donations: 0, amount: 0 };
+    point.donations += 1;
+    if (COUNTED_DONATION_STATUSES.includes(donation.status)) point.amount += Number(donation.amount);
+    bySource.set(source, point);
+  }
+  return [...bySource.values()].sort((a, b) => b.donations - a.donations || b.amount - a.amount);
+}
 
 /** `YYYY-MM-DD` theo UTC. */
 export function utcDate(value: Date): string {
@@ -165,6 +192,12 @@ export class CampaignStatsService {
       if (COUNTED_DONATION_STATUSES.includes(donation.status)) point.amount += Number(donation.amount);
     }
 
+    const allConverted = await this.donationRepo.find({
+      select: { userId: true, refSource: true, amount: true, status: true },
+      where: { campaignId, status: In(CONVERTED_STATUSES) },
+    });
+    const prelaunch = campaign.prelaunchAt ? await this.prelaunchStats(campaign, allConverted) : null;
+
     const viewCount = Number(campaign.viewCount) || 0;
     const backerCount = Number(campaign.backerCount) || 0;
     return {
@@ -177,6 +210,22 @@ export class CampaignStatsService {
       conversionRate: viewCount > 0 ? Math.min(1, backerCount / viewCount) : null,
       days,
       daily: dates.map((date) => byDate.get(date)!),
+      referrals: summarizeReferrals(allConverted),
+      prelaunch,
     };
+  }
+
+  /** Người theo dõi trước lúc phát hành (chưa phát hành thì mọi người theo dõi) và số người đã ủng hộ. */
+  private async prelaunchStats(
+    campaign: Campaign,
+    converted: Array<Pick<Donation, "userId">>,
+  ): Promise<PrelaunchStats> {
+    const launchedAt = campaign.status === CampaignStatus.APPROVED ? null : new Date(campaign.startDate);
+    const early = await this.followRepo.find({
+      select: { userId: true },
+      where: launchedAt ? { campaignId: campaign.id, createdAt: LessThan(launchedAt) } : { campaignId: campaign.id },
+    });
+    const backers = new Set(converted.map((donation) => donation.userId));
+    return { followers: early.length, converted: early.filter((follow) => backers.has(follow.userId)).length };
   }
 }

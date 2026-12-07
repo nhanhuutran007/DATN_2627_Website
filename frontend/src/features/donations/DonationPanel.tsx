@@ -30,6 +30,7 @@ import {
 import { formatVnd, paymentMethodLabel } from "@/lib/format";
 import { isRewardAvailable, type RewardTier } from "@/lib/api/rewards";
 import { useT } from "@/lib/i18n/client";
+import { captureReferral, readReferral } from "@/lib/referral";
 
 type DonationPanelProps = {
   campaignId: string;
@@ -113,6 +114,9 @@ export function DonationPanel({
   const bonus = selectedTier ? Math.max(0, amount - selectedTier.minAmount) : 0;
 
   // Một dòng "ai đó vừa ủng hộ" dưới ô số tiền, lấy từ sổ cái đã xác nhận.
+  // Người vào thẳng trang ủng hộ (không qua trang dự án) vẫn được ghi nguồn.
+  useEffect(() => captureReferral(campaignId), [campaignId]);
+
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -212,6 +216,7 @@ export function DonationPanel({
     }
 
     setLoading(true);
+    const refSource = readReferral(campaignId);
     try {
       const created = await createDonation({
         campaignId,
@@ -220,6 +225,7 @@ export function DonationPanel({
         isAnonymous: anonymous,
         ...(message.trim() ? { message: message.trim() } : {}),
         idempotencyKey: generateIdempotencyKey(),
+        ...(refSource ? { refSource } : {}),
         ...(selectedTier ? { rewardTierId: selectedTier.id } : {}),
         ...(needsAddress
           ? { rewardRecipient: { name: recipient.name.trim(), phone: recipient.phone.trim(), address: recipient.address.trim() } }

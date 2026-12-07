@@ -111,6 +111,10 @@ export class Donation extends BaseEntity {
   @Column({ name: "is_anonymous", default: false })
   isAnonymous!: boolean;
 
+  /** Nguồn đưa người ủng hộ tới (xem `REFERRAL_SOURCES`); NULL = khoản tạo trước khi có tính năng này. */
+  @Column({ name: "ref_source", type: "varchar", length: 20, nullable: true })
+  refSource?: string | null;
+
   @Column({ name: "completed_at", type: "datetime", nullable: true })
   completedAt?: Date;
 

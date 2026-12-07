@@ -665,6 +665,25 @@ paths:
             type: integer
             minimum: 1
             maximum: 365
+        - name: launchedWithinDays
+          in: query
+          description: Chỉ chiến dịch `active` phát hành trong N ngày qua ("Mới mở")
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+        - name: featured
+          in: query
+          description: Chỉ dự án "Góp Mầm chọn" (admin đánh dấu nổi bật)
+          schema:
+            type: boolean
+        - name: upcoming
+          in: query
+          description: >-
+            Chỉ dự án "Sắp ra mắt": `approved` và chủ dự án đã bật trang sắp ra mắt (`prelaunchAt` khác null).
+            Khi bật thì bỏ qua `status`.
+          schema:
+            type: boolean
         - $ref: "#/components/parameters/CampaignSort"
         - $ref: "#/components/parameters/Offset"
         - $ref: "#/components/parameters/Limit"
@@ -804,6 +823,55 @@ paths:
           description: Ngày kết thúc không còn đủ thời gian gây quỹ sau khi duyệt, hoặc quá xa
         "403":
           description: Không có quyền, hoặc chiến dịch không ở trạng thái gửi duyệt được
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /campaigns/{id}/prelaunch:
+    patch:
+      operationId: setCampaignPrelaunch
+      summary: Chủ dự án bật/tắt trang "Sắp ra mắt"
+      description: >-
+        Chỉ chủ dự án, chỉ khi chiến dịch `approved` (đã duyệt, chưa phát hành). Bật thì ai cũng xem được
+        `GET /campaigns/{id}` và bấm theo dõi ("Báo tôi khi mở gây quỹ"); chưa nhận ủng hộ, bình luận hay báo cáo.
+        Khi phát hành, người đã đăng ký nhận thông báo + email. Ghi audit `campaign.prelaunch`. Giới hạn 20 lần/phút.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: Chiến dịch sau khi lưu (`prelaunchAt` = thời điểm bật hoặc null)
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Chiến dịch không ở trạng thái `approved`
+  /creators/{id}:
+    get:
+      operationId: getCreatorProfile
+      summary: Hồ sơ công khai của người tạo dự án
+      description: >-
+        Tên, ảnh đại diện, giới thiệu, ngày tham gia, số liệu (dự án đã phát hành, đạt mục tiêu, bài cập nhật,
+        số dự án ủng hộ công khai trong 12 tháng), huy hiệu tự tính và các chiến dịch đã phát hành. Huy hiệu:
+        `verified_organization` (đại diện tổ chức đã xác minh), `funded_creator` (≥1 dự án đạt mục tiêu),
+        `repeat_creator` (≥2 dự án đã phát hành), `regular_updates` (≥3 bài cập nhật), `superbacker`
+        (≥10 dự án ủng hộ công khai trong 12 tháng). 404 khi người dùng không tồn tại, bị khóa, đã xóa hoặc
+        chưa phát hành chiến dịch nào. Không có email/số điện thoại; khoản ủng hộ ẩn danh không được tính.
+        Giới hạn 60 lần/phút.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Hồ sơ người tạo
         "404":
           $ref: "#/components/responses/NotFound"
   /campaigns/{id}/publish:
@@ -3049,7 +3117,8 @@ paths:
       description: >-
         Lượt xem, lượt ủng hộ, người theo dõi, tỷ lệ chuyển đổi (lượt ủng hộ thành công /
         lượt xem) và chuỗi N ngày UTC gần nhất (lượt xem, số giao dịch đã xác nhận, số tiền
-        còn giữ — giao dịch đã hoàn tiền không cộng tiền).
+        còn giữ — giao dịch đã hoàn tiền không cộng tiền). `referrals`: mọi lượt ủng hộ theo nguồn
+        (`refSource`), `prelaunch`: người đăng ký ở trang sắp ra mắt và số người trong đó đã ủng hộ.
       security:
         - bearerAuth: []
       parameters:
@@ -3086,6 +3155,20 @@ paths:
                         views: { type: integer }
                         donations: { type: integer }
                         amount: { type: number }
+                  referrals:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        source: { type: string, nullable: true, description: "null = khoản trước khi có tính năng ghi nguồn" }
+                        donations: { type: integer }
+                        amount: { type: number }
+                  prelaunch:
+                    type: object
+                    nullable: true
+                    properties:
+                      followers: { type: integer }
+                      converted: { type: integer }
         "401":
           description: Chưa đăng nhập
         "403":
@@ -4536,6 +4619,12 @@ components:
         idempotencyKey:
           type: string
           maxLength: 255
+        refSource:
+          type: string
+          enum: [facebook, x, linkedin, telegram, whatsapp, zalo, email, link, internal, external, direct]
+          description: >-
+            Nguồn đưa người ủng hộ tới: kênh trong hộp chia sẻ (`?ref=`), `internal` (trang khác của Góp Mầm),
+            `external` (trang ngoài), `direct` (không có trang trước).
         rewardTierId:
           type: string
           format: uuid

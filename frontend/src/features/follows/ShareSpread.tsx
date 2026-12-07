@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { formatVndCompact } from "@/lib/format";
 
+import { withReferral } from "@/lib/referral";
 import { SHARE_CHANNELS } from "./ShareCampaignButton";
 import { useT } from "@/lib/i18n/client";
 
@@ -38,7 +39,7 @@ export function ShareSpread({ campaignId, title, owner, raised, percent, cover, 
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(withReferral(url, "link"));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -81,7 +82,7 @@ export function ShareSpread({ campaignId, title, owner, raised, percent, cover, 
           <li key={channel.key}>
             <a
               className={`share-glyph share-glyph-${channel.key}`}
-              href={channel.href(url, text)}
+              href={channel.href(withReferral(url, channel.key), text)}
               target={channel.key === "email" ? undefined : "_blank"}
               rel="noopener noreferrer"
               aria-label={t("Chia sẻ qua {channel}", { channel: channel.label })}

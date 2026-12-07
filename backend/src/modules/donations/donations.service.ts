@@ -900,6 +900,7 @@ export class DonationsService {
       message: dto.message?.trim() || undefined,
       isAnonymous: dto.isAnonymous ?? true,
       rewardTierId: dto.rewardTierId ?? null,
+      refSource: dto.refSource ?? null,
     });
 
     const saved = await this.donationRepo.save(donation);

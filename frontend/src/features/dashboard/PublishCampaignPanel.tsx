@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { ApiError } from "@/lib/api";
-import { publishCampaign, type ApiCampaign } from "@/lib/api/campaigns";
+import { publishCampaign, setCampaignPrelaunch, type ApiCampaign } from "@/lib/api/campaigns";
 import { useT } from "@/lib/i18n/client";
 
 const DAY_MS = 86_400_000;
@@ -28,6 +29,21 @@ export function PublishCampaignPanel({ campaign, onPublished, onCancel }: Props)
   const [error, setError] = useState("");
   const [openedAt] = useState(() => Date.now());
   const daysLeft = Math.floor((new Date(campaign.endDate).getTime() - openedAt) / DAY_MS);
+  const [prelaunch, setPrelaunch] = useState(Boolean(campaign.prelaunchAt));
+
+  // Trang "Sắp ra mắt" (như Kickstarter): bật trước khi phát hành để mọi người bấm "Báo tôi khi mở gây quỹ".
+  const togglePrelaunch = async (enabled: boolean) => {
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await setCampaignPrelaunch(campaign.id, enabled);
+      setPrelaunch(Boolean(saved.prelaunchAt));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("Không lưu được, vui lòng thử lại."));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async () => {
     setBusy(true);
@@ -51,6 +67,20 @@ export function PublishCampaignPanel({ campaign, onPublished, onCancel }: Props)
           <> {t("Ngày kết thúc bạn chọn đã gần, nên khi phát hành sẽ được dời để giữ đủ số ngày gây quỹ đã dự định.")}</>
         )}
       </p>
+      <div className="prelaunch-toggle">
+        <label>
+          <input type="checkbox" checked={prelaunch} disabled={busy} onChange={(event) => void togglePrelaunch(event.target.checked)} />
+          <span>
+            <b>{t("Bật trang Sắp ra mắt")}</b>
+            <small>{t("Mọi người xem được ảnh, giới thiệu ngắn và bấm “Báo tôi khi mở gây quỹ”. Khi bạn phát hành, họ nhận thông báo và email.")}</small>
+          </span>
+        </label>
+        {prelaunch && (
+          <Link className="link-inline" href={`/du-an/${encodeURIComponent(campaign.id)}`} target="_blank">
+            {t("Xem trang sắp ra mắt")}
+          </Link>
+        )}
+      </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="publish-actions">
         <button className="button button-primary button-sm" type="button" disabled={busy} onClick={submit}>

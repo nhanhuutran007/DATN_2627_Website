@@ -24,6 +24,11 @@ import { DetailTabPanel, DetailTabsProvider } from "@/features/campaigns/DetailT
 import { DetailToc, type DetailTocItem } from "@/features/campaigns/DetailToc";
 import { RelatedCarousel } from "@/features/campaigns/RelatedCarousel";
 import { UnpublishedCampaignPreview } from "@/features/campaigns/UnpublishedCampaignPreview";
+import { PrelaunchCampaignView } from "@/features/campaigns/PrelaunchCampaignView";
+import { ReferralTracker } from "@/features/campaigns/ReferralTracker";
+import { CreatorBadges } from "@/components/campaign/CreatorBadges";
+import { fetchCreatorProfile, type CreatorProfile } from "@/lib/api/creators";
+import { splitRisks } from "@/lib/story-sections";
 import { ShareCampaignButton } from "@/features/follows/ShareCampaignButton";
 import { ShareSpread } from "@/features/follows/ShareSpread";
 import { CampaignViewTracker } from "@/features/campaign-stats/CampaignViewTracker";
@@ -103,6 +108,16 @@ async function loadCampaignFaqs(id: string): Promise<CampaignFaq[]> {
   }
 }
 
+/** Huy hiệu + link hồ sơ người tạo; lỗi hoặc 404 thì chỉ hiện tên như trước. */
+async function loadCreator(ownerId: string | undefined): Promise<CreatorProfile | null> {
+  if (!ownerId) return null;
+  try {
+    return await fetchCreatorProfile(ownerId);
+  } catch {
+    return null;
+  }
+}
+
 type TabCounts = { posts?: number; support?: number; comments?: number };
 
 /** Số mục hiện trên đầu các tab (như Kickstarter: Updates ⁵ · Comments ¹²); lỗi thì không hiện số. */
@@ -160,14 +175,20 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
   if (!loaded) notFound();
 
   const { campaign, live } = loaded;
+  // Trang "Sắp ra mắt": đã duyệt, chủ dự án bật để mọi người đăng ký nhận tin trước khi phát hành.
+  if (live && campaign.prelaunch) return <PrelaunchCampaignView campaign={campaign} />;
   const publishedStatus = live && isPublishedStatus(campaign.apiStatus);
-  const [progress, related, rewardTiers, faqs, counts] = await Promise.all([
+  const [progress, related, rewardTiers, faqs, counts, creator] = await Promise.all([
     live ? loadProgress(campaign.slug) : Promise.resolve(null),
     loadRelated(campaign, live),
     publishedStatus ? loadRewardTiers(campaign.slug) : Promise.resolve([] as RewardTier[]),
     publishedStatus ? loadCampaignFaqs(campaign.slug) : Promise.resolve([] as CampaignFaq[]),
     publishedStatus ? loadTabCounts(campaign.slug) : Promise.resolve({} as TabCounts),
+    publishedStatus ? loadCreator(campaign.ownerId) : Promise.resolve(null),
   ]);
+  const creatorHref = creator ? `/nguoi-tao/${encodeURIComponent(creator.id)}` : null;
+  // Mục rủi ro hiện riêng (như "Risks and challenges" của Kickstarter), không nằm trong câu chuyện thu gọn.
+  const storySections = campaign.storyHtml ? splitRisks(campaign.storyHtml) : null;
   const percent = campaignProgress(campaign);
   const open = campaign.status === "Đang gây quỹ";
   // Hồ sơ chưa công khai: các API theo dõi/lượt xem/sổ cái/bình luận/báo cáo trả 404.
@@ -218,12 +239,18 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
             </span>
           ))}
         </nav>
+        {campaign.featured && (
+          <p className="pick-badge" title={t("Dự án được đội ngũ Góp Mầm chọn giới thiệu")}>
+            <Icon name="sparkles" size={14} /> {t("Góp Mầm chọn")}
+          </p>
+        )}
         <h1 className="detail-title" lang="vi">{t(campaign.title)}</h1>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd) }} />
       </div>
 
       <div className="container detail-hero">
         {published && <CampaignViewTracker campaignId={campaign.slug} />}
+        {published && <ReferralTracker campaignId={campaign.slug} />}
         {!live && <p className="notice-sample">{t("Dữ liệu mẫu — không phải chiến dịch thật trên hệ thống.")}</p>}
         {campaign.apiStatus === "cancelled" && (
           <div className="detail-cancelled" role="status">
@@ -359,8 +386,8 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
               </p>
             )}
             <CollapsibleStory>
-              {campaign.storyHtml ? (
-                <div className="detail-story rich-text" dangerouslySetInnerHTML={{ __html: sanitizeRichText(campaign.storyHtml) }} />
+              {storySections ? (
+                <div className="detail-story rich-text" dangerouslySetInnerHTML={{ __html: sanitizeRichText(storySections.story) }} />
               ) : (
                 <div className="detail-story">
                   {campaign.story.map((paragraph, index) => (
@@ -369,6 +396,13 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                 </div>
               )}
             </CollapsibleStory>
+
+            {storySections?.risks && (
+              <section className="detail-risks" id="rui-ro" aria-labelledby="rui-ro-title">
+                <h3 id="rui-ro-title"><Icon name="alert" size={18} /> {t("Rủi ro và thách thức")}</h3>
+                <div className="rich-text" dangerouslySetInnerHTML={{ __html: sanitizeRichText(storySections.risks) }} />
+              </section>
+            )}
 
             {published && (
               <div className="detail-actions">
@@ -442,9 +476,21 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
               <div className="organizer-card">
                 <span className="organizer-avatar organizer-avatar-lg" aria-hidden="true">{ownerInitial}</span>
                 <div>
-                  <b>{campaign.owner}</b>
+                  {creatorHref ? <Link className="organizer-name" href={creatorHref}>{campaign.owner}</Link> : <b>{campaign.owner}</b>}
                   <span>{t("Người tổ chức")}</span>
                   <span className="organizer-location"><Icon name="location" size={14} /> {campaign.location}</span>
+                  {creator && (
+                    <>
+                      <span className="organizer-history">
+                        {t("{launched} dự án đã phát hành · {successful} đạt mục tiêu", {
+                          launched: creator.stats.launched,
+                          successful: creator.stats.successful,
+                        })}
+                      </span>
+                      <CreatorBadges badges={creator.badges} size="sm" />
+                    </>
+                  )}
+                  {creatorHref && <Link href={creatorHref}>{t("Xem hồ sơ người tạo")}</Link>}
                 </div>
               </div>
               {campaign.organization && (

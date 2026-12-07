@@ -30,6 +30,7 @@ import {
   publishEndDate,
 } from "./campaign-duration";
 import { campaignStatusNotifications } from "./campaign-notifications";
+import { isPrelaunch } from "./campaign-prelaunch";
 import { CampaignScreeningService, type ScreeningView } from "./campaign-screening.service";
 import {
   CampaignQueryDto,
@@ -185,7 +186,7 @@ export class CampaignsService {
 
     // Danh sách công khai chỉ được lọc trong các trạng thái đã công khai; nếu
     // không, `?status=draft` sẽ lộ hồ sơ nháp/chờ duyệt của người khác.
-    if (!ownerId && statuses?.some((status) => !STATS_STATUSES.includes(status))) {
+    if (!ownerId && !query.upcoming && statuses?.some((status) => !STATS_STATUSES.includes(status))) {
       throw new BadRequestException(
         `status must be one of: ${STATS_STATUSES.join(", ")}`,
       );
@@ -239,10 +240,15 @@ export class CampaignsService {
     if (ownerId) {
       qb.where("c.ownerId = :ownerId", { ownerId });
       if (statuses) qb.andWhere("c.status IN (:...statuses)", { statuses });
+    } else if (query.upcoming) {
+      // "Sắp ra mắt": chỉ hồ sơ đã duyệt mà chủ dự án tự bật trang sắp ra mắt.
+      qb.where("c.status = :approved", { approved: CampaignStatus.APPROVED }).andWhere("c.prelaunchAt IS NOT NULL");
+      if (query.category) qb.andWhere("c.category = :category", { category: query.category });
     } else {
       qb.where("c.status IN (:...statuses)", { statuses: statuses ?? PUBLIC_STATUSES });
       if (query.category) qb.andWhere("c.category = :category", { category: query.category });
     }
+    if (query.featured) qb.andWhere("c.isFeatured = :featured", { featured: true });
     // Dự án mô phỏng chỉ dành cho AI học, không lẫn vào danh sách công khai hay của chủ dự án.
     qb.andWhere("c.isSimulated = :simulated", { simulated: false });
     if (query.organizationId) {
@@ -292,6 +298,12 @@ export class CampaignsService {
       // "Sắp hết hạn" chỉ có nghĩa với chiến dịch chưa quá hạn.
       qb.andWhere("c.endDate >= :now", { now });
     }
+    if (query.launchedWithinDays !== undefined) {
+      qb.andWhere("c.status = :launchedStatus", { launchedStatus: CampaignStatus.ACTIVE }).andWhere(
+        "c.startDate >= :launchedAfter",
+        { launchedAfter: new Date(now.getTime() - query.launchedWithinDays * DAY_MS) },
+      );
+    }
   }
 
   private applyListOrder(qb: SelectQueryBuilder<Campaign>, sort?: string): void {
@@ -338,7 +350,7 @@ export class CampaignsService {
   async findVisible(id: string, viewer: Pick<User, "id" | "role"> | null): Promise<Campaign> {
     const campaign = await this.findById(id);
     const privileged = viewer !== null && (viewer.id === campaign.ownerId || viewer.role === UserRole.ADMIN);
-    if (UNPUBLISHED_STATUSES.includes(campaign.status) && !privileged) {
+    if (UNPUBLISHED_STATUSES.includes(campaign.status) && !privileged && !isPrelaunch(campaign)) {
       throw new NotFoundException("Campaign not found");
     }
     // Hồ sơ bị hủy khi chưa từng công khai (chờ duyệt/đã duyệt) vẫn là hồ sơ riêng.
@@ -630,7 +642,44 @@ export class CampaignsService {
       oldValues: previous,
       newValues: { status: saved.status, startDate: now, endDate: nextEnd },
     });
+    // Người đã bấm "Báo tôi khi mở gây quỹ" ở trang sắp ra mắt nhận thông báo + email.
+    if (saved.prelaunchAt) {
+      await this.notificationsService.notifyCampaignFollowers(saved.id, {
+        type: NotificationType.SYSTEM,
+        title: "Dự án bạn chờ đã mở gây quỹ",
+        message: `"${saved.title}" đã chính thức mở gây quỹ. Ủng hộ sớm giúp dự án có đà ngay từ những ngày đầu.`,
+        link: `/du-an/${saved.id}`,
+        relatedId: saved.id,
+        emailCategory: "follow_reminder",
+      }, [saved.ownerId]);
+    }
     return saved;
+  }
+
+  /**
+   * Chủ dự án bật/tắt trang "Sắp ra mắt" cho chiến dịch đã duyệt, chưa phát hành. Tắt thì trang trở lại
+   * riêng tư (người đã đăng ký vẫn được báo khi phát hành). Cập nhật có điều kiện theo trạng thái `approved`.
+   */
+  async setPrelaunch(id: string, currentUser: User, enabled: boolean): Promise<Campaign> {
+    const campaign = await this.findById(id);
+    if (campaign.ownerId !== currentUser.id) {
+      throw new ForbiddenException("Chỉ chủ dự án mới bật được trang sắp ra mắt");
+    }
+    if (campaign.status !== CampaignStatus.APPROVED) {
+      throw new ConflictException("Chỉ bật trang sắp ra mắt cho chiến dịch đã được duyệt và chưa phát hành");
+    }
+    const prelaunchAt = enabled ? (campaign.prelaunchAt ?? new Date()) : null;
+    const result = await this.campaignRepo.update({ id: campaign.id, status: CampaignStatus.APPROVED }, { prelaunchAt });
+    if (!result.affected) throw new ConflictException("Chiến dịch vừa đổi trạng thái, vui lòng tải lại trang");
+    await this.auditService.record({
+      userId: currentUser.id,
+      action: "campaign.prelaunch",
+      entity: "campaign",
+      entityId: campaign.id,
+      oldValues: { prelaunchAt: campaign.prelaunchAt ?? null },
+      newValues: { prelaunchAt },
+    });
+    return Object.assign(campaign, { prelaunchAt });
   }
 
   async moderate(

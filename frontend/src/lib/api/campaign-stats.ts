@@ -13,6 +13,10 @@ export type CampaignStats = {
   conversionRate: number | null;
   days: number;
   daily: CampaignDailyPoint[];
+  /** Mọi lượt ủng hộ theo nguồn (nhiều trước); `source` null = khoản trước khi có tính năng ghi nguồn. */
+  referrals?: Array<{ source: string | null; donations: number; amount: number }>;
+  /** Người bấm "Báo tôi khi mở gây quỹ" và số người trong đó đã ủng hộ; null khi chưa bật trang sắp ra mắt. */
+  prelaunch?: { followers: number; converted: number } | null;
 };
 
 /** Số liệu chiến dịch cho chủ dự án/admin. */

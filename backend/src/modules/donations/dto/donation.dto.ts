@@ -15,6 +15,8 @@ import {
   ValidateNested,
 } from "class-validator";
 
+import { REFERRAL_SOURCES, type ReferralSource } from "../referral-source";
+
 /** Người nhận quà: bắt buộc khi chọn mức quà để chủ dự án gửi được quà (TC_DON_007). */
 export class RewardRecipientDto {
   @IsString()
@@ -61,6 +63,11 @@ export class CreateDonationDto {
   @IsString()
   @MaxLength(255)
   idempotencyKey!: string;
+
+  /** Nguồn đưa người ủng hộ tới trang dự án; giá trị lạ bị từ chối. */
+  @IsOptional()
+  @IsIn(REFERRAL_SOURCES as unknown as string[])
+  refSource?: ReferralSource;
 
   /** Chọn mức quà (số tiền phải ≥ mức tối thiểu, mức còn suất). */
   @IsOptional()

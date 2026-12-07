@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/features/support/faq.test.mjs src/lib/i18n/en.test.mjs"
+    "test": "node --test src/features/support/faq.test.mjs src/lib/i18n/en.test.mjs src/lib/referral.test.mjs src/lib/story-sections.test.mjs"
   },
   "dependencies": {
     "@ckeditor/ckeditor5-react": "11.2.0",

@@ -28,6 +28,7 @@ import {
   ModerateCampaignDto,
   CancelCampaignDto,
   PublishCampaignDto,
+  SetPrelaunchDto,
   UpdateCampaignDto,
 } from "./dto/campaign.dto";
 
@@ -108,6 +109,18 @@ export class CampaignsController {
     @GetCurrentUser() user: User,
   ) {
     return this.campaignsService.publish(id, user, dto.endDate);
+  }
+
+  /** Chủ dự án bật/tắt trang "Sắp ra mắt" (chiến dịch đã duyệt, chưa phát hành). */
+  @Patch(":id/prelaunch")
+  @UseGuards(JwtAuthGuard, NonAdminGuard, RateLimitGuard)
+  @RateLimit({ limit: 20, windowMs: 60_000, keyPrefix: "campaign-prelaunch" })
+  setPrelaunch(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: SetPrelaunchDto,
+    @GetCurrentUser() user: User,
+  ) {
+    return this.campaignsService.setPrelaunch(id, user, dto.enabled);
   }
 
   /** Chủ dự án tự hủy (không xóa): lý do bắt buộc, công khai; cam kết chưa trả được nhả tự động. */

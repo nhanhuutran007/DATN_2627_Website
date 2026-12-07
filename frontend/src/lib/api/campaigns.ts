@@ -78,6 +78,8 @@ export type ApiCampaign = {
   status: ApiCampaignStatus;
   submittedAt?: string | null;
   isFeatured?: boolean;
+  /** Chủ dự án bật trang "Sắp ra mắt" lúc nào (chỉ khi đã duyệt, chưa phát hành). */
+  prelaunchAt?: string | null;
   imageUrl?: string | null;
   videoUrl?: string | null;
   location?: string | null;
@@ -130,6 +132,12 @@ export type CampaignQuery = {
   organizationId?: string;
   /** Chỉ chiến dịch gây quỹ cho một tổ chức đã xác minh. */
   forOrganization?: boolean;
+  /** Chỉ chiến dịch đang gây quỹ, phát hành trong N ngày qua ("Mới mở"). */
+  launchedWithinDays?: number;
+  /** Chỉ dự án "Góp Mầm chọn". */
+  featured?: boolean;
+  /** Chỉ dự án "Sắp ra mắt" (bỏ qua `status`). */
+  upcoming?: boolean;
   sort?: CampaignSort;
   limit?: number;
   offset?: number;
@@ -188,6 +196,11 @@ export async function updateCampaign(
 
 export async function submitCampaign(id: string): Promise<ApiCampaign> {
   return api.post<ApiCampaign>(`/campaigns/${encodeURIComponent(id)}/submit`);
+}
+
+/** Chủ dự án bật/tắt trang "Sắp ra mắt" cho chiến dịch đã duyệt, chưa phát hành. */
+export async function setCampaignPrelaunch(id: string, enabled: boolean): Promise<ApiCampaign> {
+  return api.patch<ApiCampaign>(`/campaigns/${encodeURIComponent(id)}/prelaunch`, { enabled });
 }
 
 /** Chủ dự án phát hành chiến dịch đã duyệt; `endDate` (ISO) khi chọn lại ngày kết thúc. */
@@ -256,7 +269,9 @@ function toParams(query: CampaignQuery): string {
   if (query.location) params.set("location", query.location);
   if (query.organizationId) params.set("organizationId", query.organizationId);
   if (query.forOrganization) params.set("forOrganization", "true");
-  for (const key of ["minGoal", "maxGoal", "minProgress", "maxProgress", "endingWithinDays"] as const) {
+  if (query.featured) params.set("featured", "true");
+  if (query.upcoming) params.set("upcoming", "true");
+  for (const key of ["minGoal", "maxGoal", "minProgress", "maxProgress", "endingWithinDays", "launchedWithinDays"] as const) {
     const value = query[key];
     if (value !== undefined) params.set(key, String(value));
   }
@@ -282,7 +297,8 @@ function formatDate(value?: string | null): string {
   return `${day}/${month}/${date.getFullYear()}`;
 }
 
-function statusToDisplay(status: ApiCampaignStatus): CampaignStatus {
+function statusToDisplay(status: ApiCampaignStatus, prelaunch = false): CampaignStatus {
+  if (status === "approved" && prelaunch) return "Sắp ra mắt";
   switch (status) {
     case "draft":
       return "Bản nháp";
@@ -494,8 +510,11 @@ export function apiCampaignToView(api: ApiCampaign): Campaign {
     target: toNumber(api.goalAmount),
     backers: toNumber(api.backerCount),
     daysLeft,
-    status: statusToDisplay(api.status),
+    status: statusToDisplay(api.status, Boolean(api.prelaunchAt)),
     apiStatus: api.status,
+    ...(api.ownerId ? { ownerId: api.ownerId } : {}),
+    featured: Boolean(api.isFeatured),
+    prelaunch: api.status === "approved" && Boolean(api.prelaunchAt),
     cancelReason: api.cancelReason ?? null,
     image: imageForCampaign({ category: api.category, title: api.title, summary: toSummary(api), id: api.id }),
     imageUrl: api.imageUrl ?? null,

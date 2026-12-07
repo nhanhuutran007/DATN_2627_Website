@@ -1,4 +1,5 @@
 import { api } from "../api";
+import type { ReferralSource } from "../referral";
 
 /**
  * `pledged`: đã cam kết, CHƯA trả tiền — chỉ phải trả khi chiến dịch đạt mục tiêu.
@@ -63,6 +64,8 @@ export type CreateDonationPayload = {
   message?: string;
   isAnonymous?: boolean;
   idempotencyKey: string;
+  /** Nguồn đưa người ủng hộ tới (xem `lib/referral.ts`). */
+  refSource?: ReferralSource;
   /** Mức quà chọn kèm khoản ủng hộ (số tiền phải ≥ mức tối thiểu). */
   rewardTierId?: string;
   /** Bắt buộc khi chọn mức quà; chỉ chủ dự án và quản trị viên xem được. */

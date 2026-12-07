@@ -33,6 +33,11 @@ export function CampaignCard({ campaign, showAiReason = false, onOpen }: Campaig
       <Link className="c-card-media" href={href} tabIndex={-1} aria-hidden="true" onClick={onOpen}>
         <FadeInImage src={cover.src} alt="" fill sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 380px" unoptimized={!cover.illustrative} />
         {!open && <span className="c-card-status">{t(campaign.status)}</span>}
+        {campaign.featured && (
+          <span className="c-card-pick" title={t("Dự án được đội ngũ Góp Mầm chọn giới thiệu")}>
+            <Icon name="sparkles" size={12} /> {t("Góp Mầm chọn")}
+          </span>
+        )}
       </Link>
       <div className="c-card-body">
         <h3 className="c-card-title"><Link href={href} onClick={onOpen}>{t(campaign.title)}</Link></h3>
@@ -46,6 +51,13 @@ export function CampaignCard({ campaign, showAiReason = false, onOpen }: Campaig
         {showAiReason && campaign.aiReason && (
           <p className="c-card-reason"><Icon name="sparkles" size={14} /> {campaign.aiReason}</p>
         )}
+        {campaign.prelaunch ? (
+          <p className="c-card-stats">
+            <span className="c-card-time"><Icon name="rocket" size={14} /> {t("Sắp ra mắt")}</span>
+            <span className="c-card-pct">{t("Nhận tin khi mở")}</span>
+          </p>
+        ) : (
+        <>
         <ProgressBar value={progress} label={t("Đạt {n}% mục tiêu", { n: progress })} />
         {/* Như thẻ Kickstarter: thời gian bên trái, % đã đạt bên phải (có thể vượt 100%). */}
         <p className="c-card-stats">
@@ -56,6 +68,8 @@ export function CampaignCard({ campaign, showAiReason = false, onOpen }: Campaig
             <b>{progress.toLocaleString("vi-VN")}%</b> {t("đã đạt")}
           </span>
         </p>
+        </>
+        )}
       </div>
     </article>
   );

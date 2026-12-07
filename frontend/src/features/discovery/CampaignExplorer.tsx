@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { CampaignCard } from "@/components/campaign/CampaignCard";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { trackBehaviorEvent } from "@/lib/api/ai";
 import {
   apiCampaignToView,
@@ -22,6 +22,8 @@ type CampaignExplorerProps = {
   initialCategory?: string;
   /** Khóa trong STATUS_OPTIONS (vd. `success` từ link "Câu chuyện thành công"); khóa lạ bị bỏ qua. */
   initialStatus?: string;
+  /** Khóa trong QUICK_FILTERS (`?nhanh=` trên trang tìm kiếm); khóa lạ bị bỏ qua. */
+  initialQuick?: string;
 };
 
 const PAGE_SIZE = 12;
@@ -56,6 +58,18 @@ const TIME_LEFT_OPTIONS: Record<string, string> = {
   "30": "Còn tối đa 30 ngày",
 };
 
+/**
+ * Bộ lọc nhanh dạng nút (như "Projects We Love", "Nearly funded", "Ending soon", "Just launched",
+ * "Upcoming" của Kickstarter). Chọn một nút thì ghi đè trạng thái/tiến độ/thời gian của bộ lọc chi tiết.
+ */
+const QUICK_FILTERS: Record<string, { label: string; icon: IconName; query: Partial<CampaignQuery> }> = {
+  chon: { label: "Góp Mầm chọn", icon: "sparkles", query: { featured: true } },
+  "sap-dat": { label: "Sắp đạt mục tiêu", icon: "chart", query: { status: ["active"], minProgress: 80, maxProgress: 99.99 } },
+  "sap-ket-thuc": { label: "Sắp kết thúc", icon: "clock", query: { endingWithinDays: 3 } },
+  "moi-mo": { label: "Mới mở", icon: "sprout", query: { launchedWithinDays: 7 } },
+  "sap-ra-mat": { label: "Sắp ra mắt", icon: "rocket", query: { upcoming: true, status: undefined } },
+};
+
 const SORT_OPTIONS: Record<Extract<CampaignSort, "popular" | "ending" | "progress" | "newest">, string> = {
   popular: "Nhiều người ủng hộ",
   ending: "Sắp hết hạn",
@@ -64,6 +78,7 @@ const SORT_OPTIONS: Record<Extract<CampaignSort, "popular" | "ending" | "progres
 };
 
 type Filters = {
+  quick: string;
   q: string;
   category: string;
   status: string;
@@ -82,6 +97,7 @@ type Result = {
 };
 
 function toQuery(filters: Filters, text: { q: string; location: string }): CampaignQuery {
+  const quick = QUICK_FILTERS[filters.quick]?.query ?? {};
   return {
     q: text.q || undefined,
     category: filters.category || undefined,
@@ -91,6 +107,7 @@ function toQuery(filters: Filters, text: { q: string; location: string }): Campa
     ...(PROGRESS_OPTIONS[filters.progress] ?? {}),
     endingWithinDays: filters.timeLeft ? Number(filters.timeLeft) : undefined,
     sort: filters.sort,
+    ...quick,
   };
 }
 
@@ -107,6 +124,7 @@ function sampleResult(query: CampaignQuery): Pick<Result, "items" | "total"> {
 }
 
 const EMPTY_FILTERS: Filters = {
+  quick: "",
   q: "",
   category: "",
   status: "",
@@ -117,13 +135,19 @@ const EMPTY_FILTERS: Filters = {
   sort: "popular",
 };
 
-export function CampaignExplorer({ initialQuery = "", initialCategory = "", initialStatus = "" }: CampaignExplorerProps) {
+export function CampaignExplorer({
+  initialQuery = "",
+  initialCategory = "",
+  initialStatus = "",
+  initialQuick = "",
+}: CampaignExplorerProps) {
   const t = useT();
   const [filters, setFilters] = useState<Filters>({
     ...EMPTY_FILTERS,
     q: initialQuery,
     category: initialCategory,
     status: initialStatus in STATUS_OPTIONS ? initialStatus : "",
+    quick: initialQuick in QUICK_FILTERS ? initialQuick : "",
   });
   const categories = useCategories();
   // Ô gõ chữ chỉ gửi lên server sau khi người dùng ngừng gõ.
@@ -224,6 +248,23 @@ export function CampaignExplorer({ initialQuery = "", initialCategory = "", init
           )}
         </div>
       </form>
+
+      <div className="quick-filters" role="group" aria-label={t("Lọc nhanh")}>
+        {Object.entries(QUICK_FILTERS).map(([key, option]) => {
+          const active = filters.quick === key;
+          return (
+            <button
+              key={key}
+              className={`quick-filter${active ? " is-active" : ""}`}
+              type="button"
+              aria-pressed={active}
+              onClick={() => update("quick", active ? "" : key)}
+            >
+              <Icon name={option.icon} size={15} /> {t(option.label)}
+            </button>
+          );
+        })}
+      </div>
 
       <div className="search-filters" role="group" aria-label={t("Bộ lọc dự án")}>
         <FilterPill label={t("Lĩnh vực")} allLabel={t("Tất cả lĩnh vực")} value={filters.category} options={categoryOptions} onChange={(value) => update("category", value)} />
