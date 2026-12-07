@@ -211,7 +211,8 @@ describe("RiskAlertService", () => {
       });
 
       await service.generateWarnings(user);
-      equal(scanWheres.length, 2);
+      // Lấy cảnh báo mở để chấm lại + upsert + dọn cảnh báo cũ
+      equal(scanWheres.length, 3);
       for (const where of scanWheres as { method: { type: string; value: unknown } }[]) {
         equal(where.method.type, "not");
         equal(where.method.value, RiskMethod.RECEIPT);
@@ -293,6 +294,37 @@ describe("RiskAlertService", () => {
       ok(resolvedStale);
       equal(resolvedStale.status, RiskAlertStatus.RESOLVED);
       equal(resolvedStale.resolvedBy, ADMIN_ID);
+    });
+
+    it("should rescan campaigns with an open alert even outside the top-N list", async () => {
+      // Chiến dịch ít người ủng hộ có cảnh báo cũ (báo động giả): lần quét này phải chấm lại và đóng nó
+      const top = makeCampaign({ id: "top-campaign", backerCount: 500 });
+      const flagged = makeCampaign({ id: "flagged-campaign", backerCount: 12 });
+      const stale = makeAlert({ id: "stale-1", entityId: "flagged-campaign" });
+      const scored: string[] = [];
+      const { service, saved } = makeService({ openAlerts: [stale] });
+      (service as any).campaignRepo = {
+        find: async (options: { where?: { id?: unknown }; take?: number }) => {
+          if (options.take) return [top];
+          return options.where?.id ? [flagged] : [top, flagged];
+        },
+      };
+      (service as any).aiService = {
+        getFraudScore: async ({ campaignId }: { campaignId: string }) => {
+          scored.push(campaignId);
+          return {
+            available: true,
+            entityType: "CAMPAIGN",
+            entityId: campaignId,
+            data: { riskScore: 0.1, level: "LOW", method: "ENSEMBLE", reasons: [], evidences: {}, fallback: false },
+          };
+        },
+      };
+
+      const result = await service.generateWarnings(user, 1);
+      equal(result.scanned, 2);
+      equal(scored.join(","), "top-campaign,flagged-campaign");
+      equal(saved.find((alert) => alert.id === "stale-1")?.status, RiskAlertStatus.RESOLVED);
     });
 
     it("should resolve every open alert when a rescan flags nothing", async () => {

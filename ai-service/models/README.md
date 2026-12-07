@@ -211,7 +211,17 @@ backend (`buildCampaignFraudFeatures`) giữ đúng nghĩa đó ở những ch�
   trong 1 giờ. Đếm cả chiến dịch thì chiến dịch được chia sẻ rộng (6 người ủng hộ trong một giờ)
   sẽ bị gắn cờ rủi ro cao.
 - `amount_z_score` = độ lệch của khoản lớn nhất tính trên **log số tiền**. Số tiền ủng hộ lệch
-  phải mạnh nên tính trên số tiền thô sẽ gắn cờ oan các khoản hào phóng hợp lệ.
+  phải mạnh nên tính trên số tiền thô sẽ gắn cờ oan các khoản hào phóng hợp lệ. Chỉ tính khi
+  khoản lớn nhất gấp **ít nhất 2 lần trung vị** (`MIN_AMOUNT_OUTLIER_RATIO`), ngược lại gửi 0:
+  z-score chỉ đo độ lệch tương đối, nên với n−1 khoản bằng nhau và 1 khoản khác, z luôn bằng
+  √(n−1) dù chênh bao nhiêu (11 khoản 4.208.000 ₫ + 1 khoản 4.212.000 ₫ → z = √11 ≈ 3,32, từng
+  bị gắn cờ cao oan). Luật `RULE_BIG_JUMP` ở ai-service cũng bỏ qua khi nhận
+  `amount_max_median_ratio` < 2.
+- `amount_max_median_ratio` = khoản lớn nhất gấp mấy lần trung vị. Không phải đặc trưng của mô
+  hình (mô hình chỉ đọc `FRAUD_FEATURES`), chỉ dùng cho luật và làm bằng chứng cho admin.
+- `new_account_days` = tuổi tài khoản chủ dự án (ngày). Đây là đặc trưng mô hình dựa vào nhiều
+  nhất (trên IEEE-CIS tài khoản/thẻ mới là tín hiệu gian lận mạnh), nên giao diện admin hiện nó
+  trong dòng "Bằng chứng"; giá trị 0 (tạo trong ngày) vẫn được giữ trong `evidences`.
 - `total_payment_count`, `failed_payment_count` là tổng của chiến dịch (phục vụ luật tỷ lệ thất
   bại); đây là điểm còn lệch so với lúc huấn luyện, nên mô hình chỉ chiếm 25% điểm.
 

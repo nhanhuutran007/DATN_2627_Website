@@ -60,6 +60,35 @@ def test_without_classifier_only_rules_score(tmp_path) -> None:
     assert response.level == "HIGH"
 
 
+def test_big_jump_ignores_near_identical_amounts() -> None:
+    service = FraudDetectorService()
+    # 11 khoản 4.208.000 ₫ + 1 khoản 4.212.000 ₫: z = √11 ≈ 3,32 nhưng khoản lớn nhất chỉ gấp
+    # 1,001 lần trung vị, không phải biến động bất thường.
+    flat = service.score(
+        "CAMPAIGN",
+        "c-flat",
+        {"total_payment_count": 12, "amount_z_score": 3.316625, "amount_max_median_ratio": 1.001},
+    )
+    assert "RULE_BIG_JUMP" not in {reason.group for reason in flat.reasons}
+
+    spike = service.score(
+        "CAMPAIGN",
+        "c-spike",
+        {"total_payment_count": 12, "amount_z_score": 3.316625, "amount_max_median_ratio": 10.0},
+    )
+    assert "RULE_BIG_JUMP" in {reason.group for reason in spike.reasons}
+    assert spike.level == "HIGH"
+
+
+def test_account_created_today_stays_in_evidences() -> None:
+    service = FraudDetectorService()
+    features = {"new_account_days": 0, "failed_payment_count": 0}
+    response = service.score("CAMPAIGN", "c-new", features)
+
+    assert response.evidences.get("new_account_days") == 0
+    assert "failed_payment_count" not in response.evidences
+
+
 def test_unknown_entity_and_features_are_harmless() -> None:
     service = FraudDetectorService()
     response = service.score("BOGUS_ENTITY", None, {"made_up_feature": 99})

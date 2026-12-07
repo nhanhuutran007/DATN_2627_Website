@@ -51,13 +51,38 @@ export function maxDonationsPerDonor(donations: ReadonlyArray<{ userId?: string 
 }
 
 /**
+ * Khoản lớn nhất phải gấp ít nhất chừng này lần khoản trung vị mới được coi là "lệch". z-score chỉ
+ * đo độ lệch TƯƠNG ĐỐI so với độ phân tán: khi các khoản gần như bằng nhau, độ phân tán ≈ 0 nên
+ * một chênh lệch rất nhỏ cũng cho z rất lớn. Ví dụ 11 khoản 4.208.000 ₫ và 1 khoản 4.212.000 ₫ cho
+ * z = √11 ≈ 3,32 (với n−1 khoản bằng nhau và 1 khoản khác, z luôn bằng √(n−1) bất kể chênh bao
+ * nhiêu) — luật "số tiền biến động bất thường" từng gắn cờ cao oan cho đúng trường hợp này.
+ */
+export const MIN_AMOUNT_OUTLIER_RATIO = 2;
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/** Khoản lớn nhất gấp bao nhiêu lần khoản trung vị (0 khi chưa đủ 2 khoản hợp lệ). */
+export function amountMaxToMedianRatio(amounts: readonly number[]): number {
+  const valid = amounts.filter((amount) => Number.isFinite(amount) && amount > 0);
+  if (valid.length < 2) return 0;
+  return Number((Math.max(...valid) / median(valid)).toFixed(4));
+}
+
+/**
  * Độ lệch (z-score) của khoản lớn nhất so với các khoản của cùng chiến dịch, tính trên log số
  * tiền: số tiền ủng hộ lệch phải rất mạnh (đa số nhỏ, vài khoản lớn hợp lệ) nên tính trên số
- * tiền thô sẽ gắn cờ oan mọi khoản hào phóng.
+ * tiền thô sẽ gắn cờ oan mọi khoản hào phóng. Trả 0 khi khoản lớn nhất chưa gấp
+ * `MIN_AMOUNT_OUTLIER_RATIO` lần trung vị (chênh lệch tuyệt đối quá nhỏ để gọi là bất thường).
  */
 export function logAmountZScore(amounts: readonly number[]): number {
-  const logs = amounts.filter((amount) => Number.isFinite(amount) && amount > 0).map((amount) => Math.log(amount));
-  if (logs.length < 2) return 0;
+  const valid = amounts.filter((amount) => Number.isFinite(amount) && amount > 0);
+  if (valid.length < 2) return 0;
+  if (Math.max(...valid) < MIN_AMOUNT_OUTLIER_RATIO * median(valid)) return 0;
+  const logs = valid.map((amount) => Math.log(amount));
   const mean = logs.reduce((sum, value) => sum + value, 0) / logs.length;
   const variance = logs.reduce((sum, value) => sum + (value - mean) ** 2, 0) / logs.length;
   const std = Math.sqrt(variance);
@@ -622,6 +647,8 @@ export class AiService {
       failed_payment_count: failed,
       total_payment_count: total,
       amount_z_score: logAmountZScore(amounts),
+      // Bằng chứng cho admin (không phải đặc trưng của mô hình): khoản lớn nhất gấp mấy lần trung vị.
+      amount_max_median_ratio: amountMaxToMedianRatio(amounts),
       ...(ownerCreatedAt
         ? {
             new_account_days: Math.max(

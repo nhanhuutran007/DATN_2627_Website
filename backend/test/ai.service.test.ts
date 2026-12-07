@@ -18,6 +18,8 @@ import {
   countWords,
   launchCalendar,
   logAmountZScore,
+  amountMaxToMedianRatio,
+  MIN_AMOUNT_OUTLIER_RATIO,
   maxDonationsPerDonor,
 } from "../src/modules/ai/ai.service";
 import { BehaviorEventType } from "../src/modules/ai/entities/behavior-event.entity";
@@ -347,6 +349,29 @@ describe("AiService", () => {
       // Một khoản 5 triệu giữa các khoản 50 nghìn–1 triệu: đáng chú ý nhưng chưa tới ngưỡng 3
       const z = logAmountZScore([...varied, 5_000_000]);
       ok(z > 2 && z < 3, `z = ${z}`);
+    });
+
+    it("ignores near-identical amounts whose z-score is only a variance artefact", () => {
+      // Chiến dịch "Máy lọc nước … Mường Lống": 11 khoản 4.208.000 ₫ và 1 khoản 4.212.000 ₫.
+      // Trước đây z = √11 ≈ 3,32 (vượt ngưỡng 3) dù khoản lớn nhất chỉ hơn 4.000 ₫.
+      const amounts = [...Array.from({ length: 11 }, () => 4_208_000), 4_212_000];
+      equal(logAmountZScore(amounts), 0);
+      equal(amountMaxToMedianRatio(amounts), 1.001);
+      // Cùng dạng nhưng khoản lệch thật sự lớn (gấp 10 lần) thì vẫn bị gắn cờ
+      const spike = [...Array.from({ length: 11 }, () => 4_208_000), 42_080_000];
+      ok(logAmountZScore(spike) > 3);
+      equal(amountMaxToMedianRatio(spike), 10);
+    });
+
+    it("needs the largest amount to be at least twice the median", () => {
+      equal(MIN_AMOUNT_OUTLIER_RATIO, 2);
+      // Gấp 1,9 lần trung vị: chưa đủ để gọi là bất thường
+      equal(logAmountZScore([100_000, 100_000, 100_000, 100_000, 190_000]), 0);
+      // Gấp 2,5 lần: được tính z bình thường
+      ok(logAmountZScore([100_000, 100_000, 100_000, 100_000, 250_000]) > 0);
+      equal(amountMaxToMedianRatio([]), 0);
+      equal(amountMaxToMedianRatio([100_000]), 0);
+      equal(amountMaxToMedianRatio([100_000, 300_000]), 1.5);
     });
   });
 

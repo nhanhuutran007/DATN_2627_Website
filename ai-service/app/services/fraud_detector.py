@@ -30,6 +30,11 @@ from app.services.catalog import FRAUD_FEATURES
 REASON_MIN_SCORE = 0.3
 # The classifier is named as a reason when it ranks the entity in the riskiest 10%.
 MODEL_REASON_MIN_RISK = 0.9
+# Khoản lớn nhất phải gấp ít nhất chừng này lần trung vị thì luật số tiền bất thường mới tính
+# (khớp MIN_AMOUNT_OUTLIER_RATIO trong backend/src/modules/ai/ai.service.ts).
+MIN_AMOUNT_OUTLIER_RATIO = 2.0
+# Bằng chứng giữ lại cả khi bằng 0: tài khoản tạo trong ngày (0 ngày) là tín hiệu đáng xem nhất.
+KEEP_ZERO_EVIDENCE = frozenset({"new_account_days"})
 
 
 @dataclass(frozen=True)
@@ -107,6 +112,12 @@ def _apply_rules(features: dict[str, float]) -> list[RuleResult]:
     big_jump = _as_finite(features.get("amount_z_score"))
     if big_jump is not None:
         score = 1.0 if big_jump > 3 else max(0.0, big_jump / 5.0)
+        # z-score chỉ đo độ lệch tương đối: các khoản gần như bằng nhau (11 khoản 4.208.000 ₫ +
+        # 1 khoản 4.212.000 ₫) vẫn cho z = √11 ≈ 3,32. Khi biết khoản lớn nhất chưa gấp
+        # MIN_AMOUNT_OUTLIER_RATIO lần trung vị thì chênh lệch không đáng gọi là bất thường.
+        ratio = _as_finite(features.get("amount_max_median_ratio"))
+        if ratio is not None and ratio < MIN_AMOUNT_OUTLIER_RATIO:
+            score = 0.0
         results.append(
             RuleResult(
                 group="RULE_BIG_JUMP",
@@ -342,4 +353,4 @@ class FraudDetectorService:
 
     def _nonzero(self, name: str, value: object) -> bool:
         finite = _as_finite(value)
-        return finite is not None and finite != 0.0
+        return finite is not None and (finite != 0.0 or name in KEEP_ZERO_EVIDENCE)

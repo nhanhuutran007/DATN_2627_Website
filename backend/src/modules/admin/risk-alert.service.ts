@@ -5,7 +5,7 @@ import { FindOptionsWhere, In, Like, MoreThan, Not, Repository } from "typeorm";
 
 import { AuditService } from "../../common/audit/audit.service";
 import type { AiFraudResponse } from "../../integrations/ai/ai.types";
-import { AiService, logAmountZScore, maxDonationsPerDonor } from "../ai/ai.service";
+import { AiService, amountMaxToMedianRatio, logAmountZScore, maxDonationsPerDonor } from "../ai/ai.service";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import {
   COUNTED_DONATION_STATUSES,
@@ -97,6 +97,25 @@ export class RiskAlertService {
       order: { backerCount: "DESC" },
       take: Math.max(1, limit),
     });
+    // Chiến dịch đang có cảnh báo mở luôn được chấm lại, kể cả khi nằm ngoài top theo số người ủng
+    // hộ: nếu không, cảnh báo của chiến dịch ít người ủng hộ (vd. một báo động giả) sẽ không bao giờ
+    // được cập nhật hay tự đóng.
+    const flaggedIds = [
+      ...new Set(
+        ((await this.riskAlertRepo.findBy({
+          entityType: RiskEntityType.CAMPAIGN,
+          method: Not(RiskMethod.RECEIPT),
+          status: RiskAlertStatus.OPEN,
+        })) ?? [])
+          .map((alert) => alert.entityId)
+          .filter((id): id is string => Boolean(id) && !campaigns.some((campaign) => campaign.id === id)),
+      ),
+    ];
+    if (flaggedIds.length > 0) {
+      const extra = await this.campaignRepo.find({ where: { id: In(flaggedIds), status: In(SCAN_STATUSES) } });
+      const seen = new Set(campaigns.map((campaign) => campaign.id));
+      campaigns = [...campaigns, ...(extra ?? []).filter((campaign) => !seen.has(campaign.id))];
+    }
     if (this.integrity) {
       const disbursed = await this.integrity.disbursedIds(campaigns.map((c) => c.id)).catch(() => new Set<string>());
       campaigns = campaigns.filter((c) => !disbursed.has(c.id));
@@ -326,7 +345,8 @@ export class RiskAlertService {
     ]);
     // Cùng cách tính với đặc trưng gửi sang dịch vụ AI: theo từng tài khoản, số tiền trên log
     const recent = maxDonationsPerDonor(recentDonations);
-    const zScore = logAmountZScore(completed.map((donation) => Number(donation.amount) || 0));
+    const amounts = completed.map((donation) => Number(donation.amount) || 0);
+    const zScore = logAmountZScore(amounts);
 
     const reasons: RiskReason[] = [];
     if (recent >= 3) {
@@ -348,6 +368,7 @@ export class RiskAlertService {
       failed_payment_count: failed,
       total_payment_count: total,
       amount_z_score: Number(zScore.toFixed(6)),
+      amount_max_median_ratio: amountMaxToMedianRatio(amounts),
     };
 
     if (reasons.length === 0) {
