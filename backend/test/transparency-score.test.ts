@@ -141,4 +141,17 @@ describe("computeTransparencyScore", () => {
     equal(ratioOf(score, "freshness"), null);
     equal(rated(score).score, 100);
   });
+
+  it("gửi kèm số liệu thô của từng tiêu chí để giao diện tự ghép câu theo ngôn ngữ", () => {
+    const score = computeTransparencyScore(input({
+      milestones: [{ ...onTime, budget: 100, hasEvidence: false }],
+      totalExpense: 40,
+      totalRaised: 1_000,
+    }));
+    const facts = Object.fromEntries(rated(score).criteria.map((criterion) => [criterion.key, criterion.facts]));
+    deepEqual(facts.expense, { reported: 40, expected: 100 });
+    deepEqual(facts.timeliness, { onTime: 0, completedLate: 0, explained: 0, unexplained: 0, unproven: 1 });
+    deepEqual(facts.stability, { changes: 0 });
+    deepEqual(facts.freshness, { allCompleted: 1 });
+  });
 });

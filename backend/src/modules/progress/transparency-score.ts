@@ -17,7 +17,10 @@ export type TransparencyCriterion = {
   weight: number;
   /** Mức đạt 0-1; null khi chưa áp dụng. */
   ratio: number | null;
+  /** Câu giải thích tiếng Việt (giữ để tương thích). */
   detail: string;
+  /** Số liệu tạo nên `detail`, để giao diện tự ghép câu theo ngôn ngữ người xem. */
+  facts: Record<string, number>;
 };
 
 export type TransparencyScore =
@@ -81,6 +84,7 @@ function expenseCriterion(input: TransparencyInput): TransparencyCriterion {
     label: "Giải trình chi tiêu",
     weight: TRANSPARENCY_WEIGHTS.expense,
     ratio: expected > 0 ? clamp(input.totalExpense / expected) : null,
+    facts: { reported: input.totalExpense, expected },
     detail:
       expected > 0
         ? `Đã báo cáo ${formatVnd(input.totalExpense)} trên ${formatVnd(expected)} cần giải trình`
@@ -118,6 +122,7 @@ function timelinessCriterion(input: TransparencyInput): TransparencyCriterion {
     label: "Đúng tiến độ",
     weight: TRANSPARENCY_WEIGHTS.timeliness,
     ratio: credit / due,
+    facts: { onTime, completedLate, explained, unexplained, unproven },
     detail: parts.join(", "),
   };
 }
@@ -129,6 +134,7 @@ function stabilityCriterion(input: TransparencyInput): TransparencyCriterion {
     label: "Giữ đúng kế hoạch",
     weight: TRANSPARENCY_WEIGHTS.stability,
     ratio: clamp(1 - input.scheduleChanges / allowance),
+    facts: { changes: input.scheduleChanges },
     detail:
       input.scheduleChanges > 0
         ? `${input.scheduleChanges} lần đổi hạn hoặc ngân sách sau khi phát hành`
@@ -143,14 +149,15 @@ function freshnessCriterion(input: TransparencyInput): TransparencyCriterion {
     weight: TRANSPARENCY_WEIGHTS.freshness,
   };
   if (input.milestones.every((milestone) => milestone.state === "completed")) {
-    return { ...base, ratio: null, detail: "Đã hoàn thành mọi mốc" };
+    return { ...base, ratio: null, facts: { allCompleted: 1 }, detail: "Đã hoàn thành mọi mốc" };
   }
   const since = input.lastUpdateAt ?? input.startDate;
-  if (!since) return { ...base, ratio: null, detail: "Chưa có mốc thời gian để so sánh" };
+  if (!since) return { ...base, ratio: null, facts: { noBaseline: 1 }, detail: "Chưa có mốc thời gian để so sánh" };
   const days = Math.max(0, Math.floor((input.now.getTime() - new Date(since).getTime()) / DAY_MS));
   const ratio = clamp((STALE_DAYS - days) / (STALE_DAYS - FRESH_DAYS));
-  if (!input.lastUpdateAt) return { ...base, ratio, detail: `Chưa có cập nhật sau ${days} ngày` };
-  return { ...base, ratio, detail: days === 0 ? "Vừa cập nhật hôm nay" : `Cập nhật gần nhất ${days} ngày trước` };
+  const facts = { days, hasUpdate: input.lastUpdateAt ? 1 : 0 };
+  if (!input.lastUpdateAt) return { ...base, ratio, facts, detail: `Chưa có cập nhật sau ${days} ngày` };
+  return { ...base, ratio, facts, detail: days === 0 ? "Vừa cập nhật hôm nay" : `Cập nhật gần nhất ${days} ngày trước` };
 }
 
 export function computeTransparencyScore(input: TransparencyInput): TransparencyScore {

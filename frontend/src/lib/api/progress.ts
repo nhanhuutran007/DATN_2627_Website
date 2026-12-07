@@ -38,7 +38,18 @@ export type TransparencyCriterion = {
   weight: number;
   /** Mức đạt 0-1; null khi chưa áp dụng. */
   ratio: number | null;
+  /** Câu giải thích tiếng Việt do server ghép sẵn (dùng khi server cũ chưa gửi `facts`). */
   detail: string;
+  /** Số liệu tạo nên `detail`; giao diện tự ghép câu theo ngôn ngữ người xem. */
+  facts?: Record<string, number>;
+};
+
+/** Tên tiêu chí theo `key` (khớp `transparency-score.ts` ở backend). */
+export const TRANSPARENCY_CRITERION_LABEL: Record<string, string> = {
+  expense: "Giải trình chi tiêu",
+  timeliness: "Đúng tiến độ",
+  stability: "Giữ đúng kế hoạch",
+  freshness: "Cập nhật đều đặn",
 };
 
 /** Điểm minh bạch 0-100 (server tính). */
