@@ -28,5 +28,5 @@ stripe_webhook_secret = ""
 sepay_ipn_secret  = ""
 # Đăng nhập Google (OAuth Client ID dạng web, không phải secret); để trống = ẩn nút Google
 google_client_id = ""
-# Trợ lý AI hộp hỗ trợ (API key); để trống = chỉ dùng bộ hỏi đáp có sẵn
+# Trợ lý AI hộp hỗ trợ (Gemini API key, lấy ở Google AI Studio); để trống = chỉ dùng bộ hỏi đáp có sẵn
 chatbot_api_key = ""

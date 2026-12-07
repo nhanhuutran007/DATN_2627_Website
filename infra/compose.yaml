@@ -73,7 +73,7 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       # Trợ lý AI hộp hỗ trợ; để trống = chỉ dùng bộ hỏi đáp có sẵn
       CHATBOT_API_KEY: ${CHATBOT_API_KEY:-}
-      CHATBOT_MODEL: ${CHATBOT_MODEL:-claude-opus-5-5}
+      CHATBOT_MODEL: ${CHATBOT_MODEL:-gemini-3.8-flash}
       # Đăng nhập Google (để trống = ẩn nút Google)
       # Mặc định dùng client ID của nhóm; đặt GOOGLE_CLIENT_ID= (rỗng) trong .env để ẩn nút Google
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID-69370430860-ctpq4a1k1adggkt6687d373c2b2bo5ck.apps.googleusercontent.com}

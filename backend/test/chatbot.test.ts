@@ -1,6 +1,7 @@
 import { equal, match, ok, rejects } from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
+import { ApiError } from "@google/genai";
 import { ServiceUnavailableException } from "@nestjs/common";
 
 import { CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
@@ -44,8 +45,8 @@ function fakeRepo() {
 
 type CapturedRequest = {
   model: string;
-  system: Array<{ text: string }>;
-  messages: Array<{ role: string; content: string | Array<{ text: string }> }>;
+  contents: Array<{ role: string; parts: Array<{ text: string }> }>;
+  config: { systemInstruction: string };
 };
 
 describe("ChatbotService", () => {
@@ -69,15 +70,10 @@ describe("ChatbotService", () => {
 
     let captured: CapturedRequest | null = null;
     const fakeClient = {
-      beta: {
-        messages: {
-          create: async (params: CapturedRequest) => {
-            captured = params;
-            return {
-              stop_reason: "end_turn",
-              content: [{ type: "text", text: `Có, xem /du-an/${CAMPAIGN_ID} nhé.` }],
-            };
-          },
+      models: {
+        generateContent: async (params: CapturedRequest) => {
+          captured = params;
+          return { candidates: [{ finishReason: "STOP" }], text: `Có, xem /du-an/${CAMPAIGN_ID} nhé.` };
         },
       },
     };
@@ -94,23 +90,44 @@ describe("ChatbotService", () => {
     equal(result.campaigns[0].id, CAMPAIGN_ID);
     ok(captured);
     const request = captured as CapturedRequest;
-    match(request.system[1].text, /Tà Xùa · lĩnh vực Giáo dục · tại Sơn La · đang gây quỹ/);
-    match(request.system[1].text, /25%/);
+    match(request.config.systemInstruction, /Tà Xùa · lĩnh vực Giáo dục · tại Sơn La · đang gây quỹ/);
+    match(request.config.systemInstruction, /25%/);
     // Lượt trợ lý đứng đầu bị bỏ: hội thoại phải mở đầu bằng người dùng.
-    equal(request.messages.length, 1);
-    const last = request.messages[0].content as Array<{ text: string }>;
+    equal(request.contents.length, 1);
+    equal(request.contents[0].role, "user");
+    const last = request.contents[0].parts;
     match(last[0].text, /Mua 500 cuốn sách cho các em\./);
     equal(last[1].text, "Có dự án tủ sách nào ở Sơn La không?");
   });
 
-  it("trả lời lịch sự khi mô hình từ chối", async () => {
+  it("trả lời lịch sự khi mô hình chặn vì an toàn nội dung", async () => {
     process.env.CHATBOT_API_KEY = "test-key";
     const service = new ChatbotService(fakeRepo());
     Object.assign(service, {
-      client: { beta: { messages: { create: async () => ({ stop_reason: "refusal", content: [] }) } } },
+      client: { models: { generateContent: async () => ({ candidates: [{ finishReason: "SAFETY" }], text: undefined }) } },
     });
     const result = await service.chat({ messages: [{ role: "user", content: "abc" }] });
     match(result.reply, /không thể trả lời/);
     equal(result.campaigns.length, 0);
+  });
+  it("model chính quá tải (503) thì chuyển sang model dự phòng", async () => {
+    process.env.CHATBOT_API_KEY = "test-key";
+    const service = new ChatbotService(fakeRepo());
+    const called: string[] = [];
+    Object.assign(service, {
+      client: {
+        models: {
+          generateContent: async ({ model }: { model: string }) => {
+            called.push(model);
+            if (called.length === 1) throw new ApiError({ message: "high demand", status: 503 });
+            return { candidates: [{ finishReason: "STOP" }], text: "Chào bạn!" };
+          },
+        },
+      },
+    });
+    const result = await service.chat({ messages: [{ role: "user", content: "xin chào" }] });
+    equal(result.reply, "Chào bạn!");
+    equal(called.length, 2);
+    ok(called[0] !== called[1]);
   });
 });

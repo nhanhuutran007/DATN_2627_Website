@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { ApiError, type Content, FinishReason, type GenerateContentConfig, GoogleGenAI } from "@google/genai";
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
@@ -13,7 +13,11 @@ const CATALOG_LIMIT = 80;
 const CATALOG_TTL_MS = 60_000;
 const DETAIL_COUNT = 3;
 const DETAIL_CHARS = 1500;
-const DEFAULT_MODEL = "claude-opus-5-5";
+/** Gemini Flash: có gói miễn phí của Google AI Studio. */
+const DEFAULT_MODEL = "gemini-3.8-flash";
+/** Model nhẹ dùng khi model chính quá tải (503) hoặc hết hạn mức (429). */
+const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const OVERLOADED = new Set([429, 503]);
 
 const STATUS_LABEL: Record<string, string> = {
   [CampaignStatus.ACTIVE]: "đang gây quỹ",
@@ -62,14 +66,18 @@ const vnDate = (value: Date) => new Date(value).toLocaleDateString("vi-VN", { ti
 @Injectable()
 export class ChatbotService {
   private readonly logger = new Logger(ChatbotService.name);
-  private readonly client: Anthropic | null;
-  private readonly model: string;
+  private readonly client: GoogleGenAI | null;
+  private readonly models: string[];
   private catalogCache: { rows: CatalogRow[]; at: number } | null = null;
 
   constructor(@InjectRepository(Campaign) private readonly campaignRepo: Repository<Campaign>) {
     const apiKey = process.env.CHATBOT_API_KEY?.trim();
-    this.client = apiKey ? new Anthropic({ apiKey, maxRetries: 1, timeout: 45_000 }) : null;
-    this.model = process.env.CHATBOT_MODEL?.trim() || DEFAULT_MODEL;
+    this.client = apiKey
+      ? new GoogleGenAI({ apiKey, httpOptions: { timeout: 45_000, retryOptions: { attempts: 2 } } })
+      : null;
+    const primary = process.env.CHATBOT_MODEL?.trim() || DEFAULT_MODEL;
+    const fallback = process.env.CHATBOT_FALLBACK_MODEL?.trim() ?? DEFAULT_FALLBACK_MODEL;
+    this.models = fallback && fallback !== primary ? [primary, fallback] : [primary];
   }
 
   status(): { enabled: boolean } {
@@ -89,54 +97,65 @@ export class ChatbotService {
     const picked = this.pickRelevant(catalog, last.content, dto.pagePath);
     const details = await this.loadDetails(picked);
 
-    // Hội thoại phải bắt đầu bằng lượt người dùng.
+    // Hội thoại phải bắt đầu bằng lượt người dùng; vai trò trợ lý của Gemini là "model".
     const history = dto.messages.slice(0, -1);
     while (history.length > 0 && history[0].role !== "user") history.shift();
-    const messages: Anthropic.Beta.BetaMessageParam[] = [
-      ...history.map((turn) => ({ role: turn.role, content: turn.content })),
+    const contents: Content[] = [
+      ...history.map((turn) => ({ role: turn.role === "user" ? "user" : "model", parts: [{ text: turn.content }] })),
       {
         role: "user",
-        content: [
-          { type: "text", text: `<chi_tiet_du_an>\n${details || "(không có dự án nào khớp câu hỏi)"}\n</chi_tiet_du_an>` },
-          { type: "text", text: last.content },
+        parts: [
+          { text: `<chi_tiet_du_an>
+${details || "(không có dự án nào khớp câu hỏi)"}
+</chi_tiet_du_an>` },
+          { text: last.content },
         ],
       },
     ];
 
     try {
-      const response = await this.client.beta.messages.create({
-        model: this.model,
-        max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        output_config: { effort: "low" },
-        system: [
-          { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-          { type: "text", text: `<danh_sach_du_an>\n${this.formatCatalog(catalog)}\n</danh_sach_du_an>` },
-        ],
-        messages,
-      });
-      if (response.stop_reason === "refusal") {
+      const config = {
+        systemInstruction: `${SYSTEM_PROMPT}
+
+<danh_sach_du_an>
+${this.formatCatalog(catalog)}
+</danh_sach_du_an>`,
+        maxOutputTokens: 2048,
+        temperature: 0.3,
+      };
+      const response = await this.generate(this.client, contents, config);
+      const finish = response.candidates?.[0]?.finishReason;
+      if (response.promptFeedback?.blockReason || finish === FinishReason.SAFETY || finish === FinishReason.PROHIBITED_CONTENT) {
         return { reply: "Xin lỗi, mình không thể trả lời câu hỏi này. Bạn thử hỏi về các dự án hoặc cách dùng Góp Mầm nhé.", campaigns: [] };
       }
-      const reply = response.content
-        .flatMap((block) => (block.type === "text" ? [block.text] : []))
-        .join("")
-        .trim();
+      const reply = (response.text ?? "").trim();
       const mentioned = catalog.filter((row) => reply.includes(row.id)).map((row) => ({ id: row.id, title: row.title }));
       return { reply: reply || "Xin lỗi, mình chưa trả lời được. Bạn thử hỏi lại nhé.", campaigns: mentioned };
     } catch (error) {
-      if (error instanceof Anthropic.RateLimitError) {
+      if (error instanceof ApiError && error.status === 429) {
         throw new ServiceUnavailableException({ message: "Trợ lý đang quá tải, thử lại sau ít phút", code: "chatbot_busy" });
       }
-      if (error instanceof Anthropic.AuthenticationError) {
-        this.logger.error("CHATBOT_API_KEY không hợp lệ");
-      } else if (error instanceof Anthropic.APIError) {
+      if (error instanceof ApiError && (error.status === 400 || error.status === 401 || error.status === 403)) {
+        this.logger.error(`CHATBOT_API_KEY hoặc CHATBOT_MODEL không hợp lệ (${error.status}): ${error.message}`);
+      } else if (error instanceof ApiError) {
         this.logger.error(`Gọi mô hình lỗi ${error.status}: ${error.message}`);
       } else {
         this.logger.error(`Gọi mô hình lỗi: ${String(error)}`);
       }
       throw new ServiceUnavailableException({ message: "Trợ lý AI tạm thời không trả lời được", code: "chatbot_error" });
+    }
+  }
+
+  /** Gọi lần lượt model chính rồi model dự phòng; chỉ chuyển sang model sau khi model trước quá tải. */
+  private async generate(client: GoogleGenAI, contents: Content[], config: GenerateContentConfig) {
+    for (let i = 0; ; i++) {
+      try {
+        return await client.models.generateContent({ model: this.models[i], contents, config });
+      } catch (error) {
+        const canFallBack = error instanceof ApiError && OVERLOADED.has(error.status) && i + 1 < this.models.length;
+        if (!canFallBack) throw error;
+        this.logger.warn(`${this.models[i]} quá tải (${error.status}), chuyển sang ${this.models[i + 1]}`);
+      }
     }
   }
 

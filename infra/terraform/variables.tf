@@ -217,14 +217,14 @@ variable "google_client_id" {
 
 # --- Trợ lý AI hộp hỗ trợ ---
 variable "chatbot_api_key" {
-  description = "API key cho trợ lý hộp hỗ trợ; để trống thì chỉ dùng bộ hỏi đáp có sẵn"
+  description = "Gemini API key cho trợ lý hộp hỗ trợ; để trống thì chỉ dùng bộ hỏi đáp có sẵn"
   type        = string
   default     = ""
   sensitive   = true
 }
 
 variable "chatbot_model" {
-  description = "Model của trợ lý hộp hỗ trợ"
+  description = "Model Gemini của trợ lý hộp hỗ trợ"
   type        = string
-  default     = "claude-opus-5-5"
+  default     = "gemini-3.8-flash"
 }
