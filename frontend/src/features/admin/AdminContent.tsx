@@ -12,6 +12,7 @@ import { foldVietnamese } from "@/lib/api/campaigns";
 import { createCategory, fetchAdminCategories, reorderCategories, updateCategory, type AdminCategory } from "@/lib/api/categories";
 import { ACCEPTED_IMAGE_TYPES, uploadImage, validateImageFile } from "@/lib/api/media";
 import { categoryCover, categoryIcon } from "@/lib/covers";
+import { useT } from "@/lib/i18n/client";
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
@@ -32,6 +33,7 @@ const CATEGORY_STATUS_SUFFIX: Record<CategoryStatusFilter, string> = {
 
 /** Quản trị nội dung: danh mục lĩnh vực và xuất thống kê ẩn danh. */
 export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (category: string) => void }) {
+  const t = useT();
   const dialog = useDialog();
   const [categories, setCategories] = useState<AdminCategory[] | null>(null);
   const [page, setPage] = useState(0);
@@ -51,12 +53,12 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
         if (active) setCategories(items);
       })
       .catch((err: unknown) => {
-        if (active) setNotice({ tone: "error", text: errorText(err, "Không tải được danh mục.") });
+        if (active) setNotice({ tone: "error", text: errorText(err, t("Không tải được danh mục.")) });
       });
     return () => {
       active = false;
     };
-  }, [requestKey]);
+  }, [requestKey, t]);
 
   const run = async (key: string, action: () => Promise<unknown>, success: string) => {
     setBusy(key);
@@ -66,7 +68,7 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
       setRequestKey((value) => value + 1);
       setNotice({ tone: "ok", text: success });
     } catch (err) {
-      setNotice({ tone: "error", text: errorText(err, "Không lưu được thay đổi.") });
+      setNotice({ tone: "error", text: errorText(err, t("Không lưu được thay đổi.")) });
     } finally {
       setBusy(null);
     }
@@ -79,44 +81,44 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
     void run("create", async () => {
       await createCategory({ name: value });
       setName("");
-    }, `Đã thêm lĩnh vực “${value}”.`);
+    }, t("Đã thêm lĩnh vực “{value}”.", { value }));
   };
 
   const rename = async (category: AdminCategory) => {
     const result = await dialog.prompt({
-      title: "Đổi tên lĩnh vực",
+      title: t("Đổi tên lĩnh vực"),
       message: category.campaignCount > 0
-        ? <>{category.campaignCount} chiến dịch đang thuộc <b>{category.name}</b> sẽ được chuyển sang tên mới.</>
-        : <>Đổi tên lĩnh vực <b>{category.name}</b>.</>,
-      label: "Tên mới",
+        ? <>{category.campaignCount} {t("chiến dịch đang thuộc")} <b>{category.name}</b> {t("sẽ được chuyển sang tên mới.")}</>
+        : <>{t("Đổi tên lĩnh vực")} <b>{category.name}</b>.</>,
+      label: t("Tên mới"),
       defaultValue: category.name,
       minLength: 2,
       maxLength: 100,
-      confirmLabel: "Đổi tên",
+      confirmLabel: t("Đổi tên"),
     });
     if (!result || result.value.trim() === category.name) return;
     const value = result.value.trim();
-    void run(category.id, () => updateCategory(category.id, { name: value }), `Đã đổi “${category.name}” thành “${value}”.`);
+    void run(category.id, () => updateCategory(category.id, { name: value }), t("Đã đổi “{name}” thành “{value}”.", { name: category.name, value }));
   };
 
   const toggle = async (category: AdminCategory) => {
     const confirmed = await dialog.confirm(
       category.isActive
         ? {
-          title: "Ngừng nhận chiến dịch mới",
+          title: t("Ngừng nhận chiến dịch mới"),
           message: (
             <>
-              Không cho tạo chiến dịch mới trong lĩnh vực <b>{category.name}</b>.
-              {category.campaignCount > 0 && <> {category.campaignCount} chiến dịch hiện có vẫn giữ nguyên.</>} Có thể mở lại bất cứ lúc nào.
+              {t("Không cho tạo chiến dịch mới trong lĩnh vực")} <b>{category.name}</b>.
+              {category.campaignCount > 0 && <> {category.campaignCount} {t("chiến dịch hiện có vẫn giữ nguyên.")}</>} {t("Có thể mở lại bất cứ lúc nào.")}
             </>
           ),
-          confirmLabel: "Ngừng nhận",
+          confirmLabel: t("Ngừng nhận"),
           tone: "danger",
         }
         : {
-          title: "Mở lại lĩnh vực",
-          message: <>Lĩnh vực <b>{category.name}</b> sẽ xuất hiện lại trong form tạo chiến dịch và bộ lọc.</>,
-          confirmLabel: "Mở lại",
+          title: t("Mở lại lĩnh vực"),
+          message: <>{t("Lĩnh vực")} <b>{category.name}</b> {t("sẽ xuất hiện lại trong form tạo chiến dịch và bộ lọc.")}</>,
+          confirmLabel: t("Mở lại"),
         },
     );
     if (!confirmed) return;
@@ -124,8 +126,8 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
       category.id,
       () => updateCategory(category.id, { isActive: !category.isActive }),
       category.isActive
-        ? `Đã ngừng nhận chiến dịch mới cho “${category.name}”; chiến dịch cũ giữ nguyên.`
-        : `Đã mở lại lĩnh vực “${category.name}”.`,
+        ? t("Đã ngừng nhận chiến dịch mới cho “{name}”; chiến dịch cũ giữ nguyên.", { name: category.name })
+        : t("Đã mở lại lĩnh vực “{name}”.", { name: category.name }),
     );
   };
 
@@ -147,17 +149,17 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
     void run(category.id, async () => {
       const uploaded = await uploadImage(file, "category_image");
       await updateCategory(category.id, { imageUrl: uploaded.url });
-    }, `Đã cập nhật ảnh đại diện cho “${category.name}”.`);
+    }, t("Đã cập nhật ảnh đại diện cho “{name}”.", { name: category.name }));
   };
 
   const resetImage = async (category: AdminCategory) => {
     const confirmed = await dialog.confirm({
-      title: "Dùng lại ảnh mặc định",
-      message: <>Bỏ ảnh đã tải lên của lĩnh vực <b>{category.name}</b> và dùng lại ảnh minh họa có sẵn.</>,
-      confirmLabel: "Dùng ảnh mặc định",
+      title: t("Dùng lại ảnh mặc định"),
+      message: <>{t("Bỏ ảnh đã tải lên của lĩnh vực")} <b>{category.name}</b> {t("và dùng lại ảnh minh họa có sẵn.")}</>,
+      confirmLabel: t("Dùng ảnh mặc định"),
     });
     if (!confirmed) return;
-    void run(category.id, () => updateCategory(category.id, { imageUrl: "" }), `Đã dùng lại ảnh mặc định cho “${category.name}”.`);
+    void run(category.id, () => updateCategory(category.id, { imageUrl: "" }), t("Đã dùng lại ảnh mặc định cho “{name}”.", { name: category.name }));
   };
 
   const move = (index: number, delta: -1 | 1) => {
@@ -165,7 +167,7 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
     const ids = categories.map((category) => category.id);
     [ids[index], ids[index + delta]] = [ids[index + delta], ids[index]];
     // Gửi cả danh sách để backend đổi thứ tự trong một giao dịch, không để lệch/trùng thứ tự.
-    void run(categories[index].id, () => reorderCategories(ids), "Đã cập nhật thứ tự hiển thị.");
+    void run(categories[index].id, () => reorderCategories(ids), t("Đã cập nhật thứ tự hiển thị."));
   };
 
   const folded = foldVietnamese(keyword.trim());
@@ -180,21 +182,21 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
     <section className="admin-card admin-table-card" id="danh-muc">
       <div className="card-heading">
         <div>
-          <p className="eyebrow">Nội dung</p>
-          <h2>{categories ? `${visible.length} lĩnh vực${CATEGORY_STATUS_SUFFIX[statusFilter]}` : "Lĩnh vực chiến dịch"}</h2>
+          <p className="eyebrow">{t("Nội dung")}</p>
+          <h2>{categories ? t("{length} lĩnh vực{v2}", { length: visible.length, v2: t(CATEGORY_STATUS_SUFFIX[statusFilter]) }) : t("Lĩnh vực chiến dịch")}</h2>
         </div>
         <form className="category-create" onSubmit={create}>
-          <label className="sr-only" htmlFor="new-category">Tên lĩnh vực mới</label>
-          <input id="new-category" placeholder="Tên lĩnh vực mới" maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
-          <button className="button button-primary button-sm" type="submit" disabled={busy === "create" || name.trim().length < 2}>Thêm</button>
+          <label className="sr-only" htmlFor="new-category">{t("Tên lĩnh vực mới")}</label>
+          <input id="new-category" placeholder={t("Tên lĩnh vực mới")} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
+          <button className="button button-primary button-sm" type="submit" disabled={busy === "create" || name.trim().length < 2}>{t("Thêm")}</button>
         </form>
       </div>
       <div className="admin-filter-bar">
         <input
           className="filter-button admin-filter-search"
           type="search"
-          placeholder="Tìm lĩnh vực theo tên…"
-          aria-label="Tìm lĩnh vực"
+          placeholder={t("Tìm lĩnh vực theo tên…")}
+          aria-label={t("Tìm lĩnh vực")}
           value={keyword}
           onChange={(event) => {
             setKeyword(event.target.value);
@@ -203,16 +205,16 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
         />
         <select
           className="filter-button"
-          aria-label="Lọc theo trạng thái nhận chiến dịch"
+          aria-label={t("Lọc theo trạng thái nhận chiến dịch")}
           value={statusFilter}
           onChange={(event) => {
             setStatusFilter(event.target.value as CategoryStatusFilter);
             setPage(0);
           }}
         >
-          <option value="">Tất cả trạng thái</option>
-          <option value="active">Đang nhận chiến dịch</option>
-          <option value="inactive">Ngừng nhận chiến dịch</option>
+          <option value="">{t("Tất cả trạng thái")}</option>
+          <option value="active">{t("Đang nhận chiến dịch")}</option>
+          <option value="inactive">{t("Ngừng nhận chiến dịch")}</option>
         </select>
         {filtering && (
           <button
@@ -224,12 +226,12 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
               setPage(0);
             }}
           >
-            Xóa bộ lọc
+            {t("Xóa bộ lọc")}
           </button>
         )}
       </div>
       {notice && (
-        <p className={notice.tone === "ok" ? "admin-notice" : "form-error"} role={notice.tone === "ok" ? "status" : "alert"}>{notice.text}</p>
+        <p className={notice.tone === "ok" ? "admin-notice" : "form-error"} role={notice.tone === "ok" ? "status" : "alert"}>{t(notice.text)}</p>
       )}
       <input
         ref={fileInput}
@@ -242,12 +244,12 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
       />
       <div className="table-scroll">
         <table>
-          <thead><tr><th title="Thứ tự hiển thị">#</th><th>Ảnh</th><th>Lĩnh vực</th><th>Chiến dịch</th><th>Trạng thái</th><th /></tr></thead>
+          <thead><tr><th title={t("Thứ tự hiển thị")}>#</th><th>{t("Ảnh")}</th><th>{t("Lĩnh vực")}</th><th>{t("Chiến dịch")}</th><th>{t("Trạng thái")}</th><th /></tr></thead>
           <tbody>
             {categories === null ? (
-              <tr><td colSpan={6}><span className="table-muted">Đang tải…</span></td></tr>
+              <tr><td colSpan={6}><span className="table-muted">{t("Đang tải…")}</span></td></tr>
             ) : visible.length === 0 ? (
-              <tr><td colSpan={6}><span className="table-muted">Không có lĩnh vực nào khớp bộ lọc.</span></td></tr>
+              <tr><td colSpan={6}><span className="table-muted">{t("Không có lĩnh vực nào khớp bộ lọc.")}</span></td></tr>
             ) : (
               pageSlice(visible, page).map((category) => {
                 // Vị trí trong toàn danh sách (dùng cho sắp xếp và cột #), không phải trong trang đang lọc.
@@ -257,9 +259,9 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
                 <tr key={category.id} className={category.isActive ? undefined : "category-inactive"}>
                   <td className="table-muted">{index + 1}</td>
                   <td>
-                    <span className="category-thumb" title={cover ? (cover.uploaded ? "Ảnh đã tải lên" : "Ảnh minh họa mặc định") : "Chưa có ảnh"}>
+                    <span className="category-thumb" title={cover ? (cover.uploaded ? t("Ảnh đã tải lên") : t("Ảnh minh họa mặc định")) : t("Chưa có ảnh")}>
                       {cover ? (
-                        <Image src={cover.src} alt={`Ảnh lĩnh vực ${category.name}`} fill sizes="72px" unoptimized={cover.uploaded} />
+                        <Image src={cover.src} alt={t("Ảnh lĩnh vực {name}", { name: category.name })} fill sizes="72px" unoptimized={cover.uploaded} />
                       ) : (
                         <Icon name={categoryIcon(category.name)} size={20} />
                       )}
@@ -267,37 +269,37 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
                   </td>
                   <td>
                     <b>{category.name}</b>
-                    <span className="category-image-source">{category.imageUrl ? "Ảnh đã tải lên" : cover ? "Ảnh mặc định" : "Chưa có ảnh"}</span>
+                    <span className="category-image-source">{category.imageUrl ? t("Ảnh đã tải lên") : cover ? t("Ảnh mặc định") : t("Chưa có ảnh")}</span>
                   </td>
                   <td>
                     {category.campaignCount > 0 && onShowCampaigns ? (
                       <button
                         className="link-inline"
                         type="button"
-                        title={`Xem các chiến dịch thuộc ${category.name}`}
+                        title={t("Xem các chiến dịch thuộc {name}", { name: category.name })}
                         onClick={() => onShowCampaigns(category.name)}
                       >
-                        {category.campaignCount.toLocaleString("vi-VN")} chiến dịch
+                        {category.campaignCount.toLocaleString("vi-VN")} {t("chiến dịch")}
                       </button>
                     ) : (
-                      <span className="table-muted">{category.campaignCount.toLocaleString("vi-VN")} chiến dịch</span>
+                      <span className="table-muted">{category.campaignCount.toLocaleString("vi-VN")} {t("chiến dịch")}</span>
                     )}
                   </td>
                   <td>
                     <span className={`table-status ${category.isActive ? "success" : "failed"}`}>
-                      {category.isActive ? "Đang nhận" : "Ngừng nhận"}
+                      {category.isActive ? t("Đang nhận") : t("Ngừng nhận")}
                     </span>
                   </td>
                   <td>
                     <div className="admin-actions category-actions">
                       <span className="category-move">
-                        <button type="button" aria-label={`Đưa ${category.name} lên`} title="Đưa lên" disabled={filtering || index === 0 || busy !== null} onClick={() => move(index, -1)}>↑</button>
-                        <button type="button" aria-label={`Đưa ${category.name} xuống`} title="Đưa xuống" disabled={filtering || index === categories.length - 1 || busy !== null} onClick={() => move(index, 1)}>↓</button>
+                        <button type="button" aria-label={t("Đưa {name} lên", { name: category.name })} title={t("Đưa lên")} disabled={filtering || index === 0 || busy !== null} onClick={() => move(index, -1)}>↑</button>
+                        <button type="button" aria-label={t("Đưa {name} xuống", { name: category.name })} title={t("Đưa xuống")} disabled={filtering || index === categories.length - 1 || busy !== null} onClick={() => move(index, 1)}>↓</button>
                       </span>
-                      <button type="button" disabled={busy === category.id} onClick={() => rename(category)}>Đổi tên</button>
-                      <button type="button" disabled={busy === category.id} onClick={() => pickImage(category)}>Đổi ảnh</button>
+                      <button type="button" disabled={busy === category.id} onClick={() => rename(category)}>{t("Đổi tên")}</button>
+                      <button type="button" disabled={busy === category.id} onClick={() => pickImage(category)}>{t("Đổi ảnh")}</button>
                       {category.imageUrl && (
-                        <button type="button" disabled={busy === category.id} onClick={() => void resetImage(category)}>Ảnh mặc định</button>
+                        <button type="button" disabled={busy === category.id} onClick={() => void resetImage(category)}>{t("Ảnh mặc định")}</button>
                       )}
                       <button
                         className={category.isActive ? "table-danger-action" : undefined}
@@ -305,7 +307,7 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
                         disabled={busy === category.id}
                         onClick={() => void toggle(category)}
                       >
-                        {category.isActive ? "Ngừng nhận" : "Mở lại"}
+                        {category.isActive ? t("Ngừng nhận") : t("Mở lại")}
                       </button>
                     </div>
                   </td>
@@ -322,6 +324,7 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
 }
 
 export function StatsExport() {
+  const t = useT();
   const [today] = useState(() => isoDay(new Date()));
   const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 30 * 86_400_000)));
   const [to, setTo] = useState(today);
@@ -335,7 +338,7 @@ export function StatsExport() {
       if (kind === "campaigns") await downloadCampaignStatsCsv();
       else await downloadDailyDonationsCsv({ from, to });
     } catch (err) {
-      setError(errorText(err, "Không xuất được CSV."));
+      setError(errorText(err, t("Không xuất được CSV.")));
     } finally {
       setBusy(null);
     }
@@ -344,34 +347,34 @@ export function StatsExport() {
   return (
     <section className="admin-card admin-table-card" id="xuat-thong-ke">
       <div className="card-heading">
-        <div><p className="eyebrow">Báo cáo</p><h2>Xuất thống kê</h2></div>
+        <div><p className="eyebrow">{t("Báo cáo")}</p><h2>{t("Xuất thống kê")}</h2></div>
       </div>
       <div className="export-grid">
         <article>
-          <h3>Theo chiến dịch</h3>
-          <p>Mục tiêu, số đã huy động, tỷ lệ đạt, lượt ủng hộ/xem, tiến độ mốc và chi đã báo cáo của mọi chiến dịch.</p>
+          <h3>{t("Theo chiến dịch")}</h3>
+          <p>{t("Mục tiêu, số đã huy động, tỷ lệ đạt, lượt ủng hộ/xem, tiến độ mốc và chi đã báo cáo của mọi chiến dịch.")}</p>
           <button className="button button-primary button-sm" type="button" disabled={busy !== null} onClick={() => download("campaigns")}>
-            {busy === "campaigns" ? "Đang xuất…" : "Tải CSV chiến dịch"}
+            {busy === "campaigns" ? t("Đang xuất…") : t("Tải CSV chiến dịch")}
           </button>
         </article>
         <article>
-          <h3>Ủng hộ theo ngày</h3>
-          <p>Số lượt và số tiền ủng hộ thành công/đã hoàn theo từng ngày (giờ Việt Nam) và lĩnh vực.</p>
+          <h3>{t("Ủng hộ theo ngày")}</h3>
+          <p>{t("Số lượt và số tiền ủng hộ thành công/đã hoàn theo từng ngày (giờ Việt Nam) và lĩnh vực.")}</p>
           <div className="recon-filter">
-            <label className="field"><span>Từ ngày</span><input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
-            <label className="field"><span>Đến ngày</span><input type="date" value={to} min={from} max={today} onChange={(event) => setTo(event.target.value)} /></label>
+            <label className="field"><span>{t("Từ ngày")}</span><input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
+            <label className="field"><span>{t("Đến ngày")}</span><input type="date" value={to} min={from} max={today} onChange={(event) => setTo(event.target.value)} /></label>
             <button className="button button-primary button-sm" type="button" disabled={busy !== null} onClick={() => download("daily")}>
-              {busy === "daily" ? "Đang xuất…" : "Tải CSV theo ngày"}
+              {busy === "daily" ? t("Đang xuất…") : t("Tải CSV theo ngày")}
             </button>
           </div>
         </article>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <p className="risk-footnote">
-        <Icon name="shield" size={15} /> File chỉ chứa số liệu tổng hợp: không tên, email, số điện thoại hay danh tính người ủng hộ; chủ dự án được giả danh (mã CDA-…). Mỗi lần xuất được ghi nhật ký kiểm toán.
+        <Icon name="shield" size={15} /> {t("File chỉ chứa số liệu tổng hợp: không tên, email, số điện thoại hay danh tính người ủng hộ; chủ dự án được giả danh (mã CDA-…). Mỗi lần xuất được ghi nhật ký kiểm toán.")}
       </p>
       <p className="risk-footnote">
-        <Icon name="clock" size={15} /> Ngày ghi dạng năm-tháng-ngày theo giờ Việt Nam. Mở bằng Excel mà cột ngày hiện <code>#####</code> là do cột hẹp: bấm đúp vào mép tiêu đề cột để nới rộng.
+        <Icon name="clock" size={15} /> {t("Ngày ghi dạng năm-tháng-ngày theo giờ Việt Nam. Mở bằng Excel mà cột ngày hiện")} <code>#####</code> {t("là do cột hẹp: bấm đúp vào mép tiêu đề cột để nới rộng.")}
       </p>
     </section>
   );

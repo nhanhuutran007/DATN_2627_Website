@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type R
 import { ApiError } from "@/lib/api";
 import type { RefundBankAccount } from "@/lib/api/finance";
 import { uploadImage, validateImageFile } from "@/lib/api/media";
+import { useT } from "@/lib/i18n/client";
 
 export type ManualRefundOptions = {
   title: string;
@@ -48,6 +49,7 @@ export function useManualRefundDialog(): [ReactNode, (options: ManualRefundOptio
 }
 
 function ManualRefundView({ pending, onDone }: { pending: Pending; onDone: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const settled = useRef(false);
   const id = useId();
@@ -94,7 +96,7 @@ function ManualRefundView({ pending, onDone }: { pending: Pending; onDone: () =>
       const uploaded = await uploadImage(file, "refund_proof");
       setProof({ id: uploaded.id, name: file.name });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không tải được ảnh chứng từ.");
+      setError(err instanceof ApiError ? err.message : t("Không tải được ảnh chứng từ."));
     } finally {
       setUploading(false);
     }
@@ -104,11 +106,11 @@ function ManualRefundView({ pending, onDone }: { pending: Pending; onDone: () =>
     event.preventDefault();
     const trimmedReference = reference.trim();
     if (!REFERENCE_PATTERN.test(trimmedReference)) {
-      setError("Nhập mã giao dịch chuyển khoản hoàn (4–100 ký tự: chữ, số và . _ / -).");
+      setError(t("Nhập mã giao dịch chuyển khoản hoàn (4–100 ký tự: chữ, số và . _ / -)."));
       return;
     }
     if (notes.trim().length < 5) {
-      setError("Ghi chú cần tối thiểu 5 ký tự.");
+      setError(t("Ghi chú cần tối thiểu 5 ký tự."));
       return;
     }
     finish({ notes: notes.trim(), transferReference: trimmedReference, proofMediaId: proof?.id });
@@ -124,29 +126,27 @@ function ManualRefundView({ pending, onDone }: { pending: Pending; onDone: () =>
       }}
     >
       <form className="app-dialog-body" onSubmit={submit} noValidate>
-        <h2 id={`${id}-title`} className="app-dialog-title">{options.title}</h2>
+        <h2 id={`${id}-title`} className="app-dialog-title">{t(options.title)}</h2>
         <div className="app-dialog-message">
           <p>
-            Khoản ủng hộ qua SePay không hoàn được qua cổng thanh toán. Hãy <b>chuyển khoản trả {options.amount}</b> cho người
-            ủng hộ trước, rồi nhập mã giao dịch chuyển khoản để ghi nhận <b>Hoàn thủ công qua chuyển khoản</b>. Số tiền của
-            chiến dịch sẽ giảm tương ứng; thao tác không hoàn tác được.
+            {t("Khoản ủng hộ qua SePay không hoàn được qua cổng thanh toán. Hãy")} <b>{t("chuyển khoản trả")} {options.amount}</b> {t("cho người ủng hộ trước, rồi nhập mã giao dịch chuyển khoản để ghi nhận")} <b>{t("Hoàn thủ công qua chuyển khoản")}</b>{t(". Số tiền của chiến dịch sẽ giảm tương ứng; thao tác không hoàn tác được.")}
           </p>
         </div>
 
         {options.bank ? (
           <dl className="manual-refund-bank">
-            <div><dt>Ngân hàng</dt><dd>{options.bank.bankName}</dd></div>
-            <div><dt>Số tài khoản</dt><dd className="mono">{options.bank.bankAccountNumber}</dd></div>
-            <div><dt>Chủ tài khoản</dt><dd>{options.bank.bankAccountName}</dd></div>
-            <div><dt>Số tiền</dt><dd className="num">{options.amount}</dd></div>
-            {options.transferCode && <div><dt>Mã ủng hộ gốc</dt><dd className="mono">{options.transferCode}</dd></div>}
+            <div><dt>{t("Ngân hàng")}</dt><dd>{options.bank.bankName}</dd></div>
+            <div><dt>{t("Số tài khoản")}</dt><dd className="mono">{options.bank.bankAccountNumber}</dd></div>
+            <div><dt>{t("Chủ tài khoản")}</dt><dd>{options.bank.bankAccountName}</dd></div>
+            <div><dt>{t("Số tiền")}</dt><dd className="num">{options.amount}</dd></div>
+            {options.transferCode && <div><dt>{t("Mã ủng hộ gốc")}</dt><dd className="mono">{options.transferCode}</dd></div>}
           </dl>
         ) : (
-          <p className="hint">Người ủng hộ chưa khai tài khoản nhận hoàn — liên hệ họ để lấy thông tin trước khi chuyển khoản.</p>
+          <p className="hint">{t("Người ủng hộ chưa khai tài khoản nhận hoàn — liên hệ họ để lấy thông tin trước khi chuyển khoản.")}</p>
         )}
 
         <label className="field">
-          <span>Mã giao dịch chuyển khoản hoàn</span>
+          <span>{t("Mã giao dịch chuyển khoản hoàn")}</span>
           <input
             className="mono"
             maxLength={100}
@@ -175,7 +175,7 @@ function ManualRefundView({ pending, onDone }: { pending: Pending; onDone: () =>
         </label>
 
         <label className="field">
-          <span>Ảnh chứng từ chuyển khoản (không bắt buộc)</span>
+          <span>{t("Ảnh chứng từ chuyển khoản (không bắt buộc)")}</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -183,14 +183,14 @@ function ManualRefundView({ pending, onDone }: { pending: Pending; onDone: () =>
             onChange={(event) => void pickProof(event.target.files?.[0])}
           />
           <small className="app-dialog-count">
-            {uploading ? "Đang tải ảnh…" : proof ? `Đã tải: ${proof.name}` : "JPEG, PNG hoặc WebP, tối đa 5 MB"}
+            {uploading ? t("Đang tải ảnh…") : proof ? t("Đã tải: {name}", { name: proof.name }) : t("JPEG, PNG hoặc WebP, tối đa 5 MB")}
           </small>
         </label>
 
         {error && <p className="form-error" role="alert">{error}</p>}
 
         <div className="app-dialog-actions">
-          <button className="button button-outline" type="button" onClick={() => finish(null)}>Hủy</button>
+          <button className="button button-outline" type="button" onClick={() => finish(null)}>{t("Hủy")}</button>
           <button className="button button-danger" type="submit" disabled={uploading}>{options.confirmLabel}</button>
         </div>
       </form>

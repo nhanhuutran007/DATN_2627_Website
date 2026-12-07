@@ -1,3 +1,5 @@
+"use client";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { useDialog } from "@/components/ui/DialogProvider";
@@ -22,6 +24,7 @@ import {
   type RefundRequestStatus,
 } from "@/lib/api/finance";
 import { formatDateTime, formatVnd } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 /** Ngày theo lịch địa phương dạng yyyy-mm-dd (toISOString lệch ngày trước 7h sáng giờ VN). */
 const isoDay = (date: Date) =>
@@ -76,6 +79,7 @@ const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ?
 
 /** Hoàn tiền (duyệt yêu cầu) hoặc đối soát cho trang quản trị, tùy `view`. */
 export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconciliation"; onChanged?: () => void }) {
+  const t = useT();
   const dialog = useDialog();
   const [manualDialog, openManualRefund] = useManualRefundDialog();
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
@@ -98,7 +102,7 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
     const minAmount = amountParam(filters.minAmount);
     const maxAmount = amountParam(filters.maxAmount);
     if (minAmount !== undefined && maxAmount !== undefined && minAmount > maxAmount) {
-      setNotice({ tone: "error", text: "Số tiền \"từ\" không được lớn hơn số tiền \"đến\"" });
+      setNotice({ tone: "error", text: t("Số tiền \"từ\" không được lớn hơn số tiền \"đến\"") });
       return;
     }
     const search = { q: filters.q.trim() || undefined, minAmount, maxAmount, ...dateRangeParams(filters.range) };
@@ -116,22 +120,22 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
       setRefundPage(page);
       setNotice(null);
     } catch (err) {
-      setNotice({ tone: "error", text: errorText(err, "Không tải được yêu cầu hoàn tiền") });
+      setNotice({ tone: "error", text: errorText(err, t("Không tải được yêu cầu hoàn tiền")) });
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let cancelled = false;
     fetchAdminRefunds("pending", { limit: PAGE_SIZE })
       .then((r) => { if (!cancelled) { setRefunds(r.items); setRefundTotal(r.total); } })
-      .catch((err) => { if (!cancelled) setNotice({ tone: "error", text: errorText(err, "Không tải được yêu cầu hoàn tiền") }); });
+      .catch((err) => { if (!cancelled) setNotice({ tone: "error", text: errorText(err, t("Không tải được yêu cầu hoàn tiền")) }); });
     fetchReconciliation({})
       .then((r) => { if (!cancelled) setReport(r); })
-      .catch((err) => { if (!cancelled) setReportError(errorText(err, "Không tải được đối soát")); });
+      .catch((err) => { if (!cancelled) setReportError(errorText(err, t("Không tải được đối soát"))); });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const applyRefundFilters = (filters: RefundFilters) => {
     setRefundDraft(filters);
@@ -150,10 +154,10 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
 
   const approveManually = async (request: RefundRequest, amount: string) => {
     const result = await openManualRefund({
-      title: "Duyệt hoàn tiền thủ công",
+      title: t("Duyệt hoàn tiền thủ công"),
       amount,
-      notesLabel: "Ghi chú (gửi cho người ủng hộ và lưu nhật ký)",
-      confirmLabel: "Đã chuyển khoản — duyệt hoàn",
+      notesLabel: t("Ghi chú (gửi cho người ủng hộ và lưu nhật ký)"),
+      confirmLabel: t("Đã chuyển khoản — duyệt hoàn"),
       bank: request.bankAccountNumber
         ? { bankName: request.bankName ?? "", bankAccountNumber: request.bankAccountNumber, bankAccountName: request.bankAccountName ?? "" }
         : null,
@@ -165,10 +169,10 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
     try {
       await approveRefund(request.id, result.notes, { transferReference: result.transferReference, proofMediaId: result.proofMediaId });
       await loadRefunds(refundFilter, refundPage);
-      setNotice({ tone: "ok", text: `Đã ghi nhận hoàn ${amount} qua chuyển khoản (mã ${result.transferReference}).` });
+      setNotice({ tone: "ok", text: t("Đã ghi nhận hoàn {amount} qua chuyển khoản (mã {transferReference}).", { amount, transferReference: result.transferReference }) });
       onChanged?.();
     } catch (err) {
-      setNotice({ tone: "error", text: errorText(err, "Không xử lý được yêu cầu") });
+      setNotice({ tone: "error", text: errorText(err, t("Không xử lý được yêu cầu")) });
     } finally {
       setBusy(null);
     }
@@ -180,7 +184,7 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
     try {
       await downloadRefundsCsv(refundFilter.status || undefined, dateRangeParams(refundFilter.range));
     } catch (err) {
-      setNotice({ tone: "error", text: errorText(err, "Không xuất được CSV") });
+      setNotice({ tone: "error", text: errorText(err, t("Không xuất được CSV")) });
     } finally {
       setBusy(null);
     }
@@ -193,16 +197,16 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
       return;
     }
     const result = await dialog.prompt({
-      title: approve ? "Duyệt yêu cầu hoàn tiền" : "Từ chối yêu cầu hoàn tiền",
+      title: approve ? t("Duyệt yêu cầu hoàn tiền") : t("Từ chối yêu cầu hoàn tiền"),
       message: approve ? (
-        <>Hoàn <b>{amount}</b> qua cổng thanh toán. Số tiền của chiến dịch sẽ giảm tương ứng; thao tác không hoàn tác được.</>
+        <>{t("Hoàn")} <b>{amount}</b> {t("qua cổng thanh toán. Số tiền của chiến dịch sẽ giảm tương ứng; thao tác không hoàn tác được.")}</>
       ) : (
-        <>Người ủng hộ sẽ nhận thông báo kèm lý do không chấp nhận hoàn <b>{amount}</b>.</>
+        <>{t("Người ủng hộ sẽ nhận thông báo kèm lý do không chấp nhận hoàn")} <b>{amount}</b>.</>
       ),
-      label: approve ? "Ghi chú (gửi cho người ủng hộ và lưu nhật ký)" : "Lý do không chấp nhận (gửi cho người ủng hộ)",
+      label: approve ? t("Ghi chú (gửi cho người ủng hộ và lưu nhật ký)") : t("Lý do không chấp nhận (gửi cho người ủng hộ)"),
       minLength: 5,
       maxLength: 500,
-      confirmLabel: approve ? "Duyệt hoàn tiền" : "Từ chối yêu cầu",
+      confirmLabel: approve ? t("Duyệt hoàn tiền") : t("Từ chối yêu cầu"),
       tone: approve ? "danger" : "default",
     });
     if (!result) return;
@@ -213,10 +217,10 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
       if (approve) await approveRefund(request.id, input);
       else await rejectRefund(request.id, input);
       await loadRefunds(refundFilter, refundPage);
-      setNotice({ tone: "ok", text: approve ? `Đã hoàn ${amount} qua cổng thanh toán sandbox.` : "Đã từ chối yêu cầu hoàn tiền." });
+      setNotice({ tone: "ok", text: approve ? t("Đã hoàn {amount} qua cổng thanh toán sandbox.", { amount }) : t("Đã từ chối yêu cầu hoàn tiền.") });
       onChanged?.();
     } catch (err) {
-      setNotice({ tone: "error", text: errorText(err, "Không xử lý được yêu cầu") });
+      setNotice({ tone: "error", text: errorText(err, t("Không xử lý được yêu cầu")) });
     } finally {
       setBusy(null);
     }
@@ -228,7 +232,7 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
       setReport(await fetchReconciliation(range));
       setReportPage(0);
     } catch (err) {
-      setReportError(errorText(err, "Không tải được đối soát"));
+      setReportError(errorText(err, t("Không tải được đối soát")));
     }
   };
 
@@ -249,7 +253,7 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
     try {
       await downloadReconciliationCsv({ from, to });
     } catch (err) {
-      setReportError(errorText(err, "Không xuất được CSV"));
+      setReportError(errorText(err, t("Không xuất được CSV")));
     } finally {
       setBusy(null);
     }
@@ -262,16 +266,16 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
       {view === "refunds" && (
       <section className="admin-card risk-card" id="hoan-tien">
         <div className="card-heading">
-          <div><p className="eyebrow">Tài chính</p><h2>{refundTotal} {REFUND_COUNT_LABEL[refundFilter.status]}</h2></div>
+          <div><p className="eyebrow">{t("Tài chính")}</p><h2>{refundTotal} {t(REFUND_COUNT_LABEL[refundFilter.status])}</h2></div>
           <div className="risk-heading-actions">
             <button
               className="button button-outline button-sm"
               type="button"
               disabled={busy === "export-refunds"}
               onClick={() => void exportRefunds()}
-              title="Danh sách kèm tài khoản nhận hoàn để chuyển khoản trả lại"
+              title={t("Danh sách kèm tài khoản nhận hoàn để chuyển khoản trả lại")}
             >
-              <Icon name="document" size={15} /> {busy === "export-refunds" ? "Đang xuất…" : "Xuất CSV"}
+              <Icon name="document" size={15} /> {busy === "export-refunds" ? t("Đang xuất…") : t("Xuất CSV")}
             </button>
           </div>
         </div>
@@ -285,37 +289,37 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
           <input
             className="filter-button admin-filter-search"
             type="search"
-            placeholder="Tìm theo chiến dịch, người yêu cầu, lý do…"
-            aria-label="Tìm yêu cầu hoàn tiền"
+            placeholder={t("Tìm theo chiến dịch, người yêu cầu, lý do…")}
+            aria-label={t("Tìm yêu cầu hoàn tiền")}
             value={refundDraft.q}
             onChange={(e) => setRefundDraft({ ...refundDraft, q: e.target.value })}
           />
           <select
             className="filter-button"
-            aria-label="Lọc theo trạng thái"
+            aria-label={t("Lọc theo trạng thái")}
             value={refundDraft.status}
             onChange={(e) => applyRefundFilters({ ...refundDraft, status: e.target.value as RefundRequestStatus | "" })}
           >
-            <option value="pending">Chờ xử lý</option>
-            <option value="approved">Đã hoàn tiền</option>
-            <option value="rejected">Không chấp nhận</option>
-            <option value="">Tất cả trạng thái</option>
+            <option value="pending">{t("Chờ xử lý")}</option>
+            <option value="approved">{t("Đã hoàn tiền")}</option>
+            <option value="rejected">{t("Không chấp nhận")}</option>
+            <option value="">{t("Tất cả trạng thái")}</option>
           </select>
           <DateRangeFilter
-            label="Lọc theo ngày gửi yêu cầu"
+            label={t("Lọc theo ngày gửi yêu cầu")}
             value={refundDraft.range}
             onChange={(range) => applyRefundFilters({ ...refundDraft, range })}
           />
           <label className="admin-filter-range">
-            <span>Số tiền (đ)</span>
+            <span>{t("Số tiền (đ)")}</span>
             <input
               className="filter-button"
               type="number"
               min={0}
               step={1000}
               inputMode="numeric"
-              placeholder="Từ"
-              aria-label="Số tiền từ (đồng)"
+              placeholder={t("Từ")}
+              aria-label={t("Số tiền từ (đồng)")}
               value={refundDraft.minAmount}
               onChange={(e) => setRefundDraft({ ...refundDraft, minAmount: e.target.value })}
             />
@@ -326,26 +330,26 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
               min={0}
               step={1000}
               inputMode="numeric"
-              placeholder="Đến"
-              aria-label="Số tiền đến (đồng)"
+              placeholder={t("Đến")}
+              aria-label={t("Số tiền đến (đồng)")}
               value={refundDraft.maxAmount}
               onChange={(e) => setRefundDraft({ ...refundDraft, maxAmount: e.target.value })}
             />
           </label>
-          <button className="button button-primary admin-filter-submit" type="submit">Lọc</button>
+          <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
           {hasRefundSearch(refundFilter) && (
             <button
               className="link-inline"
               type="button"
               onClick={() => applyRefundFilters({ ...DEFAULT_REFUND_FILTERS, status: refundDraft.status })}
             >
-              Xóa bộ lọc
+              {t("Xóa bộ lọc")}
             </button>
           )}
         </form>
         {notice && (
           <p className={notice.tone === "ok" ? "admin-notice" : "admin-notice error"} role={notice.tone === "ok" ? "status" : "alert"}>
-            {notice.text}
+            {t(notice.text)}
           </p>
         )}
         <div className="risk-list">
@@ -353,74 +357,74 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
             <article>
               {hasRefundSearch(refundFilter) ? (
                 <p className="table-muted">
-                  Không có yêu cầu nào khớp bộ lọc.{" "}
+                  {t("Không có yêu cầu nào khớp bộ lọc.")}{" "}
                   <button className="link-inline" type="button" onClick={() => applyRefundFilters({ ...DEFAULT_REFUND_FILTERS, status: refundFilter.status })}>
-                    Xóa bộ lọc
+                    {t("Xóa bộ lọc")}
                   </button>
                 </p>
               ) : refundFilter.status === "pending" ? (
                 <p className="table-muted">
-                  Không còn yêu cầu hoàn tiền nào đang chờ xử lý.{" "}
+                  {t("Không còn yêu cầu hoàn tiền nào đang chờ xử lý.")}{" "}
                   <button className="link-inline" type="button" onClick={() => applyRefundFilters({ ...DEFAULT_REFUND_FILTERS, status: "" })}>
-                    Xem tất cả yêu cầu
+                    {t("Xem tất cả yêu cầu")}
                   </button>
                 </p>
               ) : (
-                <p className="table-muted">Chưa có yêu cầu hoàn tiền nào ở trạng thái này.</p>
+                <p className="table-muted">{t("Chưa có yêu cầu hoàn tiền nào ở trạng thái này.")}</p>
               )}
             </article>
           ) : (
             refunds.map((r) => (
               <article key={r.id}>
                 <span className={`report-status ${r.status === "pending" ? "pending" : r.status === "approved" ? "resolved" : "dismissed"}`}>
-                  {REFUND_STATUS_LABEL[r.status]}
+                  {t(REFUND_STATUS_LABEL[r.status])}
                 </span>
                 <div>
                   <div className="request-head">
-                    <h3>{r.donation?.campaign?.title ?? "Chiến dịch"}</h3>
+                    <h3>{r.donation?.campaign?.title ?? t("Chiến dịch")}</h3>
                     <strong className="request-amount num">{formatVnd(Number(r.donation?.amount ?? 0))}</strong>
                   </div>
                   <ul className="request-meta">
-                    <li><span>Gửi lúc</span> {formatDateTime(r.createdAt)}</li>
-                    <li><span>Người yêu cầu</span> {r.user?.name ?? "Người dùng"}</li>
+                    <li><span>{t("Gửi lúc")}</span> {formatDateTime(r.createdAt)}</li>
+                    <li><span>{t("Người yêu cầu")}</span> {r.user?.name ?? t("Người dùng")}</li>
                     {r.user?.email && <li><span>Email</span> {r.user.email}</li>}
                   </ul>
-                  <p className="report-quote">{r.reason}</p>
+                  <p className="report-quote">{t(r.reason)}</p>
                   {needsManualRefund(r.donation?.paymentMethod) && (
                     <div className="refund-bank-info">
-                      <span className="refund-manual-tag">Hoàn thủ công qua chuyển khoản</span>
+                      <span className="refund-manual-tag">{t("Hoàn thủ công qua chuyển khoản")}</span>
                       {r.bankAccountNumber ? (
                         <dl className="bank-grid">
-                          <div><dt>Ngân hàng</dt><dd>{r.bankName}</dd></div>
-                          <div><dt>Số tài khoản</dt><dd className="mono">{r.bankAccountNumber}</dd></div>
-                          <div><dt>Chủ tài khoản</dt><dd>{r.bankAccountName}</dd></div>
-                          {r.donation?.transferCode && <div><dt>Mã ủng hộ</dt><dd className="mono">{r.donation.transferCode}</dd></div>}
+                          <div><dt>{t("Ngân hàng")}</dt><dd>{r.bankName}</dd></div>
+                          <div><dt>{t("Số tài khoản")}</dt><dd className="mono">{r.bankAccountNumber}</dd></div>
+                          <div><dt>{t("Chủ tài khoản")}</dt><dd>{r.bankAccountName}</dd></div>
+                          {r.donation?.transferCode && <div><dt>{t("Mã ủng hộ")}</dt><dd className="mono">{r.donation.transferCode}</dd></div>}
                         </dl>
                       ) : (
-                        <span className="table-muted">Người ủng hộ chưa khai tài khoản nhận hoàn</span>
+                        <span className="table-muted">{t("Người ủng hộ chưa khai tài khoản nhận hoàn")}</span>
                       )}
                     </div>
                   )}
                   {r.status === "approved" && r.donation?.refundReference && (
                     <small>
-                      <b>{REFUND_METHOD_LABEL[r.donation.refundMethod ?? ""] ?? "Mã hoàn"}:</b>{" "}
+                      <b>{t(REFUND_METHOD_LABEL[r.donation.refundMethod ?? ""] ?? t("Mã hoàn"))}:</b>{" "}
                       <span className="mono">{r.donation.refundReference}</span>
                       {r.donation.refundProofUrl && (
-                        <> · <a href={r.donation.refundProofUrl} target="_blank" rel="noreferrer">chứng từ</a></>
+                        <> · <a href={r.donation.refundProofUrl} target="_blank" rel="noreferrer">{t("chứng từ")}</a></>
                       )}
                     </small>
                   )}
                   {r.adminNotes && (
                     <small>
-                      <b>{r.adminNotes.startsWith("Tự động:") ? "Hệ thống tự hoàn:" : "Ghi chú quản trị:"}</b> {r.adminNotes.replace(/^Tự động:\s*/, "")}
+                      <b>{r.adminNotes.startsWith("Tự động:") ? t("Hệ thống tự hoàn:") : t("Ghi chú quản trị:")}</b> {r.adminNotes.replace(/^Tự động:\s*/, "")}
                     </small>
                   )}
                 </div>
                 <div className="risk-actions">
                   {r.status === "pending" && (
                     <>
-                      <button className="resolve" type="button" disabled={busy === r.id} onClick={() => decide(r, true)}>Duyệt hoàn tiền</button>
-                      <button type="button" disabled={busy === r.id} onClick={() => decide(r, false)}>Từ chối</button>
+                      <button className="resolve" type="button" disabled={busy === r.id} onClick={() => decide(r, true)}>{t("Duyệt hoàn tiền")}</button>
+                      <button type="button" disabled={busy === r.id} onClick={() => decide(r, false)}>{t("Từ chối")}</button>
                     </>
                   )}
                 </div>
@@ -435,8 +439,8 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
       <section className="admin-card admin-table-card" id="doi-soat">
         <div className="card-heading">
           <div>
-            <p className="eyebrow">Tài chính</p>
-            <h2>{report ? `Kỳ ${viDay(report.from)} – ${viDay(report.to)}` : "Đối soát giao dịch"}</h2>
+            <p className="eyebrow">{t("Tài chính")}</p>
+            <h2>{report ? t("Kỳ {v1} – {v2}", { v1: viDay(report.from), v2: viDay(report.to) }) : t("Đối soát giao dịch")}</h2>
           </div>
           <div className="risk-heading-actions">
             <button
@@ -444,14 +448,14 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
               type="button"
               disabled={busy === "export"}
               onClick={exportCsv}
-              title="Xuất đối soát theo khoảng ngày đang chọn"
+              title={t("Xuất đối soát theo khoảng ngày đang chọn")}
             >
-              <Icon name="document" size={15} /> {busy === "export" ? "Đang xuất…" : "Xuất CSV"}
+              <Icon name="document" size={15} /> {busy === "export" ? t("Đang xuất…") : t("Xuất CSV")}
             </button>
           </div>
         </div>
         <form className="admin-filter-bar" onSubmit={runReport}>
-          <div className="recon-presets" role="group" aria-label="Chọn nhanh kỳ đối soát">
+          <div className="recon-presets" role="group" aria-label={t("Chọn nhanh kỳ đối soát")}>
             {RECON_PRESETS.map((preset) => {
               const [presetFrom, presetTo] = preset.range();
               const active = presetFrom === from && presetTo === to;
@@ -463,41 +467,41 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
                   aria-pressed={active}
                   onClick={() => applyPreset([presetFrom, presetTo])}
                 >
-                  {preset.label}
+                  {t(preset.label)}
                 </button>
               );
             })}
           </div>
           <div className="admin-filter-range recon-dates">
-            <input className="filter-button" type="date" aria-label="Từ ngày" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+            <input className="filter-button" type="date" aria-label={t("Từ ngày")} value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
             <span aria-hidden="true">–</span>
-            <input className="filter-button" type="date" aria-label="Đến ngày" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+            <input className="filter-button" type="date" aria-label={t("Đến ngày")} value={to} min={from} onChange={(e) => setTo(e.target.value)} />
           </div>
-          <button className="button button-primary admin-filter-submit" type="submit">Xem đối soát</button>
+          <button className="button button-primary admin-filter-submit" type="submit">{t("Xem đối soát")}</button>
           {report && (
             <>
               <input
                 className="filter-button admin-filter-search"
                 type="search"
-                placeholder="Tìm theo tên chiến dịch…"
-                aria-label="Tìm chiến dịch trong bảng đối soát"
+                placeholder={t("Tìm theo tên chiến dịch…")}
+                aria-label={t("Tìm chiến dịch trong bảng đối soát")}
                 value={reconQuery}
                 onChange={(e) => { setReconQuery(e.target.value); setReportPage(0); }}
               />
               <select
                 className="filter-button"
-                aria-label="Lọc kết quả đối soát"
+                aria-label={t("Lọc kết quả đối soát")}
                 value={reconFilter}
                 onChange={(e) => { setReconFilter(e.target.value as ReconFilter); setReportPage(0); }}
               >
-                <option value="">Tất cả chiến dịch</option>
-                <option value="mismatch">Chỉ chiến dịch lệch sổ</option>
-                <option value="match">Chỉ chiến dịch khớp</option>
-                <option value="refunded">Có hoàn tiền trong kỳ</option>
+                <option value="">{t("Tất cả chiến dịch")}</option>
+                <option value="mismatch">{t("Chỉ chiến dịch lệch sổ")}</option>
+                <option value="match">{t("Chỉ chiến dịch khớp")}</option>
+                <option value="refunded">{t("Có hoàn tiền trong kỳ")}</option>
               </select>
               {(reconQuery || reconFilter) && (
                 <button className="link-inline" type="button" onClick={() => { setReconQuery(""); setReconFilter(""); setReportPage(0); }}>
-                  Xóa bộ lọc
+                  {t("Xóa bộ lọc")}
                 </button>
               )}
             </>
@@ -507,55 +511,55 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
         {report && (
           <>
             <dl className="recon-totals">
-              <div><dt>Đã xác nhận</dt><dd className="num">{formatVnd(report.totals.completedAmount)}</dd><dd className="stat-meta">{report.totals.completedCount.toLocaleString("vi-VN")} giao dịch</dd></div>
-              <div><dt>Đã hoàn</dt><dd className="num">{formatVnd(report.totals.refundedAmount)}</dd><dd className="stat-meta">{report.totals.refundedCount.toLocaleString("vi-VN")} giao dịch</dd></div>
-              <div><dt>Ròng trong kỳ</dt><dd className="num">{formatVnd(report.totals.netAmount)}</dd><dd className="stat-meta">Đã xác nhận trừ đã hoàn</dd></div>
-              <div className={report.mismatches ? "is-alert" : undefined}><dt>Chiến dịch lệch sổ</dt><dd className={report.mismatches ? "recon-bad" : "recon-ok"}>{report.mismatches}</dd><dd className="stat-meta">{report.mismatches ? "Số trên chiến dịch khác sổ giao dịch" : "Mọi chiến dịch khớp sổ"}</dd></div>
+              <div><dt>{t("Đã xác nhận")}</dt><dd className="num">{formatVnd(report.totals.completedAmount)}</dd><dd className="stat-meta">{report.totals.completedCount.toLocaleString("vi-VN")} {t("giao dịch")}</dd></div>
+              <div><dt>{t("Đã hoàn")}</dt><dd className="num">{formatVnd(report.totals.refundedAmount)}</dd><dd className="stat-meta">{report.totals.refundedCount.toLocaleString("vi-VN")} {t("giao dịch")}</dd></div>
+              <div><dt>{t("Ròng trong kỳ")}</dt><dd className="num">{formatVnd(report.totals.netAmount)}</dd><dd className="stat-meta">{t("Đã xác nhận trừ đã hoàn")}</dd></div>
+              <div className={report.mismatches ? "is-alert" : undefined}><dt>{t("Chiến dịch lệch sổ")}</dt><dd className={report.mismatches ? "recon-bad" : "recon-ok"}>{report.mismatches}</dd><dd className="stat-meta">{report.mismatches ? t("Số trên chiến dịch khác sổ giao dịch") : t("Mọi chiến dịch khớp sổ")}</dd></div>
             </dl>
             <div className="table-scroll">
               <table>
                 <thead>
                   <tr className="recon-groups">
-                    <th rowSpan={2}>Chiến dịch</th>
-                    <th colSpan={3} title="Chỉ tính giao dịch trong khoảng ngày đang chọn">Trong kỳ</th>
-                    <th colSpan={3} className="recon-ledger" title="Tính từ khi chiến dịch bắt đầu, không phụ thuộc khoảng ngày">
-                      Lũy kế · kiểm tra khớp sổ
+                    <th rowSpan={2}>{t("Chiến dịch")}</th>
+                    <th colSpan={3} title={t("Chỉ tính giao dịch trong khoảng ngày đang chọn")}>{t("Trong kỳ")}</th>
+                    <th colSpan={3} className="recon-ledger" title={t("Tính từ khi chiến dịch bắt đầu, không phụ thuộc khoảng ngày")}>
+                      {t("Lũy kế · kiểm tra khớp sổ")}
                     </th>
                   </tr>
                   <tr>
-                    <th className="num">Xác nhận</th>
-                    <th className="num">Hoàn</th>
-                    <th className="num">Ròng</th>
-                    <th className="num recon-ledger" title="Số tiền và lượt ủng hộ đang ghi trên chiến dịch">Trên chiến dịch</th>
-                    <th className="num" title="Tính lại từ các giao dịch đã xác nhận">Theo sổ giao dịch</th>
-                    <th>Trạng thái</th>
+                    <th className="num">{t("Xác nhận")}</th>
+                    <th className="num">{t("Hoàn")}</th>
+                    <th className="num">{t("Ròng")}</th>
+                    <th className="num recon-ledger" title={t("Số tiền và lượt ủng hộ đang ghi trên chiến dịch")}>{t("Trên chiến dịch")}</th>
+                    <th className="num" title={t("Tính lại từ các giao dịch đã xác nhận")}>{t("Theo sổ giao dịch")}</th>
+                    <th>{t("Trạng thái")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {reconRows.length === 0 ? (
-                    <tr><td colSpan={7} className="table-muted">{report.campaigns.length === 0 ? "Không có giao dịch trong kỳ." : "Không có chiến dịch nào khớp bộ lọc."}</td></tr>
+                    <tr><td colSpan={7} className="table-muted">{report.campaigns.length === 0 ? t("Không có giao dịch trong kỳ.") : t("Không có chiến dịch nào khớp bộ lọc.")}</td></tr>
                   ) : (
                     pageSlice(reconRows, reportPage).map((c) => (
                       <tr key={c.campaignId}>
-                        <td><b>{c.title}</b></td>
+                        <td><b>{t(c.title)}</b></td>
                         <td className="num">{formatVnd(c.completedAmount)}</td>
                         <td className="num">{c.refundedAmount > 0 ? formatVnd(c.refundedAmount) : <span className="table-muted">—</span>}</td>
                         <td className="num">{formatVnd(c.netAmount)}</td>
-                        <td className="num recon-ledger">{formatVnd(c.recordedAmount)}<small>{c.recordedBackers} lượt</small></td>
-                        <td className="num">{formatVnd(c.ledgerAmount)}<small>{c.ledgerBackers} lượt</small></td>
+                        <td className="num recon-ledger">{formatVnd(c.recordedAmount)}<small>{c.recordedBackers} {t("lượt")}</small></td>
+                        <td className="num">{formatVnd(c.ledgerAmount)}<small>{c.ledgerBackers} {t("lượt")}</small></td>
                         <td>
                           {c.mismatch ? (
                             <>
-                              <span className="tag tag-red">Lệch</span>
-                              <small className="recon-diff" title="Số ghi trên chiến dịch so với sổ giao dịch">
+                              <span className="tag tag-red">{t("Lệch")}</span>
+                              <small className="recon-diff" title={t("Số ghi trên chiến dịch so với sổ giao dịch")}>
                                 {[
                                   Math.abs(c.recordedAmount - c.ledgerAmount) > 0.5 && signed(c.recordedAmount - c.ledgerAmount, formatVnd),
-                                  c.recordedBackers !== c.ledgerBackers && signed(c.recordedBackers - c.ledgerBackers, (n) => `${n} lượt`),
+                                  c.recordedBackers !== c.ledgerBackers && signed(c.recordedBackers - c.ledgerBackers, (n) => t("{n} lượt", { n })),
                                 ].filter(Boolean).join(" · ")}
                               </small>
                             </>
                           ) : (
-                            <span className="tag tag-green">Khớp</span>
+                            <span className="tag tag-green">{t("Khớp")}</span>
                           )}
                         </td>
                       </tr>
@@ -565,7 +569,7 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
               </table>
             </div>
             <Pagination page={reportPage} total={reconRows.length} onChange={setReportPage} />
-            <p className="risk-footnote"><Icon name="shield" size={15} /> File CSV giả danh người ủng hộ (mã NUH-…), không chứa tên/email; mỗi lần xuất được ghi nhật ký.</p>
+            <p className="risk-footnote"><Icon name="shield" size={15} /> {t("File CSV giả danh người ủng hộ (mã NUH-…), không chứa tên/email; mỗi lần xuất được ghi nhật ký.")}</p>
           </>
         )}
       </section>

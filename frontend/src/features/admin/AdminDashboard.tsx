@@ -86,6 +86,8 @@ import {
 import { useAuthUser } from "@/lib/auth";
 import { formatCurrency } from "@/lib/data/campaigns";
 import { paymentMethodLabel } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
+import type { Translator } from "@/lib/i18n/translate";
 
 const DONATION_STATUS_LABEL: Record<AdminDonation["status"], string> = {
   pending: "Chờ xử lý",
@@ -131,28 +133,28 @@ const BACKUP_STALE_DAYS = 7;
 type NavBadge = { text: string; title: string; tone?: "warn" };
 
 /** Badge cho từng mục sidebar; null = không có việc cần xử lý. */
-function navBadge(slug: string, counts: AdminNavCounts | null): NavBadge | null {
+function navBadge(slug: string, counts: AdminNavCounts | null, t: Translator): NavBadge | null {
   if (!counts) return null;
   const numeric = (value: number, title: string): NavBadge | null =>
     value > 0 ? { text: value > 99 ? "99+" : String(value), title: `${value} ${title}` } : null;
   switch (slug) {
     case "cho-duyet":
-      return numeric(counts.pendingCampaigns, "chiến dịch chờ duyệt");
+      return numeric(counts.pendingCampaigns, t("chiến dịch chờ duyệt"));
     case "to-chuc":
-      return numeric(counts.pendingOrganizations, "hồ sơ tổ chức chờ xác minh");
+      return numeric(counts.pendingOrganizations, t("hồ sơ tổ chức chờ xác minh"));
     case "rui-ro":
-      return numeric(counts.openRisks, "cảnh báo rủi ro chưa xử lý");
+      return numeric(counts.openRisks, t("cảnh báo rủi ro chưa xử lý"));
     case "bao-cao":
-      return numeric(counts.openReports + counts.reportedComments, "báo cáo vi phạm và bình luận bị báo cáo cần xử lý");
+      return numeric(counts.openReports + counts.reportedComments, t("báo cáo vi phạm và bình luận bị báo cáo cần xử lý"));
     case "giao-dich":
-      return numeric(counts.stalePendingSepay, "giao dịch SePay chờ quá 30 phút, nên đối soát");
+      return numeric(counts.stalePendingSepay, t("giao dịch SePay chờ quá 30 phút, nên đối soát"));
     case "hoan-rut-tien":
-      return numeric(counts.pendingRefunds, "yêu cầu hoàn tiền chờ xử lý");
+      return numeric(counts.pendingRefunds, t("yêu cầu hoàn tiền chờ xử lý"));
     case "doi-soat":
-      return numeric(counts.ledgerMismatches, "chiến dịch lệch sổ (lũy kế)");
+      return numeric(counts.ledgerMismatches, t("chiến dịch lệch sổ (lũy kế)"));
     case "cai-dat": {
       // Mục Cài đặt chứa phần Sao lưu: nhắc khi lâu chưa sao lưu.
-      const backup = backupBadge(counts);
+      const backup = backupBadge(counts, t);
       return backup ? { ...backup, tone: "warn" } : null;
     }
     default:
@@ -161,30 +163,30 @@ function navBadge(slug: string, counts: AdminNavCounts | null): NavBadge | null 
 }
 
 /** Số việc chờ của từng tab trong mục gộp. */
-function tabBadges(section: string, counts: AdminNavCounts | null): Record<string, TabBadge> {
+function tabBadges(section: string, counts: AdminNavCounts | null, t: Translator): Record<string, TabBadge> {
   if (!counts) return {};
   const numeric = (value: number, title: string): TabBadge =>
     value > 0 ? { text: value > 99 ? "99+" : String(value), title: `${value} ${title}` } : null;
   switch (section) {
     case "bao-cao":
       return {
-        "vi-pham": numeric(counts.openReports, "báo cáo vi phạm cần xử lý"),
-        "binh-luan": numeric(counts.reportedComments, "bình luận đang bị báo cáo"),
+        "vi-pham": numeric(counts.openReports, t("báo cáo vi phạm cần xử lý")),
+        "binh-luan": numeric(counts.reportedComments, t("bình luận đang bị báo cáo")),
       };
     case "hoan-rut-tien":
-      return { "hoan-tien": numeric(counts.pendingRefunds, "yêu cầu hoàn tiền chờ xử lý") };
+      return { "hoan-tien": numeric(counts.pendingRefunds, t("yêu cầu hoàn tiền chờ xử lý")) };
     case "cai-dat":
-      return { "sao-luu": backupBadge(counts) };
+      return { "sao-luu": backupBadge(counts, t) };
     default:
       return {};
   }
 }
 
 /** Nhắc sao lưu (dùng cho mục "Cài đặt" trên sidebar và tab "Sao lưu" bên trong). */
-function backupBadge(counts: AdminNavCounts | null): { text: string; title: string } | null {
+function backupBadge(counts: AdminNavCounts | null, t: Translator): { text: string; title: string } | null {
   if (!counts) return null;
-  if (counts.daysSinceBackup === null) return { text: "!", title: "Chưa từng sao lưu dữ liệu" };
-  return counts.daysSinceBackup >= BACKUP_STALE_DAYS ? { text: "!", title: `Đã ${counts.daysSinceBackup} ngày chưa sao lưu` } : null;
+  if (counts.daysSinceBackup === null) return { text: "!", title: t("Chưa từng sao lưu dữ liệu") };
+  return counts.daysSinceBackup >= BACKUP_STALE_DAYS ? { text: "!", title: t("Đã {daysSinceBackup} ngày chưa sao lưu", { daysSinceBackup: counts.daysSinceBackup }) } : null;
 }
 
 /** Tiêu đề thẻ: "{số} {danh từ} {trạng thái đang lọc}", thay cho tên trang lặp lại. */
@@ -216,8 +218,8 @@ const DONATION_COUNT_LABEL: Record<string, string> = {
   flagged: "có cảnh báo rủi ro",
 };
 
-function countTitle(total: number, noun: string, status: string, labels: Record<string, string>): string {
-  const suffix = labels[status];
+function countTitle(total: number, noun: string, status: string, labels: Record<string, string>, t: Translator): string {
+  const suffix = labels[status] ? t(labels[status]) : "";
   return `${total.toLocaleString("vi-VN")} ${noun}${suffix ? ` ${suffix}` : ""}`;
 }
 
@@ -228,9 +230,9 @@ function money(value: number | string): string {
 const DAY_MS = 86_400_000;
 
 /** "hôm nay" / "N ngày trước": hồ sơ đã nằm trong hàng chờ bao lâu. */
-function waitingLabel(value: string): string {
+function waitingLabel(value: string, t: Translator): string {
   const days = Math.floor((Date.now() - new Date(value).getTime()) / DAY_MS);
-  return days <= 0 ? "hôm nay" : `${days} ngày trước`;
+  return days <= 0 ? t("hôm nay") : t("{days} ngày trước", { days });
 }
 
 /** Cam kết với chủ dự án: hồ sơ được phản hồi trong 24–48 giờ (khớp `REVIEW_SLA_HOURS` ở backend). */
@@ -244,11 +246,11 @@ function reviewOverdue(campaign: AdminCampaign): boolean {
 }
 
 /** Chiến dịch chưa gây quỹ mà sắp tới (≤ 7 ngày) hoặc đã qua ngày kết thúc: cần duyệt gấp. */
-function endDateWarning(campaign: AdminCampaign): string | null {
+function endDateWarning(campaign: AdminCampaign, t: Translator): string | null {
   if (!["pending", "needs_info"].includes(campaign.status)) return null;
   const days = Math.ceil((new Date(campaign.endDate).getTime() - Date.now()) / DAY_MS);
-  if (days <= 0) return "Đã quá ngày kết thúc";
-  return days <= 7 ? `Còn ${days} ngày` : null;
+  if (days <= 0) return t("Đã quá ngày kết thúc");
+  return days <= 7 ? t("Còn {days} ngày", { days }) : null;
 }
 
 /** Ngày kèm giờ:phút, dùng cho giao dịch (đối soát, phát hiện giao dịch dồn dập). */
@@ -282,37 +284,37 @@ function formatTimestamp(): string {
   return `${hours}:${minutes} · ${day}/${month}/${now.getFullYear()}`;
 }
 
-function evidenceSummary(evidences: Record<string, number>): string {
+function evidenceSummary(evidences: Record<string, number>, t: Translator): string {
   const parts: string[] = [];
   if (evidences.contribution_count_1h) {
-    parts.push(`${evidences.contribution_count_1h} giao dịch từ cùng một tài khoản trong 1 giờ`);
+    parts.push(t("{contribution_count_1h} giao dịch từ cùng một tài khoản trong 1 giờ", { contribution_count_1h: evidences.contribution_count_1h }));
   }
   if (evidences.failed_payment_count) {
-    parts.push(`${evidences.failed_payment_count} thanh toán thất bại`);
+    parts.push(t("{failed_payment_count} thanh toán thất bại", { failed_payment_count: evidences.failed_payment_count }));
   }
   if (evidences.total_payment_count) {
-    parts.push(`${evidences.total_payment_count} giao dịch`);
+    parts.push(t("{total_payment_count} giao dịch", { total_payment_count: evidences.total_payment_count }));
   }
   if (evidences.amount_z_score) {
     parts.push(`z = ${evidences.amount_z_score}`);
   }
   if (evidences.near_duplicate_receipts) {
-    parts.push(`${evidences.near_duplicate_receipts} ảnh chứng từ gần giống ảnh đã dùng`);
+    parts.push(t("{near_duplicate_receipts} ảnh chứng từ gần giống ảnh đã dùng", { near_duplicate_receipts: evidences.near_duplicate_receipts }));
   }
   // Dấu hiệu tài khoản clone cam kết thổi phồng (pledge-integrity).
   const pct = (value: number) => `${Math.round(value * 100)}%`;
-  if (evidences.backers_shared_ip_owner) parts.push(`${evidences.backers_shared_ip_owner} người cam kết chung IP với chủ dự án`);
-  if (evidences.backers_same_bank_owner) parts.push(`${evidences.backers_same_bank_owner} người cam kết trùng tài khoản ngân hàng với chủ dự án`);
-  if ((evidences.backers_shared_ip_max_group ?? 0) >= 3) parts.push(`${evidences.backers_shared_ip_max_group} người cam kết dùng chung một IP`);
+  if (evidences.backers_shared_ip_owner) parts.push(t("{backers_shared_ip_owner} người cam kết chung IP với chủ dự án", { backers_shared_ip_owner: evidences.backers_shared_ip_owner }));
+  if (evidences.backers_same_bank_owner) parts.push(t("{backers_same_bank_owner} người cam kết trùng tài khoản ngân hàng với chủ dự án", { backers_same_bank_owner: evidences.backers_same_bank_owner }));
+  if ((evidences.backers_shared_ip_max_group ?? 0) >= 3) parts.push(t("{backers_shared_ip_max_group} người cam kết dùng chung một IP", { backers_shared_ip_max_group: evidences.backers_shared_ip_max_group }));
   if (evidences.integrity_backer_count) {
-    if ((evidences.new_account_backer_ratio ?? 0) >= 0.5) parts.push(`${pct(evidences.new_account_backer_ratio)} người cam kết là tài khoản mới`);
-    if ((evidences.single_campaign_backer_ratio ?? 0) >= 0.8) parts.push(`${pct(evidences.single_campaign_backer_ratio)} chưa ủng hộ dự án nào khác`);
-    if ((evidences.pledge_burst_ratio ?? 0) >= 0.6) parts.push(`${pct(evidences.pledge_burst_ratio)} cam kết dồn trong 1 giờ`);
+    if ((evidences.new_account_backer_ratio ?? 0) >= 0.5) parts.push(t("{v1} người cam kết là tài khoản mới", { v1: pct(evidences.new_account_backer_ratio) }));
+    if ((evidences.single_campaign_backer_ratio ?? 0) >= 0.8) parts.push(t("{v1} chưa ủng hộ dự án nào khác", { v1: pct(evidences.single_campaign_backer_ratio) }));
+    if ((evidences.pledge_burst_ratio ?? 0) >= 0.6) parts.push(t("{v1} cam kết dồn trong 1 giờ", { v1: pct(evidences.pledge_burst_ratio) }));
   }
   if ((evidences.payment_requested_count ?? 0) >= 3 && evidences.unpaid_pledge_ratio) {
-    parts.push(`${pct(evidences.unpaid_pledge_ratio)} cam kết không được thanh toán`);
+    parts.push(t("{v1} cam kết không được thanh toán", { v1: pct(evidences.unpaid_pledge_ratio) }));
   }
-  return parts.length > 0 ? parts.join(" · ") : "chưa có dữ liệu chi tiết";
+  return parts.length > 0 ? parts.join(" · ") : t("chưa có dữ liệu chi tiết");
 }
 
 const RISK_METHOD_TEXT: Record<AdminRiskAlert["method"], string> = {
@@ -384,6 +386,7 @@ async function loadPage<T>(
 }
 
 export function AdminDashboard() {
+  const t = useT();
   const user = useAuthUser();
   const isAdmin = user?.role === "admin";
   const dialog = useDialog();
@@ -510,7 +513,7 @@ export function AdminDashboard() {
         setError(null);
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Không kết nối được hệ thống");
+        setError(err instanceof Error ? err.message : t("Không kết nối được hệ thống"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -518,7 +521,7 @@ export function AdminDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin]);
+  }, [isAdmin, t]);
 
   // Cả hạng mục đã ngừng nhận dự án mới vẫn có chiến dịch cũ cần lọc được.
   useEffect(() => {
@@ -549,7 +552,7 @@ export function AdminDashboard() {
     try {
       setOverview(await fetchAdminOverview(months));
     } catch (err) {
-      showActionError(err, "Không tải được biểu đồ dòng tiền");
+      showActionError(err, t("Không tải được biểu đồ dòng tiền"));
     } finally {
       setChartLoading(false);
     }
@@ -583,7 +586,7 @@ export function AdminDashboard() {
     const minGoal = goalParam(filters.minGoal);
     const maxGoal = goalParam(filters.maxGoal);
     if (minGoal !== undefined && maxGoal !== undefined && minGoal > maxGoal) {
-      setError("Mục tiêu \"từ\" không được lớn hơn mục tiêu \"đến\"");
+      setError(t("Mục tiêu \"từ\" không được lớn hơn mục tiêu \"đến\""));
       return;
     }
     try {
@@ -603,7 +606,7 @@ export function AdminDashboard() {
       );
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được danh sách chiến dịch");
+      setError(err instanceof Error ? err.message : t("Không tải được danh sách chiến dịch"));
     }
   }
 
@@ -617,7 +620,7 @@ export function AdminDashboard() {
     const minAmount = amountParam(filters.minAmount);
     const maxAmount = amountParam(filters.maxAmount);
     if (minAmount !== undefined && maxAmount !== undefined && minAmount > maxAmount) {
-      setError("Số tiền \"từ\" không được lớn hơn số tiền \"đến\"");
+      setError(t("Số tiền \"từ\" không được lớn hơn số tiền \"đến\""));
       return;
     }
     const search = { q: filters.q.trim() || undefined, minAmount, maxAmount };
@@ -632,7 +635,7 @@ export function AdminDashboard() {
       );
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được danh sách giao dịch");
+      setError(err instanceof Error ? err.message : t("Không tải được danh sách giao dịch"));
     }
   }
 
@@ -656,7 +659,7 @@ export function AdminDashboard() {
       );
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được danh sách người dùng");
+      setError(err instanceof Error ? err.message : t("Không tải được danh sách người dùng"));
     }
   }
 
@@ -670,14 +673,13 @@ export function AdminDashboard() {
     const next = !campaign.isFeatured;
     if (next) {
       const confirmed = await dialog.confirm({
-        title: "Đặt dự án nổi bật",
+        title: t("Đặt dự án nổi bật"),
         message: (
           <>
-            Đưa <b>{campaign.title}</b> lên mục Dự án nổi bật ở trang chủ. Trang chủ chỉ hiện 3 dự án được chọn gần nhất, nên một dự án
-            nổi bật khác có thể bị đẩy khỏi trang chủ.
+            {t("Đưa")} <b>{t(campaign.title)}</b> {t("lên mục Dự án nổi bật ở trang chủ. Trang chủ chỉ hiện 3 dự án được chọn gần nhất, nên một dự án nổi bật khác có thể bị đẩy khỏi trang chủ.")}
           </>
         ),
-        confirmLabel: "Đặt nổi bật",
+        confirmLabel: t("Đặt nổi bật"),
       });
       if (!confirmed) return;
     }
@@ -687,10 +689,10 @@ export function AdminDashboard() {
       await setCampaignFeatured(campaign.id, next);
       await loadCampaigns(campaignFilter, campaignPaging.page);
       showNotice(next
-        ? `Đã đưa "${campaign.title}" vào mục Dự án nổi bật ở trang chủ.`
-        : `Đã bỏ "${campaign.title}" khỏi mục Dự án nổi bật.`);
+        ? t("Đã đưa \"{title}\" vào mục Dự án nổi bật ở trang chủ.", { title: campaign.title })
+        : t("Đã bỏ \"{title}\" khỏi mục Dự án nổi bật.", { title: campaign.title }));
     } catch (err) {
-      showActionError(err, "Không cập nhật được mục nổi bật");
+      showActionError(err, t("Không cập nhật được mục nổi bật"));
     } finally {
       setBusy(null);
     }
@@ -701,49 +703,48 @@ export function AdminDashboard() {
     let reason: string | undefined;
     if (status === "paused") {
       const result = await dialog.prompt({
-        title: "Tạm dừng chiến dịch",
+        title: t("Tạm dừng chiến dịch"),
         message: (
           <>
-            Chiến dịch <b>{campaign.title}</b> sẽ ngừng nhận ủng hộ cho tới khi được cho tiếp tục.
-            Chủ dự án và người ủng hộ nhận thông báo kèm lý do.
+            {t("Chiến dịch")} <b>{t(campaign.title)}</b> {t("sẽ ngừng nhận ủng hộ cho tới khi được cho tiếp tục. Chủ dự án và người ủng hộ nhận thông báo kèm lý do.")}
           </>
         ),
-        label: "Lý do tạm dừng (công khai cho chủ dự án và người ủng hộ)",
-        placeholder: "VD: Đang xác minh chứng từ chi tiêu theo báo cáo của cộng đồng…",
+        label: t("Lý do tạm dừng (công khai cho chủ dự án và người ủng hộ)"),
+        placeholder: t("VD: Đang xác minh chứng từ chi tiêu theo báo cáo của cộng đồng…"),
         maxLength: 1000,
-        confirmLabel: "Tạm dừng",
+        confirmLabel: t("Tạm dừng"),
         tone: "danger",
       });
       if (!result) return;
       reason = result.value;
     } else if (status === "ended") {
       const confirmed = await dialog.confirm({
-        title: "Kết thúc chiến dịch",
+        title: t("Kết thúc chiến dịch"),
         message: (
           <>
-            Chiến dịch <b>{campaign.title}</b> sẽ đóng hẳn và không nhận thêm ủng hộ. Thao tác không hoàn tác được.
+            {t("Chiến dịch")} <b>{t(campaign.title)}</b> {t("sẽ đóng hẳn và không nhận thêm ủng hộ. Thao tác không hoàn tác được.")}
           </>
         ),
-        confirmLabel: "Kết thúc chiến dịch",
+        confirmLabel: t("Kết thúc chiến dịch"),
         tone: "danger",
       });
       if (!confirmed) return;
     } else if (needsReason) {
       const asking = status === "needs_info";
       const result = await dialog.prompt({
-        title: asking ? "Yêu cầu bổ sung hồ sơ" : "Từ chối chiến dịch",
+        title: asking ? t("Yêu cầu bổ sung hồ sơ") : t("Từ chối chiến dịch"),
         message: (
           <>
-            Chiến dịch <b>{campaign.title}</b>.{" "}
+            {t("Chiến dịch")} <b>{t(campaign.title)}</b>.{" "}
             {asking
-              ? "Chủ dự án sẽ nhận thông báo kèm ghi chú này và có thể chỉnh sửa rồi gửi duyệt lại."
-              : "Chủ dự án sẽ nhận thông báo kèm lý do từ chối."}
+              ? t("Chủ dự án sẽ nhận thông báo kèm ghi chú này và có thể chỉnh sửa rồi gửi duyệt lại.")
+              : t("Chủ dự án sẽ nhận thông báo kèm lý do từ chối.")}
           </>
         ),
-        label: asking ? "Ghi chú bổ sung (gửi cho chủ dự án)" : "Lý do từ chối (gửi cho chủ dự án)",
-        placeholder: asking ? "VD: Bổ sung báo giá thiết bị và xác nhận của địa phương…" : "VD: Hồ sơ chưa chứng minh được nguồn lực thực hiện…",
+        label: asking ? t("Ghi chú bổ sung (gửi cho chủ dự án)") : t("Lý do từ chối (gửi cho chủ dự án)"),
+        placeholder: asking ? t("VD: Bổ sung báo giá thiết bị và xác nhận của địa phương…") : t("VD: Hồ sơ chưa chứng minh được nguồn lực thực hiện…"),
         maxLength: 1000,
-        confirmLabel: asking ? "Gửi yêu cầu bổ sung" : "Từ chối chiến dịch",
+        confirmLabel: asking ? t("Gửi yêu cầu bổ sung") : t("Từ chối chiến dịch"),
         tone: asking ? "default" : "danger",
       });
       if (!result) return;
@@ -753,14 +754,14 @@ export function AdminDashboard() {
       const confirmed = await dialog.confirm(
         status === "approved"
           ? {
-            title: campaign.status === "needs_info" ? "Duyệt lại chiến dịch" : "Duyệt chiến dịch",
-            message: <>Chủ dự án sẽ được báo và tự bấm <b>Phát hành</b> để đưa <b>{campaign.title}</b> lên trang khám phá. Thời gian gây quỹ tính từ lúc phát hành.</>,
-            confirmLabel: "Duyệt",
+            title: campaign.status === "needs_info" ? t("Duyệt lại chiến dịch") : t("Duyệt chiến dịch"),
+            message: <>{t("Chủ dự án sẽ được báo và tự bấm")} <b>{t("Phát hành")}</b> {t("để đưa")} <b>{t(campaign.title)}</b> {t("lên trang khám phá. Thời gian gây quỹ tính từ lúc phát hành.")}</>,
+            confirmLabel: t("Duyệt"),
           }
           : {
-            title: "Cho chiến dịch tiếp tục",
-            message: <>Chiến dịch <b>{campaign.title}</b> sẽ nhận ủng hộ trở lại ngay sau khi xác nhận.</>,
-            confirmLabel: "Cho tiếp tục",
+            title: t("Cho chiến dịch tiếp tục"),
+            message: <>{t("Chiến dịch")} <b>{t(campaign.title)}</b> {t("sẽ nhận ủng hộ trở lại ngay sau khi xác nhận.")}</>,
+            confirmLabel: t("Cho tiếp tục"),
           },
       );
       if (!confirmed) return;
@@ -774,11 +775,11 @@ export function AdminDashboard() {
         loadCampaigns(campaignFilter, campaignPaging.page),
         reloadOverview(),
       ]);
-      showNotice(`Đã cập nhật trạng thái chiến dịch "${campaign.title}".`);
+      showNotice(t("Đã cập nhật trạng thái chiến dịch \"{title}\".", { title: campaign.title }));
     } catch (err) {
       // Thông báo lỗi nằm ở trang, bị modal hồ sơ che mất: đóng hồ sơ để admin thấy lỗi.
       setReviewing(null);
-      showActionError(err, "Không cập nhật được chiến dịch");
+      showActionError(err, t("Không cập nhật được chiến dịch"));
     } finally {
       setBusy(null);
     }
@@ -790,26 +791,26 @@ export function AdminDashboard() {
     let reason: string | undefined;
     if (next === "banned") {
       const result = await dialog.prompt({
-        title: "Khóa tài khoản",
+        title: t("Khóa tài khoản"),
         message: (
           <>
-            Tài khoản <b>{adminUser.name}</b> ({adminUser.email}) sẽ bị đăng xuất ngay trên mọi thiết bị và không đăng nhập được cho tới khi mở khóa.
+            {t("Tài khoản")} <b>{adminUser.name}</b> ({adminUser.email}{t(") sẽ bị đăng xuất ngay trên mọi thiết bị và không đăng nhập được cho tới khi mở khóa.")}
           </>
         ),
-        label: "Lý do khóa (lưu nhật ký kiểm toán)",
-        placeholder: "VD: Đăng nhiều bình luận spam, mạo danh tổ chức từ thiện…",
+        label: t("Lý do khóa (lưu nhật ký kiểm toán)"),
+        placeholder: t("VD: Đăng nhiều bình luận spam, mạo danh tổ chức từ thiện…"),
         minLength: 5,
         maxLength: 500,
-        confirmLabel: "Khóa tài khoản",
+        confirmLabel: t("Khóa tài khoản"),
         tone: "danger",
       });
       if (!result) return;
       reason = result.value;
     } else {
       const confirmed = await dialog.confirm({
-        title: "Mở khóa tài khoản",
-        message: <>Tài khoản <b>{adminUser.name}</b> sẽ hoạt động trở lại bình thường.</>,
-        confirmLabel: "Mở khóa",
+        title: t("Mở khóa tài khoản"),
+        message: <>{t("Tài khoản")} <b>{adminUser.name}</b> {t("sẽ hoạt động trở lại bình thường.")}</>,
+        confirmLabel: t("Mở khóa"),
       });
       if (!confirmed) return;
     }
@@ -820,11 +821,11 @@ export function AdminDashboard() {
       await Promise.all([loadUsers(userFilter, userPaging.page), reloadOverview()]);
       showNotice(
         next === "banned"
-          ? `Đã khóa tài khoản ${adminUser.name}.`
-          : `Đã mở khóa tài khoản ${adminUser.name}.`,
+          ? t("Đã khóa tài khoản {name}.", { name: adminUser.name })
+          : t("Đã mở khóa tài khoản {name}.", { name: adminUser.name }),
       );
     } catch (err) {
-      showActionError(err, "Không cập nhật được tài khoản");
+      showActionError(err, t("Không cập nhật được tài khoản"));
     } finally {
       setBusy(null);
     }
@@ -846,7 +847,7 @@ export function AdminDashboard() {
       );
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được cảnh báo rủi ro");
+      setError(err instanceof Error ? err.message : t("Không tải được cảnh báo rủi ro"));
     }
   }
 
@@ -864,11 +865,11 @@ export function AdminDashboard() {
       await Promise.all([loadRisks(riskFilter, riskPaging.page), reloadOverview()]);
       showNotice(
         result.aiAvailable
-          ? `Đã quét ${result.scanned} chiến dịch, phát hiện ${result.flagged} cảnh báo (AI service khả dụng).`
-          : `Đã quét ${result.scanned} chiến dịch bằng luật dự phòng (AI service không khả dụng), phát hiện ${result.flagged} cảnh báo.`,
+          ? t("Đã quét {scanned} chiến dịch, phát hiện {flagged} cảnh báo (AI service khả dụng).", { scanned: result.scanned, flagged: result.flagged })
+          : t("Đã quét {scanned} chiến dịch bằng luật dự phòng (AI service không khả dụng), phát hiện {flagged} cảnh báo.", { scanned: result.scanned, flagged: result.flagged }),
       );
     } catch (err) {
-      showActionError(err, "Không quét được cảnh báo");
+      showActionError(err, t("Không quét được cảnh báo"));
     } finally {
       setBusy(null);
     }
@@ -877,20 +878,20 @@ export function AdminDashboard() {
   async function handleRiskDecision(alert: AdminRiskAlert, status: RiskStatus) {
     const resolving = status === "resolved";
     const result = await dialog.prompt({
-      title: resolving ? "Xác nhận đã xử lý cảnh báo" : "Bỏ qua cảnh báo",
+      title: resolving ? t("Xác nhận đã xử lý cảnh báo") : t("Bỏ qua cảnh báo"),
       message: (
         <>
-          Cảnh báo về {riskEntityLabel(alert)} <b>{alert.entityName}</b>.{" "}
+          {t("Cảnh báo về")} {riskEntityLabel(alert)} <b>{alert.entityName}</b>.{" "}
           {resolving
-            ? "Ghi rõ đã kiểm tra gì và xử lý ra sao (vd. tạm dừng chiến dịch, yêu cầu bổ sung giấy tờ)."
-            : "Ghi rõ vì sao cảnh báo này không đáng lo (vd. đã xác minh danh tính, số liệu bất thường có lý do)."}
+            ? t("Ghi rõ đã kiểm tra gì và xử lý ra sao (vd. tạm dừng chiến dịch, yêu cầu bổ sung giấy tờ).")
+            : t("Ghi rõ vì sao cảnh báo này không đáng lo (vd. đã xác minh danh tính, số liệu bất thường có lý do).")}
         </>
       ),
-      label: "Lý do (lưu nhật ký kiểm toán)",
-      placeholder: resolving ? "VD: Đã gọi xác minh chủ dự án, yêu cầu bổ sung hóa đơn…" : "VD: Lượt ủng hộ tăng đột biến do được báo chí đưa tin…",
+      label: t("Lý do (lưu nhật ký kiểm toán)"),
+      placeholder: resolving ? t("VD: Đã gọi xác minh chủ dự án, yêu cầu bổ sung hóa đơn…") : t("VD: Lượt ủng hộ tăng đột biến do được báo chí đưa tin…"),
       minLength: 5,
       maxLength: 1000,
-      confirmLabel: resolving ? "Xác nhận đã xử lý" : "Bỏ qua cảnh báo",
+      confirmLabel: resolving ? t("Xác nhận đã xử lý") : t("Bỏ qua cảnh báo"),
     });
     if (!result) return;
     setBusy(alert.id);
@@ -900,11 +901,11 @@ export function AdminDashboard() {
       await Promise.all([loadRisks(riskFilter, riskPaging.page), reloadOverview()]);
       showNotice(
         status === "resolved"
-          ? `Đã xác nhận cảnh báo "${alert.entityName}".`
-          : `Đã bỏ qua cảnh báo "${alert.entityName}".`,
+          ? t("Đã xác nhận cảnh báo \"{entityName}\".", { entityName: alert.entityName })
+          : t("Đã bỏ qua cảnh báo \"{entityName}\".", { entityName: alert.entityName }),
       );
     } catch (err) {
-      showActionError(err, "Không cập nhật được cảnh báo");
+      showActionError(err, t("Không cập nhật được cảnh báo"));
     } finally {
       setBusy(null);
     }
@@ -925,7 +926,7 @@ export function AdminDashboard() {
       );
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được báo cáo vi phạm");
+      setError(err instanceof Error ? err.message : t("Không tải được báo cáo vi phạm"));
     }
   }
 
@@ -936,7 +937,7 @@ export function AdminDashboard() {
   }
 
   async function handleReportDecision(report: CampaignReport, status: ReviewStatus) {
-    const title = report.campaign?.title ?? "chiến dịch";
+    const title = report.campaign?.title ?? t("chiến dịch");
     let adminNotes: string | undefined;
     let pauseCampaign = false;
     let hideReportedComment = false;
@@ -946,22 +947,22 @@ export function AdminDashboard() {
       const canHideComment = resolving && Boolean(report.commentId) && report.comment?.status === "visible";
       const canPause = resolving && !canHideComment && report.campaign?.status === "active";
       const result = await dialog.prompt({
-        title: resolving ? "Xác nhận vi phạm" : "Bỏ qua báo cáo",
+        title: resolving ? t("Xác nhận vi phạm") : t("Bỏ qua báo cáo"),
         message: (
           <>
-            Báo cáo về <b>{title}</b>. Ghi chú được lưu vào nhật ký kiểm toán
-            {resolving ? " và dùng làm căn cứ xử lý." : "."}
+            {t("Báo cáo về")} <b>{title}</b>{t(". Ghi chú được lưu vào nhật ký kiểm toán")}
+            {resolving ? t(" và dùng làm căn cứ xử lý.") : "."}
           </>
         ),
-        label: resolving ? "Kết luận vi phạm" : "Lý do bỏ qua",
+        label: resolving ? t("Kết luận vi phạm") : t("Lý do bỏ qua"),
         minLength: MIN_REPORT_NOTES,
         maxLength: 1000,
-        confirmLabel: resolving ? "Xác nhận vi phạm" : "Bỏ qua báo cáo",
+        confirmLabel: resolving ? t("Xác nhận vi phạm") : t("Bỏ qua báo cáo"),
         tone: resolving ? "danger" : "default",
         checkbox: canHideComment
-          ? { label: "Ẩn bình luận bị báo cáo khỏi trang dự án", hint: "Tác giả nhận thông báo kèm kết luận này.", defaultChecked: true }
+          ? { label: t("Ẩn bình luận bị báo cáo khỏi trang dự án"), hint: t("Tác giả nhận thông báo kèm kết luận này."), defaultChecked: true }
           : canPause
-            ? { label: "Tạm dừng chiến dịch để chủ dự án giải trình", hint: "Có thể cho chiến dịch tiếp tục sau khi đã giải trình." }
+            ? { label: t("Tạm dừng chiến dịch để chủ dự án giải trình"), hint: t("Có thể cho chiến dịch tiếp tục sau khi đã giải trình.") }
             : undefined,
       });
       if (!result) return;
@@ -983,13 +984,13 @@ export function AdminDashboard() {
       await Promise.all(reloads);
       showNotice(
         status === "reviewing"
-          ? `Đã chuyển báo cáo về "${title}" sang đang xem xét.`
+          ? t("Đã chuyển báo cáo về \"{title}\" sang đang xem xét.", { title })
           : status === "resolved"
-            ? `Đã xác nhận vi phạm "${title}"${pauseCampaign ? " và tạm dừng chiến dịch" : ""}${hideReportedComment ? " và ẩn bình luận" : ""}.`
-            : `Đã bỏ qua báo cáo về "${title}".`,
+            ? t("Đã xác nhận vi phạm \"{title}\"{extra}.", { title, extra: `${pauseCampaign ? t(" và tạm dừng chiến dịch") : ""}${hideReportedComment ? t(" và ẩn bình luận") : ""}` })
+            : t("Đã bỏ qua báo cáo về \"{title}\".", { title }),
       );
     } catch (err) {
-      showActionError(err, "Không cập nhật được báo cáo");
+      showActionError(err, t("Không cập nhật được báo cáo"));
     } finally {
       setBusy(null);
     }
@@ -1002,16 +1003,16 @@ export function AdminDashboard() {
       const result = await syncSepayDonation(donation.id);
       if (result.applied) {
         await Promise.all([loadDonations(donationFilter, donationPaging.page), reloadOverview()]);
-        showNotice(`SePay xác nhận đã thu ${money(donation.amount)} — đã ghi nhận khoản ủng hộ.`);
+        showNotice(t("SePay xác nhận đã thu {v1} — đã ghi nhận khoản ủng hộ.", { v1: money(donation.amount) }));
       } else {
         showNotice(
           result.sepayStatus
-            ? `SePay báo trạng thái ${result.sepayStatus}: chưa thu tiền hoặc số tiền không khớp, không thay đổi gì.`
-            : "SePay không có đơn này hoặc giao dịch không cần đối soát.",
+            ? t("SePay báo trạng thái {sepayStatus}: chưa thu tiền hoặc số tiền không khớp, không thay đổi gì.", { sepayStatus: result.sepayStatus })
+            : t("SePay không có đơn này hoặc giao dịch không cần đối soát."),
         );
       }
     } catch (err) {
-      showActionError(err, "Không đối soát được với SePay");
+      showActionError(err, t("Không đối soát được với SePay"));
     } finally {
       setBusy(null);
     }
@@ -1020,10 +1021,10 @@ export function AdminDashboard() {
   async function handleDirectRefund(donation: AdminDonation) {
     if (needsManualRefund(donation.paymentMethod)) {
       const manual = await openManualRefund({
-        title: "Hoàn tiền trực tiếp (thủ công)",
+        title: t("Hoàn tiền trực tiếp (thủ công)"),
         amount: money(donation.amount),
-        notesLabel: "Lý do hoàn tiền (lưu nhật ký và gửi người ủng hộ)",
-        confirmLabel: "Đã chuyển khoản — ghi nhận hoàn",
+        notesLabel: t("Lý do hoàn tiền (lưu nhật ký và gửi người ủng hộ)"),
+        confirmLabel: t("Đã chuyển khoản — ghi nhận hoàn"),
         bank: null,
         transferCode: donation.transferCode,
       });
@@ -1036,26 +1037,25 @@ export function AdminDashboard() {
           proofMediaId: manual.proofMediaId,
         });
         await Promise.all([loadDonations(donationFilter, donationPaging.page), reloadOverview()]);
-        showNotice(`Đã ghi nhận hoàn ${money(donation.amount)} qua chuyển khoản (mã ${manual.transferReference}).`);
+        showNotice(t("Đã ghi nhận hoàn {v1} qua chuyển khoản (mã {transferReference}).", { v1: money(donation.amount), transferReference: manual.transferReference }));
       } catch (err) {
-        showActionError(err, "Không hoàn được giao dịch");
+        showActionError(err, t("Không hoàn được giao dịch"));
       } finally {
         setBusy(null);
       }
       return;
     }
     const result = await dialog.prompt({
-      title: "Hoàn tiền trực tiếp",
+      title: t("Hoàn tiền trực tiếp"),
       message: (
         <>
-          Hoàn <b>{money(donation.amount)}</b> cho khoản ủng hộ vào <b>{donation.campaign?.title ?? "chiến dịch"}</b> qua cổng
-          thanh toán. Số tiền của chiến dịch sẽ giảm tương ứng; thao tác không hoàn tác được.
+          {t("Hoàn")} <b>{money(donation.amount)}</b> {t("cho khoản ủng hộ vào")} <b>{donation.campaign?.title ?? t("chiến dịch")}</b> {t("qua cổng thanh toán. Số tiền của chiến dịch sẽ giảm tương ứng; thao tác không hoàn tác được.")}
         </>
       ),
-      label: "Lý do hoàn tiền (lưu nhật ký và gửi người ủng hộ)",
+      label: t("Lý do hoàn tiền (lưu nhật ký và gửi người ủng hộ)"),
       minLength: 5,
       maxLength: 500,
-      confirmLabel: "Hoàn tiền",
+      confirmLabel: t("Hoàn tiền"),
       tone: "danger",
     });
     if (!result) return;
@@ -1065,9 +1065,9 @@ export function AdminDashboard() {
     try {
       await refundDonationDirectly(donation.id, input);
       await Promise.all([loadDonations(donationFilter, donationPaging.page), reloadOverview()]);
-      showNotice(`Đã hoàn ${money(donation.amount)} qua cổng thanh toán sandbox.`);
+      showNotice(t("Đã hoàn {v1} qua cổng thanh toán sandbox.", { v1: money(donation.amount) }));
     } catch (err) {
-      showActionError(err, "Không hoàn được giao dịch");
+      showActionError(err, t("Không hoàn được giao dịch"));
     } finally {
       setBusy(null);
     }
@@ -1089,7 +1089,7 @@ export function AdminDashboard() {
       );
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được bình luận");
+      setError(err instanceof Error ? err.message : t("Không tải được bình luận"));
     }
   }
 
@@ -1104,12 +1104,12 @@ export function AdminDashboard() {
     let reason = "";
     if (hiding) {
       const result = await dialog.prompt({
-        title: "Ẩn bình luận",
-        message: <>Bình luận của <b>{comment.user?.name ?? "người dùng"}</b> sẽ không còn hiển thị trên trang dự án.</>,
-        label: "Lý do ẩn (gửi cho tác giả và lưu vào nhật ký)",
+        title: t("Ẩn bình luận"),
+        message: <>{t("Bình luận của")} <b>{comment.user?.name ?? t("người dùng")}</b> {t("sẽ không còn hiển thị trên trang dự án.")}</>,
+        label: t("Lý do ẩn (gửi cho tác giả và lưu vào nhật ký)"),
         minLength: 5,
         maxLength: 500,
-        confirmLabel: "Ẩn bình luận",
+        confirmLabel: t("Ẩn bình luận"),
         tone: "danger",
       });
       if (!result) return;
@@ -1121,9 +1121,9 @@ export function AdminDashboard() {
       if (hiding) await hideComment(comment.id, reason);
       else await unhideComment(comment.id);
       await Promise.all([loadComments(commentFilter, commentPaging.page), refreshNavCounts()]);
-      showNotice(hiding ? "Đã ẩn bình luận và thông báo cho tác giả." : "Đã hiện lại bình luận.");
+      showNotice(hiding ? t("Đã ẩn bình luận và thông báo cho tác giả.") : t("Đã hiện lại bình luận."));
     } catch (err) {
-      showActionError(err, "Không cập nhật được bình luận");
+      showActionError(err, t("Không cập nhật được bình luận"));
     } finally {
       setBusy(null);
     }
@@ -1133,9 +1133,9 @@ export function AdminDashboard() {
     if (report.status === "resolved" || report.status === "dismissed") {
       return (
         <span>
-          {REPORT_STATUS_LABEL[report.status]}
-          {report.campaignPaused ? " · đã tạm dừng chiến dịch" : ""}
-          {report.commentHidden ? " · đã ẩn bình luận" : ""}
+          {t(REPORT_STATUS_LABEL[report.status])}
+          {report.campaignPaused ? t(" · đã tạm dừng chiến dịch") : ""}
+          {report.commentHidden ? t(" · đã ẩn bình luận") : ""}
           {report.resolvedAt ? ` · ${formatDate(report.resolvedAt)}` : ""}
         </span>
       );
@@ -1145,14 +1145,14 @@ export function AdminDashboard() {
       <div className="risk-actions">
         {report.status === "pending" && (
           <button type="button" disabled={disabled} onClick={() => handleReportDecision(report, "reviewing")}>
-            Nhận xem xét
+            {t("Nhận xem xét")}
           </button>
         )}
         <button className="resolve" type="button" disabled={disabled} onClick={() => handleReportDecision(report, "resolved")}>
-          Xác nhận vi phạm
+          {t("Xác nhận vi phạm")}
         </button>
         <button type="button" disabled={disabled} onClick={() => handleReportDecision(report, "dismissed")}>
-          Không vi phạm
+          {t("Không vi phạm")}
         </button>
       </div>
     );
@@ -1161,29 +1161,29 @@ export function AdminDashboard() {
   // Cảnh báo cũ còn lưu cả luật điểm 0: chỉ hiện luật thực sự kích hoạt, nặng nhất trước
   const riskReasonSummary = (alert: AdminRiskAlert) => {
     const active = alert.reasons.filter((reason) => reason.weight > 0).sort((a, b) => b.weight - a.weight);
-    return active.length > 0 ? active.map((reason) => reason.label).join(" · ") : "không có luật nào vượt ngưỡng";
+    return active.length > 0 ? active.map((reason) => reason.label).join(" · ") : t("không có luật nào vượt ngưỡng");
   };
 
   const riskEntityLabel = (alert: AdminRiskAlert) =>
-    alert.entityType === "campaign" ? "chiến dịch" : "tài khoản";
+    alert.entityType === "campaign" ? t("chiến dịch") : t("tài khoản");
 
   const riskActions = (alert: AdminRiskAlert) => {
     if (alert.status !== "open") {
-      return <span>{RISK_STATUS_LABEL[alert.status]}</span>;
+      return <span>{t(RISK_STATUS_LABEL[alert.status])}</span>;
     }
     const disabled = busy === alert.id;
     return (
       <div className="risk-actions">
         {alert.entityType === "campaign" && (
           <button type="button" onClick={() => setSuspectCampaign({ id: alert.entityId, title: alert.entityName })}>
-            Tài khoản nghi vấn
+            {t("Tài khoản nghi vấn")}
           </button>
         )}
         <button className="resolve" type="button" disabled={disabled} onClick={() => handleRiskDecision(alert, "resolved")}>
-          Xác nhận đã xử lý
+          {t("Xác nhận đã xử lý")}
         </button>
         <button type="button" disabled={disabled} onClick={() => handleRiskDecision(alert, "dismissed")}>
-          Bỏ qua
+          {t("Bỏ qua")}
         </button>
       </div>
     );
@@ -1200,11 +1200,11 @@ export function AdminDashboard() {
     };
     const refundable = donation.status === "completed";
     const syncable = donation.paymentMethod === "sepay" && ["pending", "expired", "cancelled"].includes(donation.status);
-    if (!refundable && !syncable) return <span className="table-muted">Không cần thao tác</span>;
+    if (!refundable && !syncable) return <span className="table-muted">{t("Không cần thao tác")}</span>;
     return (
       <div className="admin-actions">
-        {syncable && <button type="button" disabled={busy === donation.id} onClick={run(handleSepaySync)}>Đối soát SePay</button>}
-        {refundable && <button type="button" disabled={busy === donation.id} onClick={run(handleDirectRefund)}>Hoàn tiền</button>}
+        {syncable && <button type="button" disabled={busy === donation.id} onClick={run(handleSepaySync)}>{t("Đối soát SePay")}</button>}
+        {refundable && <button type="button" disabled={busy === donation.id} onClick={run(handleDirectRefund)}>{t("Hoàn tiền")}</button>}
       </div>
     );
   };
@@ -1213,38 +1213,38 @@ export function AdminDashboard() {
     const disabled = busy === campaign.id;
     if (isOwnCampaign(campaign)) {
       return ["pending", "approved", "needs_info", "paused"].includes(campaign.status)
-        ? <span className="table-muted">Chiến dịch của bạn: cần quản trị viên khác duyệt</span>
+        ? <span className="table-muted">{t("Chiến dịch của bạn: cần quản trị viên khác duyệt")}</span>
         : null;
     }
     if (campaign.status === "pending") {
       return (
         <div className="admin-actions">
           <button className="approve" type="button" disabled={disabled} onClick={() => handleModerate(campaign, "approved")}>
-            Duyệt
+            {t("Duyệt")}
           </button>
           <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "needs_info")}>
-            Bổ sung
+            {t("Bổ sung")}
           </button>
           <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "rejected")}>
-            Từ chối
+            {t("Từ chối")}
           </button>
         </div>
       );
     }
     // Phát hành là quyền của chủ dự án (POST /campaigns/:id/publish); admin chỉ duyệt.
     if (campaign.status === "approved") {
-      return <span className="table-muted">Chờ chủ dự án phát hành</span>;
+      return <span className="table-muted">{t("Chờ chủ dự án phát hành")}</span>;
     }
     // Server chỉ cho needs_info quay lại pending khi chủ dự án sửa và gửi duyệt lại
     // (MODERATE_TRANSITIONS), nên admin không có thao tác ở trạng thái này.
     if (campaign.status === "needs_info") {
-      return <span className="table-muted">Chờ chủ dự án bổ sung và gửi duyệt lại</span>;
+      return <span className="table-muted">{t("Chờ chủ dự án bổ sung và gửi duyệt lại")}</span>;
     }
     if (campaign.status === "paused") {
       return (
         <div className="admin-actions">
           <button className="approve" type="button" disabled={disabled} onClick={() => handleModerate(campaign, "active")}>
-            Cho tiếp tục
+            {t("Cho tiếp tục")}
           </button>
         </div>
       );
@@ -1254,10 +1254,10 @@ export function AdminDashboard() {
       return (
         <div className="admin-actions">
           <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "paused")}>
-            Tạm dừng
+            {t("Tạm dừng")}
           </button>
           <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "ended")}>
-            Kết thúc
+            {t("Kết thúc")}
           </button>
         </div>
       );
@@ -1266,7 +1266,7 @@ export function AdminDashboard() {
       return (
         <div className="admin-actions">
           <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "ended")}>
-            Đóng chiến dịch
+            {t("Đóng chiến dịch")}
           </button>
         </div>
       );
@@ -1278,11 +1278,11 @@ export function AdminDashboard() {
     return (
       <main className="container gate">
         <span className="gate-icon"><Icon name="shield" size={28} /></span>
-        <h1>Đăng nhập để vào trang quản trị</h1>
-        <p>Chỉ tài khoản quản trị viên được truy cập trang này.</p>
+        <h1>{t("Đăng nhập để vào trang quản trị")}</h1>
+        <p>{t("Chỉ tài khoản quản trị viên được truy cập trang này.")}</p>
         <div className="gate-actions">
-          <Link className="button button-primary" href="/dang-nhap?next=/admin">Đăng nhập</Link>
-          <Link className="button button-outline" href="/du-an">Xem dự án</Link>
+          <Link className="button button-primary" href="/dang-nhap?next=/admin">{t("Đăng nhập")}</Link>
+          <Link className="button button-outline" href="/du-an">{t("Xem dự án")}</Link>
         </div>
       </main>
     );
@@ -1292,10 +1292,10 @@ export function AdminDashboard() {
     return (
       <main className="container gate">
         <span className="gate-icon"><Icon name="shield" size={28} /></span>
-        <h1>Không có quyền truy cập</h1>
-        <p>Tài khoản này không phải quản trị viên.</p>
+        <h1>{t("Không có quyền truy cập")}</h1>
+        <p>{t("Tài khoản này không phải quản trị viên.")}</p>
         <div className="gate-actions">
-          <Link className="button button-outline" href="/">Về trang chủ</Link>
+          <Link className="button button-outline" href="/">{t("Về trang chủ")}</Link>
         </div>
       </main>
     );
@@ -1304,7 +1304,7 @@ export function AdminDashboard() {
   if (loading) {
     return (
       <main className="container gate" aria-live="polite">
-        <p className="hint">Đang tải dữ liệu quản trị…</p>
+        <p className="hint">{t("Đang tải dữ liệu quản trị…")}</p>
       </main>
     );
   }
@@ -1342,9 +1342,9 @@ export function AdminDashboard() {
           }}
         >
           <div className="admin-brand">
-            <Link className="logo" href="/" aria-label="Góp Mầm – Trang chủ">
+            <Link className="logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
               <LogoMark className="logo-mark" />
-              <span className="logo-text">GÓP <b>MẦM</b></span>
+              <span className="logo-text">{t("GÓP")} <b>{t("MẦM")}</b></span>
             </Link>
           </div>
           {/* Chỉ màn hẹp (không rê chuột được) mới cần nút trình đơn trong dải icon */}
@@ -1354,35 +1354,35 @@ export function AdminDashboard() {
               type="button"
               aria-controls="admin-sidebar"
               aria-expanded={sidebarOpen}
-              aria-label={sidebarOpen ? "Thu gọn thanh điều hướng" : "Mở rộng thanh điều hướng"}
+              aria-label={sidebarOpen ? t("Thu gọn thanh điều hướng") : t("Mở rộng thanh điều hướng")}
               onClick={() => setSidebarOpen((value) => !value)}
             >
               <Icon name={sidebarOpen ? "x" : "menu"} size={22} />
             </button>
           )}
-          <nav aria-label="Điều hướng quản trị">
+          <nav aria-label={t("Điều hướng quản trị")}>
             {ADMIN_SECTION_GROUPS.map((group) => (
               <div className="admin-nav-group" key={group.label ?? "chung"}>
-                {group.label && <p className="admin-nav-label">{group.label}</p>}
+                {group.label && <p className="admin-nav-label">{t(group.label)}</p>}
                 {group.sections.map((item) => {
-                  const badge = navBadge(item.slug, navCounts);
+                  const badge = navBadge(item.slug, navCounts, t);
                   return (
                     <Link
                       className={item.slug === view ? "active" : undefined}
                       aria-current={item.slug === view ? "page" : undefined}
                       href={adminHref(item.slug)}
                       key={item.slug}
-                      title={item.label}
+                      title={t(item.label)}
                     >
-                      <Icon name={item.icon} size={19} /> <span>{item.label}</span>
-                      {badge && <i className={badge.tone === "warn" ? "is-warn" : undefined} title={badge.title}>{badge.text}</i>}
+                      <Icon name={item.icon} size={19} /> <span>{t(item.label)}</span>
+                      {badge && <i className={badge.tone === "warn" ? "is-warn" : undefined} title={badge.title}>{t(badge.text)}</i>}
                     </Link>
                   );
                 })}
               </div>
             ))}
-            <button className="admin-logout" type="button" title="Đăng xuất" onClick={logout}>
-              <Icon name="logout" size={19} /> <span>Đăng xuất</span>
+            <button className="admin-logout" type="button" title={t("Đăng xuất")} onClick={logout}>
+              <Icon name="logout" size={19} /> <span>{t("Đăng xuất")}</span>
             </button>
           </nav>
         </aside>
@@ -1390,17 +1390,17 @@ export function AdminDashboard() {
         <div className="admin-content" id="tong-quan">
           <header className="admin-content-header">
             <div className="admin-content-title">
-              <p className="eyebrow">Bảng điều khiển</p>
-              <h1>{section.title}</h1>
-              <span>Dữ liệu cập nhật lúc {formatTimestamp()}</span>
+              <p className="eyebrow">{t("Bảng điều khiển")}</p>
+              <h1>{t(section.title)}</h1>
+              <span>{t("Dữ liệu cập nhật lúc")} {formatTimestamp()}</span>
             </div>
             {/* Khu quản trị không dùng header của site: lối ra trang công khai, thông báo và tài khoản nằm ở đây */}
             <div className="admin-topbar-actions">
               <Link className="button button-outline button-sm" href="/" target="_blank" rel="noopener">
-                Xem trang công khai <Icon name="arrow-right" size={15} />
+                {t("Xem trang công khai")} <Icon name="arrow-right" size={15} />
               </Link>
               <NotificationBell />
-              <Link className="admin-account" href="/ho-so" title="Cài đặt tài khoản">
+              <Link className="admin-account" href="/ho-so" title={t("Cài đặt tài khoản")}>
                 <span>{user.name.charAt(0).toUpperCase()}</span>
                 <b>{user.name}</b>
               </Link>
@@ -1409,8 +1409,8 @@ export function AdminDashboard() {
 
           {error && (
             <div className="admin-notice error" role="alert">
-              <Icon name="bell" size={16} /> <span>{error} — dữ liệu hiển thị có thể chưa đầy đủ.</span>
-              <button className="admin-notice-close" type="button" aria-label="Đóng thông báo" onClick={() => setError(null)}>
+              <Icon name="bell" size={16} /> <span>{error} {t("— dữ liệu hiển thị có thể chưa đầy đủ.")}</span>
+              <button className="admin-notice-close" type="button" aria-label={t("Đóng thông báo")} onClick={() => setError(null)}>
                 <Icon name="x" size={16} />
               </button>
             </div>
@@ -1420,61 +1420,61 @@ export function AdminDashboard() {
               className={notice.tone === "error" ? "admin-notice error" : "admin-notice"}
               role={notice.tone === "error" ? "alert" : "status"}
             >
-              <Icon name={notice.tone === "error" ? "bell" : "check"} size={16} /> <span>{notice.text}</span>
-              <button className="admin-notice-close" type="button" aria-label="Đóng thông báo" onClick={() => setNotice(null)}>
+              <Icon name={notice.tone === "error" ? "bell" : "check"} size={16} /> <span>{t(notice.text)}</span>
+              <button className="admin-notice-close" type="button" aria-label={t("Đóng thông báo")} onClick={() => setNotice(null)}>
                 <Icon name="x" size={16} />
               </button>
             </div>
           )}
 
-          <SectionTabBar section={view} value={tab} onSelect={selectTab} badges={tabBadges(view, navCounts)} />
+          <SectionTabBar section={view} value={tab} onSelect={selectTab} badges={tabBadges(view, navCounts, t)} />
 
           {view === "" && (
             <>
           <section className="admin-stat-grid">
             <article>
               <span className="stat-icon blue"><Icon name="users" /></span>
-              <div><small>Tài khoản</small><strong>{overview?.users.total.toLocaleString("vi-VN") ?? "—"}</strong><em>+{overview?.users.newThisMonth ?? 0} tháng này · {overview?.users.owners ?? 0} chủ dự án</em></div>
+              <div><small>{t("Tài khoản")}</small><strong>{overview?.users.total.toLocaleString("vi-VN") ?? "—"}</strong><em>+{overview?.users.newThisMonth ?? 0} {t("tháng này ·")} {overview?.users.owners ?? 0} {t("chủ dự án")}</em></div>
             </article>
             <article>
               <span className="stat-icon orange"><Icon name="rocket" /></span>
-              <div><small>Chiến dịch</small><strong>{overview?.campaigns.total.toLocaleString("vi-VN") ?? "—"}</strong><em>{pendingCount} đang chờ duyệt</em></div>
+              <div><small>{t("Chiến dịch")}</small><strong>{overview?.campaigns.total.toLocaleString("vi-VN") ?? "—"}</strong><em>{pendingCount} {t("đang chờ duyệt")}</em></div>
             </article>
             <article>
               <span className="stat-icon green"><Icon name="wallet" /></span>
-              <div><small>Tài trợ đã xác minh</small><strong>{overview ? money(overview.donations.completedAmount) : "—"}</strong><em>{overview?.donations.completed ?? 0} giao dịch thành công</em></div>
+              <div><small>{t("Tài trợ đã xác minh")}</small><strong>{overview ? money(overview.donations.completedAmount) : "—"}</strong><em>{overview?.donations.completed ?? 0} {t("giao dịch thành công")}</em></div>
             </article>
             <article>
               <span className="stat-icon red"><Icon name="shield" /></span>
-              <div><small>Cảnh báo AI</small><strong>{overview?.risks.open.toLocaleString("vi-VN") ?? "—"}</strong><em>{overview?.risks.high ?? 0} mức ưu tiên cao · chờ xử lý</em></div>
+              <div><small>{t("Cảnh báo AI")}</small><strong>{overview?.risks.open.toLocaleString("vi-VN") ?? "—"}</strong><em>{overview?.risks.high ?? 0} {t("mức ưu tiên cao · chờ xử lý")}</em></div>
             </article>
             <article>
               <span className="stat-icon yellow"><Icon name="chart" /></span>
-              <div><small>Tỷ lệ thành công</small><strong>{Math.round((overview?.successRate ?? 0) * 100)}%</strong><em>{overview?.campaigns.success ?? 0} đạt mục tiêu / {overview?.campaigns.failed ?? 0} thất bại</em></div>
+              <div><small>{t("Tỷ lệ thành công")}</small><strong>{Math.round((overview?.successRate ?? 0) * 100)}%</strong><em>{overview?.campaigns.success ?? 0} {t("đạt mục tiêu /")} {overview?.campaigns.failed ?? 0} {t("thất bại")}</em></div>
             </article>
           </section>
 
           <div className="admin-primary-grid">
             <section className="admin-card admin-chart-card">
               <div className="card-heading">
-                <div><p className="eyebrow">Dòng tiền đã xác minh</p><h2>Tài trợ theo tháng ({chartMonths} tháng)</h2></div>
+                <div><p className="eyebrow">{t("Dòng tiền đã xác minh")}</p><h2>{t("Tài trợ theo tháng (")}{chartMonths} {t("tháng)")}</h2></div>
                 <select
                   className="filter-button"
-                  aria-label="Chọn số tháng hiển thị trên biểu đồ"
+                  aria-label={t("Chọn số tháng hiển thị trên biểu đồ")}
                   value={chartMonths}
                   disabled={chartLoading}
                   onChange={(event) => void changeChartMonths(Number(event.target.value) as OverviewMonths)}
                 >
                   {OVERVIEW_MONTH_OPTIONS.map((months) => (
-                    <option key={months} value={months}>{months} tháng gần nhất</option>
+                    <option key={months} value={months}>{months} {t("tháng gần nhất")}</option>
                   ))}
                 </select>
               </div>
               <div className="admin-chart-summary">
                 <strong>{overview ? money(monthlyTotal) : "—"}</strong>
-                <span><i /> Tài trợ thành công</span>
+                <span><i /> {t("Tài trợ thành công")}</span>
               </div>
-              <div className="admin-month-bars" aria-label="Biểu đồ tài trợ theo tháng" aria-busy={chartLoading} style={chartLoading ? { opacity: 0.5 } : undefined}>
+              <div className="admin-month-bars" aria-label={t("Biểu đồ tài trợ theo tháng")} aria-busy={chartLoading} style={chartLoading ? { opacity: 0.5 } : undefined}>
                 {(overview?.monthly ?? []).map((entry) => (
                   <div className="bar-row" key={entry.month}>
                     <span>{entry.month.slice(5, 7)}/{entry.month.slice(2, 4)}</span>
@@ -1482,21 +1482,21 @@ export function AdminDashboard() {
                     <b>{formatCurrency(entry.raised)}</b>
                   </div>
                 ))}
-                {(overview?.monthly ?? []).length === 0 && <p className="table-muted">Chưa có giao dịch hoàn tất để thống kê.</p>}
+                {(overview?.monthly ?? []).length === 0 && <p className="table-muted">{t("Chưa có giao dịch hoàn tất để thống kê.")}</p>}
               </div>
             </section>
 
             <section className="admin-card review-overview-card">
-              <div className="card-heading"><div><p className="eyebrow">Hàng chờ xét duyệt</p><h2>{pendingCount} hồ sơ</h2></div><Link href={adminHref("cho-duyet")}>Xem tất cả</Link></div>
+              <div className="card-heading"><div><p className="eyebrow">{t("Hàng chờ xét duyệt")}</p><h2>{pendingCount} {t("hồ sơ")}</h2></div><Link href={adminHref("cho-duyet")}>{t("Xem tất cả")}</Link></div>
               <div className="donut-wrap">
-                <div className="donut"><span><b>{pendingCount}</b><small>chờ duyệt</small></span></div>
+                <div className="donut"><span><b>{pendingCount}</b><small>{t("chờ duyệt")}</small></span></div>
                 <ul>
-                  <li><i className="orange" /><span>Chờ duyệt</span><b>{overview?.campaigns.pending ?? 0}</b></li>
-                  <li><i className="yellow" /><span>Cần bổ sung</span><b>{overview?.campaigns.needsInfo ?? 0}</b></li>
-                  <li><i className="green" /><span>Đang gây quỹ</span><b>{overview?.campaigns.active ?? 0}</b></li>
+                  <li><i className="orange" /><span>{t("Chờ duyệt")}</span><b>{overview?.campaigns.pending ?? 0}</b></li>
+                  <li><i className="yellow" /><span>{t("Cần bổ sung")}</span><b>{overview?.campaigns.needsInfo ?? 0}</b></li>
+                  <li><i className="green" /><span>{t("Đang gây quỹ")}</span><b>{overview?.campaigns.active ?? 0}</b></li>
                 </ul>
               </div>
-              <div className="review-sla"><Icon name="clock" size={18} /><span><b>Đã duyệt {overview?.campaigns.reviewed ?? 0} chiến dịch</b><small>Kể từ khi hệ thống vận hành</small></span></div>
+              <div className="review-sla"><Icon name="clock" size={18} /><span><b>{t("Đã duyệt")} {overview?.campaigns.reviewed ?? 0} {t("chiến dịch")}</b><small>{t("Kể từ khi hệ thống vận hành")}</small></span></div>
             </section>
           </div>
           {/* Xuất CSV nằm cùng số liệu tổng quan thay vì một mục riêng trên sidebar */}
@@ -1510,7 +1510,7 @@ export function AdminDashboard() {
           {view === "cho-duyet" && (
           <section className="admin-card admin-table-card" id="cho-duyet">
             <div className="card-heading">
-              <div><p className="eyebrow">Duyệt hồ sơ</p><h2>{countTitle(campaignPaging.total, "chiến dịch", campaignFilter.status, CAMPAIGN_COUNT_LABEL)}</h2></div>
+              <div><p className="eyebrow">{t("Duyệt hồ sơ")}</p><h2>{countTitle(campaignPaging.total, t("chiến dịch"), campaignFilter.status, CAMPAIGN_COUNT_LABEL, t)}</h2></div>
             </div>
             <form
               className="admin-filter-bar"
@@ -1522,43 +1522,43 @@ export function AdminDashboard() {
               <input
                 className="filter-button admin-filter-search"
                 type="search"
-                placeholder="Tìm theo tên, mô tả, địa điểm…"
-                aria-label="Tìm chiến dịch"
+                placeholder={t("Tìm theo tên, mô tả, địa điểm…")}
+                aria-label={t("Tìm chiến dịch")}
                 value={campaignDraft.q}
                 onChange={(event) => setCampaignDraft({ ...campaignDraft, q: event.target.value })}
               />
-              <select className="filter-button" aria-label="Lọc theo trạng thái chiến dịch" value={campaignDraft.status} onChange={(event) => applyCampaignFilters({ ...campaignDraft, status: event.target.value as ApiCampaignStatus | "" })}>
-                <option value="pending">Chờ duyệt</option>
-                <option value="approved">Đã duyệt</option>
-                <option value="needs_info">Cần bổ sung</option>
-                <option value="rejected">Bị từ chối</option>
-                <option value="draft">Bản nháp</option>
-                <option value="active">Đang gây quỹ</option>
-                <option value="paused">Tạm dừng</option>
-                <option value="success">Đạt mục tiêu</option>
-                <option value="failed">Không đạt mục tiêu</option>
-                <option value="ended">Đã kết thúc</option>
-                <option value="">Tất cả trạng thái</option>
+              <select className="filter-button" aria-label={t("Lọc theo trạng thái chiến dịch")} value={campaignDraft.status} onChange={(event) => applyCampaignFilters({ ...campaignDraft, status: event.target.value as ApiCampaignStatus | "" })}>
+                <option value="pending">{t("Chờ duyệt")}</option>
+                <option value="approved">{t("Đã duyệt")}</option>
+                <option value="needs_info">{t("Cần bổ sung")}</option>
+                <option value="rejected">{t("Bị từ chối")}</option>
+                <option value="draft">{t("Bản nháp")}</option>
+                <option value="active">{t("Đang gây quỹ")}</option>
+                <option value="paused">{t("Tạm dừng")}</option>
+                <option value="success">{t("Đạt mục tiêu")}</option>
+                <option value="failed">{t("Không đạt mục tiêu")}</option>
+                <option value="ended">{t("Đã kết thúc")}</option>
+                <option value="">{t("Tất cả trạng thái")}</option>
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc theo lĩnh vực"
+                aria-label={t("Lọc theo lĩnh vực")}
                 value={campaignDraft.category}
                 onChange={(event) => applyCampaignFilters({ ...campaignDraft, category: event.target.value })}
               >
-                <option value="">Tất cả lĩnh vực</option>
-                {campaignCategories.map((name) => <option key={name} value={name}>{name}</option>)}
+                <option value="">{t("Tất cả lĩnh vực")}</option>
+                {campaignCategories.map((name) => <option key={name} value={name}>{t(name)}</option>)}
               </select>
               <label className="admin-filter-range">
-                <span>Mục tiêu (triệu đ)</span>
+                <span>{t("Mục tiêu (triệu đ)")}</span>
                 <input
                   className="filter-button"
                   type="number"
                   min={0}
                   step="any"
                   inputMode="decimal"
-                  placeholder="Từ"
-                  aria-label="Mục tiêu từ (triệu đồng)"
+                  placeholder={t("Từ")}
+                  aria-label={t("Mục tiêu từ (triệu đồng)")}
                   value={campaignDraft.minGoal}
                   onChange={(event) => setCampaignDraft({ ...campaignDraft, minGoal: event.target.value })}
                 />
@@ -1569,42 +1569,42 @@ export function AdminDashboard() {
                   min={0}
                   step="any"
                   inputMode="decimal"
-                  placeholder="Đến"
-                  aria-label="Mục tiêu đến (triệu đồng)"
+                  placeholder={t("Đến")}
+                  aria-label={t("Mục tiêu đến (triệu đồng)")}
                   value={campaignDraft.maxGoal}
                   onChange={(event) => setCampaignDraft({ ...campaignDraft, maxGoal: event.target.value })}
                 />
               </label>
-              <button className="button button-primary admin-filter-submit" type="submit">Lọc</button>
+              <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
               {(campaignFilter.q || campaignFilter.category || campaignFilter.minGoal || campaignFilter.maxGoal) && (
                 <button
                   className="link-inline"
                   type="button"
                   onClick={() => applyCampaignFilters({ ...DEFAULT_CAMPAIGN_FILTERS, status: campaignDraft.status })}
                 >
-                  Xóa bộ lọc
+                  {t("Xóa bộ lọc")}
                 </button>
               )}
             </form>
             <div className="table-scroll">
               <table>
-                <thead><tr><th>Chiến dịch</th><th>Chủ dự án</th><th>Hạng mục</th><th>Mục tiêu</th><th>{awaitingReview ? "Gửi duyệt" : "Đã huy động"}</th><th>Kết thúc</th><th title="Điểm rủi ro 0–100 của bước duyệt tự động">Duyệt tự động</th><th>Trạng thái</th><th /></tr></thead>
+                <thead><tr><th>{t("Chiến dịch")}</th><th>{t("Chủ dự án")}</th><th>{t("Hạng mục")}</th><th>{t("Mục tiêu")}</th><th>{awaitingReview ? t("Gửi duyệt") : t("Đã huy động")}</th><th>{t("Kết thúc")}</th><th title={t("Điểm rủi ro 0–100 của bước duyệt tự động")}>{t("Duyệt tự động")}</th><th>{t("Trạng thái")}</th><th /></tr></thead>
                 <tbody>
                   {campaigns.map((campaign) => (
                     <Fragment key={campaign.id}>
                     <tr>
                       <td>
-                        <b>{campaign.title}</b>
-                        {campaign.isFeatured && <span className="tag tag-amber featured-tag">Nổi bật</span>}
+                        <b>{t(campaign.title)}</b>
+                        {campaign.isFeatured && <span className="tag tag-amber featured-tag">{t("Nổi bật")}</span>}
                         {(campaign.isFeatured || ["active", "success"].includes(campaign.status)) && (
                           <button
                             className="link-inline table-sub-action"
                             type="button"
                             disabled={busy === campaign.id}
-                            title={`Trang chủ hiển thị 3 dự án nổi bật mới chọn nhất; tối đa ${MAX_FEATURED} dự án`}
+                            title={t("Trang chủ hiển thị 3 dự án nổi bật mới chọn nhất; tối đa {MAX_FEATURED} dự án", { MAX_FEATURED })}
                             onClick={() => handleFeatured(campaign)}
                           >
-                            {campaign.isFeatured ? "Bỏ nổi bật" : "Đặt nổi bật"}
+                            {campaign.isFeatured ? t("Bỏ nổi bật") : t("Đặt nổi bật")}
                           </button>
                         )}
                         <button
@@ -1613,7 +1613,7 @@ export function AdminDashboard() {
                           aria-expanded={predictionOpen === campaign.id}
                           onClick={() => setPredictionOpen((id) => (id === campaign.id ? null : campaign.id))}
                         >
-                          {predictionOpen === campaign.id ? "Ẩn ước lượng" : "Ước lượng AI"}
+                          {predictionOpen === campaign.id ? t("Ẩn ước lượng") : t("Ước lượng AI")}
                         </button>
                       </td>
                       <td>
@@ -1621,23 +1621,23 @@ export function AdminDashboard() {
                           <button
                             className="link-inline owner-link"
                             type="button"
-                            title="Xem thông tin chủ dự án"
+                            title={t("Xem thông tin chủ dự án")}
                             onClick={() => setViewingUserId(campaign.owner!.id)}
                           >
                             {campaign.owner.name}
                           </button>
                         ) : (
-                          "Chưa có"
+                          t("Chưa có")
                         )}
                       </td>
-                      <td>{campaign.category}</td>
+                      <td>{t(campaign.category)}</td>
                       <td>{money(campaign.goalAmount)}</td>
                       <td>
                         {awaitingReview ? (
                           <>
                             {formatDate(campaign.submittedAt ?? campaign.createdAt ?? campaign.startDate)}
                             <small className={`table-cell-note${reviewOverdue(campaign) ? " is-urgent" : ""}`}>
-                              {reviewOverdue(campaign) ? `Quá ${REVIEW_SLA_HOURS} giờ` : waitingLabel(campaign.submittedAt ?? campaign.createdAt ?? campaign.startDate)}
+                              {reviewOverdue(campaign) ? t("Quá {REVIEW_SLA_HOURS} giờ", { REVIEW_SLA_HOURS }) : waitingLabel(campaign.submittedAt ?? campaign.createdAt ?? campaign.startDate, t)}
                             </small>
                           </>
                         ) : (
@@ -1646,17 +1646,17 @@ export function AdminDashboard() {
                       </td>
                       <td>
                         {formatDate(campaign.endDate)}
-                        {endDateWarning(campaign) && <small className="table-cell-note is-urgent">{endDateWarning(campaign)}</small>}
+                        {endDateWarning(campaign, t) && <small className="table-cell-note is-urgent">{endDateWarning(campaign, t)}</small>}
                       </td>
                       <td><ScreeningBadge screening={campaign.screening} /></td>
-                      <td><span className={`table-status ${CAMPAIGN_STATUS_TONE[campaign.status]}`}>{CAMPAIGN_STATUS_LABEL[campaign.status]}</span></td>
+                      <td><span className={`table-status ${CAMPAIGN_STATUS_TONE[campaign.status]}`}>{t(CAMPAIGN_STATUS_LABEL[campaign.status])}</span></td>
                       <td>
                         <button
                           className={`review-open ${tableActions(campaign) && !isOwnCampaign(campaign) ? "is-primary" : ""}`}
                           type="button"
                           onClick={() => setReviewing(campaign)}
                         >
-                          {campaign.status === "pending" && !isOwnCampaign(campaign) ? "Xem hồ sơ & duyệt" : "Xem hồ sơ"}
+                          {campaign.status === "pending" && !isOwnCampaign(campaign) ? t("Xem hồ sơ & duyệt") : t("Xem hồ sơ")}
                         </button>
                       </td>
                     </tr>
@@ -1668,7 +1668,7 @@ export function AdminDashboard() {
                     </Fragment>
                   ))}
                   {campaigns.length === 0 && (
-                    <tr><td colSpan={9}><span className="table-muted">Không có chiến dịch nào khớp bộ lọc.</span></td></tr>
+                    <tr><td colSpan={9}><span className="table-muted">{t("Không có chiến dịch nào khớp bộ lọc.")}</span></td></tr>
                   )}
                 </tbody>
               </table>
@@ -1693,7 +1693,7 @@ export function AdminDashboard() {
               onClose={() => setViewingUserId(null)}
               onChanged={(change) => {
                 void Promise.all([loadUsers(userFilter, userPaging.page), reloadOverview()]);
-                if (change === "deleted") showNotice("Đã xóa tài khoản.");
+                if (change === "deleted") showNotice(t("Đã xóa tài khoản."));
               }}
             />
           )}
@@ -1701,8 +1701,8 @@ export function AdminDashboard() {
           {reviewing && (
             <CampaignReviewDialog
               campaign={reviewing}
-              statusLabel={CAMPAIGN_STATUS_LABEL[reviewing.status]}
-              actions={tableActions(reviewing) ?? <span className="table-muted">Không cần thao tác</span>}
+              statusLabel={t(CAMPAIGN_STATUS_LABEL[reviewing.status])}
+              actions={tableActions(reviewing) ?? <span className="table-muted">{t("Không cần thao tác")}</span>}
               onClose={() => setReviewing(null)}
               onAutoApproved={() => {
                 setReviewing((current) => (current ? { ...current, status: "approved" } : current));
@@ -1714,18 +1714,18 @@ export function AdminDashboard() {
           {view === "rui-ro" && (
           <section className="admin-card risk-card" id="rui-ro">
             <div className="card-heading">
-              <div><p className="eyebrow">Human-in-the-loop · AI</p><h2>{countTitle(riskPaging.total, "cảnh báo", riskFilter.status, RISK_COUNT_LABEL)}</h2></div>
+              <div><p className="eyebrow">Human-in-the-loop · AI</p><h2>{countTitle(riskPaging.total, t("cảnh báo"), riskFilter.status, RISK_COUNT_LABEL, t)}</h2></div>
               <div className="risk-heading-actions">
                 <button className="model-version" type="button" disabled={busy === "risks"} onClick={handleGenerateRisks}>
-                  <Icon name="sparkles" size={15} /> Quét lại
+                  <Icon name="sparkles" size={15} /> {t("Quét lại")}
                 </button>
               </div>
             </div>
             <div className="admin-policy">
               <Icon name="shield" size={22} />
               <p>
-                <b>AI không tự động xử phạt</b>
-                <span>Cảnh báo AI chỉ giúp ưu tiên kiểm tra: không tự khóa tài khoản, tạm dừng chiến dịch hay công khai cáo buộc. Quản trị viên xem xét, ghi lý do và quyết định được lưu vào nhật ký kiểm toán.</span>
+                <b>{t("AI không tự động xử phạt")}</b>
+                <span>{t("Cảnh báo AI chỉ giúp ưu tiên kiểm tra: không tự khóa tài khoản, tạm dừng chiến dịch hay công khai cáo buộc. Quản trị viên xem xét, ghi lý do và quyết định được lưu vào nhật ký kiểm toán.")}</span>
               </p>
             </div>
             <form
@@ -1738,89 +1738,89 @@ export function AdminDashboard() {
               <input
                 className="filter-button admin-filter-search"
                 type="search"
-                placeholder="Tìm theo tên hoặc mã đối tượng…"
-                aria-label="Tìm cảnh báo rủi ro"
+                placeholder={t("Tìm theo tên hoặc mã đối tượng…")}
+                aria-label={t("Tìm cảnh báo rủi ro")}
                 value={riskDraft.q}
                 onChange={(event) => setRiskDraft({ ...riskDraft, q: event.target.value })}
               />
-              <select className="filter-button" aria-label="Lọc theo trạng thái cảnh báo" value={riskDraft.status} onChange={(event) => applyRiskFilters({ ...riskDraft, status: event.target.value as RiskStatus | "" })}>
-                <option value="open">Chưa xử lý</option>
-                <option value="resolved">Đã xác nhận</option>
-                <option value="dismissed">Đã bỏ qua</option>
-                <option value="">Tất cả trạng thái</option>
+              <select className="filter-button" aria-label={t("Lọc theo trạng thái cảnh báo")} value={riskDraft.status} onChange={(event) => applyRiskFilters({ ...riskDraft, status: event.target.value as RiskStatus | "" })}>
+                <option value="open">{t("Chưa xử lý")}</option>
+                <option value="resolved">{t("Đã xác nhận")}</option>
+                <option value="dismissed">{t("Đã bỏ qua")}</option>
+                <option value="">{t("Tất cả trạng thái")}</option>
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc theo mức rủi ro"
+                aria-label={t("Lọc theo mức rủi ro")}
                 value={riskDraft.level}
                 onChange={(event) => applyRiskFilters({ ...riskDraft, level: event.target.value as RiskFilters["level"] })}
               >
-                <option value="">Mọi mức rủi ro</option>
-                <option value="high">Rủi ro {RISK_LEVEL_LABEL.high.toLowerCase()}</option>
-                <option value="medium">Rủi ro {RISK_LEVEL_LABEL.medium.toLowerCase()}</option>
-                <option value="low">Rủi ro {RISK_LEVEL_LABEL.low.toLowerCase()}</option>
+                <option value="">{t("Mọi mức rủi ro")}</option>
+                <option value="high">{t("Rủi ro")} {t(RISK_LEVEL_LABEL.high).toLowerCase()}</option>
+                <option value="medium">{t("Rủi ro")} {t(RISK_LEVEL_LABEL.medium).toLowerCase()}</option>
+                <option value="low">{t("Rủi ro")} {t(RISK_LEVEL_LABEL.low).toLowerCase()}</option>
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc theo đối tượng"
+                aria-label={t("Lọc theo đối tượng")}
                 value={riskDraft.entityType}
                 onChange={(event) => applyRiskFilters({ ...riskDraft, entityType: event.target.value as RiskFilters["entityType"] })}
               >
-                <option value="">Mọi đối tượng</option>
-                <option value="campaign">Chiến dịch</option>
-                <option value="user">Người dùng</option>
+                <option value="">{t("Mọi đối tượng")}</option>
+                <option value="campaign">{t("Chiến dịch")}</option>
+                <option value="user">{t("Người dùng")}</option>
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc theo phương pháp"
+                aria-label={t("Lọc theo phương pháp")}
                 value={riskDraft.method}
                 onChange={(event) => applyRiskFilters({ ...riskDraft, method: event.target.value as RiskFilters["method"] })}
               >
-                <option value="">Mọi phương pháp</option>
-                <option value="ai">Luật + mô hình học máy</option>
-                <option value="rule">Chỉ luật (dự phòng)</option>
-                <option value="receipt">Kiểm tra chứng từ</option>
+                <option value="">{t("Mọi phương pháp")}</option>
+                <option value="ai">{t("Luật + mô hình học máy")}</option>
+                <option value="rule">{t("Chỉ luật (dự phòng)")}</option>
+                <option value="receipt">{t("Kiểm tra chứng từ")}</option>
               </select>
-              <button className="button button-primary admin-filter-submit" type="submit">Lọc</button>
+              <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
               {(riskFilter.q || riskFilter.level || riskFilter.entityType || riskFilter.method) && (
                 <button
                   className="link-inline"
                   type="button"
                   onClick={() => applyRiskFilters({ ...DEFAULT_RISK_FILTERS, status: riskDraft.status })}
                 >
-                  Xóa bộ lọc
+                  {t("Xóa bộ lọc")}
                 </button>
               )}
             </form>
             <div className="risk-list">
               {risks.length === 0 ? (
                 <article>
-                  <p className="table-muted">Không có cảnh báo nào khớp bộ lọc. Nhấn Quét lại để chạy AI chấm điểm rủi ro cho các chiến dịch đang hoạt động.</p>
+                  <p className="table-muted">{t("Không có cảnh báo nào khớp bộ lọc. Nhấn Quét lại để chạy AI chấm điểm rủi ro cho các chiến dịch đang hoạt động.")}</p>
                 </article>
               ) : (
                 risks.map((alert) => (
                   <article key={alert.id}>
-                    <span className={`risk-level ${alert.level}`}>{RISK_LEVEL_LABEL[alert.level]}</span>
+                    <span className={`risk-level ${alert.level}`}>{t(RISK_LEVEL_LABEL[alert.level])}</span>
                     <div>
                       <h3>
                         {alert.entityType === "campaign" ? (
-                          <a href={`/du-an/${alert.entityId}`} target="_blank" rel="noreferrer" title="Mở trang chiến dịch">{alert.entityName}</a>
+                          <a href={`/du-an/${alert.entityId}`} target="_blank" rel="noreferrer" title={t("Mở trang chiến dịch")}>{alert.entityName}</a>
                         ) : (
-                          <button className="link-inline" type="button" title="Xem thông tin tài khoản" onClick={() => setViewingUserId(alert.entityId)}>{alert.entityName}</button>
+                          <button className="link-inline" type="button" title={t("Xem thông tin tài khoản")} onClick={() => setViewingUserId(alert.entityId)}>{alert.entityName}</button>
                         )}
                       </h3>
-                      <p>{alert.entityId.slice(0, 8).toUpperCase()} · {riskEntityLabel(alert)} · Điểm rủi ro <b>{alert.score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {RISK_METHOD_TEXT[alert.method]}</p>
-                      <small><b>Nguyên nhân:</b> {riskReasonSummary(alert)}</small>
-                      <small><b>Bằng chứng:</b> {evidenceSummary(alert.evidences)}</small>
+                      <p>{alert.entityId.slice(0, 8).toUpperCase()} · {riskEntityLabel(alert)} {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(RISK_METHOD_TEXT[alert.method])}</p>
+                      <small><b>{t("Nguyên nhân:")}</b> {riskReasonSummary(alert)}</small>
+                      <small><b>{t("Bằng chứng:")}</b> {evidenceSummary(alert.evidences, t)}</small>
                       {alert.reasons.map((reason) => reason.images && (
                         <div className="risk-receipts" key={reason.images.current}>
                           <a href={resolveMediaUrl(reason.images.current)} target="_blank" rel="noreferrer">
-                            <Image src={resolveMediaUrl(reason.images.current)} alt="Ảnh chứng từ mới" width={96} height={128} unoptimized />
-                            Ảnh mới
+                            <Image src={resolveMediaUrl(reason.images.current)} alt={t("Ảnh chứng từ mới")} width={96} height={128} unoptimized />
+                            {t("Ảnh mới")}
                           </a>
                           <a href={resolveMediaUrl(reason.images.matched)} target="_blank" rel="noreferrer">
-                            <Image src={resolveMediaUrl(reason.images.matched)} alt="Ảnh chứng từ đã dùng" width={96} height={128} unoptimized />
-                            Ảnh đã dùng
+                            <Image src={resolveMediaUrl(reason.images.matched)} alt={t("Ảnh chứng từ đã dùng")} width={96} height={128} unoptimized />
+                            {t("Ảnh đã dùng")}
                           </a>
                         </div>
                       ))}
@@ -1837,7 +1837,7 @@ export function AdminDashboard() {
           {showing("bao-cao", "vi-pham") && (
           <section className="admin-card risk-card" id="bao-cao-vi-pham">
             <div className="card-heading">
-              <div><p className="eyebrow">Kiểm duyệt nội dung</p><h2>{countTitle(reportPaging.total, "báo cáo", reportFilter.status, REPORT_COUNT_LABEL)}</h2></div>
+              <div><p className="eyebrow">{t("Kiểm duyệt nội dung")}</p><h2>{countTitle(reportPaging.total, t("báo cáo"), reportFilter.status, REPORT_COUNT_LABEL, t)}</h2></div>
             </div>
             <form
               className="admin-filter-bar"
@@ -1849,83 +1849,83 @@ export function AdminDashboard() {
               <input
                 className="filter-button admin-filter-search"
                 type="search"
-                placeholder="Tìm theo nội dung, chiến dịch, người báo cáo…"
-                aria-label="Tìm báo cáo vi phạm"
+                placeholder={t("Tìm theo nội dung, chiến dịch, người báo cáo…")}
+                aria-label={t("Tìm báo cáo vi phạm")}
                 value={reportDraft.q}
                 onChange={(event) => setReportDraft({ ...reportDraft, q: event.target.value })}
               />
-              <select className="filter-button" aria-label="Lọc theo trạng thái báo cáo" value={reportDraft.status} onChange={(event) => applyReportFilters({ ...reportDraft, status: event.target.value as ReportStatusFilter | "" })}>
-                <option value="open">Cần xử lý</option>
-                <option value="pending">Chờ xem xét</option>
-                <option value="reviewing">Đang xem xét</option>
-                <option value="resolved">Đã xử lý vi phạm</option>
-                <option value="dismissed">Không vi phạm</option>
-                <option value="">Tất cả trạng thái</option>
+              <select className="filter-button" aria-label={t("Lọc theo trạng thái báo cáo")} value={reportDraft.status} onChange={(event) => applyReportFilters({ ...reportDraft, status: event.target.value as ReportStatusFilter | "" })}>
+                <option value="open">{t("Cần xử lý")}</option>
+                <option value="pending">{t("Chờ xem xét")}</option>
+                <option value="reviewing">{t("Đang xem xét")}</option>
+                <option value="resolved">{t("Đã xử lý vi phạm")}</option>
+                <option value="dismissed">{t("Không vi phạm")}</option>
+                <option value="">{t("Tất cả trạng thái")}</option>
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc theo lý do báo cáo"
+                aria-label={t("Lọc theo lý do báo cáo")}
                 value={reportDraft.reason}
                 onChange={(event) => applyReportFilters({ ...reportDraft, reason: event.target.value as ReportFilters["reason"] })}
               >
-                <option value="">Mọi lý do</option>
+                <option value="">{t("Mọi lý do")}</option>
                 {(Object.keys(REPORT_REASON_LABEL) as ReportReason[]).map((reason) => (
-                  <option key={reason} value={reason}>{REPORT_REASON_LABEL[reason]}</option>
+                  <option key={reason} value={reason}>{t(REPORT_REASON_LABEL[reason])}</option>
                 ))}
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc theo đối tượng bị báo cáo"
+                aria-label={t("Lọc theo đối tượng bị báo cáo")}
                 value={reportDraft.target}
                 onChange={(event) => applyReportFilters({ ...reportDraft, target: event.target.value as ReportFilters["target"] })}
               >
-                <option value="">Mọi đối tượng</option>
-                <option value="campaign">Chiến dịch</option>
-                <option value="comment">Bình luận</option>
+                <option value="">{t("Mọi đối tượng")}</option>
+                <option value="campaign">{t("Chiến dịch")}</option>
+                <option value="comment">{t("Bình luận")}</option>
               </select>
-              <button className="button button-primary admin-filter-submit" type="submit">Lọc</button>
+              <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
               {(reportFilter.q || reportFilter.reason || reportFilter.target) && (
                 <button
                   className="link-inline"
                   type="button"
                   onClick={() => applyReportFilters({ ...DEFAULT_REPORT_FILTERS, status: reportDraft.status })}
                 >
-                  Xóa bộ lọc
+                  {t("Xóa bộ lọc")}
                 </button>
               )}
             </form>
             <div className="risk-list">
               {reports.length === 0 ? (
                 <article>
-                  <p className="table-muted">Không có báo cáo nào khớp bộ lọc.</p>
+                  <p className="table-muted">{t("Không có báo cáo nào khớp bộ lọc.")}</p>
                 </article>
               ) : (
                 reports.map((report) => (
                   <article key={report.id}>
-                    <span className={`report-status ${report.status}`}>{REPORT_STATUS_LABEL[report.status]}</span>
+                    <span className={`report-status ${report.status}`}>{t(REPORT_STATUS_LABEL[report.status])}</span>
                     <div>
                       <h3>
                         {report.campaign ? (
-                          <a href={`/du-an/${report.campaign.id}`} target="_blank" rel="noreferrer" title="Mở trang chiến dịch">{report.campaign.title}</a>
+                          <a href={`/du-an/${report.campaign.id}`} target="_blank" rel="noreferrer" title={t("Mở trang chiến dịch")}>{t(report.campaign.title)}</a>
                         ) : (
-                          "Chiến dịch đã bị xoá"
+                          t("Chiến dịch đã bị xoá")
                         )}
                       </h3>
                       <p>
-                        {REPORT_REASON_LABEL[report.reason]} · {formatDate(report.createdAt)} · bởi{" "}
+                        {t(REPORT_REASON_LABEL[report.reason])} · {formatDate(report.createdAt)} {t("· bởi")}{" "}
                         {report.reporter ? (
-                          <button className="link-inline" type="button" title="Xem thông tin người báo cáo" onClick={() => setViewingUserId(report.reporter!.id)}>
+                          <button className="link-inline" type="button" title={t("Xem thông tin người báo cáo")} onClick={() => setViewingUserId(report.reporter!.id)}>
                             {report.reporter.name}{report.reporter.email ? ` (${report.reporter.email})` : ""}
                           </button>
                         ) : (
-                          "người dùng"
+                          t("người dùng")
                         )}
                       </p>
                       {report.comment && (
-                        <p className="report-quote report-comment"><b>Bình luận bị báo cáo{report.comment.status === "hidden" ? " (đã ẩn)" : ""}:</b> {report.comment.content}</p>
+                        <p className="report-quote report-comment"><b>{t("Bình luận bị báo cáo")}{report.comment.status === "hidden" ? t(" (đã ẩn)") : ""}:</b> {report.comment.content}</p>
                       )}
-                      <p className="report-quote">{report.description}</p>
-                      {report.adminNotes && <small><b>Ghi chú quản trị:</b> {report.adminNotes}</small>}
+                      <p className="report-quote">{t(report.description)}</p>
+                      {report.adminNotes && <small><b>{t("Ghi chú quản trị:")}</b> {report.adminNotes}</small>}
                     </div>
                     <div>{reportActions(report)}</div>
                   </article>
@@ -1938,7 +1938,7 @@ export function AdminDashboard() {
           {showing("bao-cao", "binh-luan") && (
           <section className="admin-card risk-card" id="binh-luan">
             <div className="card-heading">
-              <div><p className="eyebrow">Kiểm duyệt nội dung</p><h2>{countTitle(commentPaging.total, "bình luận & câu hỏi", commentFilter.status, COMMENT_COUNT_LABEL)}</h2></div>
+              <div><p className="eyebrow">{t("Kiểm duyệt nội dung")}</p><h2>{countTitle(commentPaging.total, t("bình luận & câu hỏi"), commentFilter.status, COMMENT_COUNT_LABEL, t)}</h2></div>
             </div>
             <form
               className="admin-filter-bar"
@@ -1950,106 +1950,106 @@ export function AdminDashboard() {
               <input
                 className="filter-button admin-filter-search"
                 type="search"
-                placeholder="Tìm theo nội dung, người viết, chiến dịch…"
-                aria-label="Tìm bình luận"
+                placeholder={t("Tìm theo nội dung, người viết, chiến dịch…")}
+                aria-label={t("Tìm bình luận")}
                 value={commentDraft.q}
                 onChange={(event) => setCommentDraft({ ...commentDraft, q: event.target.value })}
               />
-              <select className="filter-button" aria-label="Lọc bình luận theo trạng thái" value={commentDraft.status} onChange={(event) => applyCommentFilters({ ...commentDraft, status: event.target.value as CommentStatus | "" })}>
-                <option value="visible">Đang hiển thị</option>
-                <option value="hidden">Đã ẩn</option>
-                <option value="">Tất cả trạng thái</option>
+              <select className="filter-button" aria-label={t("Lọc bình luận theo trạng thái")} value={commentDraft.status} onChange={(event) => applyCommentFilters({ ...commentDraft, status: event.target.value as CommentStatus | "" })}>
+                <option value="visible">{t("Đang hiển thị")}</option>
+                <option value="hidden">{t("Đã ẩn")}</option>
+                <option value="">{t("Tất cả trạng thái")}</option>
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc theo loại bình luận"
+                aria-label={t("Lọc theo loại bình luận")}
                 value={commentDraft.kind}
                 onChange={(event) => applyCommentFilters({ ...commentDraft, kind: event.target.value as CommentFilters["kind"] })}
               >
-                <option value="">Bình luận &amp; câu hỏi</option>
-                <option value="comment">Chỉ bình luận</option>
-                <option value="question">Chỉ câu hỏi</option>
+                <option value="">{t("Bình luận & câu hỏi")}</option>
+                <option value="comment">{t("Chỉ bình luận")}</option>
+                <option value="question">{t("Chỉ câu hỏi")}</option>
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc bình luận gốc hay câu trả lời"
+                aria-label={t("Lọc bình luận gốc hay câu trả lời")}
                 value={commentDraft.level}
                 onChange={(event) => applyCommentFilters({ ...commentDraft, level: event.target.value as CommentFilters["level"] })}
               >
-                <option value="">Gốc &amp; trả lời</option>
-                <option value="root">Chỉ bình luận gốc</option>
-                <option value="reply">Chỉ câu trả lời</option>
+                <option value="">{t("Gốc & trả lời")}</option>
+                <option value="root">{t("Chỉ bình luận gốc")}</option>
+                <option value="reply">{t("Chỉ câu trả lời")}</option>
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc bình luận bị báo cáo"
+                aria-label={t("Lọc bình luận bị báo cáo")}
                 value={commentDraft.reported ? "reported" : ""}
                 onChange={(event) => applyCommentFilters({ ...commentDraft, reported: event.target.value === "reported" })}
               >
-                <option value="">Mọi bình luận</option>
-                <option value="reported">Đang bị báo cáo</option>
+                <option value="">{t("Mọi bình luận")}</option>
+                <option value="reported">{t("Đang bị báo cáo")}</option>
               </select>
-              <button className="button button-primary admin-filter-submit" type="submit">Lọc</button>
+              <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
               {(commentFilter.q || commentFilter.kind || commentFilter.level || commentFilter.reported) && (
                 <button
                   className="link-inline"
                   type="button"
                   onClick={() => applyCommentFilters({ ...DEFAULT_COMMENT_FILTERS, status: commentDraft.status })}
                 >
-                  Xóa bộ lọc
+                  {t("Xóa bộ lọc")}
                 </button>
               )}
             </form>
             <div className="risk-list">
               {comments.length === 0 ? (
                 <article>
-                  <p className="table-muted">Không có bình luận nào khớp bộ lọc.</p>
+                  <p className="table-muted">{t("Không có bình luận nào khớp bộ lọc.")}</p>
                 </article>
               ) : (
                 comments.map((comment) => (
                   <article key={comment.id}>
                     {/* Nhãn loại dùng màu trung tính; chỉ bình luận đã ẩn mới đổi màu */}
                     <span className={`report-status ${comment.status === "hidden" ? "dismissed" : "neutral"}`}>
-                      {comment.kind === "question" ? "Câu hỏi" : comment.parentId ? "Trả lời" : "Bình luận"}
+                      {comment.kind === "question" ? t("Câu hỏi") : comment.parentId ? t("Trả lời") : t("Bình luận")}
                     </span>
                     <div>
                       <h3>
                         {comment.campaign ? (
-                          <a href={`/du-an/${comment.campaign.id}`} target="_blank" rel="noreferrer" title="Mở trang chiến dịch">{comment.campaign.title}</a>
+                          <a href={`/du-an/${comment.campaign.id}`} target="_blank" rel="noreferrer" title={t("Mở trang chiến dịch")}>{t(comment.campaign.title)}</a>
                         ) : (
-                          "Chiến dịch"
+                          t("Chiến dịch")
                         )}
-                        {comment.post && <span className="comment-flag">Cập nhật #{comment.post.number}</span>}
+                        {comment.post && <span className="comment-flag">{t("Cập nhật #")}{comment.post.number}</span>}
                         {comment.openReportCount > 0 && (
-                          <Link className="comment-flag is-reported" href={adminHref("bao-cao")} onClick={(event) => { event.preventDefault(); selectTab("vi-pham"); }} title="Xem báo cáo vi phạm">
-                            Bị báo cáo{comment.openReportCount > 1 ? ` (${comment.openReportCount})` : ""}
+                          <Link className="comment-flag is-reported" href={adminHref("bao-cao")} onClick={(event) => { event.preventDefault(); selectTab("vi-pham"); }} title={t("Xem báo cáo vi phạm")}>
+                            {t("Bị báo cáo")}{comment.openReportCount > 1 ? ` (${comment.openReportCount})` : ""}
                           </Link>
                         )}
                         {comment.ownerReplied !== null && comment.status === "visible" && (
                           <span className={`comment-flag ${comment.ownerReplied ? "is-answered" : "is-unanswered"}`}>
-                            {comment.ownerReplied ? "Chủ dự án đã trả lời" : "Chưa trả lời"}
+                            {comment.ownerReplied ? t("Chủ dự án đã trả lời") : t("Chưa trả lời")}
                           </span>
                         )}
                       </h3>
                       <p>
-                        {formatDate(comment.createdAt)} · bởi{" "}
+                        {formatDate(comment.createdAt)} {t("· bởi")}{" "}
                         {comment.user ? (
-                          <button className="link-inline" type="button" title="Xem thông tin người viết" onClick={() => setViewingUserId(comment.user!.id)}>
+                          <button className="link-inline" type="button" title={t("Xem thông tin người viết")} onClick={() => setViewingUserId(comment.user!.id)}>
                             {comment.user.name}{comment.user.email ? ` (${comment.user.email})` : ""}
                           </button>
                         ) : (
-                          "người dùng"
+                          t("người dùng")
                         )}
                       </p>
                       {comment.parent && (
-                        <p className="comment-parent">↳ Trả lời {comment.parent.authorName ?? "người dùng"}: “{comment.parent.content}”</p>
+                        <p className="comment-parent">{t("↳ Trả lời")} {comment.parent.authorName ?? t("người dùng")}: “{comment.parent.content}”</p>
                       )}
                       <p className="report-quote">{comment.content}</p>
-                      {comment.status === "hidden" && comment.hiddenReason && <small><b>Lý do ẩn:</b> {comment.hiddenReason}</small>}
+                      {comment.status === "hidden" && comment.hiddenReason && <small><b>{t("Lý do ẩn:")}</b> {comment.hiddenReason}</small>}
                     </div>
                     <div className="risk-actions">
                       <button className={comment.status === "visible" ? "is-danger" : undefined} type="button" disabled={busy === comment.id} onClick={() => handleCommentVisibility(comment)}>
-                        {comment.status === "visible" ? "Ẩn bình luận" : "Hiện lại"}
+                        {comment.status === "visible" ? t("Ẩn bình luận") : t("Hiện lại")}
                       </button>
                     </div>
                   </article>
@@ -2062,7 +2062,7 @@ export function AdminDashboard() {
           {view === "giao-dich" && (
           <section className="admin-card admin-table-card" id="giao-dich">
             <div className="card-heading">
-              <div><p className="eyebrow">Minh bạch quỹ</p><h2>{countTitle(donationPaging.total, "giao dịch", donationFilter.status, DONATION_COUNT_LABEL)}</h2></div>
+              <div><p className="eyebrow">{t("Minh bạch quỹ")}</p><h2>{countTitle(donationPaging.total, t("giao dịch"), donationFilter.status, DONATION_COUNT_LABEL, t)}</h2></div>
             </div>
             <form
               className="admin-filter-bar"
@@ -2074,35 +2074,35 @@ export function AdminDashboard() {
               <input
                 className="filter-button admin-filter-search"
                 type="search"
-                placeholder="Tìm theo chiến dịch, người ủng hộ, mã giao dịch…"
-                aria-label="Tìm giao dịch"
+                placeholder={t("Tìm theo chiến dịch, người ủng hộ, mã giao dịch…")}
+                aria-label={t("Tìm giao dịch")}
                 value={donationDraft.q}
                 onChange={(event) => setDonationDraft({ ...donationDraft, q: event.target.value })}
               />
-              <select className="filter-button" aria-label="Lọc theo trạng thái giao dịch" value={donationDraft.status} onChange={(event) => applyDonationFilters({ ...donationDraft, status: event.target.value as DonationFilter })}>
-                <option value="completed">Thành công</option>
-                <option value="pending">Chờ xử lý</option>
-                <option value="failed">Thất bại</option>
-                <option value="refunded">Đã hoàn tiền</option>
-                <option value="expired">Hết hạn</option>
-                <option value="cancelled">Đã hủy</option>
-                <option value="pledged">Đã cam kết</option>
-                <option value="awaiting_payment">Chờ thanh toán</option>
-                <option value="charge_failed">Trừ tiền thất bại</option>
-                <option value="released">Không trừ tiền</option>
-                <option value="flagged">Có cảnh báo rủi ro</option>
-                <option value="">Tất cả trạng thái</option>
+              <select className="filter-button" aria-label={t("Lọc theo trạng thái giao dịch")} value={donationDraft.status} onChange={(event) => applyDonationFilters({ ...donationDraft, status: event.target.value as DonationFilter })}>
+                <option value="completed">{t("Thành công")}</option>
+                <option value="pending">{t("Chờ xử lý")}</option>
+                <option value="failed">{t("Thất bại")}</option>
+                <option value="refunded">{t("Đã hoàn tiền")}</option>
+                <option value="expired">{t("Hết hạn")}</option>
+                <option value="cancelled">{t("Đã hủy")}</option>
+                <option value="pledged">{t("Đã cam kết")}</option>
+                <option value="awaiting_payment">{t("Chờ thanh toán")}</option>
+                <option value="charge_failed">{t("Trừ tiền thất bại")}</option>
+                <option value="released">{t("Không trừ tiền")}</option>
+                <option value="flagged">{t("Có cảnh báo rủi ro")}</option>
+                <option value="">{t("Tất cả trạng thái")}</option>
               </select>
               <label className="admin-filter-range">
-                <span>Số tiền (đ)</span>
+                <span>{t("Số tiền (đ)")}</span>
                 <input
                   className="filter-button"
                   type="number"
                   min={0}
                   step={1000}
                   inputMode="numeric"
-                  placeholder="Từ"
-                  aria-label="Số tiền từ (đồng)"
+                  placeholder={t("Từ")}
+                  aria-label={t("Số tiền từ (đồng)")}
                   value={donationDraft.minAmount}
                   onChange={(event) => setDonationDraft({ ...donationDraft, minAmount: event.target.value })}
                 />
@@ -2113,66 +2113,66 @@ export function AdminDashboard() {
                   min={0}
                   step={1000}
                   inputMode="numeric"
-                  placeholder="Đến"
-                  aria-label="Số tiền đến (đồng)"
+                  placeholder={t("Đến")}
+                  aria-label={t("Số tiền đến (đồng)")}
                   value={donationDraft.maxAmount}
                   onChange={(event) => setDonationDraft({ ...donationDraft, maxAmount: event.target.value })}
                 />
               </label>
-              <button className="button button-primary admin-filter-submit" type="submit">Lọc</button>
+              <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
               {(donationFilter.q || donationFilter.minAmount || donationFilter.maxAmount) && (
                 <button
                   className="link-inline"
                   type="button"
                   onClick={() => applyDonationFilters({ ...DEFAULT_DONATION_FILTERS, status: donationDraft.status })}
                 >
-                  Xóa bộ lọc
+                  {t("Xóa bộ lọc")}
                 </button>
               )}
             </form>
             <div className="table-scroll">
               <table>
-                <thead><tr><th>Người ủng hộ</th><th>Chiến dịch</th><th>Số tiền</th><th>Phương thức</th><th>Mã giao dịch</th><th>Thời gian</th><th>Trạng thái</th><th>Rủi ro</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+                <thead><tr><th>{t("Người ủng hộ")}</th><th>{t("Chiến dịch")}</th><th>{t("Số tiền")}</th><th>{t("Phương thức")}</th><th>{t("Mã giao dịch")}</th><th>{t("Thời gian")}</th><th>{t("Trạng thái")}</th><th>{t("Rủi ro")}</th><th><span className="sr-only">{t("Thao tác")}</span></th></tr></thead>
                 <tbody>
                   {donations.map((donation) => (
                     <tr key={donation.id}>
                       <td>
                         {donation.isAnonymous || !donation.user ? (
-                          <b>{donation.isAnonymous ? "Ẩn danh" : "Người ủng hộ"}</b>
+                          <b>{donation.isAnonymous ? t("Ẩn danh") : t("Người ủng hộ")}</b>
                         ) : (
-                          <button className="link-inline owner-link" type="button" title="Xem thông tin người ủng hộ" onClick={() => setViewingUserId(donation.user!.id)}>
+                          <button className="link-inline owner-link" type="button" title={t("Xem thông tin người ủng hộ")} onClick={() => setViewingUserId(donation.user!.id)}>
                             {donation.user.name}
                           </button>
                         )}
                       </td>
                       <td>
                         {donation.campaign ? (
-                          <a className="table-link" href={`/du-an/${donation.campaign.id}`} target="_blank" rel="noreferrer" title="Mở trang chiến dịch">{donation.campaign.title}</a>
+                          <a className="table-link" href={`/du-an/${donation.campaign.id}`} target="_blank" rel="noreferrer" title={t("Mở trang chiến dịch")}>{t(donation.campaign.title)}</a>
                         ) : (
                           "—"
                         )}
                       </td>
                       <td>{money(donation.amount)}</td>
-                      <td>{paymentMethodLabel(donation.paymentMethod)}</td>
+                      <td>{t(paymentMethodLabel(donation.paymentMethod))}</td>
                       <td>{donation.transactionId ? <CopyableCode value={donation.transactionId} /> : "—"}</td>
                       <td className="nowrap">{formatDateTime(donation.completedAt ?? donation.createdAt)}</td>
-                      <td><span className={`table-status ${DONATION_STATUS_TONE[donation.status]}`}>{DONATION_STATUS_LABEL[donation.status]}</span></td>
+                      <td><span className={`table-status ${DONATION_STATUS_TONE[donation.status]}`}>{t(DONATION_STATUS_LABEL[donation.status])}</span></td>
                       <td>
                         {donation.riskLevel ? (
-                          <Link className={`risk-level ${donation.riskLevel}`} href={adminHref("rui-ro")} title={RISK_SOURCE_TITLE[donation.riskSource ?? "campaign"]}>
-                            {RISK_LEVEL_LABEL[donation.riskLevel]}
+                          <Link className={`risk-level ${donation.riskLevel}`} href={adminHref("rui-ro")} title={t(RISK_SOURCE_TITLE[donation.riskSource ?? "campaign"])}>
+                            {t(RISK_LEVEL_LABEL[donation.riskLevel])}
                           </Link>
                         ) : (
                           <span className="table-muted">—</span>
                         )}
                       </td>
                       <td>
-                        <button type="button" onClick={() => setViewingDonation(donation)}>Chi tiết</button>
+                        <button type="button" onClick={() => setViewingDonation(donation)}>{t("Chi tiết")}</button>
                       </td>
                     </tr>
                   ))}
                   {donations.length === 0 && (
-                    <tr><td colSpan={9}><span className="table-muted">{donationFilter.status === "flagged" && !donationFilter.q && !donationFilter.minAmount && !donationFilter.maxAmount ? "Không có giao dịch nào liên quan tới cảnh báo rủi ro đang mở." : "Không có giao dịch nào khớp bộ lọc."}</span></td></tr>
+                    <tr><td colSpan={9}><span className="table-muted">{donationFilter.status === "flagged" && !donationFilter.q && !donationFilter.minAmount && !donationFilter.maxAmount ? t("Không có giao dịch nào liên quan tới cảnh báo rủi ro đang mở.") : t("Không có giao dịch nào khớp bộ lọc.")}</span></td></tr>
                   )}
                 </tbody>
               </table>
@@ -2184,7 +2184,7 @@ export function AdminDashboard() {
           {viewingDonation && (
             <DonationDetailDialog
               donation={viewingDonation}
-              statusLabel={DONATION_STATUS_LABEL[viewingDonation.status]}
+              statusLabel={t(DONATION_STATUS_LABEL[viewingDonation.status])}
               actions={donationActions(viewingDonation)}
               onClose={() => setViewingDonation(null)}
             />
@@ -2206,15 +2206,15 @@ export function AdminDashboard() {
           {view === "nguoi-dung" && (
           <section className="admin-card admin-table-card" id="nguoi-dung">
             <div className="card-heading">
-              <div><p className="eyebrow">Quản lý tài khoản</p><h2>{userPaging.total} người dùng</h2></div>
+              <div><p className="eyebrow">{t("Quản lý tài khoản")}</p><h2>{userPaging.total} {t("người dùng")}</h2></div>
             </div>
             {overview && (
-              <div className="user-summary" role="group" aria-label="Lọc nhanh người dùng">
+              <div className="user-summary" role="group" aria-label={t("Lọc nhanh người dùng")}>
                 {([
-                  ["Tổng", overview.users.total, DEFAULT_USER_FILTERS],
-                  ["Hoạt động", overview.users.active, { ...DEFAULT_USER_FILTERS, status: "active" }],
-                  ["Bị khóa", overview.users.banned, { ...DEFAULT_USER_FILTERS, status: "banned" }],
-                  ["Chủ dự án", overview.users.owners, { ...DEFAULT_USER_FILTERS, role: "campaign_owner" }],
+                  [t("Tổng"), overview.users.total, DEFAULT_USER_FILTERS],
+                  [t("Hoạt động"), overview.users.active, { ...DEFAULT_USER_FILTERS, status: "active" }],
+                  [t("Bị khóa"), overview.users.banned, { ...DEFAULT_USER_FILTERS, status: "banned" }],
+                  [t("Chủ dự án"), overview.users.owners, { ...DEFAULT_USER_FILTERS, role: "campaign_owner" }],
                 ] as [string, number, UserFilters][]).map(([label, count, filters]) => {
                   const active = filters.role === userFilter.role && filters.status === userFilter.status && !userFilter.q;
                   return (
@@ -2229,7 +2229,7 @@ export function AdminDashboard() {
                     </button>
                   );
                 })}
-                <span className="table-muted">+{overview.users.newThisMonth} mới trong tháng</span>
+                <span className="table-muted">+{overview.users.newThisMonth} {t("mới trong tháng")}</span>
               </div>
             )}
             <form
@@ -2242,43 +2242,43 @@ export function AdminDashboard() {
               <input
                 className="filter-button admin-filter-search"
                 type="search"
-                placeholder="Tìm theo tên hoặc email…"
-                aria-label="Tìm người dùng"
+                placeholder={t("Tìm theo tên hoặc email…")}
+                aria-label={t("Tìm người dùng")}
                 value={userDraft.q}
                 onChange={(event) => setUserDraft({ ...userDraft, q: event.target.value })}
               />
               <select
                 className="filter-button"
-                aria-label="Lọc theo vai trò"
+                aria-label={t("Lọc theo vai trò")}
                 value={userDraft.role}
                 onChange={(event) => applyUserFilters({ ...userDraft, role: event.target.value as UserFilters["role"] })}
               >
-                <option value="">Mọi vai trò</option>
+                <option value="">{t("Mọi vai trò")}</option>
                 {(Object.keys(USER_ROLE_LABEL) as AdminUser["role"][]).map((role) => (
-                  <option key={role} value={role}>{USER_ROLE_LABEL[role]}</option>
+                  <option key={role} value={role}>{t(USER_ROLE_LABEL[role])}</option>
                 ))}
               </select>
               <select
                 className="filter-button"
-                aria-label="Lọc theo trạng thái tài khoản"
+                aria-label={t("Lọc theo trạng thái tài khoản")}
                 value={userDraft.status}
                 onChange={(event) => applyUserFilters({ ...userDraft, status: event.target.value as UserFilters["status"] })}
               >
-                <option value="">Mọi trạng thái</option>
+                <option value="">{t("Mọi trạng thái")}</option>
                 {(Object.keys(USER_STATUS_LABEL) as AdminUserStatus[]).map((status) => (
-                  <option key={status} value={status}>{USER_STATUS_LABEL[status]}</option>
+                  <option key={status} value={status}>{t(USER_STATUS_LABEL[status])}</option>
                 ))}
               </select>
-              <button className="button button-primary admin-filter-submit" type="submit">Lọc</button>
+              <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
               {(userFilter.q || userFilter.role || userFilter.status) && (
                 <button className="link-inline" type="button" onClick={() => applyUserFilters(DEFAULT_USER_FILTERS)}>
-                  Xóa bộ lọc
+                  {t("Xóa bộ lọc")}
                 </button>
               )}
             </form>
             <div className="table-scroll">
               <table>
-                <thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Ngày tham gia</th><th>Trạng thái</th><th /></tr></thead>
+                <thead><tr><th>{t("Tên")}</th><th>Email</th><th>{t("Vai trò")}</th><th>{t("Ngày tham gia")}</th><th>{t("Trạng thái")}</th><th /></tr></thead>
                 <tbody>
                   {users.map((adminUser) => {
                     const isSelf = user.id === adminUser.id;
@@ -2286,24 +2286,24 @@ export function AdminDashboard() {
                       <tr key={adminUser.id}>
                         <td>
                           <b>
-                            <button className="link-inline" type="button" title="Xem thông tin tài khoản" onClick={() => setViewingUserId(adminUser.id)}>
+                            <button className="link-inline" type="button" title={t("Xem thông tin tài khoản")} onClick={() => setViewingUserId(adminUser.id)}>
                               {adminUser.name}
                             </button>
-                            {isSelf && " (bạn)"}
+                            {isSelf && t(" (bạn)")}
                           </b>
                         </td>
                         <td className="cell-email">
                           {adminUser.email}
-                          {!adminUser.emailVerified && <span className="user-unverified" title="Người dùng chưa bấm link xác thực email">Chưa xác thực</span>}
+                          {!adminUser.emailVerified && <span className="user-unverified" title={t("Người dùng chưa bấm link xác thực email")}>{t("Chưa xác thực")}</span>}
                         </td>
-                        <td>{USER_ROLE_LABEL[adminUser.role]}</td>
+                        <td>{t(USER_ROLE_LABEL[adminUser.role])}</td>
                         <td>{formatDate(adminUser.createdAt)}</td>
-                        <td><span className={`table-status ${adminUser.status === "active" ? "success" : adminUser.status === "banned" ? "failed" : "changes"}`}>{USER_STATUS_LABEL[adminUser.status]}</span></td>
+                        <td><span className={`table-status ${adminUser.status === "active" ? "success" : adminUser.status === "banned" ? "failed" : "changes"}`}>{t(USER_STATUS_LABEL[adminUser.status])}</span></td>
                         <td>
                           {isSelf ? (
-                            <span className="table-muted">Tài khoản của bạn</span>
+                            <span className="table-muted">{t("Tài khoản của bạn")}</span>
                           ) : adminUser.role === "admin" && adminUser.status === "active" ? (
-                            <span className="table-muted" title="Không thể khóa tài khoản quản trị viên">Quản trị viên</span>
+                            <span className="table-muted" title={t("Không thể khóa tài khoản quản trị viên")}>{t("Quản trị viên")}</span>
                           ) : (
                             <button
                               className={adminUser.status === "active" ? "table-danger-action" : undefined}
@@ -2311,7 +2311,7 @@ export function AdminDashboard() {
                               disabled={busy === adminUser.id}
                               onClick={() => handleToggleUserStatus(adminUser)}
                             >
-                              {adminUser.status === "active" ? "Khóa tài khoản" : "Mở khóa"}
+                              {adminUser.status === "active" ? t("Khóa tài khoản") : t("Mở khóa")}
                             </button>
                           )}
                         </td>
@@ -2319,7 +2319,7 @@ export function AdminDashboard() {
                     );
                   })}
                   {users.length === 0 && (
-                    <tr><td colSpan={6}><span className="table-muted">Không có người dùng nào khớp bộ lọc.</span></td></tr>
+                    <tr><td colSpan={6}><span className="table-muted">{t("Không có người dùng nào khớp bộ lọc.")}</span></td></tr>
                   )}
                 </tbody>
               </table>

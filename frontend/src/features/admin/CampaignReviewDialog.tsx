@@ -11,6 +11,7 @@ import type { AdminCampaign } from "@/lib/api/admin";
 import { fetchCampaign, fetchPayoutAccount, type ApiCampaign, type PayoutAccount } from "@/lib/api/campaigns";
 import { fetchManagedRewardTiers, type RewardTier } from "@/lib/api/rewards";
 import { looksLikeHtml } from "@/lib/rich-text";
+import { useT } from "@/lib/i18n/client";
 
 type Props = {
   campaign: AdminCampaign;
@@ -41,6 +42,7 @@ const FRAME_STYLE = `
  * chưa duyệt, kể cả dữ liệu cũ chưa qua bộ lọc HTML của backend.
  */
 function DescriptionFrame({ html }: { html: string }) {
+  const t = useT();
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(240);
   const fit = () => {
@@ -51,7 +53,7 @@ function DescriptionFrame({ html }: { html: string }) {
     <iframe
       ref={ref}
       className="review-description-frame"
-      title="Mô tả dự án"
+      title={t("Mô tả dự án")}
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       srcDoc={`<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>${FRAME_STYLE}</style></head><body>${html}</body></html>`}
       style={{ height }}
@@ -66,6 +68,7 @@ function DescriptionFrame({ html }: { html: string }) {
 
 /** Hồ sơ đầy đủ của chiến dịch để admin xem trước khi quyết định duyệt. */
 export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose, onAutoApproved }: Props) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<ApiCampaign | null>(null);
   const [tiers, setTiers] = useState<RewardTier[]>([]);
@@ -98,11 +101,11 @@ export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose, 
         setDetail(loaded);
         setTiers(loadedTiers.filter((tier) => tier.isActive));
       })
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : "Không tải được hồ sơ chiến dịch."));
+      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : t("Không tải được hồ sơ chiến dịch.")));
     return () => {
       cancelled = true;
     };
-  }, [campaign.id]);
+  }, [campaign.id, t]);
 
   const milestones = (detail?.milestones ?? []).slice().sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const plannedBudget = milestones.reduce((sum, m) => sum + Number(m.budget ?? 0), 0);
@@ -122,50 +125,50 @@ export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose, 
     >
       <header className="review-head">
         <div>
-          <p className="eyebrow review-eyebrow">Hồ sơ chiến dịch <span className="review-status-tag">{statusLabel}</span></p>
-          <h2 id="review-title">{campaign.title}</h2>
+          <p className="eyebrow review-eyebrow">{t("Hồ sơ chiến dịch")} <span className="review-status-tag">{statusLabel}</span></p>
+          <h2 id="review-title">{t(campaign.title)}</h2>
         </div>
-        <button className="review-close" type="button" aria-label="Đóng" onClick={onClose}>
+        <button className="review-close" type="button" aria-label={t("Đóng")} onClick={onClose}>
           <Icon name="x" size={20} />
         </button>
       </header>
 
       <div className="review-body">
         {error && <p className="form-error" role="alert">{error}</p>}
-        {!detail && !error && <p className="hint">Đang tải hồ sơ…</p>}
+        {!detail && !error && <p className="hint">{t("Đang tải hồ sơ…")}</p>}
 
         {detail && (
           <>
             {detail.status !== "draft" && <CampaignScreeningPanel campaignId={campaign.id} onAutoApproved={onAutoApproved} />}
 
             <dl className="review-facts">
-              <div><dt>Chủ dự án</dt><dd>{owner?.name ?? "—"}{campaign.owner?.email && <small>{campaign.owner.email}</small>}</dd></div>
-              <div><dt>Lĩnh vực</dt><dd>{detail.category}</dd></div>
-              <div><dt>Địa điểm</dt><dd>{detail.location ?? "—"}</dd></div>
-              <div><dt>Mục tiêu</dt><dd>{money(detail.goalAmount)}</dd></div>
-              <div><dt>Bắt đầu – kết thúc</dt><dd>{date(detail.startDate)} – {date(detail.endDate)}</dd></div>
-              <div><dt>Gửi lúc</dt><dd>{date(detail.submittedAt ?? detail.updatedAt ?? detail.createdAt)}</dd></div>
+              <div><dt>{t("Chủ dự án")}</dt><dd>{owner?.name ?? "—"}{campaign.owner?.email && <small>{campaign.owner.email}</small>}</dd></div>
+              <div><dt>{t("Lĩnh vực")}</dt><dd>{t(detail.category)}</dd></div>
+              <div><dt>{t("Địa điểm")}</dt><dd>{detail.location ?? "—"}</dd></div>
+              <div><dt>{t("Mục tiêu")}</dt><dd>{money(detail.goalAmount)}</dd></div>
+              <div><dt>{t("Bắt đầu – kết thúc")}</dt><dd>{date(detail.startDate)} – {date(detail.endDate)}</dd></div>
+              <div><dt>{t("Gửi lúc")}</dt><dd>{date(detail.submittedAt ?? detail.updatedAt ?? detail.createdAt)}</dd></div>
             </dl>
 
             {detail.rejectionReason && (
-              <p className="review-note"><b>Ghi chú lần xét trước:</b> {detail.rejectionReason}</p>
+              <p className="review-note"><b>{t("Ghi chú lần xét trước:")}</b> {detail.rejectionReason}</p>
             )}
 
             {detail.imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element -- ảnh do người dùng tải lên, kích thước bất kỳ
-              <img className="review-cover" src={resolveMediaUrl(detail.imageUrl)} alt={`Ảnh đại diện: ${detail.title}`} />
+              <img className="review-cover" src={resolveMediaUrl(detail.imageUrl)} alt={t("Ảnh đại diện: {title}", { title: detail.title })} />
             )}
 
             {detail.videoUrl && (
               <section className="review-video">
-                <h3>Video giới thiệu</h3>
-                <VideoPlayer url={detail.videoUrl} title={`Video giới thiệu: ${detail.title}`} />
-                <p className="hint">Nên dài 1–3 phút; video quá dài, lạc đề hoặc không phù hợp thì yêu cầu bổ sung.</p>
+                <h3>{t("Video giới thiệu")}</h3>
+                <VideoPlayer url={detail.videoUrl} title={t("Video giới thiệu: {title}", { title: detail.title })} />
+                <p className="hint">{t("Nên dài 1–3 phút; video quá dài, lạc đề hoặc không phù hợp thì yêu cầu bổ sung.")}</p>
               </section>
             )}
 
             <section>
-              <h3>Câu chuyện, dự toán và rủi ro</h3>
+              <h3>{t("Câu chuyện, dự toán và rủi ro")}</h3>
               {looksLikeHtml(description) ? (
                 <DescriptionFrame html={description} />
               ) : (
@@ -176,26 +179,26 @@ export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose, 
             </section>
 
             <section>
-              <h3>Kế hoạch theo mốc</h3>
+              <h3>{t("Kế hoạch theo mốc")}</h3>
               {milestones.length === 0 ? (
-                <p className="table-muted">Chưa có mốc nào.</p>
+                <p className="table-muted">{t("Chưa có mốc nào.")}</p>
               ) : (
                 <div className="table-wrap">
                   <table className="data-table review-milestones">
                     <thead>
                       <tr>
                         <th scope="col">#</th>
-                        <th scope="col">Mốc</th>
-                        <th scope="col">Hạn</th>
-                        <th scope="col" className="num">Ngân sách</th>
-                        <th scope="col">Kết quả đầu ra</th>
+                        <th scope="col">{t("Mốc")}</th>
+                        <th scope="col">{t("Hạn")}</th>
+                        <th scope="col" className="num">{t("Ngân sách")}</th>
+                        <th scope="col">{t("Kết quả đầu ra")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {milestones.map((m, index) => (
                         <tr key={m.id}>
                           <td>{index + 1}</td>
-                          <td>{m.title}</td>
+                          <td>{t(m.title)}</td>
                           <td className="nowrap">{date(m.targetDate)}</td>
                           <td className="num">{m.budget ? money(m.budget) : "—"}</td>
                           <td className="pre-line">{m.description || "—"}</td>
@@ -207,23 +210,23 @@ export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose, 
               )}
               {milestones.length > 0 && (
                 <p className={`review-budget ${goal > 0 && Math.abs(plannedBudget - goal) / goal > 0.1 ? "is-off" : ""}`}>
-                  Tổng ngân sách các mốc <b>{money(plannedBudget)}</b> / mục tiêu <b>{money(goal)}</b>
-                  {goal > 0 && Math.abs(plannedBudget - goal) / goal > 0.1 && " — lệch hơn 10%"}
+                  {t("Tổng ngân sách các mốc")} <b>{money(plannedBudget)}</b> {t("/ mục tiêu")} <b>{money(goal)}</b>
+                  {goal > 0 && Math.abs(plannedBudget - goal) / goal > 0.1 && t(" — lệch hơn 10%")}
                 </p>
               )}
             </section>
 
             <section>
-              <h3>Mức quà tặng</h3>
+              <h3>{t("Mức quà tặng")}</h3>
               {tiers.length === 0 ? (
-                <p className="table-muted">Không có mức quà tặng.</p>
+                <p className="table-muted">{t("Không có mức quà tặng.")}</p>
               ) : (
                 <ul className="review-tiers">
                   {tiers.map((tier) => (
                     <li key={tier.id}>
-                      <b>{tier.title}</b> · từ {money(tier.minAmount)}
-                      {tier.quantityLimit !== null && ` · giới hạn ${tier.quantityLimit}`}
-                      {tier.description && <small className="pre-line">{tier.description}</small>}
+                      <b>{t(tier.title)}</b> {t("· từ")} {money(tier.minAmount)}
+                      {tier.quantityLimit !== null && t(" · giới hạn {quantityLimit}", { quantityLimit: tier.quantityLimit })}
+                      {tier.description && <small className="pre-line">{t(tier.description)}</small>}
                     </li>
                   ))}
                 </ul>
@@ -231,23 +234,23 @@ export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose, 
             </section>
 
             <section>
-              <h3>Tài khoản nhận tiền</h3>
+              <h3>{t("Tài khoản nhận tiền")}</h3>
               {payout === undefined ? (
-                <p className="table-muted">Đang tải…</p>
+                <p className="table-muted">{t("Đang tải…")}</p>
               ) : payout === null ? (
-                <p className="table-muted">Chủ dự án chưa khai báo tài khoản nhận tiền.</p>
+                <p className="table-muted">{t("Chủ dự án chưa khai báo tài khoản nhận tiền.")}</p>
               ) : (
                 <dl className="manual-refund-bank">
-                  <div><dt>Ngân hàng</dt><dd>{payout.bankName}</dd></div>
-                  <div><dt>Số tài khoản</dt><dd className="mono">{payout.bankAccountNumber}</dd></div>
-                  <div><dt>Chủ tài khoản</dt><dd>{payout.bankAccountName}</dd></div>
-                  <div><dt>Cập nhật</dt><dd>{new Date(payout.updatedAt).toLocaleString("vi-VN")}</dd></div>
+                  <div><dt>{t("Ngân hàng")}</dt><dd>{payout.bankName}</dd></div>
+                  <div><dt>{t("Số tài khoản")}</dt><dd className="mono">{payout.bankAccountNumber}</dd></div>
+                  <div><dt>{t("Chủ tài khoản")}</dt><dd>{payout.bankAccountName}</dd></div>
+                  <div><dt>{t("Cập nhật")}</dt><dd>{new Date(payout.updatedAt).toLocaleString("vi-VN")}</dd></div>
                 </dl>
               )}
             </section>
 
             <section>
-              <h3>Ước lượng AI</h3>
+              <h3>{t("Ước lượng AI")}</h3>
               <CampaignPredictionCard campaignId={campaign.id} variant="admin" />
             </section>
           </>
@@ -256,7 +259,7 @@ export function CampaignReviewDialog({ campaign, statusLabel, actions, onClose, 
 
       <footer className="review-foot">
         <a className="button button-outline button-sm" href={`/du-an/${campaign.id}`} target="_blank" rel="noreferrer">
-          Xem như người ủng hộ<span className="sr-only"> (mở tab mới)</span>
+          {t("Xem như người ủng hộ")}<span className="sr-only"> {t("(mở tab mới)")}</span>
         </a>
         {detail ? actions : <span />}
       </footer>

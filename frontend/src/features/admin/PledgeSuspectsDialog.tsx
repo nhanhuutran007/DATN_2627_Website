@@ -6,6 +6,7 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Icon } from "@/components/ui/Icon";
 import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type PledgeSuspectSignal } from "@/lib/api/admin";
 import { formatDateTime, formatVnd } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 const SIGNAL_LABEL: Record<PledgeSuspectSignal, string> = {
   shared_ip_owner: "Chung IP với chủ dự án",
@@ -34,6 +35,7 @@ type Props = {
  * tài khoản. Admin tự quyết: hủy cam kết chưa trả của các tài khoản đã chọn, có thể khóa luôn.
  */
 export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onViewUser, onChanged }: Props) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const dialog = useDialog();
   const [data, setData] = useState<PledgeIntegrity | null>(null);
@@ -58,11 +60,11 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
         // Chọn sẵn tài khoản có tín hiệu mạnh và còn cam kết để hủy.
         setSelected(new Set(loaded.suspects.filter((s) => s.openPledges > 0 && s.signals.some((x) => STRONG.includes(x))).map((s) => s.userId)));
       })
-      .catch((err) => active && setError(err instanceof Error ? err.message : "Không tải được danh sách."));
+      .catch((err) => active && setError(err instanceof Error ? err.message : t("Không tải được danh sách.")));
     return () => {
       active = false;
     };
-  }, [campaignId, reloadKey]);
+  }, [campaignId, reloadKey, t]);
 
   const toggle = (userId: string) =>
     setSelected((current) => {
@@ -75,19 +77,18 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
   async function handleVoid() {
     if (selected.size === 0) return;
     const result = await dialog.prompt({
-      title: `Hủy cam kết của ${selected.size} tài khoản`,
+      title: t("Hủy cam kết của {size} tài khoản", { size: selected.size }),
       message: (
         <>
-          Các cam kết <b>chưa thanh toán</b> của những tài khoản đã chọn cho “{campaignTitle}” sẽ bị hủy và trừ khỏi tiến độ. Khoản
-          đã thanh toán không bị ảnh hưởng. Cần nhập mã xác minh gửi qua email.
+          {t("Các cam kết")} <b>{t("chưa thanh toán")}</b> {t("của những tài khoản đã chọn cho “")}{campaignTitle}{t("” sẽ bị hủy và trừ khỏi tiến độ. Khoản đã thanh toán không bị ảnh hưởng. Cần nhập mã xác minh gửi qua email.")}
         </>
       ),
-      label: "Lý do (lưu nhật ký kiểm toán)",
-      placeholder: "VD: Cùng IP và tạo cùng ngày với chủ dự án, không thanh toán…",
+      label: t("Lý do (lưu nhật ký kiểm toán)"),
+      placeholder: t("VD: Cùng IP và tạo cùng ngày với chủ dự án, không thanh toán…"),
       minLength: 5,
       maxLength: 500,
-      checkbox: { label: "Khóa luôn các tài khoản này", hint: "Thu hồi phiên đăng nhập; mở khóa được ở trang người dùng." },
-      confirmLabel: "Hủy cam kết",
+      checkbox: { label: t("Khóa luôn các tài khoản này"), hint: t("Thu hồi phiên đăng nhập; mở khóa được ở trang người dùng.") },
+      confirmLabel: t("Hủy cam kết"),
       tone: "danger",
     });
     if (!result) return;
@@ -97,12 +98,12 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
       const done = await voidSuspectPledges(campaignId, { userIds: [...selected], lockAccounts: result.checked, reason: result.value });
       setMessage({
         tone: "ok",
-        text: `Đã hủy ${done.cancelled} cam kết (${formatVnd(done.amount)})${result.checked ? `, khóa ${done.locked} tài khoản` : ""}.`,
+        text: t("Đã hủy {count} cam kết ({amount}){extra}.", { count: done.cancelled, amount: formatVnd(done.amount), extra: result.checked ? t(", khóa {locked} tài khoản", { locked: done.locked }) : "" }),
       });
       onChanged();
       setReloadKey((key) => key + 1);
     } catch (err) {
-      setMessage({ tone: "error", text: err instanceof Error ? err.message : "Không hủy được cam kết." });
+      setMessage({ tone: "error", text: err instanceof Error ? err.message : t("Không hủy được cam kết.") });
     } finally {
       setBusy(false);
     }
@@ -120,41 +121,40 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
     >
       <header className="review-head">
         <div>
-          <p className="eyebrow">Tài khoản nghi vấn</p>
+          <p className="eyebrow">{t("Tài khoản nghi vấn")}</p>
           <h2 id="pledge-suspects-title">{campaignTitle}</h2>
         </div>
-        <button className="review-close" type="button" aria-label="Đóng" onClick={onClose}>
+        <button className="review-close" type="button" aria-label={t("Đóng")} onClick={onClose}>
           <Icon name="x" size={20} />
         </button>
       </header>
 
       <div className="review-body">
         {error && <p className="form-error" role="alert">{error}</p>}
-        {!data && !error && <p className="hint">Đang phân tích…</p>}
+        {!data && !error && <p className="hint">{t("Đang phân tích…")}</p>}
         {data && (
           <>
             <p className="hint">
-              {data.features.integrity_backer_count ?? 0} người cam kết · {data.suspects.length} tài khoản có dấu hiệu bất thường. Đây là
-              gợi ý để kiểm tra, không phải kết luận: người nhà hay bạn bè ủng hộ chung wifi cũng có thể trùng IP.
+              {data.features.integrity_backer_count ?? 0} {t("người cam kết ·")} {data.suspects.length} {t("tài khoản có dấu hiệu bất thường. Đây là gợi ý để kiểm tra, không phải kết luận: người nhà hay bạn bè ủng hộ chung wifi cũng có thể trùng IP.")}
             </p>
             {data.reasons.length > 0 && (
               <ul className="review-tiers">
                 {data.reasons.map((reason) => (
-                  <li key={reason.group}>{reason.label}</li>
+                  <li key={reason.group}>{t(reason.label)}</li>
                 ))}
               </ul>
             )}
             {data.suspects.length === 0 ? (
-              <p className="table-muted">Không có tài khoản nào đủ dấu hiệu nghi vấn.</p>
+              <p className="table-muted">{t("Không có tài khoản nào đủ dấu hiệu nghi vấn.")}</p>
             ) : (
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th scope="col"><span className="sr-only">Chọn</span></th>
-                      <th scope="col">Tài khoản</th>
-                      <th scope="col">Cam kết</th>
-                      <th scope="col">Dấu hiệu</th>
+                      <th scope="col"><span className="sr-only">{t("Chọn")}</span></th>
+                      <th scope="col">{t("Tài khoản")}</th>
+                      <th scope="col">{t("Cam kết")}</th>
+                      <th scope="col">{t("Dấu hiệu")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -163,7 +163,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
                         <td>
                           <input
                             type="checkbox"
-                            aria-label={`Chọn ${suspect.name}`}
+                            aria-label={t("Chọn {name}", { name: suspect.name })}
                             disabled={suspect.openPledges === 0}
                             checked={selected.has(suspect.userId)}
                             onChange={() => toggle(suspect.userId)}
@@ -173,17 +173,17 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
                           <button className="link-inline" type="button" onClick={() => onViewUser(suspect.userId)}>{suspect.name}</button>
                           <small className="table-muted"> {suspect.email}</small>
                           <br />
-                          <small className="table-muted">Tạo {formatDateTime(suspect.accountCreatedAt)}</small>
+                          <small className="table-muted">{t("Tạo")} {formatDateTime(suspect.accountCreatedAt)}</small>
                         </td>
                         <td>
                           {formatVnd(suspect.amount)}
                           <br />
-                          <small className="table-muted">{STATUS_LABEL[suspect.status]} · {formatDateTime(suspect.firstPledgeAt)}</small>
+                          <small className="table-muted">{t(STATUS_LABEL[suspect.status])} · {formatDateTime(suspect.firstPledgeAt)}</small>
                         </td>
                         <td>
                           {suspect.signals.map((signal) => (
                             <span key={signal} className={`tag ${STRONG.includes(signal) ? "tag-red" : "tag-amber"}`}>
-                              {SIGNAL_LABEL[signal]}
+                              {t(SIGNAL_LABEL[signal])}
                             </span>
                           ))}
                         </td>
@@ -195,12 +195,12 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
             )}
             {message && (
               <p className={message.tone === "ok" ? "form-notice" : "form-error"} role={message.tone === "ok" ? "status" : "alert"}>
-                {message.text}
+                {t(message.text)}
               </p>
             )}
             <div className="admin-actions">
               <button type="button" disabled={busy || selected.size === 0} onClick={() => void handleVoid()}>
-                {busy ? "Đang xử lý…" : `Hủy cam kết đã chọn (${selected.size})`}
+                {busy ? t("Đang xử lý…") : t("Hủy cam kết đã chọn ({size})", { size: selected.size })}
               </button>
             </div>
           </>

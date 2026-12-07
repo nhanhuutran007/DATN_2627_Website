@@ -21,6 +21,7 @@ import {
   type AdminUserRole,
 } from "@/lib/api/admin";
 import type { ApiCampaignStatus } from "@/lib/api/campaigns";
+import { useT } from "@/lib/i18n/client";
 
 const money = (value: number | string | null | undefined) => `${Number(value ?? 0).toLocaleString("vi-VN")}\u00A0₫`;
 const date = (value?: string | null) => (value ? new Date(value).toLocaleDateString("vi-VN") : "—");
@@ -45,6 +46,7 @@ const PLEDGE_TIER_LABEL: Record<NonNullable<AdminUserDetail["pledgeStanding"]>["
 
 /** Thông tin một tài khoản (vd. chủ dự án) để admin đánh giá trước khi duyệt. */
 export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: UserDetailDialogProps) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const dialog = useDialog();
   const [detail, setDetail] = useState<AdminUserDetail | null>(null);
@@ -66,11 +68,11 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
         setDetail(loaded);
         setRole(loaded.user.role);
       })
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : "Không tải được thông tin người dùng."));
+      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : t("Không tải được thông tin người dùng.")));
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, t]);
 
   const user = detail?.user;
   const byStatus = Object.entries(detail?.campaigns.byStatus ?? {}) as Array<[ApiCampaignStatus, number]>;
@@ -83,19 +85,19 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
     const granting = role === "admin";
     const revoking = user.role === "admin";
     const confirmed = await dialog.confirm({
-      title: granting ? "Cấp quyền quản trị" : "Đổi vai trò tài khoản",
+      title: granting ? t("Cấp quyền quản trị") : t("Đổi vai trò tài khoản"),
       message: (
         <>
-          <b>{user.name}</b>: {USER_ROLE_LABEL[user.role]} → <b>{USER_ROLE_LABEL[role]}</b>.{" "}
+          <b>{user.name}</b>: {t(USER_ROLE_LABEL[user.role])} → <b>{t(USER_ROLE_LABEL[role])}</b>.{" "}
           {granting
-            ? "Tài khoản này sẽ duyệt chiến dịch, hoàn tiền và xem dữ liệu cá nhân của mọi người dùng."
+            ? t("Tài khoản này sẽ duyệt chiến dịch, hoàn tiền và xem dữ liệu cá nhân của mọi người dùng.")
             : revoking
-              ? "Tài khoản sẽ mất toàn bộ quyền quản trị ngay lập tức."
-              : "Thay đổi có hiệu lực ngay."}{" "}
-          Cần nhập mã xác minh gửi qua email.
+              ? t("Tài khoản sẽ mất toàn bộ quyền quản trị ngay lập tức.")
+              : t("Thay đổi có hiệu lực ngay.")}{" "}
+          {t("Cần nhập mã xác minh gửi qua email.")}
         </>
       ),
-      confirmLabel: granting ? "Cấp quyền" : "Đổi vai trò",
+      confirmLabel: granting ? t("Cấp quyền") : t("Đổi vai trò"),
       tone: granting || revoking ? "danger" : "default",
     });
     if (!confirmed) return;
@@ -104,11 +106,11 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
     try {
       const updated = await setUserRole(user.id, role);
       setDetail((current) => (current ? { ...current, user: { ...current.user, role: updated.role } } : current));
-      setActionMessage({ tone: "success", text: `Đã đổi vai trò thành ${USER_ROLE_LABEL[updated.role]}.` });
+      setActionMessage({ tone: "success", text: t("Đã đổi vai trò thành {v1}.", { v1: t(USER_ROLE_LABEL[updated.role]) }) });
       onChanged?.("role");
     } catch (err) {
       setRole(user.role);
-      setActionMessage({ tone: "error", text: err instanceof Error ? err.message : "Không đổi được vai trò." });
+      setActionMessage({ tone: "error", text: err instanceof Error ? err.message : t("Không đổi được vai trò.") });
     } finally {
       setBusy(false);
     }
@@ -117,14 +119,13 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
   async function handlePledgeReset() {
     if (!user || !detail?.pledgeStanding) return;
     const confirmed = await dialog.confirm({
-      title: "Mở lại quyền cam kết trả sau",
+      title: t("Mở lại quyền cam kết trả sau"),
       message: (
         <>
-          Bỏ qua {detail.pledgeStanding.abandoned} lần bỏ cam kết của <b>{user.name}</b>. Lịch sử cam kết vẫn giữ nguyên; thao
-          tác được ghi nhật ký và cần nhập mã xác minh gửi qua email.
+          {t("Bỏ qua")} {detail.pledgeStanding.abandoned} {t("lần bỏ cam kết của")} <b>{user.name}</b>{t(". Lịch sử cam kết vẫn giữ nguyên; thao tác được ghi nhật ký và cần nhập mã xác minh gửi qua email.")}
         </>
       ),
-      confirmLabel: "Mở lại",
+      confirmLabel: t("Mở lại"),
     });
     if (!confirmed) return;
     setBusy(true);
@@ -132,9 +133,9 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
     try {
       const standing = await resetPledgeStanding(user.id);
       setDetail({ ...detail, pledgeStanding: standing, pledgeResetAt: new Date().toISOString() });
-      setActionMessage({ tone: "success", text: "Đã mở lại quyền cam kết trả sau." });
+      setActionMessage({ tone: "success", text: t("Đã mở lại quyền cam kết trả sau.") });
     } catch (err) {
-      setActionMessage({ tone: "error", text: err instanceof Error ? err.message : "Không mở lại được." });
+      setActionMessage({ tone: "error", text: err instanceof Error ? err.message : t("Không mở lại được.") });
     } finally {
       setBusy(false);
     }
@@ -143,21 +144,20 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
   async function handleDelete() {
     if (!user) return;
     const confirmed = await dialog.confirm({
-      title: "Xóa tài khoản",
+      title: t("Xóa tài khoản"),
       message: (
         <>
           {hasHistory ? (
             <>
-              Tài khoản <b>{user.name}</b> đã bị khóa và có lịch sử nên sẽ được <b>ẩn danh hóa</b> thay vì xóa hẳn: giữ giao dịch,
-              bình luận, nhật ký; email/SĐT/tài khoản ngân hàng được lưu dạng mã hóa để chặn đăng ký lại.
+              {t("Tài khoản")} <b>{user.name}</b> {t("đã bị khóa và có lịch sử nên sẽ được")} <b>{t("ẩn danh hóa")}</b> {t("thay vì xóa hẳn: giữ giao dịch, bình luận, nhật ký; email/SĐT/tài khoản ngân hàng được lưu dạng mã hóa để chặn đăng ký lại.")}
             </>
           ) : (
-            <>Xóa vĩnh viễn tài khoản <b>{user.name}</b> ({user.email}). Chỉ áp dụng cho tài khoản chưa có hoạt động;</>
+            <>{t("Xóa vĩnh viễn tài khoản")} <b>{user.name}</b> ({user.email}{t("). Chỉ áp dụng cho tài khoản chưa có hoạt động;")}</>
           )}{" "}
-          thao tác không hoàn tác được và cần nhập mã xác minh gửi qua email.
+          {t("thao tác không hoàn tác được và cần nhập mã xác minh gửi qua email.")}
         </>
       ),
-      confirmLabel: "Xóa tài khoản",
+      confirmLabel: t("Xóa tài khoản"),
       tone: "danger",
     });
     if (!confirmed) return;
@@ -168,7 +168,7 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
       onChanged?.("deleted");
       onClose();
     } catch (err) {
-      setActionMessage({ tone: "error", text: err instanceof Error ? err.message : "Không xóa được tài khoản." });
+      setActionMessage({ tone: "error", text: err instanceof Error ? err.message : t("Không xóa được tài khoản.") });
       setBusy(false);
     }
   }
@@ -185,17 +185,17 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
     >
       <header className="review-head">
         <div>
-          <p className="eyebrow">Thông tin tài khoản</p>
-          <h2 id="user-detail-title">{user?.name ?? "Đang tải…"}</h2>
+          <p className="eyebrow">{t("Thông tin tài khoản")}</p>
+          <h2 id="user-detail-title">{user?.name ?? t("Đang tải…")}</h2>
         </div>
-        <button className="review-close" type="button" aria-label="Đóng" onClick={onClose}>
+        <button className="review-close" type="button" aria-label={t("Đóng")} onClick={onClose}>
           <Icon name="x" size={20} />
         </button>
       </header>
 
       <div className="review-body">
         {error && <p className="form-error" role="alert">{error}</p>}
-        {!detail && !error && <p className="hint">Đang tải thông tin…</p>}
+        {!detail && !error && <p className="hint">{t("Đang tải thông tin…")}</p>}
 
         {detail && user && (
           <>
@@ -210,14 +210,14 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
               </span>
               <div>
                 <div className="user-detail-tags">
-                  <span className="tag">{USER_ROLE_LABEL[user.role]}</span>
+                  <span className="tag">{t(USER_ROLE_LABEL[user.role])}</span>
                   <span className={`table-status ${user.status === "active" ? "success" : user.status === "banned" ? "failed" : "changes"}`}>
-                    {user.deletedAt ? "Đã xóa" : USER_STATUS_LABEL[user.status]}
+                    {user.deletedAt ? t("Đã xóa") : t(USER_STATUS_LABEL[user.status])}
                   </span>
                   {user.emailVerified ? (
-                    <span className="tag tag-green">Email đã xác minh</span>
+                    <span className="tag tag-green">{t("Email đã xác minh")}</span>
                   ) : (
-                    <span className="tag tag-amber">Email chưa xác minh</span>
+                    <span className="tag tag-amber">{t("Email chưa xác minh")}</span>
                   )}
                 </div>
                 {user.bio && <p>{user.bio}</p>}
@@ -226,37 +226,37 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
 
             <dl className="review-facts">
               <div><dt>Email</dt><dd>{user.email}</dd></div>
-              <div><dt>Số điện thoại</dt><dd>{user.phone || "—"}</dd></div>
-              <div><dt>Tổ chức</dt><dd>{user.organization || "—"}</dd></div>
-              <div><dt>Ngày tham gia</dt><dd>{date(user.createdAt)}</dd></div>
+              <div><dt>{t("Số điện thoại")}</dt><dd>{user.phone || "—"}</dd></div>
+              <div><dt>{t("Tổ chức")}</dt><dd>{user.organization || "—"}</dd></div>
+              <div><dt>{t("Ngày tham gia")}</dt><dd>{date(user.createdAt)}</dd></div>
               <div>
-                <dt>Chiến dịch đã tạo</dt>
+                <dt>{t("Chiến dịch đã tạo")}</dt>
                 <dd>
                   {detail.campaigns.total}
                   {byStatus.length > 0 && (
-                    <small>{byStatus.map(([status, count]) => `${count} ${CAMPAIGN_STATUS_LABEL[status].toLowerCase()}`).join(" · ")}</small>
+                    <small>{byStatus.map(([status, count]) => `${count} ${t(CAMPAIGN_STATUS_LABEL[status]).toLowerCase()}`).join(" · ")}</small>
                   )}
                 </dd>
               </div>
-              <div><dt>Tổng đã huy động</dt><dd>{money(detail.campaigns.raisedAmount)}</dd></div>
+              <div><dt>{t("Tổng đã huy động")}</dt><dd>{money(detail.campaigns.raisedAmount)}</dd></div>
               <div>
-                <dt>Đã ủng hộ</dt>
-                <dd>{money(detail.donations.amount)}<small>{detail.donations.count} giao dịch thành công</small></dd>
+                <dt>{t("Đã ủng hộ")}</dt>
+                <dd>{money(detail.donations.amount)}<small>{detail.donations.count} {t("giao dịch thành công")}</small></dd>
               </div>
             </dl>
 
             {detail.pledgeStanding && detail.user.role !== "admin" && (
               <section>
-                <h3>Cam kết trả sau</h3>
+                <h3>{t("Cam kết trả sau")}</h3>
                 <p>
-                  {PLEDGE_TIER_LABEL[detail.pledgeStanding.tier]} · bỏ {detail.pledgeStanding.expiredCount} lần, đã trả{" "}
-                  {detail.pledgeStanding.paidCount} lần (tính {detail.pledgeStanding.abandoned}) · đang cam kết{" "}
-                  {detail.pledgeStanding.openCampaigns}/{detail.pledgeStanding.maxOpenCampaigns} dự án
-                  {detail.pledgeStanding.newAccount ? " (tài khoản mới)" : ""}
+                  {t(PLEDGE_TIER_LABEL[detail.pledgeStanding.tier])} {t("· bỏ")} {detail.pledgeStanding.expiredCount} {t("lần, đã trả")}{" "}
+                  {detail.pledgeStanding.paidCount} {t("lần (tính")} {detail.pledgeStanding.abandoned}{t(") · đang cam kết")}{" "}
+                  {detail.pledgeStanding.openCampaigns}/{detail.pledgeStanding.maxOpenCampaigns} {t("dự án")}
+                  {detail.pledgeStanding.newAccount ? t(" (tài khoản mới)") : ""}
                 </p>
                 {detail.pledgeStanding.abandoned > 0 && (
                   <button className="button button-outline button-sm" type="button" disabled={busy} onClick={() => void handlePledgeReset()}>
-                    Mở lại quyền cam kết
+                    {t("Mở lại quyền cam kết")}
                   </button>
                 )}
               </section>
@@ -264,12 +264,12 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
 
             {detail.openRisks.length > 0 && (
               <section>
-                <h3>Cảnh báo rủi ro đang mở ({detail.openRisks.length})</h3>
+                <h3>{t("Cảnh báo rủi ro đang mở (")}{detail.openRisks.length})</h3>
                 <ul className="review-tiers">
                   {detail.openRisks.map((alert) => (
                     <li key={alert.id}>
-                      <span className={`risk-level ${alert.level}`}>{RISK_LEVEL_LABEL[alert.level]}</span>{" "}
-                      <b>{alert.entityType === "user" ? "Tài khoản" : "Chiến dịch"}:</b> {alert.entityName}
+                      <span className={`risk-level ${alert.level}`}>{t(RISK_LEVEL_LABEL[alert.level])}</span>{" "}
+                      <b>{alert.entityType === "user" ? t("Tài khoản") : t("Chiến dịch")}:</b> {alert.entityName}
                     </li>
                   ))}
                 </ul>
@@ -277,31 +277,31 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
             )}
 
             <section>
-              <h3>Chiến dịch gần đây</h3>
+              <h3>{t("Chiến dịch gần đây")}</h3>
               {detail.campaigns.recent.length === 0 ? (
-                <p className="table-muted">Chưa tạo chiến dịch nào.</p>
+                <p className="table-muted">{t("Chưa tạo chiến dịch nào.")}</p>
               ) : (
                 <div className="table-wrap">
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th scope="col">Chiến dịch</th>
-                        <th scope="col" className="num">Đã huy động / mục tiêu</th>
-                        <th scope="col">Kết thúc</th>
-                        <th scope="col">Trạng thái</th>
+                        <th scope="col">{t("Chiến dịch")}</th>
+                        <th scope="col" className="num">{t("Đã huy động / mục tiêu")}</th>
+                        <th scope="col">{t("Kết thúc")}</th>
+                        <th scope="col">{t("Trạng thái")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {detail.campaigns.recent.map((campaign) => (
                         <tr key={campaign.id}>
                           <td>
-                            <a href={`/du-an/${campaign.id}`} target="_blank" rel="noreferrer">{campaign.title}</a>
-                            <small className="table-muted"> · {campaign.category}</small>
+                            <a href={`/du-an/${campaign.id}`} target="_blank" rel="noreferrer">{t(campaign.title)}</a>
+                            <small className="table-muted"> · {t(campaign.category)}</small>
                           </td>
                           <td className="num">{money(campaign.currentAmount)} / {money(campaign.goalAmount)}</td>
                           <td className="nowrap">{date(campaign.endDate)}</td>
                           <td>
-                            <span className={`table-status ${CAMPAIGN_STATUS_TONE[campaign.status]}`}>{CAMPAIGN_STATUS_LABEL[campaign.status]}</span>
+                            <span className={`table-status ${CAMPAIGN_STATUS_TONE[campaign.status]}`}>{t(CAMPAIGN_STATUS_LABEL[campaign.status])}</span>
                           </td>
                         </tr>
                       ))}
@@ -310,7 +310,7 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
                 </div>
               )}
               {detail.campaigns.total > detail.campaigns.recent.length && (
-                <p className="table-muted">Hiển thị {detail.campaigns.recent.length}/{detail.campaigns.total} chiến dịch mới nhất.</p>
+                <p className="table-muted">{t("Hiển thị")} {detail.campaigns.recent.length}/{detail.campaigns.total} {t("chiến dịch mới nhất.")}</p>
               )}
             </section>
           </>
@@ -320,11 +320,11 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
       {user && (
         <footer className="review-foot user-manage-foot">
           {isSelf ? (
-            <span className="table-muted">Đây là tài khoản của bạn: nhờ quản trị viên khác đổi vai trò.</span>
+            <span className="table-muted">{t("Đây là tài khoản của bạn: nhờ quản trị viên khác đổi vai trò.")}</span>
           ) : (
             <>
               <div className="user-manage-role">
-                <label htmlFor="user-role-select">Vai trò</label>
+                <label htmlFor="user-role-select">{t("Vai trò")}</label>
                 <select
                   id="user-role-select"
                   value={role}
@@ -332,7 +332,7 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
                   onChange={(event) => setRole(event.target.value as AdminUserRole)}
                 >
                   {ROLE_OPTIONS.map((option) => (
-                    <option key={option} value={option}>{USER_ROLE_LABEL[option]}</option>
+                    <option key={option} value={option}>{t(USER_ROLE_LABEL[option])}</option>
                   ))}
                 </select>
                 <button
@@ -341,7 +341,7 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
                   disabled={busy || !role || role === user.role}
                   onClick={handleSaveRole}
                 >
-                  Lưu vai trò
+                  {t("Lưu vai trò")}
                 </button>
               </div>
               <div className="admin-actions">
@@ -350,16 +350,16 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
                   disabled={busy || Boolean(user.deletedAt) || (hasHistory && user.status !== "banned") || user.role === "admin"}
                   title={
                     user.deletedAt
-                      ? "Tài khoản đã bị xóa"
+                      ? t("Tài khoản đã bị xóa")
                       : user.role === "admin"
-                        ? "Thu quyền quản trị trước khi xóa"
+                        ? t("Thu quyền quản trị trước khi xóa")
                         : hasHistory && user.status !== "banned"
-                          ? "Tài khoản đã có chiến dịch hoặc giao dịch: hãy khóa trước, tài khoản đã khóa sẽ được xóa kiểu ẩn danh hóa"
+                          ? t("Tài khoản đã có chiến dịch hoặc giao dịch: hãy khóa trước, tài khoản đã khóa sẽ được xóa kiểu ẩn danh hóa")
                           : undefined
                   }
                   onClick={handleDelete}
                 >
-                  Xóa tài khoản
+                  {t("Xóa tài khoản")}
                 </button>
               </div>
             </>
@@ -369,12 +369,12 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
               className={actionMessage.tone === "error" ? "form-error user-manage-message" : "hint user-manage-message"}
               role={actionMessage.tone === "error" ? "alert" : "status"}
             >
-              {actionMessage.text}
+              {t(actionMessage.text)}
             </p>
           )}
           {!isSelf && hasHistory && user.role !== "admin" && (
             <p className="table-muted user-manage-message">
-              Tài khoản đã có chiến dịch hoặc giao dịch nên không xóa được — dùng “Khóa tài khoản” để giữ lịch sử.
+              {t("Tài khoản đã có chiến dịch hoặc giao dịch nên không xóa được — dùng “Khóa tài khoản” để giữ lịch sử.")}
             </p>
           )}
         </footer>

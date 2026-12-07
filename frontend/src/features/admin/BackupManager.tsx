@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from
 import { Icon } from "@/components/ui/Icon";
 import { ApiError } from "@/lib/api";
 import { downloadBackup, fetchBackupStatus, restoreBackup, type BackupStatus, type RestoreBackupResult } from "@/lib/api/admin";
+import { useT } from "@/lib/i18n/client";
+import type { Translator } from "@/lib/i18n/translate";
 
 /** Phải khớp `RESTORE_CONFIRMATION` ở backend. */
 const RESTORE_CONFIRMATION = "KHÔI PHỤC";
@@ -28,7 +30,7 @@ function fileSize(bytes: number): string {
 }
 
 /** Đọc file sao lưu ngay trên trình duyệt để admin xem trước nội dung trước khi ghi đè. */
-async function readPreview(file: File): Promise<BackupPreview> {
+async function readPreview(file: File, t: Translator): Promise<BackupPreview> {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
   const gzipped = head[0] === 0x1f && head[1] === 0x8b;
   const text = gzipped
@@ -36,7 +38,7 @@ async function readPreview(file: File): Promise<BackupPreview> {
     : await file.text();
   const data = JSON.parse(text) as { format?: string; createdAt?: string; schemaVersion?: string | null; tables?: Record<string, unknown[]> };
   if (data.format !== "gopmam-backup" || !data.tables || typeof data.tables !== "object") {
-    throw new Error("Đây không phải file sao lưu của hệ thống.");
+    throw new Error(t("Đây không phải file sao lưu của hệ thống."));
   }
   const tables = Object.entries(data.tables)
     .map(([name, rows]) => ({ name, rows: Array.isArray(rows) ? rows.length : 0 }))
@@ -51,6 +53,7 @@ async function readPreview(file: File): Promise<BackupPreview> {
 
 /** Sao lưu toàn bộ dữ liệu ra file và khôi phục (ghi đè) từ file sao lưu. */
 export function BackupManager() {
+  const t = useT();
   const [status, setStatus] = useState<BackupStatus | null>(null);
   /** Thời điểm tải trạng thái, dùng tính số ngày chưa sao lưu (không gọi Date.now() khi render). */
   const [checkedAt, setCheckedAt] = useState(0);
@@ -89,10 +92,10 @@ export function BackupManager() {
     setExportNotice(null);
     try {
       await downloadBackup();
-      setExportNotice({ tone: "ok", text: "Đã tạo và tải bản sao lưu về máy." });
+      setExportNotice({ tone: "ok", text: t("Đã tạo và tải bản sao lưu về máy.") });
       loadStatus();
     } catch (err) {
-      setExportNotice({ tone: "error", text: errorText(err, "Không tạo được bản sao lưu.") });
+      setExportNotice({ tone: "error", text: errorText(err, t("Không tạo được bản sao lưu.")) });
     } finally {
       setBusy(null);
     }
@@ -107,13 +110,13 @@ export function BackupManager() {
     setConfirm("");
     if (!chosen) return;
     if (status && chosen.size > status.maxBytes) {
-      setPreviewError(`File quá lớn (${fileSize(chosen.size)}); tối đa ${fileSize(status.maxBytes)}.`);
+      setPreviewError(t("File quá lớn ({v1}); tối đa {v2}.", { v1: fileSize(chosen.size), v2: fileSize(status.maxBytes) }));
       return;
     }
     try {
-      setPreview(await readPreview(chosen));
+      setPreview(await readPreview(chosen, t));
     } catch (err) {
-      setPreviewError(err instanceof SyntaxError ? "File sao lưu không phải JSON hợp lệ." : err instanceof Error ? err.message : "Không đọc được file.");
+      setPreviewError(err instanceof SyntaxError ? t("File sao lưu không phải JSON hợp lệ.") : err instanceof Error ? err.message : t("Không đọc được file."));
     }
   };
 
@@ -135,7 +138,7 @@ export function BackupManager() {
       setPreview(null);
       setConfirm("");
     } catch (err) {
-      setRestoreError(errorText(err, "Khôi phục thất bại, dữ liệu hiện tại được giữ nguyên."));
+      setRestoreError(errorText(err, t("Khôi phục thất bại, dữ liệu hiện tại được giữ nguyên.")));
     } finally {
       setBusy(null);
       loadStatus();
@@ -146,18 +149,18 @@ export function BackupManager() {
     <section className="admin-card admin-table-card" id="sao-luu">
       <div className="card-heading">
         <div>
-          <p className="eyebrow">Hệ thống</p>
+          <p className="eyebrow">{t("Hệ thống")}</p>
           <h2>
             {status === null
-              ? "Sao lưu & khôi phục dữ liệu"
+              ? t("Sao lưu & khôi phục dữ liệu")
               : last
-                ? `Sao lưu gần nhất: ${dateTime(last.createdAt)}`
-                : "Chưa có bản sao lưu nào"}
+                ? t("Sao lưu gần nhất: {v1}", { v1: dateTime(last.createdAt) })
+                : t("Chưa có bản sao lưu nào")}
           </h2>
           {last && (
             <p className="backup-last">
-              {last.by && <>bởi {last.by}</>}
-              {last.rows !== null && <> · {last.rows.toLocaleString("vi-VN")} dòng</>}
+              {last.by && <>{t("bởi")} {last.by}</>}
+              {last.rows !== null && <> · {last.rows.toLocaleString("vi-VN")} {t("dòng")}</>}
               {last.bytes !== null && <> · {fileSize(last.bytes)}</>}
             </p>
           )}
@@ -168,32 +171,30 @@ export function BackupManager() {
         <p className="backup-stale" role="status">
           <Icon name="shield" size={15} />
           {last
-            ? `Đã ${daysSinceLast} ngày chưa sao lưu. Nên tạo bản sao lưu mới.`
-            : "Hệ thống chưa từng được sao lưu. Nên tạo bản sao lưu đầu tiên."}
+            ? t("Đã {daysSinceLast} ngày chưa sao lưu. Nên tạo bản sao lưu mới.", { daysSinceLast: daysSinceLast ?? 0 })
+            : t("Hệ thống chưa từng được sao lưu. Nên tạo bản sao lưu đầu tiên.")}
         </p>
       )}
 
       <div className="export-grid">
         <article>
-          <h3>Tạo bản sao lưu</h3>
+          <h3>{t("Tạo bản sao lưu")}</h3>
           <p>
-            Tải về toàn bộ dữ liệu hiện tại (tài khoản, chiến dịch, giao dịch, bình luận, nhật ký…) dưới dạng một file
-            <code> .json.gz</code>. Ảnh tải lên không nằm trong file, chỉ có đường dẫn tới ảnh.
-            Cần nhập mã xác minh gửi qua email.
+            {t("Tải về toàn bộ dữ liệu hiện tại (tài khoản, chiến dịch, giao dịch, bình luận, nhật ký…) dưới dạng một file")}
+            <code> .json.gz</code>{t(". Ảnh tải lên không nằm trong file, chỉ có đường dẫn tới ảnh. Cần nhập mã xác minh gửi qua email.")}
           </p>
           <button className="button button-primary button-sm backup-export" type="button" disabled={busy !== null} onClick={exportNow}>
-            {busy === "export" ? "Đang sao lưu…" : "Tải bản sao lưu"}
+            {busy === "export" ? t("Đang sao lưu…") : t("Tải bản sao lưu")}
           </button>
           {exportNotice && (
-            <p className={exportNotice.tone === "ok" ? "admin-notice" : "form-error"} role="status">{exportNotice.text}</p>
+            <p className={exportNotice.tone === "ok" ? "admin-notice" : "form-error"} role="status">{t(exportNotice.text)}</p>
           )}
         </article>
 
         <article className="backup-restore-card">
-          <h3>Khôi phục từ bản sao lưu</h3>
+          <h3>{t("Khôi phục từ bản sao lưu")}</h3>
           <p>
-            <b>Ghi đè toàn bộ dữ liệu hiện tại</b> bằng dữ liệu trong file. Dữ liệu phát sinh sau thời điểm sao lưu sẽ mất.
-            Nếu có lỗi giữa chừng, hệ thống giữ nguyên dữ liệu cũ. Cần nhập mã xác minh gửi qua email.
+            <b>{t("Ghi đè toàn bộ dữ liệu hiện tại")}</b> {t("bằng dữ liệu trong file. Dữ liệu phát sinh sau thời điểm sao lưu sẽ mất. Nếu có lỗi giữa chừng, hệ thống giữ nguyên dữ liệu cũ. Cần nhập mã xác minh gửi qua email.")}
           </p>
           <label
             className={`backup-drop${dragging ? " is-dragging" : ""}${busy !== null ? " is-disabled" : ""}`}
@@ -213,11 +214,11 @@ export function BackupManager() {
             />
             <Icon name="database" size={20} />
             {file ? (
-              <span><b>{file.name}</b><small>{fileSize(file.size)} · bấm để chọn file khác</small></span>
+              <span><b>{file.name}</b><small>{fileSize(file.size)} {t("· bấm để chọn file khác")}</small></span>
             ) : (
               <span>
-                <b>Kéo thả file sao lưu vào đây hoặc bấm để chọn</b>
-                <small>.json.gz hoặc .json{status ? ` · tối đa ${fileSize(status.maxBytes)}` : ""}</small>
+                <b>{t("Kéo thả file sao lưu vào đây hoặc bấm để chọn")}</b>
+                <small>{t(".json.gz hoặc .json")}{status ? t(" · tối đa {v1}", { v1: fileSize(status.maxBytes) }) : ""}</small>
               </span>
             )}
           </label>
@@ -228,25 +229,23 @@ export function BackupManager() {
       {restored && (
         <div className="admin-notice backup-done" role="status">
           <span>
-            Đã khôi phục {restored.rows.toLocaleString("vi-VN")} dòng trong {restored.tables} bảng từ bản sao lưu lúc {dateTime(restored.createdAt)}.
-            Phiên đăng nhập có thể không còn hợp lệ nếu tài khoản của bạn khác trong bản sao lưu.
+            {t("Đã khôi phục")} {restored.rows.toLocaleString("vi-VN")} {t("dòng trong")} {restored.tables} {t("bảng từ bản sao lưu lúc")} {dateTime(restored.createdAt)}{t(". Phiên đăng nhập có thể không còn hợp lệ nếu tài khoản của bạn khác trong bản sao lưu.")}
           </span>
-          <button className="button button-outline button-sm" type="button" onClick={() => window.location.reload()}>Tải lại trang</button>
+          <button className="button button-outline button-sm" type="button" onClick={() => window.location.reload()}>{t("Tải lại trang")}</button>
         </div>
       )}
 
       {preview && file && (
         <form className="backup-restore" onSubmit={restore}>
-          <h3>Nội dung file {file.name}</h3>
+          <h3>{t("Nội dung file")} {file.name}</h3>
           <dl className="review-facts">
-            <div><dt>Sao lưu lúc</dt><dd>{preview.createdAt ? dateTime(preview.createdAt) : "—"}</dd></div>
-            <div><dt>Tổng số dòng</dt><dd>{preview.rows.toLocaleString("vi-VN")}<small>{preview.tables.length} bảng</small></dd></div>
-            <div><dt>Phiên bản cấu trúc</dt><dd className="backup-schema">{preview.schemaVersion ?? "—"}</dd></div>
+            <div><dt>{t("Sao lưu lúc")}</dt><dd>{preview.createdAt ? dateTime(preview.createdAt) : "—"}</dd></div>
+            <div><dt>{t("Tổng số dòng")}</dt><dd>{preview.rows.toLocaleString("vi-VN")}<small>{preview.tables.length} {t("bảng")}</small></dd></div>
+            <div><dt>{t("Phiên bản cấu trúc")}</dt><dd className="backup-schema">{preview.schemaVersion ?? "—"}</dd></div>
           </dl>
           {schemaMismatch && (
             <p className="form-error" role="alert">
-              File thuộc cấu trúc CSDL khác ({preview.schemaVersion ?? "không rõ"}, hiện tại {status?.schemaVersion}) nên không thể
-              khôi phục. Hãy dùng bản sao lưu tạo từ phiên bản hệ thống hiện tại.
+              {t("File thuộc cấu trúc CSDL khác (")}{preview.schemaVersion ?? t("không rõ")}{t(", hiện tại")} {status?.schemaVersion}{t(") nên không thể khôi phục. Hãy dùng bản sao lưu tạo từ phiên bản hệ thống hiện tại.")}
             </p>
           )}
           <ul className="backup-tables">
@@ -259,10 +258,10 @@ export function BackupManager() {
             <>
               <label className="backup-check">
                 <input type="checkbox" checked={backupFirst} onChange={(event) => setBackupFirst(event.target.checked)} />
-                Tải bản sao lưu dữ liệu hiện tại về máy trước khi khôi phục (khuyên dùng)
+                {t("Tải bản sao lưu dữ liệu hiện tại về máy trước khi khôi phục (khuyên dùng)")}
               </label>
               <label className="field">
-                <span>Gõ <b>{RESTORE_CONFIRMATION}</b> để xác nhận ghi đè toàn bộ dữ liệu</span>
+                <span>{t("Gõ")} <b>{t(RESTORE_CONFIRMATION)}</b> {t("để xác nhận ghi đè toàn bộ dữ liệu")}</span>
                 <input value={confirm} autoComplete="off" disabled={busy !== null} onChange={(event) => setConfirm(event.target.value)} />
               </label>
               {restoreError && <p className="form-error" role="alert">{restoreError}</p>}
@@ -271,7 +270,7 @@ export function BackupManager() {
                 type="submit"
                 disabled={busy !== null || confirm.trim() !== RESTORE_CONFIRMATION}
               >
-                {busy === "restore" ? "Đang khôi phục…" : "Khôi phục dữ liệu"}
+                {busy === "restore" ? t("Đang khôi phục…") : t("Khôi phục dữ liệu")}
               </button>
             </>
           )}
@@ -279,7 +278,7 @@ export function BackupManager() {
       )}
 
       <p className="risk-footnote">
-        <Icon name="shield" size={15} /> File sao lưu có dữ liệu cá nhân — chỉ lưu ở nơi an toàn.
+        <Icon name="shield" size={15} /> {t("File sao lưu có dữ liệu cá nhân — chỉ lưu ở nơi an toàn.")}
       </p>
     </section>
   );

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { SECTION_TABS, sectionTabHref, type AdminTab } from "@/features/admin/sections";
+import { useT } from "@/lib/i18n/client";
 
 export type TabBadge = { text: string; title: string } | null;
 
@@ -54,6 +55,7 @@ export function SectionTabBar({
   onSelect: (tab: string) => void;
   badges?: Record<string, TabBadge>;
 }) {
+  const t = useT();
   const tabs = SECTION_TABS[section];
   if (!tabs) return null;
   return (
@@ -70,8 +72,8 @@ export function SectionTabBar({
             onClick={() => onSelect(item.slug)}
           >
             <Icon name={item.icon} size={17} />
-            {item.label}
-            {badge && <span className="recon-tab-badge" title={badge.title}>{badge.text}</span>}
+            {t(item.label)}
+            {badge && <span className="recon-tab-badge" title={badge.title}>{t(badge.text)}</span>}
           </button>
         );
       })}

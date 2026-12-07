@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ADMIN_SECTIONS, findAdminSection } from "@/features/admin/sections";
+import { getT } from "@/lib/i18n/server";
 
 type Props = { params: Promise<{ section: string }> };
 
@@ -12,8 +13,9 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const t = await getT();
   const section = findAdminSection((await params).section);
-  return { title: section ? `${section.title} – Quản trị` : "Quản trị hệ thống" };
+  return { title: section ? t("{section} – Quản trị", { section: t(section.title) }) : t("Quản trị hệ thống") };
 }
 
 // Nội dung do AdminDashboard trong layout hiển thị theo URL.

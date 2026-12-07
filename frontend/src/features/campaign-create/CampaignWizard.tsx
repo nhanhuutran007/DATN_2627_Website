@@ -707,8 +707,9 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
   return (
     <div className="create-shell">
       <aside className="create-side">
-        <Link className="create-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
-          <LogoMark size={36} />
+        <Link className="logo create-logo" href="/" aria-label={t("Góp Mầm – Trang chủ")}>
+          <LogoMark className="logo-mark" />
+          <span className="logo-text">{t("GÓP")} <b>{t("MẦM")}</b></span>
         </Link>
         <div className="create-side-copy">
           {!done && <p className="create-step-count">{t("Bước")} {step + 1}/{STEPS.length}</p>}
