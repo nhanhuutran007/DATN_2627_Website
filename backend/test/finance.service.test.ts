@@ -326,20 +326,101 @@ describe("FinanceService — đối soát", () => {
         return qb;
       },
     };
+    const all = [
+      { id: "c1", title: "Khớp", currentAmount: "100000.00", backerCount: 1 },
+      { id: "c2", title: "Lệch", currentAmount: "90000.00", backerCount: 2 },
+      // Không có giao dịch trong kỳ nhưng đang lệch sổ (bộ đếm còn 1 khoản đã bị hủy ngoài API).
+      { id: "c3", title: "Lệch ngoài kỳ", currentAmount: "500000.00", backerCount: 1 },
+    ];
     const campaignRepo: any = {
-      find: async () => [
-        { id: "c1", title: "Khớp", currentAmount: "100000.00", backerCount: 1 },
-        { id: "c2", title: "Lệch", currentAmount: "90000.00", backerCount: 2 },
-      ],
+      find: async ({ where }: any) => all.filter((c) => where.id.value.includes(c.id)),
+      createQueryBuilder: () => {
+        const qb: any = {
+          select: () => qb, leftJoin: () => qb, where: () => qb,
+          getRawMany: async () => [{ id: "c2" }, { id: "c3" }],
+        };
+        return qb;
+      },
     };
     const service = new FinanceService({} as any, donationRepo, campaignRepo, {} as any, {} as any, makeAuditRecorder().service, makeNotifierRecorder().service, {} as any);
     const report = await service.reconcile({ from: "2026-10-01", to: "2026-10-01" });
     equal(report.totals.completedAmount, 220000);
     equal(report.totals.refundedAmount, 50000);
     equal(report.totals.netAmount, 170000);
-    equal(report.mismatches, 1);
+    equal(report.mismatches, 2);
     equal(report.campaigns.find((c) => c.campaignId === "c2")?.mismatch, true);
     equal(report.campaigns.find((c) => c.campaignId === "c1")?.mismatch, false);
+    const outside = report.campaigns.find((c) => c.campaignId === "c3");
+    equal(outside?.outsidePeriod, true);
+    equal(outside?.completedCount, 0);
+    equal(outside?.ledgerAmount, 0);
+    // Chiến dịch lệch đứng đầu bảng.
+    equal(report.campaigns[0].mismatch, true);
+  });
+
+  it("tính lại số liệu chiến dịch và suất quà từ sổ giao dịch, ghi nhật ký", async () => {
+    const campaign = { id: "c1", title: "Học bổng", currentAmount: "78000000.00", backerCount: 15 };
+    const tiers = [
+      { id: "t1", campaignId: "c1", claimedCount: 4 },
+      { id: "t2", campaignId: "c1", claimedCount: 2 },
+    ];
+    const updates: Array<{ entity: string; where: any; set: any }> = [];
+    let raw = 0;
+    const manager: any = {
+      findOne: async (_e: unknown, opts: any) => {
+        equal(opts.lock?.mode, "pessimistic_write");
+        return campaign;
+      },
+      find: async () => tiers,
+      update: async (entity: any, where: any, set: any) => {
+        updates.push({ entity: entity.name, where, set });
+        return { affected: 1 };
+      },
+      createQueryBuilder: () => {
+        const qb: any = {
+          select: () => qb, addSelect: () => qb, where: () => qb, andWhere: () => qb, groupBy: () => qb,
+          getRawOne: async () => ({ total: "77500000.00", backers: "13" }),
+          getRawMany: async () => (raw++ === 0 ? [{ tierId: "t1", n: "3" }, { tierId: "t2", n: "2" }] : []),
+        };
+        return qb;
+      },
+    };
+    const dataSource: any = { transaction: async (fn: any) => fn(manager) };
+    const audit = makeAuditRecorder();
+    const service = new FinanceService({} as any, {} as any, {} as any, dataSource, {} as any, audit.service, makeNotifierRecorder().service, {} as any);
+    const result = await service.recalculateCampaign("c1", { id: "admin" } as any);
+    deepEqual(result.before, { amount: 78000000, backers: 15 });
+    deepEqual(result.after, { amount: 77500000, backers: 13 });
+    equal(result.rewardTiersFixed, 1);
+    equal(result.changed, true);
+    deepEqual(updates.map((u) => [u.entity, u.where.id]), [["Campaign", "c1"], ["RewardTier", "t1"]]);
+    equal(updates[1].set.claimedCount, 3);
+    const entry = audit.entries.at(-1);
+    equal(entry?.action, "finance.reconcile.recalculate");
+    deepEqual(entry?.oldValues, { currentAmount: 78000000, backerCount: 15 });
+  });
+
+  it("không ghi gì khi chiến dịch đã khớp sổ", async () => {
+    const manager: any = {
+      findOne: async () => ({ id: "c1", title: "Khớp", currentAmount: "100000.00", backerCount: 1 }),
+      find: async () => [],
+      update: async () => {
+        throw new Error("không được cập nhật");
+      },
+      createQueryBuilder: () => {
+        const qb: any = {
+          select: () => qb, addSelect: () => qb, where: () => qb, andWhere: () => qb, groupBy: () => qb,
+          getRawOne: async () => ({ total: "100000", backers: "1" }),
+          getRawMany: async () => [],
+        };
+        return qb;
+      },
+    };
+    const audit = makeAuditRecorder();
+    const service = new FinanceService({} as any, {} as any, {} as any, { transaction: async (fn: any) => fn(manager) } as any, {} as any, audit.service, makeNotifierRecorder().service, {} as any);
+    const result = await service.recalculateCampaign("c1", { id: "admin" } as any);
+    equal(result.changed, false);
+    equal(audit.entries.length, 0);
   });
 });
 

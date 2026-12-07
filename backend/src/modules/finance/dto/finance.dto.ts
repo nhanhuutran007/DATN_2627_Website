@@ -196,6 +196,19 @@ export type CampaignReconciliation = {
   ledgerBackers: number;
   /** Số liệu chiến dịch lệch so với sổ giao dịch → cần kiểm tra. */
   mismatch: boolean;
+  /** Chiến dịch không có giao dịch trong kỳ, chỉ hiện vì đang lệch sổ. */
+  outsidePeriod?: boolean;
+};
+
+/** Kết quả đưa số liệu lưu trên chiến dịch về đúng sổ giao dịch. */
+export type CampaignRecalculation = {
+  campaignId: string;
+  title: string;
+  before: { amount: number; backers: number };
+  after: { amount: number; backers: number };
+  /** Số mức quà có số suất đã nhận được sửa lại theo sổ. */
+  rewardTiersFixed: number;
+  changed: boolean;
 };
 
 export type ReconciliationReport = {

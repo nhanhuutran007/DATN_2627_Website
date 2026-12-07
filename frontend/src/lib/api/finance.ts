@@ -104,7 +104,23 @@ export type CampaignReconciliation = {
   ledgerAmount: number;
   ledgerBackers: number;
   mismatch: boolean;
+  /** Không có giao dịch trong kỳ, chỉ hiện vì đang lệch sổ. */
+  outsidePeriod?: boolean;
 };
+
+export type CampaignRecalculation = {
+  campaignId: string;
+  title: string;
+  before: { amount: number; backers: number };
+  after: { amount: number; backers: number };
+  rewardTiersFixed: number;
+  changed: boolean;
+};
+
+/** Đưa số tiền, lượt ủng hộ và suất quà của chiến dịch về đúng sổ giao dịch. */
+export function recalculateCampaign(campaignId: string): Promise<CampaignRecalculation> {
+  return api.post<CampaignRecalculation>(`/admin/reconciliation/campaigns/${campaignId}/recalculate`, {});
+}
 
 export type ReconciliationReport = {
   from: string;

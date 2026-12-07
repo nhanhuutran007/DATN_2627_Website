@@ -16,6 +16,7 @@ import {
   fetchAdminRefunds,
   fetchReconciliation,
   needsManualRefund,
+  recalculateCampaign,
   REFUND_METHOD_LABEL,
   REFUND_STATUS_LABEL,
   rejectRefund,
@@ -247,6 +248,31 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
     setFrom(presetFrom);
     setTo(presetTo);
     void loadReport({ from: presetFrom, to: presetTo });
+  };
+
+  const recalculate = async (row: ReconciliationReport["campaigns"][number]) => {
+    const ok = await dialog.confirm({
+      title: t("Tính lại từ sổ giao dịch"),
+      message: (
+        <>
+          {t("Số trên chiến dịch")} <b>{formatVnd(row.recordedAmount)} · {t("{n} lượt", { n: row.recordedBackers })}</b>{" "}
+          {t("sẽ được đặt lại theo sổ")} <b>{formatVnd(row.ledgerAmount)} · {t("{n} lượt", { n: row.ledgerBackers })}</b>.
+        </>
+      ),
+      confirmLabel: t("Tính lại"),
+    });
+    if (!ok) return;
+    setBusy(`recalc:${row.campaignId}`);
+    setReportError(null);
+    try {
+      await recalculateCampaign(row.campaignId);
+      setReport(await fetchReconciliation({ from, to }));
+      onChanged?.();
+    } catch (err) {
+      setReportError(errorText(err, t("Không tính lại được số liệu chiến dịch")));
+    } finally {
+      setBusy(null);
+    }
   };
 
   const exportCsv = async () => {
@@ -548,7 +574,12 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
                   ) : (
                     pageSlice(reconRows, reportPage).map((c) => (
                       <tr key={c.campaignId}>
-                        <td><b>{t(c.title)}</b></td>
+                        <td>
+                          <b>{t(c.title)}</b>
+                          {c.outsidePeriod && (
+                            <small className="table-muted" title={t("Không có giao dịch trong kỳ, hiện vì đang lệch sổ")}>{t("Ngoài kỳ")}</small>
+                          )}
+                        </td>
                         <td className="num">{formatVnd(c.completedAmount)}</td>
                         <td className="num">{c.refundedAmount > 0 ? formatVnd(c.refundedAmount) : <span className="table-muted">—</span>}</td>
                         <td className="num">{formatVnd(c.netAmount)}</td>
@@ -564,6 +595,15 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
                                   c.recordedBackers !== c.ledgerBackers && signed(c.recordedBackers - c.ledgerBackers, (n) => t("{n} lượt", { n })),
                                 ].filter(Boolean).join(" · ")}
                               </small>
+                              <button
+                                className="button button-outline button-sm recon-fix"
+                                type="button"
+                                disabled={busy === `recalc:${c.campaignId}`}
+                                onClick={() => void recalculate(c)}
+                                title={t("Đặt số tiền, lượt ủng hộ và suất quà của chiến dịch theo sổ giao dịch; được ghi nhật ký")}
+                              >
+                                {busy === `recalc:${c.campaignId}` ? t("Đang tính…") : t("Tính lại từ sổ")}
+                              </button>
                             </>
                           ) : (
                             <span className="tag tag-green">{t("Khớp")}</span>

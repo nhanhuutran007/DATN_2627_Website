@@ -18,7 +18,7 @@ import { AuditService } from "../../common/audit/audit.service";
 import { rangeFilter } from "../../common/query/range";
 import { CampaignScreening } from "../campaigns/entities/campaign-screening.entity";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
-import { Donation, DonationStatus } from "../donations/entities/donation.entity";
+import { COUNTED_DONATION_STATUSES, Donation, DonationStatus } from "../donations/entities/donation.entity";
 import { computePledgeStanding, type PledgeStanding } from "../donations/pledge-policy";
 import { User, UserRole, UserStatus } from "../users/entities/user.entity";
 import {
@@ -138,9 +138,11 @@ export class AdminService {
       count(
         "SELECT COUNT(*) AS n FROM `campaigns` c LEFT JOIN (" +
           // Tiến độ chiến dịch gồm tiền đã thu và cam kết chưa trừ (gây quỹ tất cả hoặc không).
-          "SELECT `campaign_id`, SUM(`amount`) AS s, COUNT(*) AS k FROM `donations` WHERE `status` IN ('completed', 'pledged', 'charge_failed') GROUP BY `campaign_id`" +
+          "SELECT `campaign_id`, SUM(`amount`) AS s, COUNT(*) AS k FROM `donations` WHERE `status` IN (?) GROUP BY `campaign_id`" +
           ") d ON d.`campaign_id` = c.`id` " +
           "WHERE ABS(c.`current_amount` - COALESCE(d.s, 0)) > 0.5 OR c.`backer_count` <> COALESCE(d.k, 0)",
+        // mysql2 trải mảng thành danh sách cho `IN (?)`; dùng chung định nghĩa với trang Đối soát.
+        [[...COUNTED_DONATION_STATUSES]],
       ),
       this.userRepo.manager.query(
         "SELECT `created_at` AS createdAt FROM `audit_logs` WHERE `action` = 'backup.export' ORDER BY `created_at` DESC LIMIT 1",

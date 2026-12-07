@@ -29,6 +29,7 @@ import { RewardTier } from "../rewards/entities/reward-tier.entity";
 import { User } from "../users/entities/user.entity";
 import { toCsv } from "./csv";
 import {
+  CampaignRecalculation,
   CampaignReconciliation,
   ReconciliationQueryDto,
   ReconciliationReport,
@@ -541,6 +542,14 @@ export class FinanceService {
       b.refundedAmount += Number(d.amount);
     }
 
+    // Chiến dịch lệch sổ luôn được liệt kê, kể cả khi không có giao dịch trong kỳ: badge "lệch" ở
+    // thanh bên xét mọi chiến dịch, nên trang này phải chỉ ra được đúng chiến dịch đó.
+    const mismatched = (await this.mismatchedCampaignIds()).filter(
+      (id) => !byCampaign.has(id) && (!query.campaignId || id === query.campaignId),
+    );
+    const outside = new Set(mismatched);
+    for (const id of mismatched) bucket(id);
+
     const ids = [...byCampaign.keys()];
     const campaigns = ids.length ? await this.campaignRepo.find({ where: { id: In(ids) } }) : [];
     const ledgerRows: Array<{ campaignId: string; total: string | number; backers: string | number }> = ids.length
@@ -572,9 +581,10 @@ export class FinanceService {
           ledgerAmount: l.amount,
           ledgerBackers: l.backers,
           mismatch: Math.abs(recordedAmount - l.amount) > 0.5 || c.backerCount !== l.backers,
+          ...(outside.has(c.id) ? { outsidePeriod: true } : {}),
         };
       })
-      .sort((a, b) => b.completedAmount - a.completedAmount);
+      .sort((a, b) => Number(b.mismatch) - Number(a.mismatch) || b.completedAmount - a.completedAmount);
 
     const totals = rows.reduce(
       (acc, r) => ({
@@ -592,6 +602,96 @@ export class FinanceService {
       totals,
       campaigns: rows,
       mismatches: rows.filter((r) => r.mismatch).length,
+    };
+  }
+
+  /** Mọi chiến dịch có `currentAmount`/`backerCount` khác tổng các khoản được tính trong sổ giao dịch. */
+  async mismatchedCampaignIds(): Promise<string[]> {
+    const rows: Array<{ id: string }> = await this.campaignRepo
+      .createQueryBuilder("c")
+      .select("c.id", "id")
+      .leftJoin(
+        (qb) =>
+          qb
+            .select("d.campaign_id", "campaignId")
+            .addSelect("SUM(d.amount)", "total")
+            .addSelect("COUNT(*)", "backers")
+            .from(Donation, "d")
+            .where("d.status IN (:...statuses)", { statuses: COUNTED_DONATION_STATUSES })
+            .groupBy("d.campaign_id"),
+        "l",
+        "l.campaignId = c.id",
+      )
+      .where("ABS(c.current_amount - COALESCE(l.total, 0)) > 0.5 OR c.backer_count <> COALESCE(l.backers, 0)")
+      .getRawMany();
+    return rows.map((r) => r.id);
+  }
+
+  /**
+   * Đưa số liệu lưu trên chiến dịch (`currentAmount`, `backerCount`, số suất quà đã nhận) về đúng sổ
+   * giao dịch. Sổ `donations` là nguồn sự thật; các con số trên chiến dịch chỉ là bộ đếm được cộng/trừ
+   * mỗi khi một khoản đổi trạng thái qua API. Lệch xảy ra khi trạng thái khoản bị đổi ngoài API (sửa
+   * thẳng CSDL, nhập dump). Khóa dòng chiến dịch để không chen ngang một khoản đang được ghi nhận.
+   */
+  async recalculateCampaign(campaignId: string, admin: User): Promise<CampaignRecalculation> {
+    const result = await this.dataSource.transaction(async (m) => {
+      const campaign = await m.findOne(Campaign, { where: { id: campaignId }, lock: { mode: "pessimistic_write" } });
+      if (!campaign) throw new NotFoundException("Campaign not found");
+      const ledger = await m
+        .createQueryBuilder(Donation, "d")
+        .select("COALESCE(SUM(d.amount), 0)", "total")
+        .addSelect("COUNT(*)", "backers")
+        .where("d.campaign_id = :id", { id: campaignId })
+        .andWhere("d.status IN (:...statuses)", { statuses: COUNTED_DONATION_STATUSES })
+        .getRawOne<{ total: string | number; backers: string | number }>();
+      const before = { amount: Number(campaign.currentAmount), backers: Number(campaign.backerCount) };
+      const after = { amount: Number(ledger?.total ?? 0), backers: Number(ledger?.backers ?? 0) };
+      const changed = Math.abs(before.amount - after.amount) > 0.5 || before.backers !== after.backers;
+      if (changed) {
+        await m.update(Campaign, { id: campaignId }, { currentAmount: after.amount, backerCount: after.backers });
+      }
+
+      const claims: Array<{ tierId: string; n: string | number }> = await m
+        .createQueryBuilder(Donation, "d")
+        .select("d.reward_tier_id", "tierId")
+        .addSelect("COUNT(*)", "n")
+        .where("d.campaign_id = :id", { id: campaignId })
+        .andWhere("d.reward_tier_id IS NOT NULL")
+        .andWhere("d.status IN (:...statuses)", { statuses: COUNTED_DONATION_STATUSES })
+        .groupBy("d.reward_tier_id")
+        .getRawMany();
+      const claimed = new Map(claims.map((c) => [c.tierId, Number(c.n)]));
+      const tiers = await m.find(RewardTier, { where: { campaignId } });
+      const tierFixes = tiers
+        .filter((t) => t.claimedCount !== (claimed.get(t.id) ?? 0))
+        .map((t) => ({ id: t.id, before: t.claimedCount, after: claimed.get(t.id) ?? 0 }));
+      for (const fix of tierFixes) {
+        await m.update(RewardTier, { id: fix.id }, { claimedCount: fix.after });
+      }
+      return { campaign, before, after, changed, tierFixes };
+    });
+
+    if (result.changed || result.tierFixes.length) {
+      await this.auditService.record({
+        userId: admin.id,
+        action: "finance.reconcile.recalculate",
+        entity: "campaign",
+        entityId: campaignId,
+        oldValues: { currentAmount: result.before.amount, backerCount: result.before.backers },
+        newValues: {
+          currentAmount: result.after.amount,
+          backerCount: result.after.backers,
+          ...(result.tierFixes.length ? { rewardTiers: result.tierFixes } : {}),
+        },
+      });
+    }
+    return {
+      campaignId,
+      title: result.campaign.title,
+      before: result.before,
+      after: result.after,
+      rewardTiersFixed: result.tierFixes.length,
+      changed: result.changed || result.tierFixes.length > 0,
     };
   }
 

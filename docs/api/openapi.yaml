@@ -3854,7 +3854,8 @@ paths:
       summary: Đối soát theo kỳ (chỉ admin)
       description: >-
         Tổng xác nhận/hoàn/ròng theo chiến dịch trong kỳ, và so số liệu đang lưu trên chiến dịch với
-        sổ giao dịch toàn thời gian (`mismatch` = lệch). Mặc định 30 ngày gần nhất.
+        sổ giao dịch toàn thời gian (`mismatch` = lệch). Mặc định 30 ngày gần nhất. Chiến dịch lệch sổ
+        luôn được liệt kê kể cả khi không có giao dịch trong kỳ (`outsidePeriod: true`) và đứng đầu bảng.
       security:
         - bearerAuth: []
       parameters:
@@ -3866,6 +3867,62 @@ paths:
           description: Báo cáo đối soát
         "403":
           $ref: "#/components/responses/Forbidden"
+  /admin/reconciliation/campaigns/{id}/recalculate:
+    post:
+      operationId: recalculateCampaignFromLedger
+      summary: Tính lại số liệu chiến dịch theo sổ giao dịch (chỉ admin)
+      description: >-
+        Đặt `currentAmount`, `backerCount` và số suất đã nhận của từng mức quà bằng tổng các khoản đang
+        được tính trong sổ giao dịch (completed, pledged, charge_failed, awaiting_payment). Dùng khi đối
+        soát báo lệch, thường do trạng thái khoản ủng hộ bị sửa ngoài API. Khóa dòng chiến dịch trong
+        transaction; có thay đổi thì ghi audit `finance.reconcile.recalculate` kèm giá trị trước và sau.
+        Gọi lại khi đã khớp sổ không thay đổi gì (`changed: false`).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Số liệu trước và sau khi tính lại
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campaignId:
+                    type: string
+                    format: uuid
+                  title:
+                    type: string
+                  before:
+                    type: object
+                    properties:
+                      amount:
+                        type: number
+                      backers:
+                        type: integer
+                  after:
+                    type: object
+                    properties:
+                      amount:
+                        type: number
+                      backers:
+                        type: integer
+                  rewardTiersFixed:
+                    type: integer
+                  changed:
+                    type: boolean
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Không có chiến dịch
+        "429":
+          description: Gọi quá 30 lần/phút
   /admin/reconciliation/export:
     get:
       operationId: exportReconciliationCsv

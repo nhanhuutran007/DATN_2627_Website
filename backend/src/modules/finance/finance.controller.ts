@@ -129,6 +129,14 @@ export class AdminFinanceController {
     return this.financeService.reconcile(query);
   }
 
+  /** Tính lại số tiền, lượt ủng hộ và suất quà của chiến dịch từ sổ giao dịch (khi đối soát báo lệch). */
+  @Post("reconciliation/campaigns/:id/recalculate")
+  @UseGuards(RateLimitGuard)
+  @RateLimit({ limit: 30, windowMs: 60_000, keyPrefix: "reconcile-recalc" })
+  recalculate(@Param("id", ParseUUIDPipe) id: string, @GetCurrentUser() admin: User) {
+    return this.financeService.recalculateCampaign(id, admin);
+  }
+
   @Get("reconciliation/export")
   async export(@Query() query: ReconciliationQueryDto, @GetCurrentUser() admin: User, @Res() res: Response): Promise<void> {
     const file = await this.financeService.exportCsv(query, admin);
