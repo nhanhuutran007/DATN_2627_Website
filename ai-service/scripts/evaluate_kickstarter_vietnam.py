@@ -4,7 +4,7 @@ Câu hỏi: mô hình học từ Kickstarter (chủ yếu dự án ở Mỹ) có
 người ở Việt Nam làm không? Đây là phép thử công bằng nhất có thể làm được: cùng nền tảng, cùng
 kiểu "tất cả hoặc không", cùng cách đo đặc trưng, chỉ khác nơi thực hiện dự án.
 
-Cách làm (dựng lại đúng mục 2b của ``notebooks/train_real_data_colab.ipynb``):
+Cách làm (dựng lại đúng mục 2 của ``notebooks/train_real_data_colab.ipynb``):
 
 1. Đọc mọi đợt Web Robots trong ``data/datasets/kickstarter_webrobots/``, mỗi dự án giữ bản ghi ở
    đợt mới nhất, đếm thứ tự dự án của người tạo trên MỌI dự án đã ra mắt, chỉ giữ dự án

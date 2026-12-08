@@ -96,7 +96,7 @@ DATASETS: dict[str, Dataset] = {
         page=WEBROBOTS_PAGE,
         used_for=(
             "Dự đoán khả năng thành công: dữ liệu mới hơn + đặc trưng có video, "
-            "kinh nghiệm người tạo (mục 2b notebook)"
+            "kinh nghiệm người tạo (mục 2 notebook)"
         ),
         label="state cuối cùng = successful (1) / failed (0), gộp nhiều đợt thu thập theo id",
         notes=[
@@ -112,7 +112,10 @@ DATASETS: dict[str, Dataset] = {
         kind="kaggle-dataset",
         slug="kiva/data-science-for-good-kiva-crowdfunding",
         page="https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding",
-        used_for="Mô hình riêng cho nhóm sinh kế/xã hội (thử nghiệm, mục 5b notebook)",
+        used_for=(
+            "Mô hình riêng cho nhóm sinh kế/xã hội "
+            "(thử nghiệm, đã bỏ khỏi notebook từ 2026.12-real.5)"
+        ),
         label="khoản vay được góp đủ (1) / hết hạn khi chưa đủ (0): funded_amount < loan_amount",
     ),
     "ieee_cis": Dataset(
