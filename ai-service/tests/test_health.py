@@ -18,6 +18,7 @@ def test_health_reports_models_actually_used() -> None:
         "success_prediction",
         "education_prediction",
         "fraud_detection",
+        "suspension_risk",
         "recommendation",
     }
     # Các mô hình thật được commit trong models/, nên mọi tính năng đều chạy bằng mô hình

@@ -15,4 +15,9 @@ def _get_service() -> FraudDetectorService:
 
 @router.post("/fraud/score", response_model=FraudResponse)
 def fraud_score(payload: FraudRequest) -> FraudResponse:
-    return _get_service().score(payload.entity_type, payload.entity_id, payload.features)
+    return _get_service().score(
+        payload.entity_type,
+        payload.entity_id,
+        payload.features,
+        category_name=payload.category_name,
+    )

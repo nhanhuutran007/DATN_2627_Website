@@ -17,6 +17,12 @@ class Settings:
     category_similarity_path: Path
     fraud_classifier_path: Path
     fraud_reference_path: Path
+    # Rủi ro lúc duyệt: giống các dự án từng bị Kickstarter đình chỉ (mục 3b notebook);
+    # không bắt buộc.
+    campaign_risk_model_path: Path
+    campaign_risk_features_path: Path
+    campaign_risk_reference_path: Path
+    campaign_risk_metrics_path: Path
     api_key: str | None
 
 
@@ -46,6 +52,18 @@ settings = Settings(
     ),
     fraud_reference_path=Path(
         os.getenv("AI_FRAUD_REFERENCE_PATH", "models/fraud_score_reference.json")
+    ),
+    campaign_risk_model_path=Path(
+        os.getenv("AI_CAMPAIGN_RISK_MODEL_PATH", "models/campaign_risk_model.pkl")
+    ),
+    campaign_risk_features_path=Path(
+        os.getenv("AI_CAMPAIGN_RISK_FEATURES_PATH", "models/campaign_risk_features.json")
+    ),
+    campaign_risk_reference_path=Path(
+        os.getenv("AI_CAMPAIGN_RISK_REFERENCE_PATH", "models/campaign_risk_reference.json")
+    ),
+    campaign_risk_metrics_path=Path(
+        os.getenv("AI_CAMPAIGN_RISK_METRICS_PATH", "models/campaign_risk_metrics.json")
     ),
     api_key=os.getenv("AI_API_KEY") or None,
 )

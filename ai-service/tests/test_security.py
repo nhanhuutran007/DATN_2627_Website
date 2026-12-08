@@ -19,6 +19,10 @@ def _settings_with_key(key: str) -> Settings:
         category_similarity_path=Path("models/category_similarity.json"),
         fraud_classifier_path=Path("models/fraud_classifier.pkl"),
         fraud_reference_path=Path("models/fraud_score_reference.json"),
+        campaign_risk_model_path=Path("models/campaign_risk_model.pkl"),
+        campaign_risk_features_path=Path("models/campaign_risk_features.json"),
+        campaign_risk_reference_path=Path("models/campaign_risk_reference.json"),
+        campaign_risk_metrics_path=Path("models/campaign_risk_metrics.json"),
         api_key=key,
     )
 

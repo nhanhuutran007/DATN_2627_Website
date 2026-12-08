@@ -10,6 +10,7 @@ Thiếu file nào thì dịch vụ không lỗi mà lùi về phương án dự 
 | `webrobots_comparison.json` | So sánh các cấu hình mục 2b với bản chỉ Kaggle trên cùng tập kiểm tra, hệ số bù dự án thất bại | Kickstarter (Web Robots + Kaggle) |
 | `fraud_classifier.pkl` + `fraud_score_reference.json` | Phát hiện rủi ro (`2026.10-real.1`; HistGradientBoosting có giám sát, điểm quy về phân vị) | IEEE-CIS Fraud Detection (Kaggle) |
 | `fraud_metrics.json` | Số liệu đánh giá mô hình rủi ro | IEEE-CIS |
+| `campaign_risk_model.pkl` + `campaign_risk_features.json` + `campaign_risk_reference.json` + `campaign_risk_metrics.json` | Rủi ro lúc duyệt: chiến dịch giống các dự án từng bị Kickstarter đình chỉ (`2026.12-susp.1`, **chưa huấn luyện** — chạy mục 3b notebook; thiếu file thì bỏ qua) | Kickstarter (Kaggle, nhãn `suspended`) |
 | `category_similarity.json` + `recommender_metrics.json` | Độ tương đồng giữa lĩnh vực cho gợi ý, số liệu đánh giá | DonorsChoose (Kaggle) |
 | `education_success_model.pkl` + `education_success_features.json` + `education_success_metrics.json` (+ `.metadata.json`, `education_diagnostics.png`) | Dự đoán riêng cho lĩnh vực Giáo dục (`2026.12-edu.3`) — chỉ dùng khi metrics ghi `recommended: true`; thiếu file thì Giáo dục dùng mô hình chung | DonorsChoose (Kaggle, notebook mục 5) |
 
@@ -269,6 +270,28 @@ backend (`buildCampaignFraudFeatures`) giữ đúng nghĩa đó ở những ch�
   trong dòng "Bằng chứng"; giá trị 0 (tạo trong ngày) vẫn được giữ trong `evidences`.
 - `total_payment_count`, `failed_payment_count` là tổng của chiến dịch (phục vụ luật tỷ lệ thất
   bại); đây là điểm còn lệch so với lúc huấn luyện, nên mô hình chỉ chiếm 25% điểm.
+
+## Rủi ro lúc duyệt (dự án giống dự án bị Kickstarter đình chỉ)
+
+Mô hình IEEE-CIS chỉ thấy hành vi thanh toán, nên gần như không góp vào các kiểu gian lận riêng
+của gây quỹ. Mô hình này (`app/services/campaign_risk.py`, mục 3b notebook) chấm **bản thân chiến
+dịch** bằng 6 thông tin lúc ra mắt giống mô hình dự đoán thành công (lĩnh vực 15 nhóm, mục tiêu,
+số ngày, số từ của tên, tháng, thứ), học từ nhãn `state = suspended` của bộ Kaggle
+`ks-projects-201801` (đình chỉ vì vi phạm quy định, trong đó có lừa đảo). Hậu tố `(Suspended)` /
+`(Canceled)` trong tên được xóa trước khi đếm từ để không rò rỉ nhãn. Bộ Web Robots không dùng
+được: đợt 2026-11 chỉ có 6/113 nghìn dự án `suspended`.
+
+- Backend gửi thêm `goal_amount`, `duration_days`, `name_words`, `launch_month`,
+  `launch_weekday`, `category_id` và `category_name` khi quét chiến dịch; các trường này không
+  hiện trong `evidences`, thay vào đó là `suspension_risk_percentile`.
+- Xác suất đổi thành phân vị như mô hình IEEE-CIS; hai mô hình lấy **giá trị cao hơn** rồi vẫn
+  chỉ chiếm 25% điểm (`max(0,75 × luật + 0,25 × mô hình, luật)`), nên một mình mô hình không tạo
+  được cảnh báo. Ở nhóm 10% cao nhất, cảnh báo có lý do `ML_SUSPENSION_PATTERN`.
+- Notebook chỉ xuất file mô hình khi ROC-AUC test ≥ 0,60 **và** hơn mốc "chỉ nhìn mục tiêu";
+  nếu không chỉ có `campaign_risk_metrics.json` (`adopted: false`). Thiếu file thì `/health`
+  báo `suspension_risk.loaded = false` nhưng vẫn `ready` (mô hình không bắt buộc).
+- Giới hạn: "bị đình chỉ" ≠ "lừa đảo"; nhiều dự án bị đình chỉ vì hành vi trong lúc gây quỹ mà
+  thông tin lúc ra mắt không thấy; dữ liệu Kickstarter 2009–2018, chủ yếu ở Mỹ.
 
 ## Phương án dự phòng
 

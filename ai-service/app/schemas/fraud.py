@@ -9,6 +9,9 @@ class FraudRequest(BaseModel):
     entity_type: Literal["USER", "CAMPAIGN", "CONTRIBUTION", "TRANSACTION"] = "USER"
     entity_id: str | None = None
     features: dict[str, float] = Field(default_factory=dict)
+    # Tên lĩnh vực của chiến dịch (chữ, không đưa được vào ``features`` số) cho mô hình rủi ro
+    # lúc duyệt.
+    category_name: str | None = Field(default=None, max_length=100)
 
 
 class FraudReason(BaseModel):

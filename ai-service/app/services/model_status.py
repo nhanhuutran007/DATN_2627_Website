@@ -12,13 +12,14 @@ from pathlib import Path
 
 from app.core.config import settings
 from app.schemas.health import ModelState
+from app.services.campaign_risk import CampaignRiskService
 from app.services.fraud_detector import _load_classifier_artifacts
 from app.services.predictor import PredictorService, _load_model_artifacts
 from app.services.rec_index import get_index
 
 # Mô hình không bắt buộc: thiếu thì tính năng vẫn chạy đầy đủ bằng mô hình chung, nên không làm
 # /health chuyển sang "degraded".
-OPTIONAL_MODELS = frozenset({"education_prediction"})
+OPTIONAL_MODELS = frozenset({"education_prediction", "suspension_risk"})
 
 
 def _json_version(path: Path) -> str | None:
@@ -39,6 +40,7 @@ def collect_model_states() -> dict[str, ModelState]:
     )
     index = get_index()
     education = PredictorService().education_model()
+    campaign_risk = CampaignRiskService()
 
     return {
         "success_prediction": ModelState(
@@ -57,6 +59,11 @@ def collect_model_states() -> dict[str, ModelState]:
                 _json_version(settings.fraud_reference_path) if fraud_model is not None else None
             ),
             fallback="Chỉ chấm bằng luật nghiệp vụ",
+        ),
+        "suspension_risk": ModelState(
+            loaded=campaign_risk.model_available(),
+            version=campaign_risk.version(),
+            fallback="Không chấm đặc điểm chiến dịch lúc duyệt (chỉ luật + mô hình giao dịch)",
         ),
         "recommendation": ModelState(
             loaded=index.learned,

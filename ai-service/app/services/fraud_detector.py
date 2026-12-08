@@ -22,6 +22,7 @@ import numpy as np
 
 from app.core.config import settings
 from app.schemas.fraud import FraudReason, FraudResponse
+from app.services.campaign_risk import CampaignRiskService
 from app.services.catalog import FRAUD_FEATURES
 
 # Rules keep a graded score for every signal, but only a clearly elevated signal is
@@ -30,6 +31,10 @@ from app.services.catalog import FRAUD_FEATURES
 REASON_MIN_SCORE = 0.3
 # The classifier is named as a reason when it ranks the entity in the riskiest 10%.
 MODEL_REASON_MIN_RISK = 0.9
+# Đặc trưng lúc ra mắt chỉ dùng cho mô hình rủi ro lúc duyệt; không đưa vào bằng chứng hiển thị.
+CAMPAIGN_PROFILE_FEATURES = frozenset(
+    {"goal_amount", "duration_days", "name_words", "launch_month", "launch_weekday", "category_id"}
+)
 # Khoản lớn nhất phải gấp ít nhất chừng này lần trung vị thì luật số tiền bất thường mới tính
 # (khớp MIN_AMOUNT_OUTLIER_RATIO trong backend/src/modules/ai/ai.service.ts).
 MIN_AMOUNT_OUTLIER_RATIO = 2.0
@@ -267,7 +272,9 @@ class FraudDetectorService:
         self,
         classifier_path: Path | str | None = None,
         reference_path: Path | str | None = None,
+        campaign_risk: CampaignRiskService | None = None,
     ) -> None:
+        self._campaign_risk = campaign_risk or CampaignRiskService()
         self._classifier_path = (
             Path(classifier_path) if classifier_path else settings.fraud_classifier_path
         )
@@ -276,11 +283,25 @@ class FraudDetectorService:
         )
 
     def score(
-        self, entity_type: str, entity_id: str | None, features: dict[str, float]
+        self,
+        entity_type: str,
+        entity_id: str | None,
+        features: dict[str, float],
+        category_name: str | None = None,
     ) -> FraudResponse:
         rule_results = _apply_rules(features)
         rule_score = max((result.score for result in rule_results), default=0.0)
-        ml_risk = self._classifier_risk(features)
+        transaction_risk = self._classifier_risk(features)
+        # Mô hình lúc duyệt chỉ chấm chiến dịch (cần mục tiêu, thời hạn…); yêu cầu khác trả None.
+        suspension_risk = (
+            self._campaign_risk.percentile(features, category_name)
+            if entity_type == "CAMPAIGN"
+            else None
+        )
+        # Hai mô hình nhìn hai khía cạnh khác nhau (hành vi giao dịch / bản thân chiến dịch): lấy
+        # mô hình đáng ngờ hơn, cùng trọng số 25% như trước.
+        model_risks = [risk for risk in (transaction_risk, suspension_risk) if risk is not None]
+        ml_risk = max(model_risks) if model_risks else None
 
         if ml_risk is not None:
             ensembled = 0.75 * rule_score + 0.25 * ml_risk
@@ -306,17 +327,35 @@ class FraudDetectorService:
             for result in rule_results
             if result.score >= REASON_MIN_SCORE
         ]
-        if ml_risk is not None and ml_risk >= MODEL_REASON_MIN_RISK:
-            top_percent = max(1, round((1.0 - ml_risk) * 100))
+        if transaction_risk is not None and transaction_risk >= MODEL_REASON_MIN_RISK:
+            top_percent = max(1, round((1.0 - transaction_risk) * 100))
             reasons.append(
                 FraudReason(
                     group="ML_CLASSIFIER",
                     label=f"Mô hình học máy xếp vào nhóm {top_percent}% rủi ro cao nhất",
-                    weight=round(ml_risk, 6),
+                    weight=round(transaction_risk, 6),
+                )
+            )
+        if suspension_risk is not None and suspension_risk >= MODEL_REASON_MIN_RISK:
+            top_percent = max(1, round((1.0 - suspension_risk) * 100))
+            reasons.append(
+                FraudReason(
+                    group="ML_SUSPENSION_PATTERN",
+                    label=(
+                        "Đặc điểm chiến dịch giống các dự án từng bị Kickstarter đình chỉ "
+                        f"(nhóm {top_percent}% rủi ro cao nhất)"
+                    ),
+                    weight=round(suspension_risk, 6),
                 )
             )
         reasons.sort(key=lambda reason: reason.weight, reverse=True)
-        evidences = {name: value for name, value in features.items() if self._nonzero(name, value)}
+        evidences = {
+            name: value
+            for name, value in features.items()
+            if name not in CAMPAIGN_PROFILE_FEATURES and self._nonzero(name, value)
+        }
+        if suspension_risk is not None:
+            evidences["suspension_risk_percentile"] = round(suspension_risk, 4)
 
         return FraudResponse(
             risk_score=round(risk_score, 6),
