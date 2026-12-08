@@ -1,0 +1,404 @@
+{
+  "model_version": "2026.12-edu.3",
+  "notebook_updated": "2026-12-08",
+  "best_model": "hgb_don_dieu_muot",
+  "chosen_by": "roc_auc trên tập valid DonorsChoose (10% ngay trước tập test)",
+  "trained_at": "2026-12-08T14:21:12+00:00",
+  "category": "Giáo dục",
+  "recommended": true,
+  "recommendation_rule": {
+    "min_roc_auc_gain": 0.02,
+    "brier_must_be_lower": true,
+    "roc_auc_gain": 0.17094148089659855,
+    "brier_reduction": 0.04430689922424533,
+    "goal_curve_must_be_non_increasing": true,
+    "goal_curve_non_increasing": true
+  },
+  "monotonic_constraints": {
+    "goal_amount": -1
+  },
+  "constraint_roc_auc_cost_valid": 0.001099355811015612,
+  "goal_curve_first_time_owner": {
+    "5000000": 0.9298,
+    "10000000": 0.8154,
+    "20000000": 0.6867,
+    "30000000": 0.625,
+    "50000000": 0.5332,
+    "80000000": 0.5293,
+    "100000000": 0.5293,
+    "150000000": 0.5293,
+    "200000000": 0.5293,
+    "300000000": 0.5293,
+    "500000000": 0.5293
+  },
+  "dataset": {
+    "name": "DonorsChoose.org (Kaggle hanselhansel/donorschoose, Projects.csv)",
+    "rows": 810368,
+    "period": "2013-01-01 → 2017-12-22",
+    "censored_after": "2017-12-22",
+    "censor_days": 130,
+    "success_rate": 0.754589,
+    "label": "Fully Funded = 1, Expired = 0 (bỏ dự án còn đang gây quỹ / lưu trữ)",
+    "usd_to_vnd": 25000,
+    "columns": {
+      "id": "Project ID",
+      "title": "Project Title",
+      "cost": "Project Cost",
+      "posted": "Project Posted Date",
+      "status": "Project Current Status",
+      "seq": "Teacher Project Posted Sequence",
+      "expires": null
+    },
+    "goal_amount_vnd": {
+      "count": 810368.0,
+      "mean": 18791834.0,
+      "std": 27813276.0,
+      "min": 882250.0,
+      "25%": 8491250.0,
+      "50%": 12938250.0,
+      "75%": 21989500.0,
+      "max": 4109571000.0
+    }
+  },
+  "features": [
+    "goal_amount",
+    "name_words",
+    "launch_month",
+    "launch_weekday",
+    "owner_campaign_count"
+  ],
+  "split": {
+    "strategy": "time_order",
+    "fit_rows": 567257,
+    "valid_rows": 81037,
+    "test_rows": 162074,
+    "exported_model_trained_on": "fit + valid (80%)"
+  },
+  "experiments": {
+    "majority_class": {
+      "valid": {
+        "roc_auc": 0.5,
+        "pr_auc": 0.7371447610350828,
+        "f1": 0.8486854723562046,
+        "precision": 0.7371447610350828,
+        "recall": 1.0,
+        "brier": 0.19391557576370774,
+        "log_loss": 0.5764259718160639,
+        "ece": 0.01237794207832077,
+        "accuracy": 0.7371447610350828,
+        "confusion_matrix": {
+          "tn": 0,
+          "fp": 21301,
+          "fn": 0,
+          "tp": 59736
+        }
+      },
+      "test": {
+        "roc_auc": 0.5,
+        "pr_auc": 0.7810444611720572,
+        "f1": 0.8770634065564797,
+        "precision": 0.7810444611720572,
+        "recall": 1.0,
+        "brier": 0.1720076320756163,
+        "log_loss": 0.5283089011124636,
+        "ece": 0.03152175805865365,
+        "accuracy": 0.7810444611720572,
+        "confusion_matrix": {
+          "tn": 0,
+          "fp": 35487,
+          "fn": 0,
+          "tp": 126587
+        }
+      }
+    },
+    "logistic_regression": {
+      "valid": {
+        "roc_auc": 0.699319848828987,
+        "pr_auc": 0.861465610902882,
+        "f1": 0.8486325168322256,
+        "precision": 0.7452206720178259,
+        "recall": 0.9853689567430025,
+        "brier": 0.17811588314281354,
+        "log_loss": 0.5340457950322841,
+        "ece": 0.05040872677978318,
+        "accuracy": 0.7408837938225749,
+        "confusion_matrix": {
+          "tn": 1177,
+          "fp": 20124,
+          "fn": 874,
+          "tp": 58862
+        }
+      },
+      "test": {
+        "roc_auc": 0.7041607583968585,
+        "pr_auc": 0.8876361972709802,
+        "f1": 0.8770921374308535,
+        "precision": 0.7961440847193414,
+        "recall": 0.9763640816197556,
+        "brier": 0.15531321152108485,
+        "log_loss": 0.4810199335229291,
+        "ece": 0.01904928698338397,
+        "accuracy": 0.7862766390661056,
+        "confusion_matrix": {
+          "tn": 3840,
+          "fp": 31647,
+          "fn": 2992,
+          "tp": 123595
+        }
+      }
+    },
+    "hgb_khong_rang_buoc": {
+      "valid": {
+        "roc_auc": 0.6993692453986562,
+        "pr_auc": 0.8647420611774952,
+        "f1": 0.8477639719942127,
+        "precision": 0.7493156142763504,
+        "recall": 0.9759943752511049,
+        "brier": 0.17747055084488375,
+        "log_loss": 0.5315612012638186,
+        "ece": 0.04439443814316692,
+        "accuracy": 0.7416118563125486,
+        "confusion_matrix": {
+          "tn": 1796,
+          "fp": 19505,
+          "fn": 1434,
+          "tp": 58302
+        }
+      },
+      "test": {
+        "roc_auc": 0.708487954950271,
+        "pr_auc": 0.8915137028131211,
+        "f1": 0.8765848064503531,
+        "precision": 0.7960753714403632,
+        "recall": 0.9752107246399709,
+        "brier": 0.15469917014819135,
+        "log_loss": 0.4773472753153632,
+        "ece": 0.01717467781917355,
+        "accuracy": 0.785523896491726,
+        "confusion_matrix": {
+          "tn": 3864,
+          "fp": 31623,
+          "fn": 3138,
+          "tp": 123449
+        }
+      }
+    },
+    "gb_khong_rang_buoc": {
+      "valid": {
+        "roc_auc": 0.7015388424055753,
+        "pr_auc": 0.8652062123412082,
+        "f1": 0.8478270333018937,
+        "precision": 0.7481752759494967,
+        "recall": 0.9781036560867818,
+        "brier": 0.17726531723654437,
+        "log_loss": 0.5308422471718146,
+        "ece": 0.044599452003854075,
+        "accuracy": 0.7411799548354455,
+        "confusion_matrix": {
+          "tn": 1635,
+          "fp": 19666,
+          "fn": 1308,
+          "tp": 58428
+        }
+      },
+      "test": {
+        "roc_auc": 0.7091187350798495,
+        "pr_auc": 0.8917606904196962,
+        "f1": 0.8764784626474024,
+        "precision": 0.7960526315789473,
+        "recall": 0.9749816331850822,
+        "brier": 0.1545727735537656,
+        "log_loss": 0.4770346750634958,
+        "ece": 0.017673389109125356,
+        "accuracy": 0.7853634759430878,
+        "confusion_matrix": {
+          "tn": 3867,
+          "fp": 31620,
+          "fn": 3167,
+          "tp": 123420
+        }
+      }
+    },
+    "hgb_don_dieu": {
+      "valid": {
+        "roc_auc": 0.7003433686377581,
+        "pr_auc": 0.8645786175454473,
+        "f1": 0.8481632889739352,
+        "precision": 0.7479163470879991,
+        "recall": 0.9794428820141958,
+        "brier": 0.17724873507001568,
+        "log_loss": 0.5312802924635397,
+        "ece": 0.04493624398202947,
+        "accuracy": 0.7415007959327221,
+        "confusion_matrix": {
+          "tn": 1581,
+          "fp": 19720,
+          "fn": 1228,
+          "tp": 58508
+        }
+      },
+      "test": {
+        "roc_auc": 0.7084091299731771,
+        "pr_auc": 0.8913397591668472,
+        "f1": 0.8764011422239271,
+        "precision": 0.7961463260394014,
+        "recall": 0.9746498455607606,
+        "brier": 0.15465665362125225,
+        "log_loss": 0.47729765133599555,
+        "ece": 0.017432050846069178,
+        "accuracy": 0.7852832656687686,
+        "confusion_matrix": {
+          "tn": 3896,
+          "fp": 31591,
+          "fn": 3209,
+          "tp": 123378
+        }
+      }
+    },
+    "hgb_don_dieu_muot": {
+      "valid": {
+        "roc_auc": 0.7004394865945597,
+        "pr_auc": 0.8644909391276723,
+        "f1": 0.8482408998933879,
+        "precision": 0.748320472954816,
+        "recall": 0.9789574126155083,
+        "brier": 0.17717587920846478,
+        "log_loss": 0.5312858692502889,
+        "ece": 0.04490236292558428,
+        "accuracy": 0.7417846169033898,
+        "confusion_matrix": {
+          "tn": 1633,
+          "fp": 19668,
+          "fn": 1257,
+          "tp": 58479
+        }
+      },
+      "test": {
+        "roc_auc": 0.7085370852985076,
+        "pr_auc": 0.8913921480984667,
+        "f1": 0.8760848533136044,
+        "precision": 0.7968128263359149,
+        "recall": 0.9728724118590376,
+        "brier": 0.15466405841510714,
+        "log_loss": 0.47727876188487656,
+        "ece": 0.016857657986459957,
+        "accuracy": 0.7850488048669126,
+        "confusion_matrix": {
+          "tn": 4083,
+          "fp": 31404,
+          "fn": 3434,
+          "tp": 123153
+        }
+      }
+    }
+  },
+  "chosen": {
+    "roc_auc": 0.7072859412216835,
+    "pr_auc": 0.8913433963719399,
+    "f1": 0.8756056201550387,
+    "precision": 0.7974006761097089,
+    "recall": 0.9708184884703801,
+    "brier": 0.15518541543342118,
+    "log_loss": 0.4785098883109953,
+    "ece": 0.02287702997800183,
+    "accuracy": 0.7845552031787949,
+    "confusion_matrix": {
+      "tn": 4263,
+      "fp": 31224,
+      "fn": 3694,
+      "tp": 122893
+    }
+  },
+  "kickstarter_model_on_same_test": {
+    "model_version": "2026.12-real.4",
+    "assumed_duration_days": 30,
+    "roc_auc": 0.536344460325085,
+    "pr_auc": 0.7965990411513826,
+    "f1": 0.8372794878403161,
+    "precision": 0.7941080613849881,
+    "recall": 0.8854147740289288,
+    "brier": 0.1994923146576665,
+    "log_loss": 0.6233851744869771,
+    "ece": 0.1556262166165973,
+    "accuracy": 0.731203030714365,
+    "confusion_matrix": {
+      "tn": 6427,
+      "fp": 29060,
+      "fn": 14505,
+      "tp": 112082
+    }
+  },
+  "mean_predicted_test": {
+    "education_model": 0.7584594013018796,
+    "kickstarter_model": 0.7481389134472606,
+    "observed": 0.7810444611720572
+  },
+  "goal_range_subset": {
+    "goal_range_vnd": [
+      10000000,
+      200000000
+    ],
+    "rows": 102740,
+    "observed_rate": 0.7169262215300759,
+    "education_model": {
+      "roc_auc": 0.6488348694586153,
+      "pr_auc": 0.8081211000825532,
+      "f1": 0.8305288817978541,
+      "precision": 0.7374241658240647,
+      "recall": 0.9505410212199791,
+      "brier": 0.19164006032900247,
+      "log_loss": 0.5689386234639511,
+      "ece": 0.030579514737505795,
+      "accuracy": 0.7218902082927778,
+      "confusion_matrix": {
+        "tn": 4153,
+        "fp": 24930,
+        "fn": 3643,
+        "tp": 70014
+      }
+    },
+    "kickstarter_model": {
+      "roc_auc": 0.526515094731447,
+      "pr_auc": 0.7287566631726597,
+      "f1": 0.7835477391364578,
+      "precision": 0.7306526998144538,
+      "recall": 0.8446990781595775,
+      "brier": 0.23426808571920926,
+      "log_loss": 0.717015220839335,
+      "ece": 0.17284700498941852,
+      "accuracy": 0.6654175588865097,
+      "confusion_matrix": {
+        "tn": 6147,
+        "fp": 22936,
+        "fn": 11439,
+        "tp": 62218
+      }
+    }
+  },
+  "permutation_importance_roc_auc_drop": {
+    "goal_amount": 0.189654,
+    "name_words": 0.002767,
+    "launch_month": 0.021592,
+    "launch_weekday": 0.000326,
+    "owner_campaign_count": 0.003903
+  },
+  "time_series_cv_roc_auc": {
+    "rows": 300000,
+    "mean": 0.6922949252854212,
+    "std": 0.030263052049957353,
+    "folds": [
+      0.7381790117210809,
+      0.669126537825851,
+      0.6634017439868888,
+      0.672110919918693,
+      0.7186564129745919
+    ]
+  },
+  "limitations": [
+    "Dự án lớp học ở Mỹ (giáo viên xin đồ dùng), không phải gây quỹ cộng đồng ở Việt Nam.",
+    "Không có ngày hết hạn: mô hình không xét thời hạn gây quỹ.",
+    "Tỷ lệ đủ tiền rất cao (~75%) so với Kickstarter; lớp tự hiệu chỉnh của Góp Mầm sẽ kéo về tỷ lệ thực tế khi có dự án Giáo dục đã kết thúc.",
+    "Mục tiêu quy đổi theo tỷ giá cố định, chưa điều chỉnh sức mua.",
+    "Dự án trên ~3.000 USD (≈ 80 triệu) hiếm trên DonorsChoose; ràng buộc đơn điệu giữ cho xác suất không tăng theo mục tiêu nhưng vùng này vẫn ít dữ liệu."
+  ]
+}

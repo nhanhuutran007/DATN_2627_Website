@@ -1,0 +1,16 @@
+{
+  "model_version": "2026.12-edu.3",
+  "notebook_updated": "2026-12-08",
+  "feature_schema_version": "edu-2.0.0",
+  "trained_at": "2026-12-08T14:21:12+00:00",
+  "features": [
+    "goal_amount",
+    "name_words",
+    "launch_month",
+    "launch_weekday",
+    "owner_campaign_count"
+  ],
+  "best_model": "hgb_don_dieu_muot",
+  "category": "Giáo dục",
+  "recommended": true
+}

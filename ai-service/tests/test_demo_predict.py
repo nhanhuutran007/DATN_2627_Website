@@ -26,7 +26,7 @@ def _load_demo():
     "category",
     ["Âm nhạc", "Giáo dục", "Y tế", "Trẻ em", "Nông nghiệp", "Thiết kế & thời trang", "Công nghệ"],
 )
-def test_demo_scores_like_ai_service(category: str) -> None:
+def test_demo_scores_like_ai_service(category: str, tmp_path) -> None:
     gp = _load_demo()
     demo = gp.SuccessModel(ROOT / "models")
     inputs = gp.campaign_inputs(
@@ -34,7 +34,8 @@ def test_demo_scores_like_ai_service(category: str) -> None:
     )
 
     result = demo.predict(inputs)
-    expected = PredictorService().predict(
+    # Demo chỉ có mô hình chung: so với ai-service khi không có mô hình Giáo dục (thư mục rỗng).
+    expected = PredictorService(education_dir=tmp_path).predict(
         PredictFeatures(
             category_id=int(inputs["category_id"]),
             category_name=category,

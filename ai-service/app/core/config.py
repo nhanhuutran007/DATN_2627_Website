@@ -9,6 +9,11 @@ class Settings:
     model_path: Path
     success_metrics_path: Path
     success_features_path: Path
+    # Mô hình riêng cho lĩnh vực Giáo dục (DonorsChoose) — không bắt buộc; chỉ dùng khi metrics
+    # ghi ``recommended: true``.
+    education_model_path: Path
+    education_metrics_path: Path
+    education_features_path: Path
     category_similarity_path: Path
     fraud_classifier_path: Path
     fraud_reference_path: Path
@@ -23,6 +28,15 @@ settings = Settings(
     ),
     success_features_path=Path(
         os.getenv("AI_SUCCESS_FEATURES_PATH", "models/success_features.json")
+    ),
+    education_model_path=Path(
+        os.getenv("AI_EDUCATION_MODEL_PATH", "models/education_success_model.pkl")
+    ),
+    education_metrics_path=Path(
+        os.getenv("AI_EDUCATION_METRICS_PATH", "models/education_success_metrics.json")
+    ),
+    education_features_path=Path(
+        os.getenv("AI_EDUCATION_FEATURES_PATH", "models/education_success_features.json")
     ),
     category_similarity_path=Path(
         os.getenv("AI_CATEGORY_SIMILARITY_PATH", "models/category_similarity.json")

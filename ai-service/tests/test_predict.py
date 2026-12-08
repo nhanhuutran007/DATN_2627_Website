@@ -359,3 +359,101 @@ def test_batch_scoring_matches_single_predictions(tmp_path) -> None:
 
     for row, score in zip(rows, batch, strict=True):
         assert abs(service.predict(row).probability - score) < 1e-6
+
+
+# --- Mô hình riêng cho Giáo dục (DonorsChoose) ---------------------------------------------------
+EDU_FEATURES = ["goal_amount", "name_words", "launch_month", "launch_weekday",
+                "owner_campaign_count"]
+
+
+def _with_education_model(tmp_path, recommended: bool = True):
+    """Thêm mô hình Giáo dục cạnh mô hình 15 nhóm: mục tiêu càng nhỏ càng dễ đủ tiền."""
+    import json
+
+    import joblib
+    import numpy as np
+    from sklearn.ensemble import RandomForestClassifier
+
+    service, ks_model = _ks_model_service(tmp_path)
+    rng = np.random.default_rng(5)
+    n = 3000
+    x = np.column_stack(
+        [
+            rng.uniform(1e6, 1e8, n),
+            rng.integers(1, 15, n),
+            rng.integers(1, 13, n),
+            rng.integers(0, 7, n),
+            rng.integers(1, 20, n),
+        ]
+    )
+    y = (rng.random(n) < 0.95 - x[:, 0] / 1.2e8).astype(int)
+    model = RandomForestClassifier(n_estimators=30, min_samples_leaf=20, random_state=0).fit(x, y)
+    joblib.dump(model, tmp_path / "education_success_model.pkl")
+    (tmp_path / "education_success_model.metadata.json").write_text(
+        json.dumps({"model_version": "test-edu"}), encoding="utf-8"
+    )
+    (tmp_path / "education_success_features.json").write_text(
+        json.dumps(EDU_FEATURES), encoding="utf-8"
+    )
+    metrics = {"recommended": recommended, "category": "Giáo dục",
+               "dataset": {"success_rate": 0.75}, "features": EDU_FEATURES}
+    (tmp_path / "education_success_metrics.json").write_text(
+        json.dumps(metrics, ensure_ascii=False), encoding="utf-8"
+    )
+    return service, ks_model, model
+
+
+def test_education_category_uses_its_own_model(tmp_path) -> None:
+    service, _, edu_model = _with_education_model(tmp_path)
+    features = PredictFeatures(category_id=2, category_name="Giáo dục", owner_campaign_count=1,
+                               **KS_BASE)
+
+    response = service.predict(features)
+
+    row = [[KS_BASE["goal_amount"], 7, 11, 0, 1]]
+    assert response.model == "test-edu"
+    assert abs(response.probability - float(edu_model.predict_proba(row)[0][1])) < 1e-6
+    assert response.metrics["category"] == "Giáo dục"
+    # Không có cột thời hạn: không nêu thành yếu tố; không thêm ghi chú nguồn dữ liệu.
+    assert all(f.feature != "duration_days" for f in response.factors)
+    assert response.caveats == []
+
+
+def test_other_categories_keep_the_kickstarter_model(tmp_path) -> None:
+    service, ks_model, _ = _with_education_model(tmp_path)
+
+    music = service.predict(PredictFeatures(category_id=4, category_name="Âm nhạc", **KS_BASE))
+    # "Xuất bản" thuộc nhóm Giáo dục cũ nhưng có nhóm Kickstarter riêng (Publishing).
+    publishing = service.predict(
+        PredictFeatures(category_id=2, category_name="Xuất bản", **KS_BASE)
+    )
+
+    assert abs(music.probability - _ks_direct(ks_model, KS_ORDER.index("Music"))) < 1e-6
+    assert abs(publishing.probability - _ks_direct(ks_model, KS_ORDER.index("Publishing"))) < 1e-6
+    assert music.model != "test-edu" and publishing.model != "test-edu"
+
+
+def test_education_model_not_recommended_is_ignored(tmp_path) -> None:
+    service, ks_model, _ = _with_education_model(tmp_path, recommended=False)
+
+    response = service.predict(PredictFeatures(category_id=2, **KS_BASE))
+
+    expected = _ks_direct(ks_model, KS_ORDER.index("Journalism"), KS_ORDER.index("Publishing"))
+    assert service.education_model() is None
+    assert abs(response.probability - expected) < 1e-6
+
+
+def test_batch_scoring_routes_education_rows(tmp_path) -> None:
+    service, _, _ = _with_education_model(tmp_path)
+    rows = [
+        PredictFeatures(category_id=2, category_name="Giáo dục", **KS_BASE),
+        PredictFeatures(category_id=4, category_name="Âm nhạc", **KS_BASE),
+        PredictFeatures(category_id=2, category_name="Giáo dục",
+                        **{**KS_BASE, "goal_amount": 5_000_000}),
+    ]
+
+    batch = service.score_many(rows)
+
+    for row, score in zip(rows, batch, strict=True):
+        assert abs(service.predict(row).probability - score) < 1e-6
+    assert batch[2] > batch[0]  # mục tiêu nhỏ hơn dễ đủ tiền hơn

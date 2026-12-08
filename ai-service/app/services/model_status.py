@@ -13,8 +13,12 @@ from pathlib import Path
 from app.core.config import settings
 from app.schemas.health import ModelState
 from app.services.fraud_detector import _load_classifier_artifacts
-from app.services.predictor import _load_model_artifacts
+from app.services.predictor import PredictorService, _load_model_artifacts
 from app.services.rec_index import get_index
+
+# Mô hình không bắt buộc: thiếu thì tính năng vẫn chạy đầy đủ bằng mô hình chung, nên không làm
+# /health chuyển sang "degraded".
+OPTIONAL_MODELS = frozenset({"education_prediction"})
 
 
 def _json_version(path: Path) -> str | None:
@@ -34,12 +38,18 @@ def collect_model_states() -> dict[str, ModelState]:
         str(settings.fraud_classifier_path), str(settings.fraud_reference_path)
     )
     index = get_index()
+    education = PredictorService().education_model()
 
     return {
         "success_prediction": ModelState(
             loaded=success_model is not None,
             version=success_version if success_model is not None else None,
             fallback="Công thức kinh nghiệm từ tỷ lệ thành công nền",
+        ),
+        "education_prediction": ModelState(
+            loaded=education is not None,
+            version=education[2] if education is not None else None,
+            fallback="Lĩnh vực Giáo dục dùng mô hình dự đoán chung (Kickstarter)",
         ),
         "fraud_detection": ModelState(
             loaded=fraud_model is not None,

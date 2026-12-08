@@ -13,7 +13,8 @@ class ModelState(BaseModel):
 class HealthResponse(BaseModel):
     service: Literal["ai-service"]
     status: Literal["ok"]
-    # ready: mọi mô hình đã nạp; degraded: ít nhất một tính năng đang chạy phương án dự phòng
+    # ready: mọi mô hình bắt buộc đã nạp (mô hình Giáo dục là tùy chọn); degraded: ít nhất một
+    # tính năng đang chạy phương án dự phòng
     model_status: Literal["ready", "degraded"]
     model_version: str | None
     models: dict[str, ModelState]

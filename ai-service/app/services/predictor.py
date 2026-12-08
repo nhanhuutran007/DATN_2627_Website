@@ -130,6 +130,10 @@ UNTRAINED_CATEGORY_CAVEAT = (
     "mô hình đã học."
 )
 
+# Lĩnh vực Giáo dục có mô hình riêng (DonorsChoose: giáo viên xin tài trợ cho lớp học) vì
+# Kickstarter chỉ có Publishing/Journalism — nhóm bán sản phẩm, không phải dự án giáo dục.
+EDUCATION_CATEGORY = "Giáo dục"
+
 # Ngày bắt đầu mặc định khi không gửi kèm (chiến dịch chưa chọn ngày): hôm nay theo giờ Việt Nam.
 VIETNAM_UTC_OFFSET = timedelta(hours=7)
 
@@ -194,12 +198,30 @@ class PredictorService:
         model_path: Path | str | None = None,
         metrics_path: Path | str | None = None,
         features_path: Path | str | None = None,
+        education_dir: Path | str | None = None,
     ) -> None:
         self._model_path = Path(model_path) if model_path else settings.model_path
         self._metrics_path = Path(metrics_path) if metrics_path else settings.success_metrics_path
         self._features_path = (
             Path(features_path) if features_path else settings.success_features_path
         )
+        # Mô hình Giáo dục nằm cạnh mô hình chung khi chỉ định thư mục/mô hình riêng (test, demo);
+        # không thì theo cấu hình.
+        folder = Path(education_dir) if education_dir else (
+            Path(model_path).parent if model_path else None
+        )
+        if folder is not None:
+            self._education_paths = (
+                folder / "education_success_model.pkl",
+                folder / "education_success_features.json",
+                folder / "education_success_metrics.json",
+            )
+        else:
+            self._education_paths = (
+                settings.education_model_path,
+                settings.education_features_path,
+                settings.education_metrics_path,
+            )
 
     def predict(
         self,
@@ -224,6 +246,26 @@ class PredictorService:
         """
         if not rows:
             return np.zeros(0, dtype=float)
+        result = np.full(len(rows), np.nan)
+        education = self.education_model() if use_model else None
+        if education is not None:
+            model, names, _, _ = education
+            picked = [i for i, row in enumerate(rows) if self._is_education(row)]
+            if picked:
+                try:
+                    matrix = [self._feature_vector(rows[i], names) for i in picked]
+                    result[picked] = np.clip(
+                        self._probabilities(model, matrix, None, None), 0.0, 1.0
+                    )
+                except Exception:
+                    pass
+        rest = [i for i in range(len(rows)) if not math.isfinite(result[i])]
+        if rest:
+            result[rest] = self._score_general([rows[i] for i in rest], use_model)
+        return result
+
+    def _score_general(self, rows: list[PredictFeatures], use_model: bool) -> np.ndarray:
+        """Xác suất của mô hình chung (Kickstarter), hoặc công thức kinh nghiệm."""
         metrics = _load_metrics(str(self._metrics_path))
         if use_model:
             model, trained_features, _ = _load_model_artifacts(
@@ -250,7 +292,68 @@ class PredictorService:
         """Tỷ lệ dự án đạt mục tiêu trong dữ liệu huấn luyện (mặt bằng chung)."""
         return self._base_rate(_load_metrics(str(self._metrics_path)))
 
+    def education_model(self) -> tuple[Any, list[str], str | None, dict] | None:
+        """(mô hình, đặc trưng, phiên bản, metrics) của mô hình Giáo dục, hoặc None.
+
+        Chỉ dùng khi file nạp được và notebook ghi ``recommended: true`` (mô hình Giáo dục chấm
+        tập test DonorsChoose tốt hơn rõ so với mô hình Kickstarter); còn lại giữ mô hình chung.
+        """
+        model_path, features_path, metrics_path = self._education_paths
+        if not model_path.is_file():
+            return None
+        model, names, version = _load_model_artifacts(str(model_path), str(features_path))
+        metrics = _load_metrics(str(metrics_path))
+        if model is None or not names or not isinstance(metrics, dict):
+            return None
+        if metrics.get("recommended") is not True:
+            return None
+        return model, names, version, metrics
+
+    @staticmethod
+    def _is_education(features: PredictFeatures) -> bool:
+        """Lĩnh vực Giáo dục không gắn nhóm Kickstarter cụ thể (Xuất bản vẫn theo Publishing)."""
+        if not 0 <= features.category_id < len(CATEGORIES):
+            return False
+        return CATEGORIES[features.category_id] == EDUCATION_CATEGORY and not (
+            kickstarter_categories(features.category_name)
+        )
+
+    def _predict_education(
+        self,
+        features: PredictFeatures,
+        model: Any,
+        names: list[str],
+        version: str | None,
+        metrics: dict,
+    ) -> PredictResponse:
+        vector = self._feature_vector(features, names)
+        probability = float(self._probabilities(model, [vector], None, None)[0])
+        if not math.isfinite(probability):
+            raise ValueError("non-finite probability")
+        probability = max(0.0, min(1.0, probability))
+        factors = self._explain(model, vector, names, (), (), probability)
+        # Nguồn DonorsChoose và việc không xét thời hạn được trình bày ở metrics/tài liệu, không
+        # ghi thành caveat trên thẻ dự đoán.
+        caveats: list[str] = []
+        if "duration_days" in names and features.duration_days > MAX_DURATION_DAYS:
+            caveats.append(LONG_DURATION_CAVEAT)
+        return self._build_response(
+            probability=probability,
+            model=version or type(model).__name__,
+            fallback=False,
+            metrics=metrics,
+            factors=factors,
+            caveats=caveats,
+        )
+
     def _predict_base(self, features: PredictFeatures) -> PredictResponse:
+        if self._is_education(features):
+            education = self.education_model()
+            if education is not None:
+                try:
+                    return self._predict_education(features, *education)
+                except Exception:
+                    pass
         model, trained_features, version = _load_model_artifacts(
             str(self._model_path), str(self._features_path)
         )

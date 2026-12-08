@@ -11,6 +11,7 @@ Thiếu file nào thì dịch vụ không lỗi mà lùi về phương án dự 
 | `fraud_classifier.pkl` + `fraud_score_reference.json` | Phát hiện rủi ro (`2026.10-real.1`; HistGradientBoosting có giám sát, điểm quy về phân vị) | IEEE-CIS Fraud Detection (Kaggle) |
 | `fraud_metrics.json` | Số liệu đánh giá mô hình rủi ro | IEEE-CIS |
 | `category_similarity.json` + `recommender_metrics.json` | Độ tương đồng giữa lĩnh vực cho gợi ý, số liệu đánh giá | DonorsChoose (Kaggle) |
+| `education_success_model.pkl` + `education_success_features.json` + `education_success_metrics.json` (+ `.metadata.json`, `education_diagnostics.png`) | Dự đoán riêng cho lĩnh vực Giáo dục (`2026.12-edu.3`) — chỉ dùng khi metrics ghi `recommended: true`; thiếu file thì Giáo dục dùng mô hình chung | DonorsChoose (Kaggle, notebook mục 5) |
 
 ## Đặc trưng của mô hình dự đoán thành công
 
@@ -177,6 +178,50 @@ sẽ âm thầm chấm hai lĩnh vực này như lĩnh vực có mã kề bên (
 thấp nhất, Y tế như Giáo dục). Để tránh sai lệch đó, `ai-service` chấm chúng bằng **trung bình
 trên các lĩnh vực mô hình đã học** (đọc từ `dataset.category_mapping`), không nêu lĩnh vực thành
 yếu tố ảnh hưởng và trả kèm `caveats` để giao diện ghi rõ.
+
+## Mô hình riêng cho Giáo dục (DonorsChoose)
+
+Kickstarter không có lĩnh vực Giáo dục: mô hình chung chấm Giáo dục bằng trung bình Publishing và
+Journalism, mà Journalism là một trong những nhóm có tỷ lệ thành công thấp nhất Kickstarter, nên
+Giáo dục luôn bị đánh giá thấp hơn cả các lĩnh vực chưa học. Notebook mục 5 (`2026.12-edu.3`) học
+một mô hình riêng trên DonorsChoose (giáo viên ở Mỹ xin tài trợ cho lớp học; đủ tiền = 1, hết hạn = 0)
+với đặc trưng mục tiêu, độ dài tên, tháng/thứ bắt đầu và dự án thứ mấy của giáo viên (bản Kaggle
+không có ngày hết hạn nên mô hình không xét thời gian kêu gọi), rồi so với mô hình chung trên cùng
+tập test DonorsChoose. `recommended: true` khi ROC-AUC hơn ít nhất 0,02, Brier thấp hơn và xác suất
+của dự án đầu tay giảm dần theo mục tiêu.
+
+**Kết quả lần chạy 08/12/2026 (`2026.12-edu.3`, đang dùng):** 810.368 dự án 2013–2017 (bỏ 130 ngày
+cuối chưa ngã ngũ), đủ tiền 75,5%, chia theo thời gian 70/10/20. Mô hình HistGradientBoosting có
+ràng buộc đơn điệu (`monotonic_cst` −1 cho `goal_amount`), học lại trên 80%:
+
+| Trên test DonorsChoose (162.074 dự án) | Mô hình Giáo dục | Mô hình chung `2026.12-real.4` |
+|---|---|---|
+| ROC-AUC | **0,707** | 0,536 |
+| Brier | **0,155** | 0,199 |
+| ECE | **0,023** | 0,156 |
+| ROC-AUC vùng mục tiêu 10–200 triệu (102.740 dự án) | **0,649** | 0,527 |
+
+Kiểm định chéo theo thời gian 0,692 ± 0,030; hồi quy logistic 0,704. Mục tiêu gần như quyết định
+toàn bộ (giảm ROC-AUC 0,19 khi xáo trộn), tháng bắt đầu 0,02, các đặc trưng khác ≤ 0,004.
+
+Bản `edu.2` không ràng buộc có ROC-AUC tương đương nhưng cho dự án đầu tay mục tiêu từ 80 triệu trở
+lên 79–87%, cao hơn mục tiêu 30–60 triệu (46–60%): dự án trên ~3.200 USD hiếm trên DonorsChoose và
+nhiều dự án loại này được đối tác tài trợ trọn. Ràng buộc chỉ làm mất 0,001 ROC-AUC trên valid; xác
+suất dự án đầu tay (tên 8 từ, tháng 3) giờ là 5 triệu 93% · 10 triệu 82% · 20 triệu 69% · 30 triệu
+63% · 50 triệu 53% và giữ 53% từ 80 triệu trở lên (vùng ít dữ liệu nên đường phẳng, không đi lên).
+
+Trên 21 chiến dịch Giáo dục đã đóng của GiveNow (3 đạt mục tiêu, `scripts/evaluate_vietnam.py`):
+dự đoán trung bình 57% thay vì 70% của mô hình chung (thực tế 14%), Brier 0,32 thay vì 0,51; ROC-AUC
+0,35 thay vì 0,17 nhưng mẫu quá nhỏ để kết luận, và ở GiveNow mục tiêu nhỏ hơn không đạt nhiều hơn
+(ROC-AUC chỉ theo mục tiêu 0,38). Trên cả 161 chiến dịch GiveNow, ROC-AUC (giả định 30 ngày) từ 0,632
+lên 0,651. Tỷ lệ đủ tiền của DonorsChoose cao hơn nhiều so với gây quỹ ở Việt Nam, nên mức xác suất
+vẫn cần lớp tự học bên dưới kéo về thực tế khi có dự án Giáo dục đã kết thúc trên Góp Mầm.
+
+`ai-service` dùng mô hình này cho chiến dịch có lĩnh vực chuẩn Giáo dục mà không khớp nhóm
+Kickstarter cụ thể (Xuất bản vẫn theo Publishing), kể cả khi chấm lịch sử cho lớp tự học bên dưới;
+phản hồi ghi `model` là phiên bản mô hình Giáo dục, `metrics` của nó (giao diện ghi nguồn
+DonorsChoose), không thêm `caveats` riêng. Thiếu file hoặc `recommended: false` thì giữ mô hình
+chung; `/health` báo ở `models.education_prediction` nhưng không chuyển sang `degraded`.
 
 ## Tự học từ dự án Góp Mầm đã kết thúc
 
