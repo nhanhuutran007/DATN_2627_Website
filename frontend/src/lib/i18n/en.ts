@@ -2080,8 +2080,8 @@ export const EN: Readonly<Record<string, string>> = {
   "{count} dự án": "{count} projects",
   "Dự án {category}": "Projects in {category}",
   // --- Câu ghép động ---
-  "Mô hình {model} học từ dữ liệu gây quỹ thực tế (Kickstarter), chỉ dựa trên {features}, và tự học thêm từ các dự án đã kết thúc trên Góp Mầm.": "The {model} model learned from real fundraising data (Kickstarter), based only on {features}, and keeps learning from finished projects on Góp Mầm.",
-  "Mô hình {model} học từ dữ liệu gây quỹ thực tế (Kickstarter), chỉ dựa trên {features}.": "The {model} model learned from real fundraising data (Kickstarter), based only on {features}.",
+  "Mô hình {model} học từ dữ liệu gây quỹ thực tế ({source}), chỉ dựa trên {features}, và tự học thêm từ các dự án đã kết thúc trên Góp Mầm.": "The {model} model learned from real fundraising data ({source}), based only on {features}, and keeps learning from finished projects on Góp Mầm.",
+  "Mô hình {model} học từ dữ liệu gây quỹ thực tế ({source}), chỉ dựa trên {features}.": "The {model} model learned from real fundraising data ({source}), based only on {features}.",
   "Câu hỏi của {name}": "Question by {name}",
   // --- Chú thích ảnh minh họa, loại hình tổ chức ---
   "Biểu diễn ca trù ở Hà Nội": "Ca trù performance in Hanoi",

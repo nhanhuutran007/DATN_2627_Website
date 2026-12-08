@@ -49,6 +49,14 @@ export function modelFeatureSummary(metrics: AiPredictData["metrics"], t: Transl
   return t("{list} và {last}", { list: names.slice(0, -1).join(", "), last: names[names.length - 1] });
 }
 
+/** Nguồn dữ liệu của mô hình đang chạy: lĩnh vực Giáo dục có mô hình riêng học từ DonorsChoose. */
+export function modelSourceName(metrics: AiPredictData["metrics"]): string {
+  const dataset = metrics?.dataset;
+  const name =
+    dataset && typeof dataset === "object" ? (dataset as Record<string, unknown>).name : undefined;
+  return typeof name === "string" && name.includes("DonorsChoose") ? "DonorsChoose" : "Kickstarter";
+}
+
 /** Tỷ lệ dự án đạt mục tiêu trong dữ liệu huấn luyện khi metrics không gửi kèm (Kickstarter ≈ 40%). */
 const DEFAULT_BASE_RATE = 0.4;
 
@@ -149,6 +157,35 @@ export function CampaignPredictionCard({ campaignId, variant }: CampaignPredicti
   );
 }
 
+/** Ghi chú của lần ước lượng hiện vài giây rồi mờ dần và biến mất, không nằm mãi trên thẻ. */
+const CAVEAT_VISIBLE_MS = 6000;
+const CAVEAT_FADE_MS = 600;
+
+function TransientCaveats({ caveats }: { caveats: string[] }) {
+  const [phase, setPhase] = useState<"shown" | "fading" | "hidden">("shown");
+
+  useEffect(() => {
+    if (caveats.length === 0) return;
+    const fade = window.setTimeout(() => setPhase("fading"), CAVEAT_VISIBLE_MS);
+    const hide = window.setTimeout(() => setPhase("hidden"), CAVEAT_VISIBLE_MS + CAVEAT_FADE_MS);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(hide);
+    };
+  }, [caveats]);
+
+  if (caveats.length === 0 || phase === "hidden") return null;
+  return (
+    <>
+      {caveats.map((caveat) => (
+        <p className={`hint prediction-caveat${phase === "fading" ? " is-fading" : ""}`} role="note" key={caveat}>
+          {caveat}
+        </p>
+      ))}
+    </>
+  );
+}
+
 function PredictionBody({ data, variant }: { data: AiPredictData; variant: "owner" | "admin" }) {
   const t = useT();
   const factors = data.factors.slice(0, variant === "admin" ? 3 : 5);
@@ -184,9 +221,7 @@ function PredictionBody({ data, variant }: { data: AiPredictData; variant: "owne
           ))}
         </ul>
       )}
-      {(data.caveats ?? []).map((caveat) => (
-        <p className="hint" role="note" key={caveat}>{caveat}</p>
-      ))}
+      <TransientCaveats caveats={data.caveats ?? []} />
       {data.platform && (
         <p className="hint" role="note">
           {t("Đã tự hiệu chỉnh theo")} {data.platform.samples} {t("dự án đã kết thúc trên Góp Mầm: mô hình gốc ước")}{" "}
@@ -209,7 +244,7 @@ function PredictionBody({ data, variant }: { data: AiPredictData; variant: "owne
         {" "}
         {data.fallback
           ? t("Công thức kinh nghiệm xuất phát từ tỷ lệ thành công chung, không phải kết quả học máy.")
-          : t(data.platform ? "Mô hình {model} học từ dữ liệu gây quỹ thực tế (Kickstarter), chỉ dựa trên {features}, và tự học thêm từ các dự án đã kết thúc trên Góp Mầm." : "Mô hình {model} học từ dữ liệu gây quỹ thực tế (Kickstarter), chỉ dựa trên {features}.", { model: data.model ?? t("dự đoán"), features: modelFeatureSummary(data.metrics, t) })}
+          : t(data.platform ? "Mô hình {model} học từ dữ liệu gây quỹ thực tế ({source}), chỉ dựa trên {features}, và tự học thêm từ các dự án đã kết thúc trên Góp Mầm." : "Mô hình {model} học từ dữ liệu gây quỹ thực tế ({source}), chỉ dựa trên {features}.", { model: data.model ?? t("dự đoán"), source: modelSourceName(data.metrics), features: modelFeatureSummary(data.metrics, t) })}
       </p>
     </>
   );
