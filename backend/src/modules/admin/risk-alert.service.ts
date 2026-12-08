@@ -17,6 +17,7 @@ import {
   RiskQueryDto,
   UpdateRiskStatusDto,
 } from "./dto/admin.dto";
+import { CampaignRiskScan } from "./entities/campaign-risk-scan.entity";
 import {
   RiskAlert,
   RiskAlertLevel,
@@ -47,6 +48,10 @@ const LEVEL_RANK: Record<RiskAlertLevel, number> = {
 };
 
 const HOUR_MS = 3_600_000;
+/** Quét nhanh giữa các lần quét định kỳ: chiến dịch có từ chừng này cam kết mới trong 1 giờ. */
+const BURST_MIN_PLEDGES = 5;
+/** Số chiến dịch tối đa mỗi lần quét nhanh. */
+const BURST_SCAN_LIMIT = 20;
 
 export type GenerateWarningsResult = {
   aiAvailable: boolean;
@@ -70,6 +75,9 @@ export class RiskAlertService {
     @Optional()
     @Inject(PledgeIntegrityService)
     private readonly integrity: PledgeIntegrityService | null = null,
+    @Optional()
+    @InjectRepository(CampaignRiskScan)
+    private readonly scanRepo: Repository<CampaignRiskScan> | null = null,
   ) {}
 
   /** Quét định kỳ để cảnh báo (và chặn giải ngân) không phụ thuộc admin bấm "Quét". */
@@ -84,6 +92,23 @@ export class RiskAlertService {
     }
   }
 
+  /**
+   * Quét nhanh chiến dịch đang nhận cam kết dồn dập (từ BURST_MIN_PLEDGES cam kết trong 1 giờ, có cam kết
+   * mới sau lần chấm trước), không chờ tới lượt quét 6 giờ.
+   */
+  @Cron(CronExpression.EVERY_10_MINUTES)
+  @ExclusiveJob("risk-alert.burst-scan", JOB_LEASE.EVERY_10_MINUTES)
+  async scheduledBurstScan(): Promise<void> {
+    try {
+      const campaigns = await this.burstCampaigns();
+      if (campaigns.length === 0) return;
+      const result = await this.scanCampaigns(null, campaigns);
+      this.logger.log(`Risk burst scan: ${JSON.stringify(result)}`);
+    } catch (error) {
+      this.logger.error(`Quét nhanh cảnh báo rủi ro thất bại: ${(error as Error).message}`);
+    }
+  }
+
   /** Tài khoản nghi là clone của một chiến dịch (tính lại tại thời điểm xem). */
   async pledgeSuspects(campaignId: string): Promise<PledgeIntegrity> {
     if (!this.integrity) throw new NotFoundException("Chưa bật phân tích cam kết");
@@ -92,11 +117,72 @@ export class RiskAlertService {
 
   /** `admin` = null: lần quét tự động của hệ thống. */
   async generateWarnings(admin: Pick<User, "id"> | null, limit = 20): Promise<GenerateWarningsResult> {
-    let campaigns = await this.campaignRepo.find({
-      where: { status: In(SCAN_STATUSES) },
-      order: { backerCount: "DESC" },
-      take: Math.max(1, limit),
-    });
+    return this.scanCampaigns(admin, await this.selectCampaigns(limit));
+  }
+
+  /**
+   * Chiến dịch cho một lần quét: trước hết là chiến dịch có cam kết/thanh toán mới (tạo hoặc đổi trạng thái)
+   * sau lần chấm trước, rồi chiến dịch chưa chấm bao giờ, rồi chiến dịch lâu chưa chấm nhất — nhờ xoay vòng
+   * nên chiến dịch ít người ủng hộ cũng lần lượt được quét, không chỉ top theo số người ủng hộ.
+   */
+  private async selectCampaigns(limit: number): Promise<Campaign[]> {
+    const take = Math.max(1, limit);
+    if (!this.scanRepo) {
+      return this.campaignRepo.find({ where: { status: In(SCAN_STATUSES) }, order: { backerCount: "DESC" }, take });
+    }
+    const rows: Array<{ id: string }> = await this.scanRepo.query(
+      `SELECT c.id AS id FROM campaigns c
+         LEFT JOIN campaign_risk_scans s ON s.campaign_id = c.id
+        WHERE c.status IN (?)
+        ORDER BY EXISTS (
+                   SELECT 1 FROM donations d
+                    WHERE d.campaign_id = c.id AND d.updated_at > COALESCE(s.scanned_at, '1970-01-01')
+                 ) DESC,
+                 s.scanned_at IS NULL DESC, s.scanned_at ASC, c.backer_count DESC
+        LIMIT ?`,
+      [SCAN_STATUSES, take],
+    );
+    return this.loadInOrder(rows.map((row) => row.id));
+  }
+
+  /** Chiến dịch đang nhận cam kết dồn dập và có cam kết mới sau lần chấm trước. */
+  private async burstCampaigns(now = new Date()): Promise<Campaign[]> {
+    if (!this.scanRepo) return [];
+    const rows: Array<{ id: string }> = await this.scanRepo.query(
+      `SELECT d.campaign_id AS id FROM donations d
+         JOIN campaigns c ON c.id = d.campaign_id
+         LEFT JOIN campaign_risk_scans s ON s.campaign_id = d.campaign_id
+        WHERE c.status IN (?) AND d.created_at > ?
+        GROUP BY d.campaign_id, s.scanned_at
+       HAVING COUNT(*) >= ? AND MAX(d.created_at) > COALESCE(s.scanned_at, '1970-01-01')
+        ORDER BY COUNT(*) DESC
+        LIMIT ?`,
+      [SCAN_STATUSES, new Date(now.getTime() - HOUR_MS), BURST_MIN_PLEDGES, BURST_SCAN_LIMIT],
+    );
+    return this.loadInOrder(rows.map((row) => row.id));
+  }
+
+  private async loadInOrder(ids: string[]): Promise<Campaign[]> {
+    if (ids.length === 0) return [];
+    const found = await this.campaignRepo.find({ where: { id: In(ids) } });
+    const byId = new Map(found.map((campaign) => [campaign.id, campaign]));
+    return ids.map((id) => byId.get(id)).filter((campaign): campaign is Campaign => Boolean(campaign));
+  }
+
+  /** Ghi thời điểm chấm để lần quét sau ưu tiên chiến dịch khác. */
+  private async markScanned(campaignIds: string[], at: Date): Promise<void> {
+    if (!this.scanRepo || campaignIds.length === 0) return;
+    await this.scanRepo
+      .upsert(
+        campaignIds.map((campaignId) => ({ campaignId, scannedAt: at })),
+        ["campaignId"],
+      )
+      .catch((error: unknown) => this.logger.warn(`Không ghi được thời điểm quét rủi ro: ${(error as Error).message}`));
+  }
+
+  private async scanCampaigns(admin: Pick<User, "id"> | null, selected: Campaign[]): Promise<GenerateWarningsResult> {
+    const scanStartedAt = new Date();
+    let campaigns = selected;
     // Chiến dịch đang có cảnh báo mở luôn được chấm lại, kể cả khi nằm ngoài top theo số người ủng
     // hộ: nếu không, cảnh báo của chiến dịch ít người ủng hộ (vd. một báo động giả) sẽ không bao giờ
     // được cập nhật hay tự đóng.
@@ -147,7 +233,7 @@ export class RiskAlertService {
         evidences = data.evidences;
       } else {
         aiAvailable = false;
-        const fallback = await this.ruleFallback(campaign.id);
+        const fallback = await this.ruleFallback(campaign.id, campaign.ownerId);
         level = fallback.level;
         score = fallback.score;
         method = RiskMethod.RULE;
@@ -180,6 +266,8 @@ export class RiskAlertService {
 
     // Chỉ đóng cảnh báo cũ khi lần quét thực sự chấm lại được chiến dịch nào đó
     if (campaigns.length > 0) await this.resolveStaleOpenAlerts(admin, keptIds, campaigns.map((c) => c.id));
+    // Mốc là lúc bắt đầu quét: cam kết đến trong lúc đang quét vẫn được tính là "mới" ở lần sau.
+    await this.markScanned(campaigns.map((c) => c.id), scanStartedAt);
 
     const summary = {
       aiAvailable,
@@ -320,7 +408,7 @@ export class RiskAlertService {
     }
   }
 
-  private async ruleFallback(campaignId: string): Promise<{
+  private async ruleFallback(campaignId: string, ownerId?: string): Promise<{
     level: RiskAlertLevel;
     score: number;
     reasons: RiskReason[];
@@ -345,6 +433,7 @@ export class RiskAlertService {
     ]);
     // Cùng cách tính với đặc trưng gửi sang dịch vụ AI: theo từng tài khoản, số tiền trên log
     const recent = maxDonationsPerDonor(recentDonations);
+    const profileChanges = ownerId ? ((await this.aiService.countOwnerProfileChanges?.(ownerId)) ?? null) : null;
     const amounts = completed.map((donation) => Number(donation.amount) || 0);
     const zScore = logAmountZScore(amounts);
 
@@ -362,6 +451,14 @@ export class RiskAlertService {
     if (zScore >= 2) {
       reasons.push({ group: "amount", label: "Giá trị tài trợ bất thường so với lịch sử", weight: 0.25 });
     }
+    // Cùng luật với dịch vụ AI: trên 2 lần đổi thông tin nhạy cảm trong 7 ngày là mức cao nhất.
+    if (profileChanges !== null && profileChanges >= 1) {
+      reasons.push({
+        group: "RULE_SUDDEN_PROFILE_CHANGE",
+        label: "Thay đổi hồ sơ đột ngột",
+        weight: profileChanges > 2 ? 1 : Math.round((profileChanges / 3) * 100) / 100,
+      });
+    }
 
     const evidences = {
       contribution_count_1h: recent,
@@ -369,6 +466,7 @@ export class RiskAlertService {
       total_payment_count: total,
       amount_z_score: Number(zScore.toFixed(6)),
       amount_max_median_ratio: amountMaxToMedianRatio(amounts),
+      ...(profileChanges !== null ? { profile_change_frequency: profileChanges } : {}),
     };
 
     if (reasons.length === 0) {

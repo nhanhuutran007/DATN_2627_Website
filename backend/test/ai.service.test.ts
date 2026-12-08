@@ -5,6 +5,7 @@ import type { AiGateway } from "../src/integrations/ai/ai.gateway";
 import type {
   AiEstimateRequest,
   AiEstimateResponse,
+  AiFraudRequest,
   AiFraudResponse,
   AiPredictRequest,
   AiPredictResponse,
@@ -15,6 +16,7 @@ import {
   AiService,
   aiCategoryId,
   campaignReached,
+  countSensitiveProfileChanges,
   countWords,
   launchCalendar,
   logAmountZScore,
@@ -126,7 +128,10 @@ class FakeAiGateway implements AiGateway {
     };
   }
 
-  async getFraudScore(): Promise<AiFraudResponse> {
+  lastFraudRequest: AiFraudRequest | null = null;
+
+  async getFraudScore(request: AiFraudRequest): Promise<AiFraudResponse> {
+    this.lastFraudRequest = request;
     if (this.unavailable) throw new Error("down");
     return {
       riskScore: 0.1,
@@ -600,6 +605,17 @@ describe("AiService", () => {
       }
     });
 
+    it("should send the campaign's launch profile for the review-time model", async () => {
+      await service.getFraudScore({ campaignId: CAMPAIGN_ID });
+      const request = gateway.lastFraudRequest;
+      ok(request);
+      equal(request.categoryName, "Giáo dục");
+      equal(request.features.goal_amount, 50000000);
+      equal(request.features.name_words, 2);
+      ok(request.features.duration_days > 0);
+      ok(request.features.launch_month >= 1 && request.features.launch_month <= 12);
+    });
+
     it("should score a user entity", async () => {
       const result = await service.getFraudScore({ userId: USER_ID });
       equal(result.available, true);
@@ -653,5 +669,19 @@ describe("AiService", () => {
         .then(() => Promise.reject(new Error("should have thrown")))
         .catch((err) => equal(err.status, 404));
     });
+  });
+});
+
+describe("countSensitiveProfileChanges", () => {
+  it("counts identity edits and bank changes, not unchanged fields or bio edits", () => {
+    const count = countSensitiveProfileChanges([
+      { action: "user.update", oldValues: { name: "An", bio: "a" }, newValues: { name: "An", bio: "b" } },
+      { action: "user.update", oldValues: { phone: "0901" }, newValues: { phone: "0902" } },
+      { action: "user.update", oldValues: { organization: null }, newValues: { organization: "" } },
+      { action: "user.bank_account.update", oldValues: {}, newValues: {} },
+      { action: "user.bank_account.delete", oldValues: {}, newValues: undefined },
+      { action: "user.bank_account.create", oldValues: undefined, newValues: {} },
+    ]);
+    equal(count, 3);
   });
 });

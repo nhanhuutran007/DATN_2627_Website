@@ -13,13 +13,14 @@ import { AdminService } from "./admin.service";
 import { BackupService } from "./backup.service";
 import { ContentService } from "./content.service";
 import { ExportService } from "./export.service";
+import { CampaignRiskScan } from "./entities/campaign-risk-scan.entity";
 import { RiskAlert } from "./entities/risk-alert.entity";
 import { PledgeIntegrityService } from "./pledge-integrity.service";
 import { RiskAlertService } from "./risk-alert.service";
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Campaign, Donation, RiskAlert, Milestone, MilestoneUpdate]),
+    TypeOrmModule.forFeature([User, Campaign, Donation, RiskAlert, CampaignRiskScan, Milestone, MilestoneUpdate]),
     AiModule,
     DonationsModule,
   ],

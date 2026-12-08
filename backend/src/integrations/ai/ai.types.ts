@@ -181,6 +181,8 @@ export type AiFraudRequest = {
   entityType: AiFraudEntityType;
   entityId: string | null;
   features: Record<string, number>;
+  /** Lĩnh vực của chiến dịch (chữ) cho mô hình rủi ro lúc duyệt; bỏ trống với yêu cầu cấp người dùng. */
+  categoryName?: string | null;
 };
 
 export type AiFraudReason = {

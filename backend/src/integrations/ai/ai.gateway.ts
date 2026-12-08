@@ -171,6 +171,7 @@ type WireFraudRequest = {
   entity_type: AiFraudEntityType;
   entity_id: string | null;
   features: Record<string, number>;
+  category_name?: string | null;
 };
 
 type WireFraudResponse = {
@@ -259,6 +260,7 @@ export class HttpAiGateway implements AiGateway {
       entity_type: payload.entityType,
       entity_id: payload.entityId,
       features: payload.features,
+      ...(payload.categoryName ? { category_name: payload.categoryName } : {}),
     };
     const response = await this.request<WireFraudResponse>("/api/v1/fraud/score", {
       payload: wire,

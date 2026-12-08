@@ -30,7 +30,25 @@ export const RISK_REASON_TEXT: Record<string, string> = {
   amount: "Giá trị tài trợ bất thường so với lịch sử",
 };
 
+/** Mã luật dấu hiệu tài khoản clone cam kết (`pledge-integrity.service.ts`, `_apply_pledge_integrity_rules`). */
+export const PLEDGE_INTEGRITY_GROUPS: ReadonlySet<string> = new Set([
+  "RULE_SHARED_IP_WITH_OWNER",
+  "RULE_SAME_BANK_AS_OWNER",
+  "RULE_SHARED_IP_BACKERS",
+  "RULE_NEW_ACCOUNT_BACKERS",
+  "RULE_SINGLE_CAMPAIGN_BACKERS",
+  "RULE_PLEDGE_BURST",
+  "RULE_CLONE_PATTERN",
+  "RULE_UNPAID_PLEDGES",
+]);
+
+/** Cảnh báo có nguyên nhân thuộc nhóm tài khoản clone thì mới có danh sách tài khoản nghi vấn để xem. */
+export function hasPledgeIntegrityReason(reasons: ReadonlyArray<{ group: string }> | null | undefined): boolean {
+  return (reasons ?? []).some((reason) => PLEDGE_INTEGRITY_GROUPS.has(reason.group));
+}
+
 const ML_CLASSIFIER = /^Mô hình học máy xếp vào nhóm (\d+)% rủi ro cao nhất$/;
+const ML_SUSPENSION = /^Đặc điểm chiến dịch giống các dự án từng bị Kickstarter đình chỉ \(nhóm (\d+)% rủi ro cao nhất\)$/;
 const RECEIPT = /^Ảnh chứng từ gần giống ảnh đã dùng ở chiến dịch "([\s\S]*)"$/;
 const OWNER_CANCEL = /^Tự hủy "([\s\S]*?)"(?: — ([\s\S]*))?$/;
 const BAN_EVASION = "Số tài khoản ngân hàng trùng với tài khoản đã bị khóa vì vi phạm";
@@ -42,6 +60,11 @@ export function riskReasonText(reason: { group: string; label: string }, t: Tran
 
   const ml = group === "ML_CLASSIFIER" ? ML_CLASSIFIER.exec(label) : null;
   if (ml) return t("Mô hình học máy xếp vào nhóm {n}% rủi ro cao nhất", { n: ml[1] });
+
+  const suspension = group === "ML_SUSPENSION_PATTERN" ? ML_SUSPENSION.exec(label) : null;
+  if (suspension) {
+    return t("Đặc điểm chiến dịch giống các dự án từng bị Kickstarter đình chỉ (nhóm {n}% rủi ro cao nhất)", { n: suspension[1] });
+  }
 
   const receipt = group === "receipt" ? RECEIPT.exec(label) : null;
   if (receipt) return t("Ảnh chứng từ gần giống ảnh đã dùng ở chiến dịch \"{title}\"", { title: receipt[1] });
@@ -114,6 +137,10 @@ export function riskFindings(
           .filter(Boolean)
           .join(" ");
       }
+      case "ML_SUSPENSION_PATTERN":
+        return t(
+          "Mô hình học từ các dự án Kickstarter từng bị đình chỉ, chỉ dựa trên lĩnh vực, mục tiêu, thời hạn, độ dài tên và ngày bắt đầu. Nên kiểm tra kỹ nội dung và người tạo; đây chưa phải bằng chứng gian lận.",
+        );
       case "RULE_BIG_JUMP":
       case "amount": {
         const parts: string[] = [];
@@ -166,6 +193,18 @@ export function riskFindings(
       case "RULE_UNPAID_PLEDGES":
         return has("unpaid_pledge_ratio")
           ? t("{v1} cam kết không được thanh toán khi được yêu cầu.", { v1: pct(take("unpaid_pledge_ratio")) })
+          : null;
+      case "RULE_SUDDEN_PROFILE_CHANGE":
+        return has("profile_change_frequency")
+          ? t("Chủ dự án đổi họ tên, số điện thoại, tổ chức hoặc tài khoản ngân hàng {v1} lần trong 7 ngày (từ 3 lần là mức cao).", { v1: take("profile_change_frequency") })
+          : null;
+      case "RULE_SHARED_DEVICE":
+        return has("device_shared_accounts")
+          ? t("{v1} tài khoản dùng chung một thiết bị.", { v1: take("device_shared_accounts") })
+          : null;
+      case "RULE_IP_CHANGES":
+        return has("ip_country_changes")
+          ? t("Đổi quốc gia IP {v1} lần.", { v1: take("ip_country_changes") })
           : null;
       case "receipt":
         return has("near_duplicate_receipts")

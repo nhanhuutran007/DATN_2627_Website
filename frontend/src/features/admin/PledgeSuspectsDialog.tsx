@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Icon } from "@/components/ui/Icon";
 import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type PledgeSuspectSignal } from "@/lib/api/admin";
-import { formatDateTime, formatVnd } from "@/lib/format";
+import { formatDateTime, formatDay, formatVnd } from "@/lib/format";
 import { riskReasonText } from "@/features/admin/riskReasons";
 import { useT } from "@/lib/i18n/client";
 
@@ -113,7 +113,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
   return (
     <dialog
       ref={ref}
-      className="app-dialog review-dialog user-detail-dialog"
+      className="app-dialog review-dialog suspect-dialog"
       aria-labelledby="pledge-suspects-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -135,75 +135,87 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
         {!data && !error && <p className="hint">{t("Đang phân tích…")}</p>}
         {data && (
           <>
-            <p className="hint">
-              {data.features.integrity_backer_count ?? 0} {t("người cam kết ·")} {data.suspects.length} {t("tài khoản có dấu hiệu bất thường. Đây là gợi ý để kiểm tra, không phải kết luận: người nhà hay bạn bè ủng hộ chung wifi cũng có thể trùng IP.")}
+            <div className="suspect-summary">
+              <span>
+                <b>{data.features.integrity_backer_count ?? 0}</b> {t("người cam kết")}
+              </span>
+              <span className={data.suspects.length > 0 ? "is-alert" : undefined}>
+                <b>{data.suspects.length}</b> {t("tài khoản nghi vấn")}
+              </span>
+            </div>
+            <p className="suspect-note">
+              {t("Chỉ là gợi ý để kiểm tra, không phải kết luận: người nhà hay bạn bè dùng chung wifi cũng có thể trùng IP.")}
             </p>
+
             {data.reasons.length > 0 && (
-              <ul className="review-tiers">
-                {data.reasons.map((reason) => (
-                  <li key={reason.group}>{riskReasonText(reason, t)}</li>
-                ))}
-              </ul>
+              <section className="suspect-section">
+                <h3>{t("Dấu hiệu của chiến dịch")}</h3>
+                <ul className="suspect-reasons">
+                  {data.reasons.map((reason) => (
+                    <li key={reason.group}>{riskReasonText(reason, t)}</li>
+                  ))}
+                </ul>
+              </section>
             )}
-            {data.suspects.length === 0 ? (
-              <p className="table-muted">{t("Không có tài khoản nào đủ dấu hiệu nghi vấn.")}</p>
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th scope="col"><span className="sr-only">{t("Chọn")}</span></th>
-                      <th scope="col">{t("Tài khoản")}</th>
-                      <th scope="col">{t("Cam kết")}</th>
-                      <th scope="col">{t("Dấu hiệu")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.suspects.map((suspect) => (
-                      <tr key={suspect.userId}>
-                        <td>
-                          <input
-                            type="checkbox"
-                            aria-label={t("Chọn {name}", { name: suspect.name })}
-                            disabled={suspect.openPledges === 0}
-                            checked={selected.has(suspect.userId)}
-                            onChange={() => toggle(suspect.userId)}
-                          />
-                        </td>
-                        <td>
-                          <button className="link-inline" type="button" onClick={() => onViewUser(suspect.userId)}>{suspect.name}</button>
-                          <small className="table-muted"> {suspect.email}</small>
-                          <br />
-                          <small className="table-muted">{t("Tạo")} {formatDateTime(suspect.accountCreatedAt)}</small>
-                        </td>
-                        <td>
-                          {formatVnd(suspect.amount)}
-                          <br />
-                          <small className="table-muted">{t(STATUS_LABEL[suspect.status])} · {formatDateTime(suspect.firstPledgeAt)}</small>
-                        </td>
-                        <td>
+
+            <section className="suspect-section">
+              <h3>{t("Tài khoản nghi vấn")}</h3>
+              {data.suspects.length === 0 ? (
+                <p className="table-muted">{t("Không có tài khoản nào đủ dấu hiệu nghi vấn.")}</p>
+              ) : (
+                <ul className="suspect-list">
+                  {data.suspects.map((suspect) => (
+                    <li key={suspect.userId} className={selected.has(suspect.userId) ? "is-selected" : undefined}>
+                      <input
+                        type="checkbox"
+                        aria-label={t("Chọn {name}", { name: suspect.name })}
+                        disabled={suspect.openPledges === 0}
+                        checked={selected.has(suspect.userId)}
+                        onChange={() => toggle(suspect.userId)}
+                      />
+                      <div className="suspect-main">
+                        <div className="suspect-row">
+                          <button className="suspect-name" type="button" onClick={() => onViewUser(suspect.userId)}>
+                            {suspect.name}
+                          </button>
+                          <strong className="suspect-amount">{formatVnd(suspect.amount)}</strong>
+                        </div>
+                        <div className="suspect-row suspect-meta">
+                          <span className="suspect-email" title={suspect.email}>{suspect.email}</span>
+                          <span>
+                            {t(STATUS_LABEL[suspect.status])} · {formatDateTime(suspect.firstPledgeAt)}
+                          </span>
+                        </div>
+                        <p className="suspect-meta">
+                          {t("Tài khoản tạo ngày")} {formatDay(suspect.accountCreatedAt)}
+                        </p>
+                        <div className="suspect-tags">
                           {suspect.signals.map((signal) => (
                             <span key={signal} className={`tag ${STRONG.includes(signal) ? "tag-red" : "tag-amber"}`}>
                               {t(SIGNAL_LABEL[signal])}
                             </span>
                           ))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
             {message && (
               <p className={message.tone === "ok" ? "form-notice" : "form-error"} role={message.tone === "ok" ? "status" : "alert"}>
                 {t(message.text)}
               </p>
             )}
-            <div className="admin-actions">
-              <button type="button" disabled={busy || selected.size === 0} onClick={() => void handleVoid()}>
-                {busy ? t("Đang xử lý…") : t("Hủy cam kết đã chọn ({size})", { size: selected.size })}
-              </button>
-            </div>
+            {data.suspects.length > 0 && (
+              <div className="suspect-actions">
+                <span className="table-muted">{t("Chỉ hủy được cam kết chưa thanh toán.")}</span>
+                <button className="suspect-void" type="button" disabled={busy || selected.size === 0} onClick={() => void handleVoid()}>
+                  {busy ? t("Đang xử lý…") : t("Hủy cam kết đã chọn ({size})", { size: selected.size })}
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>

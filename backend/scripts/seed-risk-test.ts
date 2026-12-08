@@ -1,0 +1,206 @@
+import * as bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
+import { DataSource } from "typeorm";
+
+import { createSeedDataSource } from "./seed-data-source";
+import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
+import { Donation, DonationStatus } from "../src/modules/donations/entities/donation.entity";
+import { UserBankAccount } from "../src/modules/users/entities/user-bank-account.entity";
+import { User, UserRole, UserStatus } from "../src/modules/users/entities/user.entity";
+
+/**
+ * Dữ liệu để test nhanh chức năng cảnh báo rủi ro: mỗi chiến dịch "[RISK TEST] …" kích hoạt đúng một nhóm
+ * luật, các chiến dịch khác giữ sạch (chủ dự án và người ủng hộ "cũ" tạo từ lâu, ủng hộ rải nhiều ngày,
+ * mỗi người ủng hộ nhiều dự án) để cảnh báo không lẫn lý do.
+ *
+ *   npm run seed:risk-test            tạo (chạy lại sẽ xóa bản cũ rồi tạo lại)
+ *   npm run seed:risk-test -- --clean xóa toàn bộ dữ liệu test
+ *
+ * Sau khi tạo: Admin → Cảnh báo rủi ro → "Quét lại". Mật khẩu mọi tài khoản test: Test@123.
+ */
+
+const PREFIX = "[RISK TEST]";
+const EMAIL_DOMAIN = "risk-test.local";
+const PASSWORD = "Test@123";
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
+const email = (name: string) => `${name}@${EMAIL_DOMAIN}`;
+
+async function clean(ds: DataSource): Promise<void> {
+  const users: Array<{ id: string }> = await ds.query(`SELECT id FROM users WHERE email LIKE ?`, [`%@${EMAIL_DOMAIN}`]);
+  const campaigns: Array<{ id: string }> = await ds.query(`SELECT id FROM campaigns WHERE title LIKE ?`, [`${PREFIX}%`]);
+  const userIds = users.map((u) => u.id);
+  const campaignIds = campaigns.map((c) => c.id);
+  const ids = [...userIds, ...campaignIds];
+  if (ids.length === 0) {
+    console.log("[risk-test] Không có dữ liệu test để xóa.");
+    return;
+  }
+  const run = async (sql: string, params: unknown[]) => {
+    try {
+      await ds.query(sql, params);
+    } catch (error) {
+      console.warn(`[risk-test] Bỏ qua: ${(error as Error).message.split("\n")[0]}`);
+    }
+  };
+  const none = ["-"];
+  await run(`DELETE FROM risk_alerts WHERE entity_id IN (?)`, [ids]);
+  await run(`DELETE FROM donations WHERE campaign_id IN (?) OR user_id IN (?)`, [campaignIds.length ? campaignIds : none, userIds.length ? userIds : none]);
+  await run(`DELETE FROM campaign_risk_scans WHERE campaign_id IN (?)`, [campaignIds.length ? campaignIds : none]);
+  await run(`DELETE FROM campaigns WHERE id IN (?)`, [campaignIds.length ? campaignIds : none]);
+  await run(`DELETE FROM audit_logs WHERE user_id IN (?) OR entity_id IN (?)`, [userIds.length ? userIds : none, ids]);
+  await run(`DELETE FROM user_bank_accounts WHERE user_id IN (?)`, [userIds.length ? userIds : none]);
+  await run(`DELETE FROM users WHERE id IN (?)`, [userIds.length ? userIds : none]);
+  console.log(`[risk-test] Đã xóa ${campaignIds.length} chiến dịch, ${userIds.length} tài khoản test.`);
+}
+
+async function seed(ds: DataSource): Promise<void> {
+  const userRepo = ds.getRepository(User);
+  const campaignRepo = ds.getRepository(Campaign);
+  const donationRepo = ds.getRepository(Donation);
+  const bankRepo = ds.getRepository(UserBankAccount);
+  const passwordHash = await bcrypt.hash(PASSWORD, 10);
+  const now = Date.now();
+
+  const makeUser = async (name: string, key: string, createdAt: Date): Promise<User> => {
+    const user = await userRepo.save(
+      userRepo.create({
+        name,
+        email: email(key),
+        passwordHash,
+        role: UserRole.USER,
+        status: UserStatus.ACTIVE,
+        emailVerified: true,
+      }),
+    );
+    // created_at do DB đặt: ghi đè để có tài khoản "cũ" (không dính luật tài khoản mới).
+    await ds.query(`UPDATE users SET created_at = ? WHERE id = ?`, [createdAt, user.id]);
+    return { ...user, createdAt } as User;
+  };
+
+  const makeCampaign = async (owner: User, title: string, goal: number): Promise<Campaign> =>
+    campaignRepo.save(
+      campaignRepo.create({
+        title: `${PREFIX} ${title}`,
+        description: `Chiến dịch tạo bởi scripts/seed-risk-test.ts để test cảnh báo rủi ro: ${title}.`,
+        category: "Giáo dục",
+        ownerId: owner.id,
+        goalAmount: goal,
+        currentAmount: 0,
+        startDate: new Date(now - 10 * DAY_MS),
+        endDate: new Date(now + 20 * DAY_MS),
+        status: CampaignStatus.ACTIVE,
+        backerCount: 0,
+      }),
+    );
+
+  const donate = async (campaign: Campaign, user: User, amount: number, status: DonationStatus, at: Date) => {
+    const donation = await donationRepo.save(
+      donationRepo.create({
+        campaignId: campaign.id,
+        userId: user.id,
+        amount,
+        status,
+        paymentMethod: "risk-test",
+        idempotencyKey: `risk-test-${randomUUID()}`,
+        pledgedAt: status === DonationStatus.PLEDGED ? at : null,
+        completedAt: status === DonationStatus.COMPLETED ? at : null,
+      } as Partial<Donation>),
+    );
+    await ds.query(`UPDATE donations SET created_at = ?, updated_at = ? WHERE id = ?`, [at, at, donation.id]);
+  };
+
+  /** Cập nhật tiến độ chiến dịch theo các khoản được tính (như backend). */
+  const syncTotals = async (campaign: Campaign) => {
+    await ds.query(
+      `UPDATE campaigns c SET
+         current_amount = (SELECT COALESCE(SUM(amount), 0) FROM donations WHERE campaign_id = c.id AND status IN ('completed','pledged','charge_failed','awaiting_payment')),
+         backer_count = (SELECT COUNT(DISTINCT user_id) FROM donations WHERE campaign_id = c.id AND status IN ('completed','pledged','charge_failed','awaiting_payment'))
+       WHERE c.id = ?`,
+      [campaign.id],
+    );
+  };
+
+  const old = new Date(now - 400 * DAY_MS);
+  const ownerA = await makeUser("Chủ dự án Test A", "owner-a", old);
+  const ownerB = await makeUser("Chủ dự án Test B", "owner-b", old);
+  // 10 người ủng hộ "cũ", dùng chung cho các kịch bản cần lịch sử bình thường.
+  const pool: User[] = [];
+  for (let i = 1; i <= 10; i += 1) pool.push(await makeUser(`Người ủng hộ cũ ${i}`, `donor-${i}`, new Date(now - 200 * DAY_MS)));
+
+  // 1. Một tài khoản ủng hộ 6 lần trong 1 giờ (đơn chờ thanh toán).
+  const rapid = await makeCampaign(ownerA, "Ủng hộ dồn dập từ một tài khoản", 50_000_000);
+  for (let i = 0; i < 6; i += 1) await donate(rapid, pool[0], 100_000, DonationStatus.PENDING, new Date(now - (50 - i * 8) * 60_000));
+
+  // 2. 5 tài khoản mới tạo, chỉ cam kết cho dự án này, trong vòng 30 phút.
+  const clone = await makeCampaign(ownerA, "Tài khoản clone cam kết", 50_000_000);
+  for (let i = 1; i <= 5; i += 1) {
+    const pledgeAt = new Date(now - (30 - i * 5) * 60_000);
+    const fresh = await makeUser(`Tài khoản mới ${i}`, `clone-${i}`, new Date(pledgeAt.getTime() - HOUR_MS));
+    await donate(clone, fresh, 2_000_000, DonationStatus.PLEDGED, pledgeAt);
+  }
+
+  // 3. Số tiền bất thường: 8 khoản 50.000 ₫ và 1 khoản 5.000.000 ₫ đã thanh toán, rải nhiều ngày.
+  const amount = await makeCampaign(ownerA, "Số tiền bất thường", 50_000_000);
+  for (let i = 0; i < 8; i += 1) await donate(amount, pool[i], 50_000, DonationStatus.COMPLETED, new Date(now - (9 - i) * DAY_MS));
+  await donate(amount, pool[8], 5_000_000, DonationStatus.COMPLETED, new Date(now - 12 * HOUR_MS));
+
+  // 4. Thanh toán thất bại: 3 thất bại / 5 giao dịch.
+  const failed = await makeCampaign(ownerA, "Thanh toán thất bại nhiều", 50_000_000);
+  for (let i = 0; i < 5; i += 1) {
+    await donate(failed, pool[i], 200_000, i < 3 ? DonationStatus.FAILED : DonationStatus.COMPLETED, new Date(now - (8 - i) * DAY_MS));
+  }
+
+  // 5. Trùng tài khoản ngân hàng với chủ dự án A.
+  const bank = await makeCampaign(ownerA, "Trùng tài khoản ngân hàng", 50_000_000);
+  const bankNumber = "9704000123456789";
+  await bankRepo.save(bankRepo.create({ userId: ownerA.id, bankName: "Vietcombank", bankAccountNumber: bankNumber, bankAccountName: "CHU DU AN TEST A" }));
+  const bankDonor = await makeUser("Người ủng hộ trùng ngân hàng", "same-bank", new Date(now - 200 * DAY_MS));
+  await bankRepo.save(bankRepo.create({ userId: bankDonor.id, bankName: "Vietcombank", bankAccountNumber: bankNumber, bankAccountName: "CHU DU AN TEST A" }));
+  await donate(bank, bankDonor, 500_000, DonationStatus.PLEDGED, new Date(now - 3 * DAY_MS));
+
+  // 6. Chủ dự án B đổi họ tên / số điện thoại 3 lần trong 2 ngày; chiến dịch có ủng hộ bình thường.
+  const profile = await makeCampaign(ownerB, "Chủ dự án đổi hồ sơ liên tục", 50_000_000);
+  for (let i = 0; i < 10; i += 1) await donate(profile, pool[i], 100_000, DonationStatus.COMPLETED, new Date(now - (i + 1) * 20 * HOUR_MS));
+  const changes: Array<[Record<string, string>, Record<string, string>]> = [
+    [{ name: "Chủ dự án Test B" }, { name: "Nguyễn Văn Bê" }],
+    [{ phone: "0901000001" }, { phone: "0902000002" }],
+    [{ name: "Nguyễn Văn Bê" }, { name: "Trần Thị Bê" }],
+  ];
+  for (const [index, [oldValues, newValues]] of changes.entries()) {
+    // Bảng audit_logs nằm ngoài src/modules nên kết nối seed không nạp entity: ghi thẳng bằng SQL.
+    await ds.query(
+      `INSERT INTO audit_logs (id, user_id, action, entity, entity_id, old_values, new_values, created_at, updated_at)
+       VALUES (?, ?, 'user.update', 'user', ?, ?, ?, ?, ?)`,
+      [randomUUID(), ownerB.id, ownerB.id, JSON.stringify(oldValues), JSON.stringify(newValues), ...Array(2).fill(new Date(now - (40 - index * 12) * HOUR_MS))],
+    );
+  }
+  await ds.query(`UPDATE users SET name = ?, phone = ? WHERE id = ?`, ["Trần Thị Bê", "0902000002", ownerB.id]);
+
+  for (const campaign of [rapid, clone, amount, failed, bank, profile]) await syncTotals(campaign);
+
+  console.log(`[risk-test] Đã tạo 6 chiến dịch "${PREFIX} …" và 18 tài khoản test (mật khẩu ${PASSWORD}).`);
+  console.log("[risk-test] Kỳ vọng sau khi Quét lại:");
+  console.log("  - Ủng hộ dồn dập ............ Cao  · Tần suất ủng hộ quá cao trong 1 giờ");
+  console.log("  - Tài khoản clone ........... Cao  · Nhiều tài khoản mới chỉ cam kết cho riêng dự án này (+ dồn dập)");
+  console.log("  - Số tiền bất thường ........ Trung bình · Số tiền biến động bất thường");
+  console.log("  - Thanh toán thất bại ....... Cao  · Tỷ lệ thanh toán thất bại cao");
+  console.log("  - Trùng tài khoản ngân hàng . Cao  · Người cam kết trùng tài khoản ngân hàng với chủ dự án");
+  console.log("  - Đổi hồ sơ liên tục ........ Cao  · Thay đổi hồ sơ đột ngột");
+}
+
+if (require.main === module) {
+  const ds = createSeedDataSource();
+  const cleanOnly = process.argv.includes("--clean");
+  ds.initialize()
+    .then(async () => {
+      await clean(ds);
+      if (!cleanOnly) await seed(ds);
+    })
+    .then(() => ds.destroy())
+    .catch((error: unknown) => {
+      console.error("[risk-test] Lỗi:", error);
+      process.exit(1);
+    });
+}

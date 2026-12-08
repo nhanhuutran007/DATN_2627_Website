@@ -428,3 +428,76 @@ function buildListRepo() {
     }),
   };
 }
+describe("RiskAlertService scan selection", () => {
+  const lowScore = (campaignId: string) => ({
+    available: true,
+    entityType: "CAMPAIGN",
+    entityId: campaignId,
+    data: { riskScore: 0.1, level: "LOW", method: "ENSEMBLE", reasons: [], evidences: {}, fallback: false },
+  });
+
+  function withScanRepo(queryIds: string[]) {
+    const ctx = makeService({});
+    const scored: string[] = [];
+    const upserts: Array<Array<{ campaignId: string; scannedAt: Date }>> = [];
+    const queries: string[] = [];
+    (ctx.service as any).scanRepo = {
+      query: async (sql: string) => {
+        queries.push(sql);
+        return queryIds.map((id) => ({ id }));
+      },
+      upsert: async (rows: Array<{ campaignId: string; scannedAt: Date }>) => {
+        upserts.push(rows);
+      },
+    };
+    // Trả về lệch thứ tự: dịch vụ phải giữ đúng thứ tự ưu tiên của truy vấn.
+    (ctx.service as any).campaignRepo = {
+      find: async () => [...queryIds].reverse().map((id) => makeCampaign({ id })),
+    };
+    (ctx.service as any).aiService = {
+      getFraudScore: async ({ campaignId }: { campaignId: string }) => {
+        scored.push(campaignId);
+        return lowScore(campaignId);
+      },
+    };
+    return { ...ctx, scored, upserts, queries };
+  }
+
+  it("scans in priority order (new activity, never scanned, oldest scan) and records the scan time", async () => {
+    const { service, scored, upserts, queries } = withScanRepo(["active", "never", "oldest"]);
+    const result = await service.generateWarnings(makeUser(), 3);
+    equal(result.scanned, 3);
+    equal(scored.join(","), "active,never,oldest");
+    ok(queries[0].includes("campaign_risk_scans"));
+    equal(upserts.length, 1);
+    equal(upserts[0].map((row) => row.campaignId).join(","), "active,never,oldest");
+  });
+
+  it("burst scan does nothing when no campaign has a pledge burst", async () => {
+    const { service, scored, audit, upserts } = withScanRepo([]);
+    await service.scheduledBurstScan();
+    equal(scored.length, 0);
+    equal(upserts.length, 0);
+    equal(audit.entries.length, 0);
+  });
+
+  it("burst scan scores only the bursting campaigns", async () => {
+    const { service, scored, upserts } = withScanRepo(["bursting"]);
+    await service.scheduledBurstScan();
+    equal(scored.join(","), "bursting");
+    equal(upserts[0][0].campaignId, "bursting");
+  });
+
+  it("rule fallback flags repeated sensitive profile changes of the owner", async () => {
+    const { service, created } = makeService({});
+    (service as any).aiService = {
+      getFraudScore: async () => ({ available: false }),
+      countOwnerProfileChanges: async () => 3,
+    };
+    const result = await service.generateWarnings(makeUser());
+    equal(result.flagged, 1);
+    equal(created[0].level, RiskAlertLevel.HIGH);
+    equal(created[0].reasons[0].group, "RULE_SUDDEN_PROFILE_CHANGE");
+    equal(created[0].evidences.profile_change_frequency, 3);
+  });
+});

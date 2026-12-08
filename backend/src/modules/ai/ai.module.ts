@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
+import { AuditLog } from "../../common/entities/audit-log.entity";
 import { HttpAiGateway } from "../../integrations/ai/ai.gateway";
 import { Campaign } from "../campaigns/entities/campaign.entity";
 import { CampaignViewDaily } from "../campaigns/entities/campaign-view-daily.entity";
@@ -12,7 +13,7 @@ import { CampaignPredictionController } from "./campaign-prediction.controller";
 import { BehaviorEvent } from "./entities/behavior-event.entity";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Campaign, CampaignViewDaily, Donation, User, BehaviorEvent])],
+  imports: [TypeOrmModule.forFeature([Campaign, CampaignViewDaily, Donation, User, BehaviorEvent, AuditLog])],
   controllers: [AiController, CampaignPredictionController],
   providers: [AiService, { provide: "AiGateway", useClass: HttpAiGateway }],
   exports: [AiService],

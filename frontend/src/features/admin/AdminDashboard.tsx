@@ -25,7 +25,7 @@ import { CopyableCode, DonationDetailDialog } from "@/features/admin/DonationDet
 import { AuditLogViewer } from "@/features/admin/AuditLogViewer";
 import { PledgeSuspectsDialog } from "@/features/admin/PledgeSuspectsDialog";
 import { AdminAccountMenu } from "@/features/admin/AdminAccountMenu";
-import { RISK_STRENGTH_LABEL, riskFindings } from "@/features/admin/riskReasons";
+import { hasPledgeIntegrityReason, RISK_STRENGTH_LABEL, riskFindings } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
 import {
   CAMPAIGN_STATUS_LABEL,
@@ -1166,7 +1166,7 @@ export function AdminDashboard() {
     const disabled = busy === alert.id;
     return (
       <div className="risk-actions">
-        {alert.entityType === "campaign" && (
+        {alert.entityType === "campaign" && hasPledgeIntegrityReason(alert.reasons) && (
           <button type="button" onClick={() => setSuspectCampaign({ id: alert.entityId, title: alert.entityName })}>
             {t("Tài khoản nghi vấn")}
           </button>

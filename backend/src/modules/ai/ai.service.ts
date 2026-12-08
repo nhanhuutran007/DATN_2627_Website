@@ -4,10 +4,12 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Between, In, LessThan, MoreThan, Not, Repository } from "typeorm";
 
+import { AuditLog } from "../../common/entities/audit-log.entity";
 import { AiGateway } from "../../integrations/ai/ai.gateway";
 import type {
   AiEstimateResponse,
@@ -41,6 +43,38 @@ const RECOMMEND_POOL_SIZE = 60;
 const HISTORY_LIMIT = 50;
 
 /** Số giao dịch nhiều nhất mà cùng một tài khoản tạo ra trong danh sách (đặc trưng tốc độ giao dịch). */
+/** Cửa sổ đếm thay đổi hồ sơ nhạy cảm của chủ dự án (đặc trưng `profile_change_frequency`). */
+export const PROFILE_CHANGE_WINDOW_DAYS = 7;
+/** Trường hồ sơ nói lên danh tính chủ dự án; đổi giới thiệu, ảnh đại diện… không tính. */
+const IDENTITY_PROFILE_FIELDS = ["name", "phone", "organization"] as const;
+/** Đổi hoặc xóa tài khoản ngân hàng nhận tiền (lưu lần đầu không tính). */
+const BANK_CHANGE_ACTIONS = new Set(["user.bank_account.update", "user.bank_account.delete"]);
+
+/**
+ * Số lần chủ dự án đổi thông tin nhạy cảm (họ tên, số điện thoại, tổ chức, tài khoản ngân hàng) trong
+ * các bản ghi nhật ký đưa vào. `user.update` ghi mọi trường gửi lên kể cả không đổi, nên chỉ tính khi
+ * có ít nhất một trường danh tính thực sự khác giá trị cũ.
+ */
+export function countSensitiveProfileChanges(
+  logs: ReadonlyArray<Pick<AuditLog, "action" | "oldValues" | "newValues">>,
+): number {
+  let count = 0;
+  for (const log of logs) {
+    if (BANK_CHANGE_ACTIONS.has(log.action)) {
+      count += 1;
+      continue;
+    }
+    if (log.action !== "user.update") continue;
+    const before = log.oldValues ?? {};
+    const after = log.newValues ?? {};
+    const changed = IDENTITY_PROFILE_FIELDS.some(
+      (field) => field in after && String(before[field] ?? "").trim() !== String(after[field] ?? "").trim(),
+    );
+    if (changed) count += 1;
+  }
+  return count;
+}
+
 export function maxDonationsPerDonor(donations: ReadonlyArray<{ userId?: string | null }>): number {
   const counts = new Map<string, number>();
   for (const donation of donations) {
@@ -239,6 +273,9 @@ export class AiService {
     private readonly viewDailyRepo: Repository<CampaignViewDaily>,
     @Inject("AiGateway")
     private readonly aiGateway: AiGateway,
+    @Optional()
+    @InjectRepository(AuditLog)
+    private readonly auditLogRepo: Repository<AuditLog> | null = null,
   ) {}
 
   async health(): Promise<{ available: boolean; detail?: string }> {
@@ -455,12 +492,14 @@ export class AiService {
 
     if (dto.campaignId) {
       const entityId = dto.campaignId;
-      const features = { ...(await this.buildCampaignFraudFeatures(entityId)), ...extraFeatures };
+      const built = await this.buildCampaignFraudFeatures(entityId);
+      const features = { ...built.features, ...extraFeatures };
       try {
         const data = await this.aiGateway.getFraudScore({
           entityType: "CAMPAIGN",
           entityId,
           features,
+          categoryName: built.categoryName,
         });
         return { available: true, entityType: "CAMPAIGN", entityId, data };
       } catch {
@@ -615,7 +654,9 @@ export class AiService {
 
   // Chỉ gửi đặc trưng hệ thống thực sự đo được; thiết bị dùng chung, đổi quốc gia IP và đổi hồ sơ
   // chưa được thu thập nên không gửi (gửi 0 sẽ khiến mô hình chấm trên dữ liệu giả).
-  private async buildCampaignFraudFeatures(campaignId: string): Promise<Record<string, number>> {
+  private async buildCampaignFraudFeatures(
+    campaignId: string,
+  ): Promise<{ features: Record<string, number>; categoryName: string | null }> {
     const lastHour = new Date(Date.now() - 60 * 60 * 1000);
 
     const [total, failed, recentDonations, completed] = await Promise.all([
@@ -639,8 +680,9 @@ export class AiService {
       relations: { owner: true },
     });
     const ownerCreatedAt = campaign?.owner?.createdAt;
+    const profileChanges = campaign?.ownerId ? await this.countOwnerProfileChanges(campaign.ownerId) : null;
 
-    return {
+    const features: Record<string, number> = {
       // Số giao dịch của MỘT tài khoản trong 1 giờ (như lúc huấn luyện), không phải của cả chiến
       // dịch: chiến dịch được nhiều người ủng hộ cùng lúc là tín hiệu tốt, không phải gian lận.
       contribution_count_1h: maxDonationsPerDonor(recentDonations),
@@ -657,7 +699,46 @@ export class AiService {
             ),
           }
         : {}),
+      // Không đọc được nhật ký thì bỏ hẳn đặc trưng (gửi 0 là khẳng định "không đổi gì").
+      ...(profileChanges !== null ? { profile_change_frequency: profileChanges } : {}),
+      // Thông tin lúc ra mắt cho mô hình rủi ro lúc duyệt (giống dự án từng bị Kickstarter đình chỉ):
+      // cùng cách tính với mô hình dự đoán thành công.
+      ...(campaign ? this.campaignProfileFeatures(campaign) : {}),
     };
+    return { features, categoryName: campaign?.category ?? null };
+  }
+
+  private campaignProfileFeatures(campaign: Campaign): Record<string, number> {
+    const goal = Number(campaign.goalAmount) || 0;
+    if (goal <= 0) return {};
+    const calendar = launchCalendar(campaign.startDate);
+    return {
+      category_id: aiCategoryId(campaign.category),
+      goal_amount: goal,
+      duration_days: this.daysBetween(campaign.startDate, campaign.endDate),
+      name_words: countWords(campaign.title),
+      launch_month: calendar.launchMonth,
+      launch_weekday: calendar.launchWeekday,
+    };
+  }
+
+  /** Số lần đổi thông tin nhạy cảm của chủ dự án trong PROFILE_CHANGE_WINDOW_DAYS ngày; null = không đọc được. */
+  async countOwnerProfileChanges(ownerId: string, now = new Date()): Promise<number | null> {
+    if (!this.auditLogRepo) return null;
+    try {
+      const logs = await this.auditLogRepo.find({
+        select: { id: true, action: true, oldValues: true, newValues: true },
+        where: {
+          entity: "user",
+          entityId: ownerId,
+          action: In(["user.update", ...BANK_CHANGE_ACTIONS]),
+          createdAt: MoreThan(new Date(now.getTime() - PROFILE_CHANGE_WINDOW_DAYS * DAY_MS)),
+        },
+      });
+      return countSensitiveProfileChanges(logs);
+    } catch {
+      return null;
+    }
   }
 
   private async buildUserFraudFeatures(userId: string): Promise<Record<string, number>> {
