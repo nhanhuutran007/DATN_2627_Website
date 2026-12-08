@@ -121,7 +121,7 @@ Bên cạnh đó, việc chuyển một khoản ủng hộ sang trạng thái th
 
 \subsubsection{Dữ liệu huấn luyện}
 
-Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình được huấn luyện trên dữ liệu công khai có nhãn thật (Bảng~\ref{tab:du_lieu_ai}). Bản sao các bộ dữ liệu gốc (khoảng 7,5 GB) cùng nguồn, giấy phép và mã băm SHA-256 được lưu kèm mã nguồn để phục vụ kiểm chứng, nhưng không đưa lên kho Git.
+Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình được huấn luyện trên dữ liệu công khai có nhãn thật (Bảng~\ref{tab:du_lieu_ai}). Ngoài ra, nhóm thu thập thêm số liệu chiến dịch từ hai nền tảng gây quỹ Việt Nam là GiveNow và Comicola; bộ dữ liệu này không dùng để huấn luyện mà chỉ để kiểm tra mô hình trong bối cảnh Việt Nam. Bản sao các bộ dữ liệu gốc (khoảng 7,5 GB) cùng nguồn, giấy phép và mã băm SHA-256 được lưu kèm mã nguồn để phục vụ kiểm chứng, nhưng không đưa lên kho Git.
 
 \begin{table}[!htbp]
     \centering
@@ -138,7 +138,7 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
         \hline
         IEEE-CIS Fraud Detection \citep{kaggle_ieee_cis} & 590.540 giao dịch, 3,5\% gian lận & Phát hiện gian lận \\
         \hline
-        DonorsChoose \citep{kaggle_donorschoose} & 3,55 triệu lượt\newline quyên góp & Độ tương đồng lĩnh\newline vực cho gợi ý \\
+        DonorsChoose \citep{kaggle_donorschoose} & 3,55 triệu lượt quyên góp; 810.368 dự án (2013--2017) & Độ tương đồng lĩnh vực cho gợi ý; dự đoán riêng cho Giáo dục \\
         \hline
         Kiva \citep{kaggle_kiva} & 655.196 khoản vay\newline (2014--2017) & Thử nghiệm dự đoán\newline cho dự án sinh kế \\
         \hline
@@ -214,6 +214,54 @@ Hình~\ref{fig:ai_success_diag} gồm ba biểu đồ chẩn đoán của mô h�
 \textbf{Thử nghiệm với Kiva.} Để đánh giá khả năng mở rộng sang dự án sinh kế, notebook huấn luyện thử một mô hình trên Kiva. Với các đặc trưng tương tự Góp Mầm (ngành, số tiền, số từ mô tả mục đích, tháng và thứ đăng), mô hình đạt ROC-AUC 0,827; thêm kỳ hạn, cách trả, số người vay thì đạt 0,896. Vì Kiva là cho vay vi mô với 93,6\% khoản vay đủ tiền, khác bản chất với gây quỹ tất cả hoặc không, mô hình này chỉ được ghi nhận kết quả, chưa đưa vào hệ thống. Hình~\ref{fig:ai_kiva_diag} là các biểu đồ chẩn đoán của mô hình thử nghiệm này.
 
 \hinh[width=\textwidth,height=0.4\textheight,keepaspectratio]{ai-kiva-diagnostics.png}{Biểu đồ chẩn đoán mô hình thử nghiệm trên dữ liệu Kiva}{fig:ai_kiva_diag}
+
+\textbf{Kiểm tra trên dữ liệu nền tảng Việt Nam.} Vì mô hình học từ một nền tảng của Mỹ, câu hỏi đặt ra là các quy luật học được có còn đúng với người ủng hộ ở Việt Nam hay không. Hiện chưa có bộ dữ liệu gây quỹ cộng đồng nào của Việt Nam được công bố kèm nhãn thành công, nên nhóm tự thu thập từ hai nền tảng trong nước có khác biệt rõ về cơ chế. GiveNow \citep{givenow} là nền tảng gây quỹ từ thiện, các chiến dịch do quỹ xã hội đứng tên và được nhận số tiền đã quyên góp dù không đạt mục tiêu, tức thuộc mô hình giữ tất cả. Comicola \citep{comicola} là nền tảng gây quỹ cho sách, truyện tranh, trò chơi và phim; nhiều dự án tại đây kết thúc ở mức vừa vượt 100\% mục tiêu, dấu hiệu quen thuộc của mô hình tất cả hoặc không. Cả hai nền tảng xây trên WordPress và cung cấp REST API công khai, tệp \texttt{robots.txt} không chặn đường dẫn này. Dữ liệu được lấy vào ngày 08/12/2026, giãn cách ba giây giữa các lần gọi, chỉ giữ số liệu cấp chiến dịch (mục tiêu, số đã nhận, số lượt ủng hộ, lĩnh vực, đơn vị tổ chức, ngày đăng và các con số đếm từ phần giới thiệu); nội dung câu chuyện, vốn thường kể chi tiết hoàn cảnh người thụ hưởng, và mọi thông tin về người ủng hộ đều không được lưu. Kết quả gồm 172 chiến dịch GiveNow (2022--2026), trong đó 161 đã kết thúc, và 51 dự án Comicola (2014--2026), trong đó 49 đã kết thúc.
+
+Mỗi chiến dịch đã kết thúc được chấm bằng đúng mô hình đang chạy trong hệ thống, với đặc trưng được dựng như backend gửi sang dịch vụ AI: lĩnh vực của nguồn được đổi sang tên lĩnh vực tương ứng trên Góp Mầm, thứ tự chiến dịch của chủ dự án được đếm theo ngày đăng của cùng đơn vị tổ chức. Nhãn ``đạt'' là số đã nhận không nhỏ hơn mục tiêu. API của cả hai nền tảng không trả ngày kết thúc của chiến dịch đã đóng, nên thời hạn gây quỹ được giả định là 30 ngày, rồi thử lại với 45 và 60 ngày để xem kết luận có phụ thuộc vào giả định này hay không. Bảng~\ref{tab:kiem_tra_vn} tóm tắt kết quả với giả định 30 ngày.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Đánh giá mô hình dự đoán trên dữ liệu hai nền tảng Việt Nam}
+    \label{tab:kiem_tra_vn}
+    \begin{tabularx}{\textwidth}{|Y|P{3.8cm}|P{3.8cm}|}
+        \hline
+        \textbf{Chỉ số} & \textbf{GiveNow} & \textbf{Comicola} \\
+        \hline
+        Cơ chế gây quỹ & Giữ tất cả & Gần tất cả hoặc không \\
+        \hline
+        Số chiến dịch đã kết thúc & 161 & 49 \\
+        \hline
+        Tỷ lệ đạt mục tiêu thực tế & 18,6\% & 65,3\% \\
+        \hline
+        Xác suất dự đoán trung bình & 82,6\% & 72,7\% \\
+        \hline
+        ROC-AUC (khoảng tin cậy 95\%) & 0,632 (0,52--0,73) & 0,441 (0,26--0,61) \\
+        \hline
+        Brier của mô hình & 0,570 & 0,259 \\
+        \hline
+        Brier khi luôn đoán tỷ lệ thực tế & 0,152 & 0,227 \\
+        \hline
+        Xác suất trung bình sau hiệu chỉnh & 57,2\% & 66,4\% \\
+        \hline
+        Brier sau hiệu chỉnh & 0,349 & 0,239 \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Trên GiveNow, khả năng xếp hạng của mô hình chuyển sang được một phần: ROC-AUC 0,632 cao hơn mức đoán ngẫu nhiên và tăng nhẹ lên 0,640 và 0,658 khi giả định thời hạn 45 và 60 ngày, nên kết luận không phụ thuộc nhiều vào giả định này. Quy luật ``mục tiêu càng thấp càng dễ đạt'' vẫn đúng, vì riêng đặc trưng mục tiêu đã cho ROC-AUC 0,758. Ngược lại, mức xác suất tuyệt đối lệch rất xa: mô hình đoán trung bình 82,6\% trong khi thực tế chỉ 18,6\% chiến dịch đạt mục tiêu, và Brier còn kém hơn việc luôn đoán một hằng số. Khi tìm nguyên nhân, nhóm nhận thấy độ lệch đến chủ yếu từ đặc trưng số dự án chủ dự án từng phát hành. Trên Kickstarter, người tạo đã có nhiều dự án gần như luôn thành công, nên mô hình cộng điểm mạnh cho đặc trưng này; trên GiveNow, các quỹ đăng chiến dịch liên tiếp (một chiến dịch điển hình là chiến dịch thứ bảy của quỹ) và phần lớn không đạt mục tiêu, vì không đạt vẫn được nhận tiền. Khi coi mọi chiến dịch là dự án đầu tay, xác suất trung bình giảm còn 59,1\% và ROC-AUC tăng lên 0,742. Cùng một đặc trưng nhưng mang ý nghĩa ngược nhau giữa hai cơ chế gây quỹ.
+
+Trên Comicola, kết quả gần như ngược lại. Mức xác suất chung khớp với thực tế (dự đoán 72,7\% so với thực tế 65,3\%), Brier của mô hình chỉ hơi kém mức đoán hằng số. Tuy vậy, mô hình chưa thể hiện được khả năng xếp hạng: ROC-AUC dao động từ 0,441 đến 0,579 tùy giả định thời hạn, và khoảng tin cậy 95\% trải từ 0,26 đến 0,61 vì chỉ có 49 dự án. Ngay cả đặc trưng mục tiêu cũng không phân biệt được dự án đạt và không đạt (ROC-AUC 0,516), có thể do Comicola đã chọn lọc dự án trước khi đăng nên các dự án khá giống nhau. Chín dự án cùng một đợt cuộc thi đăng trong một ngày và đều thất bại cũng ảnh hưởng tới kết quả; khi bỏ nhóm này, ROC-AUC trên 40 dự án còn lại là 0,574. Với cỡ mẫu này, kết quả xếp hạng trên Comicola chưa đủ cơ sở để kết luận theo chiều nào.
+
+Để kiểm tra lớp tự hiệu chỉnh mô tả ở Chương~\ref{sec:chuong3}, nhóm chạy đúng mã của lớp này trên từng nguồn theo kiểu bỏ-một-ra: mỗi chiến dịch được dự đoán với lịch sử là mọi chiến dịch còn lại của cùng nguồn, như thể nguồn đó là Góp Mầm và các chiến dịch kia đã kết thúc. Trên Comicola, xác suất trung bình được kéo từ 72,7\% về 66,4\%, sát tỷ lệ thực tế 65,3\%, và Brier giảm từ 0,259 xuống 0,239, thấp hơn mức đoán hằng số. Trên GiveNow, xác suất trung bình giảm từ 82,6\% xuống 57,2\% và Brier giảm từ 0,570 xuống 0,349, nhưng vẫn chưa về tới tỷ lệ thực tế. Nguyên nhân là độ lệch thật trên GiveNow vào khoảng $-3$ log-odds, trong khi lớp hiệu chỉnh chỉ cho phép điều chỉnh tối đa $\pm 1{,}5$ log-odds. Giới hạn này được đặt có chủ đích để vài chiến dịch cá biệt không kéo lệch dự đoán; với một nền tảng có cơ chế khác hẳn như GiveNow, cách xử lý đúng là huấn luyện lại mô hình trên dữ liệu của chính nền tảng đó.
+
+Từ hai nguồn dữ liệu trên có thể rút ra rằng mô hình học từ Kickstarter áp dụng được cho Việt Nam ở mức độ phụ thuộc vào cơ chế gây quỹ. Với nền tảng có hành vi gần mô hình tất cả hoặc không như Comicola, mức xác suất chung chuyển sang được và lớp tự hiệu chỉnh đưa nó về sát thực tế. Với nền tảng giữ tất cả như GiveNow, chỉ còn giữ được một phần khả năng xếp hạng, còn mức xác suất phải được hiệu chỉnh mạnh. Góp Mầm vận hành theo mô hình tất cả hoặc không nên gần với trường hợp Comicola hơn. Đây cũng là căn cứ để hệ thống trình bày dự đoán dưới dạng so sánh với mặt bằng chung, kèm các yếu tố cộng trừ điểm, thay vì một xác suất tuyệt đối, và để lớp tự hiệu chỉnh luôn được bật khi nền tảng có chiến dịch kết thúc.
+
+\textbf{Mô hình riêng cho lĩnh vực Giáo dục.} Kickstarter không có lĩnh vực Giáo dục, nên mô hình chung chấm Giáo dục bằng trung bình hai nhóm gần nhất là Publishing và Journalism. Journalism lại là một trong những nhóm có tỷ lệ thành công thấp nhất trên Kickstarter, khiến mọi chiến dịch Giáo dục bị đánh giá thấp hơn cả các lĩnh vực mô hình chưa từng học, dù hai nhóm này không liên quan tới giáo dục. Để thay cách ánh xạ đó bằng dữ liệu đúng lĩnh vực, nhóm huấn luyện một mô hình riêng trên DonorsChoose, nơi giáo viên ở Mỹ kêu gọi tài trợ sách, đồ dùng và thiết bị cho lớp học; dự án đủ tiền thì được giao hàng, không đủ thì hết hạn, gần với cơ chế tất cả hoặc không của Góp Mầm. Bộ dữ liệu không có ngày hết hạn và được chụp lại khi nhiều dự án cuối kỳ còn đang gây quỹ, nên nhóm bỏ các dự án đăng trong 130 ngày cuối, còn 810.368 dự án giai đoạn 2013--2017 với tỷ lệ đủ tiền 75,5\%. Mô hình dùng năm đặc trưng mà Góp Mầm tính được giống hệt là mục tiêu quy đổi sang đồng, số từ trong tên, tháng và thứ đăng, và dự án thứ mấy của người tạo; thời hạn gây quỹ không có trong dữ liệu nên mô hình này không xét tới. Dữ liệu được chia theo thời gian 70/10/20 như mô hình chung.
+
+Trên cùng 162.074 dự án của tập kiểm tra, mô hình Giáo dục đạt ROC-AUC 0,707, Brier 0,155 và ECE 0,023, trong khi mô hình chung chỉ đạt ROC-AUC 0,536 với Brier 0,199; riêng vùng mục tiêu 10--200 triệu đồng thường gặp trên Góp Mầm, hai con số là 0,649 và 0,527. Kiểm định chéo theo thời gian cho ROC-AUC 0,692 $\pm$ 0,030. Mục tiêu gần như quyết định toàn bộ kết quả, tiếp theo là tháng đăng. Phiên bản đầu tiên của mô hình có ROC-AUC tương đương nhưng cho dự án đầu tay với mục tiêu từ 80 triệu đồng trở lên xác suất 79--87\%, cao hơn hẳn mục tiêu 30--60 triệu. Nguyên nhân là dự án trên khoảng 3.200 USD rất hiếm trên DonorsChoose và nhiều dự án loại này được đối tác tài trợ trọn gói, một quy luật không thể đem sang Việt Nam. Nhóm vì vậy đặt ràng buộc đơn điệu cho mô hình HistGradientBoosting, theo đó khi các yếu tố khác giữ nguyên thì tăng mục tiêu không bao giờ làm xác suất tăng. Ràng buộc này chỉ làm ROC-AUC trên tập kiểm định giảm 0,001; xác suất của dự án đầu tay giảm dần từ 82\% ở mục tiêu 10 triệu xuống 53\% ở 50 triệu và giữ nguyên từ đó trở lên, vùng mà dữ liệu quá ít để kết luận thêm. Dịch vụ AI chỉ dùng mô hình này khi tệp kết quả ghi nhận nó tốt hơn mô hình chung theo cả ba điều kiện trên, và lớp tự hiệu chỉnh vẫn áp dụng như với các lĩnh vực khác.
+
+Số liệu ở Bảng~\ref{tab:kiem_tra_vn} được đo trước khi có mô hình Giáo dục. Khi chiến dịch Giáo dục chuyển sang mô hình riêng, ROC-AUC trên toàn bộ 161 chiến dịch GiveNow tăng từ 0,632 lên 0,651. Riêng 21 chiến dịch Giáo dục của GiveNow, xác suất dự đoán trung bình giảm từ 70\% xuống 57\% và Brier giảm từ 0,51 xuống 0,32, gần hơn với tỷ lệ đạt mục tiêu thực tế 14\%. Tuy nhiên chỉ có ba chiến dịch đạt mục tiêu, và ở GiveNow các chiến dịch Giáo dục có mục tiêu nhỏ không đạt nhiều hơn chiến dịch mục tiêu lớn, nên mẫu này chưa đủ để đánh giá khả năng xếp hạng của mô hình trên dữ liệu Việt Nam; việc đó cần thêm các chiến dịch Giáo dục đã kết thúc trên chính Góp Mầm.
 
 \subsubsection{Mô hình phát hiện gian lận}
 

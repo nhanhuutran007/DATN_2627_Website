@@ -11,7 +11,7 @@ tiếng Việt mới thì thêm khóa của nó vào đây.
 import io
 import re
 
-VIET_KEYS = {"nd93_2021", "nd13_2023", "luat_gddt_2023", "nd52_2024"}
+VIET_KEYS = {"nd93_2021", "nd13_2023", "luat_gddt_2023", "nd52_2024", "givenow", "comicola"}
 BBL = "main.bbl"
 BS = chr(92)
 

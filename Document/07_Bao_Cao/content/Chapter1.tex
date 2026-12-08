@@ -68,7 +68,7 @@ Hệ thống phục vụ bốn nhóm người dùng: khách truy cập, người
 
 Hệ thống được phát triển theo mô hình lặp và tăng trưởng, mỗi vòng lặp hoàn thành trọn một nhóm chức năng theo thứ tự cơ sở dữ liệu, API, giao diện, kiểm thử. Việc phân tích thiết kế hướng đối tượng dùng UML, thiết kế cơ sở dữ liệu dùng ERD, thiết kế giao diện dùng wireframe và API được mô tả theo chuẩn OpenAPI. Mã nguồn được quản lý bằng Git; hệ thống được đóng gói bằng Docker và hạ tầng đám mây được mô tả bằng Terraform.
 
-Đối với các mô hình học máy, nhóm sử dụng các bộ dữ liệu công khai có nhãn thật (Kickstarter, IEEE-CIS Fraud Detection, DonorsChoose, Kiva); tập huấn luyện, tập chọn cấu hình và tập kiểm tra được chia \emph{theo thời gian} để tránh rò rỉ thông tin từ tương lai. Mỗi mô hình được so sánh với các phương án nền và đánh giá bằng ROC-AUC, PR-AUC, Brier score, sai số hiệu chuẩn và Hit@K.
+Đối với các mô hình học máy, nhóm sử dụng các bộ dữ liệu công khai có nhãn thật (Kickstarter, IEEE-CIS Fraud Detection, DonorsChoose, Kiva); tập huấn luyện, tập chọn cấu hình và tập kiểm tra được chia \emph{theo thời gian} để tránh rò rỉ thông tin từ tương lai. Mô hình dự đoán thành công còn được kiểm tra lại trên số liệu chiến dịch thu thập từ hai nền tảng gây quỹ Việt Nam để đánh giá khả năng áp dụng vào bối cảnh trong nước. Mỗi mô hình được so sánh với các phương án nền và đánh giá bằng ROC-AUC, PR-AUC, Brier score, sai số hiệu chuẩn và Hit@K.
 
 Cuối cùng, hệ thống được kiểm thử bằng unit test tự động cho backend, frontend và dịch vụ AI, kiểm thử chức năng thủ công cho từng mô-đun, kiểm thử phân quyền theo ma trận endpoint và vai trò, kiểm tra bảo mật và kiểm thử triển khai trên Docker Compose và AWS.
 
