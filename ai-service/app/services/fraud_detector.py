@@ -31,6 +31,9 @@ from app.services.catalog import FRAUD_FEATURES
 REASON_MIN_SCORE = 0.3
 # The classifier is named as a reason when it ranks the entity in the riskiest 10%.
 MODEL_REASON_MIN_RISK = 0.9
+# Ngưỡng mức rủi ro (khớp scoreToLevel trong backend/src/modules/admin/risk-alert.service.ts).
+MEDIUM_MIN_SCORE = 0.35
+HIGH_MIN_SCORE = 0.7
 # Đặc trưng lúc ra mắt chỉ dùng cho mô hình rủi ro lúc duyệt; không đưa vào bằng chứng hiển thị.
 CAMPAIGN_PROFILE_FEATURES = frozenset(
     {"goal_amount", "duration_days", "name_words", "launch_month", "launch_weekday", "category_id"}
@@ -313,10 +316,25 @@ class FraudDetectorService:
             method = "RULE"
             fallback = True
 
+        # Lúc duyệt chưa có giao dịch nên luật gần như luôn bằng 0 và phần 25% của mô hình không bao
+        # giờ chạm mức Vừa. Chiến dịch nằm trong nhóm mô hình gắn cờ (ngưỡng chọn trên dữ liệu, nhóm
+        # này có tỷ lệ bị đình chỉ cao hơn rõ mặt bằng) được nâng lên mức Vừa để quản trị viên xem
+        # lại — không bao giờ tự lên Cao, không tự xử lý gì.
+        alert_percentile = (
+            self._campaign_risk.alert_percentile() if suspension_risk is not None else None
+        )
+        suspension_flagged = (
+            alert_percentile is not None
+            and suspension_risk is not None
+            and suspension_risk >= alert_percentile
+        )
+        if suspension_flagged:
+            risk_score = max(risk_score, MEDIUM_MIN_SCORE)
+
         risk_score = max(0.0, min(1.0, float(risk_score)))
-        if risk_score >= 0.7:
+        if risk_score >= HIGH_MIN_SCORE:
             level = "HIGH"
-        elif risk_score >= 0.35:
+        elif risk_score >= MEDIUM_MIN_SCORE:
             level = "MEDIUM"
         else:
             level = "LOW"
@@ -336,7 +354,7 @@ class FraudDetectorService:
                     weight=round(transaction_risk, 6),
                 )
             )
-        if suspension_risk is not None and suspension_risk >= MODEL_REASON_MIN_RISK:
+        if suspension_flagged and suspension_risk is not None:
             top_percent = max(1, round((1.0 - suspension_risk) * 100))
             reasons.append(
                 FraudReason(

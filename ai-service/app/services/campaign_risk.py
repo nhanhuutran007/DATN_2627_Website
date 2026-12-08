@@ -33,6 +33,11 @@ from app.services.catalog import (
 # Đặc trưng bắt buộc phải có trong yêu cầu thì mới chấm (yêu cầu cấp người dùng không có).
 REQUIRED_FEATURES = ("goal_amount", "duration_days")
 CATEGORY_FEATURE = "ks_category_id"
+# Ngưỡng phân vị để mô hình tự gắn cờ chiến dịch. Notebook chọn ngưỡng trên tập valid sao cho nhóm
+# bị gắn cờ có tỷ lệ bị đình chỉ gấp ít nhất SUSPENSION_MIN_LIFT lần mặt bằng và ghi vào
+# ``alert_percentile`` của metrics; thiếu thì chỉ gắn cờ 1% rủi ro cao nhất.
+DEFAULT_ALERT_PERCENTILE = 0.99
+MIN_ALERT_PERCENTILE = 0.9
 
 
 def _read_json(path: Path) -> Any:
@@ -91,6 +96,19 @@ class CampaignRiskService:
         model, _, _, metrics = self.artifacts()
         version = metrics.get("model_version") if model is not None else None
         return str(version) if version else None
+
+    def alert_percentile(self) -> float | None:
+        """Phân vị từ đó mô hình tự gắn cờ chiến dịch; None khi chưa có mô hình."""
+        model, _, _, metrics = self.artifacts()
+        if model is None:
+            return None
+        try:
+            value = float(metrics.get("alert_percentile"))
+        except (TypeError, ValueError):
+            return DEFAULT_ALERT_PERCENTILE
+        if not math.isfinite(value) or not MIN_ALERT_PERCENTILE <= value < 1.0:
+            return DEFAULT_ALERT_PERCENTILE
+        return value
 
     def percentile(
         self, features: dict[str, float], category_name: str | None = None

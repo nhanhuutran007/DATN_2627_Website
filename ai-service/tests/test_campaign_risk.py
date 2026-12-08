@@ -116,3 +116,36 @@ def test_fraud_score_adds_suspension_reason_only_for_campaigns(tmp_path) -> None
 
     user = detector.score("USER", "u-1", features)
     assert "ML_SUSPENSION_PATTERN" not in {reason.group for reason in user.reasons}
+
+
+def test_flagged_profile_alone_reaches_medium_but_never_high(tmp_path) -> None:
+    # Lúc duyệt chưa có giao dịch: luật = 0. Trước đây phần 25% của mô hình không bao giờ chạm mức
+    # Vừa (0,35) nên mô hình không đóng góp gì vào cảnh báo.
+    detector = FraudDetectorService(
+        classifier_path=tmp_path / "missing.pkl",
+        reference_path=tmp_path / "missing.json",
+        campaign_risk=_write_artifacts(tmp_path),
+    )
+    flagged = detector.score("CAMPAIGN", "c-1", _campaign(5e9, 2), category_name="Công nghệ")
+    assert flagged.level == "MEDIUM"
+    assert flagged.risk_score == 0.35
+    assert [reason.group for reason in flagged.reasons] == ["ML_SUSPENSION_PATTERN"]
+
+    normal = detector.score("CAMPAIGN", "c-2", _campaign(5e7, 8), category_name="Công nghệ")
+    assert normal.level == "LOW"
+    assert "ML_SUSPENSION_PATTERN" not in {reason.group for reason in normal.reasons}
+
+
+def test_alert_percentile_comes_from_metrics(tmp_path) -> None:
+    service = _write_artifacts(tmp_path)
+    assert service.alert_percentile() == 0.99  # metrics không ghi → mặc định
+    metrics = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    for value, expected in ((0.98, 0.98), (0.5, 0.99), ("x", 0.99)):
+        metrics["alert_percentile"] = value
+        (tmp_path / "metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+        load_campaign_risk_artifacts.cache_clear()
+        assert service.alert_percentile() == expected
+    missing = CampaignRiskService(
+        tmp_path / "missing.pkl", tmp_path / "f.json", tmp_path / "r.json", tmp_path / "m.json"
+    )
+    assert missing.alert_percentile() is None
