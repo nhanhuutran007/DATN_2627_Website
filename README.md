@@ -247,6 +247,7 @@ Ba mô-đun chạy trong dịch vụ `ai-service` riêng (FastAPI + scikit-learn
 | Mô-đun | Dữ liệu | Kết quả trên tập kiểm tra | So với mốc |
 | ------ | ------- | ------------------------- | ---------- |
 | Dự đoán thành công (HistGradientBoosting, 15 nhóm lĩnh vực Kickstarter, 7 đặc trưng gồm **số dự án chủ dự án từng phát hành**, có trọng số bù dự án thất bại bị thiếu) | Kickstarter 2009–2026 của Web Robots, 334.567 dự án (10 đợt thu thập 2018–2026) | ROC-AUC **0,856** · PR-AUC 0,940 · Brier (đã bù độ lệch) 0,154 · ECE 0,060; kiểm định chéo theo thời gian 0,763 ± 0,099 | Trên cùng tập kiểm tra: bản trước `2026.12-real.3` (chỉ Kaggle 2009–2017) 0,796 · Web Robots 6 đặc trưng 0,823 · thêm video 0,800 · cả video và số dự án 0,837. Riêng bộ Kaggle: bản `2026.12-real.3` đạt 0,728 (chi tiết: `ai-service/models/README.md`) |
+| Dự đoán riêng cho lĩnh vực Giáo dục (HistGradientBoosting, ràng buộc xác suất giảm dần theo mục tiêu, `2026.12-edu.3`) | DonorsChoose 2013–2017, 810.368 dự án lớp học đủ tiền / hết hạn | ROC-AUC **0,707** · Brier 0,155 · ECE 0,023; vùng mục tiêu 10–200 triệu 0,649; kiểm định chéo 0,692 ± 0,030 | Mô hình chung (Giáo dục = Publishing + Journalism) trên cùng tập kiểm tra 0,536 · Brier 0,199; hồi quy logistic 0,704 |
 | Phát hiện gian lận (có giám sát) | IEEE-CIS, 590.540 giao dịch thẻ, 3,5% gian lận | ROC-AUC **0,718** · PR-AUC 0,072; trong 1% giao dịch rủi ro nhất, tỷ lệ gian lận gấp **2,6 lần** ngẫu nhiên; kiểm định chéo 0,702 ± 0,026 | Isolation Forest không giám sát (phương án cũ) 0,491 — **đã loại** vì không tốt hơn ngẫu nhiên |
 | Gợi ý (dự đoán lĩnh vực lần quyên góp kế tiếp) | DonorsChoose, 3,55 triệu lượt quyên góp; 20.000 người đánh giá | Lịch sử + độ tương đồng: Hit@2 **0,722** · MRR 0,671 | Ngẫu nhiên 0,329 · Phổ biến 0,720 (Hit@1 của phổ biến 0,496 cao hơn 0,461) |
 
@@ -578,7 +579,7 @@ DATN_2627_Website/
   - **Sidebar quản trị gọn lại** (16 → 11 mục): các mục gộp thành trang có tab — *Cài đặt* (Lĩnh vực, Email, Liên hệ hỗ trợ, Sao lưu), *Báo cáo & bình luận*, *Hoàn & rút tiền*; link cũ tự chuyển sang tab tương ứng; bỏ bớt ghi chú hướng dẫn dài.
   - **Thời gian gây quỹ tối đa 60 ngày** (như Kickstarter, cũng là vùng mô hình dự đoán có nhiều dữ liệu nhất): chặn khi tạo, sửa và gửi duyệt; form tạo chiến dịch giới hạn ngày; AI chỉ gợi ý thời hạn 30–60 ngày và ghi chú cho hồ sơ cũ vượt 60 ngày.
   - **AI học thêm từ nội dung** của dự án Góp Mầm đã kết thúc (Kickstarter không có): có video, từ 3 ảnh, câu chuyện từ 300 từ — hồi quy logistic có phạt trên phần chênh lệch so với mô hình gốc, cần ≥ 15 dự án mỗi nhóm mới học. Thử với 150 dự án mô phỏng có ảnh hưởng tự đặt: video học sát (+0,96 so với +0,8), ảnh/câu chuyện còn dao động; lặp với 1.500 dự án thì học lại gần đúng cả ba (chi tiết ở `ai-service/models/README.md`).
-  - Notebook huấn luyện thêm **mô hình riêng cho Giáo dục** trên DonorsChoose (dự án đủ tiền / hết hạn), so với mô hình Kickstarter trên cùng tập kiểm tra; chưa đưa vào ai-service, chờ kết quả chạy Colab.
+  - Notebook huấn luyện thêm **mô hình riêng cho Giáo dục** trên DonorsChoose (dự án đủ tiền / hết hạn), so với mô hình Kickstarter trên cùng tập kiểm tra (đưa vào ai-service ngày 08/12/2026, xem bên dưới).
   - Dữ liệu mẫu đủ trường hợp (`npm run seed:coverage`): đủ 25/25 lĩnh vực, đủ trạng thái chiến dịch (kể cả bị từ chối, bị hủy), yêu cầu hoàn tiền và báo cáo vi phạm đang chờ, ví có đủ kiểu yêu cầu rút. Tài liệu báo cáo gom về `Document/` (đề cương, bộ test case, wireframe, sơ đồ kiến trúc, kịch bản thuyết trình).
 
 - Cam kết trả sau và giải ngân (25/11/2026, migration `1790000000032`–`1790000000036` cần chạy khi deploy):
@@ -626,6 +627,10 @@ DATN_2627_Website/
   - Người đại diện quản lý cả dự án cộng tác viên tạo: sửa và gửi duyệt hồ sơ (không đổi đơn vị thụ hưởng, không xóa), xem tài khoản nhận tiền, phát hành, đăng cập nhật/tiến độ/mức quà/FAQ — trong "Tổ chức của tôi" (`GET /campaigns/collaborator-campaigns` thay `awaiting-publish`).
   - Quyền mới **"Tạo dự án cho tổ chức"** cho cộng tác viên (mời mới mặc định tắt).
   - Dự án bỏ gắn tổ chức thì gỡ tài khoản nhận tiền của tổ chức, người tạo phải khai tài khoản riêng.
+- AI: mô hình riêng cho lĩnh vực Giáo dục và kiểm chứng trên dữ liệu Việt Nam (08/12/2026, không cần migration):
+  - Trước đây Giáo dục được chấm bằng trung bình hai nhóm Publishing và Journalism của Kickstarter, nên luôn thấp hơn mọi lĩnh vực khác. Nay dùng mô hình `2026.12-edu.3` học trên DonorsChoose (notebook mục 5 sửa để đọc đúng bản Kaggle): trên cùng tập kiểm tra ROC-AUC 0,707 so với 0,536 của mô hình chung. Mô hình có ràng buộc mục tiêu lớn hơn không làm xác suất tăng (bản không ràng buộc cho dự án đầu tay từ 80 triệu trở lên 79–87%).
+  - ai-service chỉ dùng mô hình khi `education_success_metrics.json` ghi `recommended: true`, kể cả khi chấm lịch sử cho lớp tự học; "Xuất bản" vẫn theo Publishing; `/health` báo `education_prediction` (thiếu thì không chuyển sang `degraded`); thẻ dự đoán ghi nguồn DonorsChoose.
+  - Script cào dữ liệu công khai của GiveNow, Comicola (`ai-service/scripts/scrape_*.py`) và đánh giá mô hình trên đó (`evaluate_vietnam.py`, `evaluate_kickstarter_vietnam.py`): GiveNow 161 chiến dịch đã đóng ROC-AUC 0,651, Comicola gần ngẫu nhiên; với 21 chiến dịch Giáo dục của GiveNow, dự đoán trung bình 57% thay vì 70% (thực tế 14%), mẫu còn quá nhỏ để kết luận về khả năng xếp hạng.
 
 _Cập nhật lần cuối: 08/12/2026._
 
