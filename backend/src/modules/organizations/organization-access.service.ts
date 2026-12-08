@@ -14,7 +14,9 @@ import { Organization, OrganizationStatus } from "./entities/organization.entity
  * và vẫn được khi tổ chức bị tạm ngưng để tiếp tục báo cáo tiến độ, chi tiêu.
  * Với chiến dịch của tổ chức (không bị tạm ngưng) do chính người đại diện tạo, cộng tác viên
  * đang hoạt động có quyền nào thì làm được việc đó. Cộng tác viên có quyền `createCampaigns` tạo
- * được chiến dịch cho tổ chức (xem `assertCanReceiveCampaigns`); chiến dịch đó thuộc về chính họ.
+ * được chiến dịch cho tổ chức (xem `assertCanReceiveCampaigns`); họ toàn quyền trên chiến dịch đó chừng nào
+ * còn trong đội ngũ và tổ chức không bị tạm ngưng. Bị gỡ hoặc tự rời thì mất quyền (dự án vẫn mang danh tổ
+ * chức), người đại diện tiếp quản.
  */
 @Injectable()
 export class OrganizationAccessService {
@@ -30,16 +32,29 @@ export class OrganizationAccessService {
     user: Pick<User, "id" | "role">,
     permission: OrgPermission,
   ): Promise<boolean> {
-    if (campaign.ownerId === user.id || user.role === UserRole.ADMIN) return true;
-    if (!campaign.organizationId) return false;
+    if (user.role === UserRole.ADMIN) return true;
+    if (!campaign.organizationId) return campaign.ownerId === user.id;
     const organization = await this.organizationRepo.findOneBy({ id: campaign.organizationId });
-    if (!organization) return false;
+    if (!organization) return campaign.ownerId === user.id;
     if (organization.representativeId === user.id) return true;
     if (organization.status === OrganizationStatus.SUSPENDED) return false;
+    // Cộng tác viên tạo dự án cho tổ chức: toàn quyền trên dự án của mình khi còn trong đội ngũ.
+    if (campaign.ownerId === user.id) return !!(await this.activeMember(organization.id, user.id));
     // Chỉ chiến dịch người đại diện tạo mới là chiến dịch chung của đội ngũ.
     if (organization.representativeId !== campaign.ownerId) return false;
     const member = await this.activeMember(organization.id, user.id);
     return !!member && member[PERMISSION_COLUMN[permission]] === true;
+  }
+
+  /**
+   * Dự án mang danh tổ chức do người không còn trong đội ngũ tạo (bị gỡ hoặc tự rời): người tạo không còn
+   * quản lý được, chỉ người đại diện và admin.
+   */
+  async isFormerTeamOwner(campaign: Pick<Campaign, "ownerId" | "organizationId">): Promise<boolean> {
+    if (!campaign.organizationId) return false;
+    const organization = await this.organizationRepo.findOneBy({ id: campaign.organizationId });
+    if (!organization || organization.representativeId === campaign.ownerId) return false;
+    return !(await this.activeMember(organization.id, campaign.ownerId));
   }
 
   async assertCanOnCampaign(

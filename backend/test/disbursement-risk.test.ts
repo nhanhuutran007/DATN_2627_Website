@@ -6,7 +6,7 @@ import { DisbursementsService, type DisbursementRow } from "../src/modules/finan
 
 const ADMIN = { id: "admin-1" } as any;
 
-function readyRow(openHighRisks: number): DisbursementRow {
+function readyRow(openHighRisks: number, organizationHold: string | null = null): DisbursementRow {
   return {
     campaign: { id: "c1", title: "Dự án", status: CampaignStatus.SUCCESS, goalAmount: 1_000_000, endDate: new Date() },
     owner: { id: "owner-1", name: "Chủ", email: "o@example.com" },
@@ -18,6 +18,7 @@ function readyRow(openHighRisks: number): DisbursementRow {
     payoutAccount: { bankName: "VCB", bankAccountNumber: "0123456789", bankAccountName: "CHU", updatedAt: new Date() },
     disbursement: null,
     openHighRisks,
+    organizationHold,
   };
 }
 
@@ -56,5 +57,14 @@ describe("DisbursementsService.disburse with risk alerts", () => {
     const { service, saved } = makeService(readyRow(0));
     await service.disburse("c1", { transferReference: "FT123" }, ADMIN).catch(() => undefined);
     equal(saved(), 1);
+  });
+
+  it("refuses to disburse while the beneficiary organization holds payouts", async () => {
+    const { service, saved } = makeService(readyRow(0, "Tổ chức thụ hưởng đang có yêu cầu đổi tài khoản ngân hàng chờ duyệt."));
+    await rejects(service.disburse("c1", { transferReference: "FT123" }, ADMIN), (error: any) => {
+      equal(error.status, 409);
+      return /đổi tài khoản ngân hàng chờ duyệt/.test(error.message);
+    });
+    equal(saved(), 0);
   });
 });

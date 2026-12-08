@@ -279,4 +279,42 @@ describe("OrganizationsService", () => {
     equal(saved.bankAccountNumber, "9999999999");
     equal((await service.assertCanReceiveCampaigns(organization.id, REP)).id, organization.id);
   });
+
+  it("should let only the representative add a legacy organization's first bank account", async () => {
+    const organization = await service.create(baseDto(), REP);
+    organization.status = OrganizationStatus.VERIFIED;
+    organization.bankName = null;
+    organization.bankAccountNumber = null;
+    organization.bankAccountName = null;
+    const access: any = { canEditProfile: async () => "collaborator" };
+    const withTeam = new OrganizationsService(repo as any, {} as any, {} as any, audit.service, { notify: async () => undefined } as any, access);
+    await expectStatus(
+      withTeam.update(organization.id, { bankName: "BIDV", bankAccountNumber: "9999999999", bankAccountName: "KE GIAN" }, OTHER),
+      403,
+    );
+    equal(organization.bankAccountNumber, null);
+    // Cộng tác viên có quyền sửa hồ sơ vẫn sửa được thông tin giới thiệu, nhưng không đổi được liên hệ chính thức.
+    const saved = await withTeam.update(organization.id, { website: "https://quy.example.org" }, OTHER);
+    equal(saved.website, "https://quy.example.org");
+    await expectStatus(withTeam.update(organization.id, { email: "ke-gian@example.com" }, OTHER), 403);
+    await expectStatus(withTeam.update(organization.id, { phone: "0900 000 000" }, OTHER), 403);
+  });
+
+  it("should alert the old email and start a cooldown when a verified organization changes its contact", async () => {
+    const organization = await service.create(baseDto(), REP);
+    organization.status = OrganizationStatus.VERIFIED;
+    const oldEmail = organization.email;
+    const sent: Array<{ to: string }> = [];
+    const gateway: any = { sendNotification: async (message: any) => void sent.push(message) };
+    const bankChanges: any = { exists: async () => false };
+    const svc = new OrganizationsService(repo as any, {} as any, {} as any, audit.service, { notify: async () => undefined } as any, null, gateway, bankChanges);
+    const saved = await svc.update(organization.id, { email: "moi@quy.vn" }, REP);
+    ok(saved.contactChangedAt);
+    equal(sent[0]?.to, oldEmail);
+
+    // Đang có yêu cầu đổi tài khoản chờ duyệt thì không đổi liên hệ được.
+    const blocked = new OrganizationsService(repo as any, {} as any, {} as any, audit.service, { notify: async () => undefined } as any, null, gateway, { exists: async () => true } as any);
+    await expectStatus(blocked.update(organization.id, { phone: "0900 111 222" }, REP), 409);
+  });
 });
+

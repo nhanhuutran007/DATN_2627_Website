@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 
@@ -6,6 +6,7 @@ import { AuditService } from "../../common/audit/audit.service";
 import { NotificationType } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
 import { Organization } from "../organizations/entities/organization.entity";
+import { OrganizationAccessService } from "../organizations/organization-access.service";
 import { UserBankAccount } from "../users/entities/user-bank-account.entity";
 import { User, UserRole } from "../users/entities/user.entity";
 import { CampaignDisbursement } from "./entities/campaign-disbursement.entity";
@@ -65,12 +66,19 @@ export class CampaignPayoutService {
     @Optional()
     @InjectRepository(Organization)
     private readonly organizationRepo: Repository<Organization> | null = null,
+    @Optional()
+    @Inject(OrganizationAccessService)
+    private readonly access: OrganizationAccessService | null = null,
   ) {}
 
   /** Chủ dự án, admin hoặc người đại diện tổ chức thụ hưởng (xem trước khi phát hành); `null` = chưa khai báo. */
   async get(campaignId: string, viewer: Pick<User, "id" | "role">): Promise<PayoutAccountView | null> {
     const campaign = await this.getCampaign(campaignId);
     if (campaign.ownerId !== viewer.id && viewer.role !== UserRole.ADMIN && !(await this.isRepresentative(campaign, viewer))) {
+      throw new NotFoundException("Campaign not found");
+    }
+    // Người tạo đã rời đội ngũ tổ chức không xem tài khoản ngân hàng của tổ chức nữa.
+    if (campaign.ownerId === viewer.id && this.access && (await this.access.isFormerTeamOwner(campaign))) {
       throw new NotFoundException("Campaign not found");
     }
     const account = await this.payoutRepo.findOne({ where: { campaignId } });

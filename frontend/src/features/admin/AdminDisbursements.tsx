@@ -178,6 +178,12 @@ export function AdminDisbursements() {
                         <Link href={adminHref("rui-ro")}>{t("xem xét ở trang Cảnh báo rủi ro")}</Link> {t("trước khi giải ngân.")}
                       </small>
                     )}
+                    {!row.disbursement && row.organizationHold && (
+                      <small className="form-error">
+                        {t(row.organizationHold)}{" "}
+                        <Link href={adminHref("to-chuc")}>{t("Xem ở trang Tổ chức")}</Link>
+                      </small>
+                    )}
                     {lateExtra > 0 && (
                       <small className="form-error">
                         {t("Có")} {formatVnd(lateExtra)} {t("thanh toán muộn sau lần giải ngân — cần chuyển bổ sung ngoài hệ thống.")}
@@ -189,13 +195,15 @@ export function AdminDisbursements() {
                       <button
                         className="resolve"
                         type="button"
-                        disabled={busy === row.campaign.id || !row.payoutAccount || row.openHighRisks > 0}
+                        disabled={busy === row.campaign.id || !row.payoutAccount || row.openHighRisks > 0 || Boolean(row.organizationHold)}
                         title={
                           !row.payoutAccount
                             ? t("Chờ chủ dự án khai báo tài khoản nhận tiền")
                             : row.openHighRisks > 0
                               ? t("Xử lý cảnh báo rủi ro mức Cao trước khi giải ngân")
-                              : undefined
+                              : row.organizationHold
+                                ? t(row.organizationHold)
+                                : undefined
                         }
                         onClick={() => disburse(row)}
                       >

@@ -17160,3 +17160,85 @@ html:has(dialog:modal) .admin-sidebar {
 .stats-prelaunch {
   margin-top: 16px;
 }
+
+/* Đổi tài khoản ngân hàng của tổ chức: người đại diện gửi yêu cầu, admin so tài khoản cũ/mới. */
+.org-bank-change {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.org-bank-change-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.org-bank-change-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--navy);
+  font-size: 0.9rem;
+}
+
+.org-bank-change-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.88rem;
+}
+
+.org-bank-change-status small {
+  flex-basis: 100%;
+  color: var(--text-2);
+}
+
+.org-bank-change-form {
+  display: grid;
+  gap: 14px;
+}
+
+.org-bank-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.org-bank-compare > div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.org-bank-compare > div.is-new {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.org-bank-compare dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.org-bank-compare dd {
+  margin: 2px 0 0;
+  color: var(--navy);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .org-bank-compare {
+    grid-template-columns: 1fr;
+  }
+}

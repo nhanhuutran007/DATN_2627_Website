@@ -282,3 +282,54 @@ export class AdminOrganizationQueryDto extends OrganizationQueryDto {
   @IsIn([...Object.values(OrganizationStatus), "open"])
   status?: OrganizationStatus | "open";
 }
+
+/** Người đại diện yêu cầu đổi tài khoản ngân hàng của tổ chức đã xác minh (cần OTP, admin duyệt). */
+export class RequestBankChangeDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(2, { message: "Tên ngân hàng cần ít nhất 2 ký tự." })
+  @MaxLength(100)
+  bankName!: string;
+
+  @Transform(accountDigits)
+  @IsString()
+  @Matches(ACCOUNT_NUMBER, { message: "Số tài khoản chỉ gồm 6–19 chữ số." })
+  bankAccountNumber!: string;
+
+  @Transform(accountName)
+  @IsString()
+  @MinLength(3, { message: "Tên chủ tài khoản cần từ 3 đến 70 ký tự." })
+  @MaxLength(70, { message: "Tên chủ tài khoản cần từ 3 đến 70 ký tự." })
+  @Matches(ACCOUNT_NAME, { message: "Tên chủ tài khoản chỉ gồm chữ cái và khoảng trắng, không chứa chữ số." })
+  bankAccountName!: string;
+
+  /** Ảnh văn bản đề nghị đổi tài khoản có chữ ký và dấu của tổ chức. */
+  @IsImageUrl({ message: "Vui lòng tải lên ảnh văn bản đề nghị đổi tài khoản có dấu của tổ chức." })
+  documentUrl!: string;
+
+  @Transform(trim)
+  @IsString()
+  @MinLength(10, { message: "Lý do đổi tài khoản cần ít nhất 10 ký tự." })
+  @MaxLength(1000)
+  reason!: string;
+}
+
+export const BANK_CHANGE_DECISIONS = ["approved", "rejected"] as const;
+
+export class ReviewBankChangeDto {
+  @IsIn(BANK_CHANGE_DECISIONS)
+  decision!: (typeof BANK_CHANGE_DECISIONS)[number];
+
+  /** Bắt buộc (≥ 10 ký tự) khi từ chối. */
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(1000)
+  notes?: string;
+}
+
+export class AdminBankChangeQueryDto {
+  @IsOptional()
+  @IsIn(["pending", "approved", "rejected", "cancelled"])
+  status?: "pending" | "approved" | "rejected" | "cancelled";
+}

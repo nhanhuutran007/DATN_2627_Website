@@ -19,6 +19,7 @@ import { RefundRequest, RefundRequestStatus } from "../finance/entities/refund-r
 import { NotificationType } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
 import { Organization, OrganizationStatus } from "../organizations/entities/organization.entity";
+import { OrganizationAccessService } from "../organizations/organization-access.service";
 import { AutomationSettingsService } from "../support/automation-settings.service";
 import { User, UserRole } from "../users/entities/user.entity";
 import {
@@ -185,6 +186,9 @@ export class CampaignsService {
     @Optional()
     @InjectRepository(RiskAlert)
     private readonly riskAlertRepo: Repository<RiskAlert> | null = null,
+    @Optional()
+    @Inject(OrganizationAccessService)
+    private readonly access: OrganizationAccessService | null = null,
   ) {}
 
   async findAll(
@@ -458,6 +462,8 @@ export class CampaignsService {
   ): Promise<Campaign> {
     const campaign = await this.findById(id);
     this.assertCanManage(campaign, currentUser);
+    // Người tạo đã rời đội ngũ: chỉ còn bỏ gắn tổ chức (chuyển thành dự án cá nhân) hoặc xóa bản nháp.
+    if (dto.organizationId !== null) await this.assertOwnerStillOnTeam(campaign, currentUser);
 
     if (!OWNER_EDITABLE_STATUSES.includes(campaign.status)) {
       throw new ForbiddenException(
@@ -824,6 +830,7 @@ export class CampaignsService {
     if (campaign.ownerId !== currentUser.id) {
       throw new ForbiddenException("Chỉ chủ dự án mới được hủy chiến dịch");
     }
+    await this.assertOwnerStillOnTeam(campaign, currentUser);
     if (campaign.status === CampaignStatus.PAUSED) {
       throw new ConflictException("Chiến dịch đang bị tạm dừng để quản trị viên xem xét. Vui lòng liên hệ quản trị viên Góp Mầm.");
     }
@@ -1026,6 +1033,20 @@ export class CampaignsService {
     if (campaign.ownerId === user.id || user.role === UserRole.ADMIN) return;
     if (allowRepresentative && campaign.organizationId && this.publisherIdOf(campaign) === user.id) return;
     throw new ForbiddenException("You can only manage your own campaigns");
+  }
+
+  /**
+   * Dự án mang danh tổ chức do cộng tác viên tạo: người tạo bị gỡ khỏi hoặc tự rời đội ngũ thì không còn thao
+   * tác nhân danh tổ chức được nữa (người đại diện tiếp quản). Người đại diện và admin không bị chặn.
+   */
+  private async assertOwnerStillOnTeam(campaign: Campaign, user: User): Promise<void> {
+    if (!this.access || campaign.ownerId !== user.id || user.role === UserRole.ADMIN) return;
+    if (this.publisherIdOf(campaign) === user.id) return;
+    if (await this.access.isFormerTeamOwner(campaign)) {
+      throw new ForbiddenException(
+        "Bạn không còn trong đội ngũ của tổ chức nên không thao tác trên dự án mang danh tổ chức được nữa. Người đại diện tổ chức tiếp quản dự án này.",
+      );
+    }
   }
 
   /** Tổ chức bị tạm ngưng thì không đưa thêm dự án mang danh tổ chức ra công khai. */

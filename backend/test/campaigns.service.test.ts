@@ -782,3 +782,44 @@ describe("CampaignsService", () => {
     });
   });
 });
+describe("CampaignsService — người tạo đã rời đội ngũ tổ chức", () => {
+  const OWNER = "123e4567-e89b-12d3-a456-426614174001";
+  const REP_ID = "123e4567-e89b-12d3-a456-4266141740aa";
+  const owner = { id: OWNER, role: UserRole.USER, name: "Cộng tác viên cũ" } as any;
+  const rep = { id: REP_ID, role: UserRole.USER, name: "Người đại diện" } as any;
+
+  function serviceFor(status: CampaignStatus, formerOwner: boolean) {
+    const campaign: any = {
+      id: "c-org",
+      title: "Dự án tổ chức",
+      ownerId: OWNER,
+      organizationId: "org-1",
+      organization: { id: "org-1", representativeId: REP_ID },
+      status,
+      endDate: new Date(Date.now() + 30 * 86_400_000),
+    };
+    const repo: any = { findOne: async () => campaign, save: async (value: any) => value };
+    const access: any = { isFormerTeamOwner: async () => formerOwner };
+    const service = new CampaignsService(repo, makeAuditRecorder().service, makeNotifierRecorder().service, null, null, null, null, null, access);
+    return { service, campaign };
+  }
+
+  it("chặn sửa hồ sơ, nhưng vẫn cho bỏ gắn tổ chức để thành dự án cá nhân", async () => {
+    const { service } = serviceFor(CampaignStatus.DRAFT, true);
+    await rejects(service.update("c-org", { title: "Đổi tên" } as any, owner), (error: any) => error.status === 403);
+    const detached = await service.update("c-org", { organizationId: null } as any, owner);
+    equal(detached.organizationId, null);
+  });
+
+  it("chặn tự hủy dự án đang gây quỹ mang danh tổ chức", async () => {
+    const { service } = serviceFor(CampaignStatus.ACTIVE, true);
+    await rejects(service.cancelByOwner("c-org", { reason: "Không muốn tiếp tục nữa" } as any, owner), (error: any) => error.status === 403);
+  });
+
+  it("người tạo còn trong đội ngũ và người đại diện vẫn sửa được", async () => {
+    const stillOnTeam = serviceFor(CampaignStatus.DRAFT, false);
+    equal((await stillOnTeam.service.update("c-org", { title: "Tên mới" } as any, owner)).title, "Tên mới");
+    const formerOwner = serviceFor(CampaignStatus.DRAFT, true);
+    equal((await formerOwner.service.update("c-org", { title: "Người đại diện sửa" } as any, rep)).title, "Người đại diện sửa");
+  });
+});

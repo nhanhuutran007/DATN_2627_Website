@@ -89,6 +89,14 @@ export class Organization extends BaseEntity {
   @Column({ name: "bank_account_name", type: "varchar", length: 100, nullable: true })
   bankAccountName?: string | null;
 
+  /**
+   * Lần đổi email/điện thoại liên hệ gần nhất sau khi xác minh. Trong 7 ngày sau đó chưa gửi được yêu cầu đổi
+   * tài khoản ngân hàng (email cũ kịp nhận cảnh báo). Chỉ người đại diện và admin thấy.
+   */
+  @Expose({ groups: [USER_PRIVATE_GROUP] })
+  @Column({ name: "contact_changed_at", type: "datetime", nullable: true })
+  contactChangedAt?: Date | null;
+
   @Column({ name: "representative_id" })
   representativeId!: string;
 

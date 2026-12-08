@@ -20,6 +20,8 @@ import { MediaFile, MediaPurpose } from "../media/entities/media-file.entity";
 import { MEDIA_URL_PREFIX } from "../media/media.service";
 import { NotificationType } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
+import { BankChangeStatus, OrganizationBankChange } from "../organizations/entities/organization-bank-change.entity";
+import { Organization, OrganizationStatus } from "../organizations/entities/organization.entity";
 import type { User } from "../users/entities/user.entity";
 
 /** Chiến dịch đã khép lại có thể có tiền để giải ngân. */
@@ -46,6 +48,11 @@ export type DisbursementRow = {
   disbursement: DisbursementView | null;
   /** Cảnh báo rủi ro mức Cao chưa xử lý của chiến dịch hoặc chủ dự án: còn thì chưa được giải ngân. */
   openHighRisks: number;
+  /**
+   * Lý do tạm khóa giải ngân từ phía tổ chức thụ hưởng (tổ chức bị tạm ngưng, hoặc đang chờ duyệt đổi tài
+   * khoản ngân hàng); null = không khóa.
+   */
+  organizationHold: string | null;
 };
 
 export type DisbursementView = {
@@ -71,6 +78,7 @@ type AggregateRow = {
   ownerId: string;
   ownerName: string;
   ownerEmail: string;
+  organizationId: string | null;
   collected: string | null;
   paidCount: string | null;
   outstanding: string | null;
@@ -101,6 +109,12 @@ export class DisbursementsService {
     @Optional()
     @Inject(getRepositoryToken(RiskAlert))
     private readonly riskAlertRepo: Repository<RiskAlert> | null = null,
+    @Optional()
+    @Inject(getRepositoryToken(Organization))
+    private readonly organizationRepo: Repository<Organization> | null = null,
+    @Optional()
+    @Inject(getRepositoryToken(OrganizationBankChange))
+    private readonly bankChangeRepo: Repository<OrganizationBankChange> | null = null,
   ) {}
 
   async list(state?: DisbursementState, campaignId?: string): Promise<DisbursementRow[]> {
@@ -117,6 +131,7 @@ export class DisbursementsService {
         "o.id AS ownerId",
         "o.name AS ownerName",
         "o.email AS ownerEmail",
+        "c.organization_id AS organizationId",
       ])
       .addSelect("SUM(CASE WHEN d.status = :completed THEN d.amount ELSE 0 END)", "collected")
       .addSelect("SUM(CASE WHEN d.status = :completed THEN 1 ELSE 0 END)", "paidCount")
@@ -134,10 +149,11 @@ export class DisbursementsService {
     if (rows.length === 0) return [];
 
     const ids = rows.map((row) => row.id);
-    const [accounts, disbursements, highRisks] = await Promise.all([
+    const [accounts, disbursements, highRisks, holds] = await Promise.all([
       this.payoutRepo.find({ where: { campaignId: In(ids) } }),
       this.disbursementRepo.find({ where: { campaignId: In(ids) } }),
       this.openHighRisks(ids, rows.map((row) => row.ownerId)),
+      this.organizationHolds(rows.map((row) => row.organizationId).filter((id): id is string => Boolean(id))),
     ]);
     const accountOf = new Map(accounts.map((a) => [a.campaignId, a]));
     const disbursementOf = new Map(disbursements.map((d) => [d.campaignId, d]));
@@ -165,6 +181,7 @@ export class DisbursementsService {
           : null,
         disbursement: disbursement ? this.toView(disbursement) : null,
         openHighRisks: riskCount(row),
+        organizationHold: row.organizationId ? (holds.get(row.organizationId) ?? null) : null,
       };
     });
     return state ? result.filter((row) => row.state === state) : result;
@@ -185,6 +202,9 @@ export class DisbursementsService {
     }
     if (row.collected <= 0) throw new ConflictException("Chiến dịch chưa thu được khoản nào.");
     if (!row.payoutAccount) throw new ConflictException("Chủ dự án chưa khai báo tài khoản nhận tiền.");
+    if (row.organizationHold) {
+      throw new ConflictException(`${row.organizationHold} Chưa giải ngân được.`);
+    }
     if (row.openHighRisks > 0) {
       // AI không tự xử phạt, nhưng tiền chỉ được chuyển sau khi admin đã xem và ghi quyết định cho cảnh báo.
       throw new ConflictException(
@@ -240,6 +260,33 @@ export class DisbursementsService {
   }
 
   /** Cho chủ dự án xem trạng thái giải ngân của chiến dịch mình. */
+  /**
+   * Tổ chức thụ hưởng đang khóa giải ngân: bị tạm ngưng (đang có nghi vấn), hoặc có yêu cầu đổi tài khoản
+   * ngân hàng chờ duyệt (chưa rõ tiền nên vào tài khoản cũ hay mới).
+   */
+  private async organizationHolds(organizationIds: string[]): Promise<Map<string, string>> {
+    const holds = new Map<string, string>();
+    const ids = [...new Set(organizationIds)];
+    if (ids.length === 0) return holds;
+    if (this.bankChangeRepo) {
+      const pending = await this.bankChangeRepo.find({
+        where: { organizationId: In(ids), status: BankChangeStatus.PENDING },
+        select: { organizationId: true },
+      });
+      for (const row of pending) {
+        holds.set(row.organizationId, "Tổ chức thụ hưởng đang có yêu cầu đổi tài khoản ngân hàng chờ duyệt.");
+      }
+    }
+    if (this.organizationRepo) {
+      const suspended = await this.organizationRepo.find({
+        where: { id: In(ids), status: OrganizationStatus.SUSPENDED },
+        select: { id: true },
+      });
+      for (const row of suspended) holds.set(row.id, "Tổ chức thụ hưởng đang bị tạm ngưng.");
+    }
+    return holds;
+  }
+
   private async openHighRisks(campaignIds: string[], ownerIds: string[]): Promise<RiskAlert[]> {
     if (!this.riskAlertRepo) return [];
     const open = { status: RiskAlertStatus.OPEN, level: RiskAlertLevel.HIGH };

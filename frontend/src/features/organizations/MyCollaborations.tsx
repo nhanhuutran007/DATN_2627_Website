@@ -265,10 +265,9 @@ function CollaboratorProfileForm({ slug }: { slug: string }) {
     setError("");
     setNotice("");
     try {
+      // Email và số điện thoại là liên hệ chính thức (nhận cảnh báo đổi tài khoản): chỉ người đại diện đổi.
       const saved = await updateOrganization(organization.id, {
         mission: form.mission.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
         address: form.address.trim(),
         website: form.website.trim(),
         logoUrl: form.logoUrl,
@@ -284,7 +283,7 @@ function CollaboratorProfileForm({ slug }: { slug: string }) {
 
   return (
     <form className="form collab-profile" onSubmit={submit} noValidate>
-      <p className="hint">{t("Thông tin pháp lý (tên, số giấy phép, giấy tờ) chỉ người đại diện thay đổi được.")}</p>
+      <p className="hint">{t("Thông tin pháp lý (tên, số giấy phép, giấy tờ), email và số điện thoại liên hệ chỉ người đại diện thay đổi được.")}</p>
       <ImageUploader label="Logo" value={form.logoUrl} purpose="organization_logo" disabled={busy} onChange={set("logoUrl")} />
       <label className="field">
         <span>{t("Giới thiệu sứ mệnh")}</span>
@@ -296,11 +295,11 @@ function CollaboratorProfileForm({ slug }: { slug: string }) {
       </label>
       <label className="field">
         <span>{t("Email liên hệ")}</span>
-        <input type="email" value={form.email} onChange={(e) => set("email")(e.target.value)} />
+        <input type="email" value={form.email} disabled readOnly />
       </label>
       <label className="field">
         <span>{t("Số điện thoại")}</span>
-        <input value={form.phone} onChange={(e) => set("phone")(e.target.value)} />
+        <input value={form.phone} disabled readOnly />
       </label>
       <label className="field">
         <span>{t("Địa chỉ")}</span>

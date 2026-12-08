@@ -247,6 +247,8 @@ export type DisbursementRow = {
   disbursement: Disbursement | null;
   /** Cảnh báo rủi ro mức Cao chưa xử lý (chiến dịch hoặc chủ dự án): còn thì backend chặn giải ngân. */
   openHighRisks: number;
+  /** Tổ chức thụ hưởng đang khóa giải ngân (tạm ngưng / chờ duyệt đổi tài khoản); null = không khóa. */
+  organizationHold: string | null;
 };
 
 export function fetchDisbursements(state?: DisbursementState): Promise<DisbursementRow[]> {

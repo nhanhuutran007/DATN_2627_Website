@@ -171,6 +171,12 @@ export class OrganizationMembersService {
     });
     const notifyUserId = self ? organization.representativeId : member.userId;
     const revokedInvite = !self && member.status === MemberStatus.PENDING;
+    // Dự án người này tạo cho tổ chức vẫn mang danh tổ chức; từ giờ chỉ người đại diện quản lý.
+    const ownedCampaigns =
+      member.status === MemberStatus.ACTIVE
+        ? await this.campaignRepo.count({ where: { organizationId, ownerId: member.userId } })
+        : 0;
+    const handover = ownedCampaigns > 0 ? ` ${ownedCampaigns} dự án người này tạo cho tổ chức từ nay do bạn quản lý.` : "";
     await this.notificationsService
       .notify({
         userId: notifyUserId,
@@ -181,10 +187,10 @@ export class OrganizationMembersService {
             ? "Lời mời cộng tác đã bị thu hồi"
             : "Bạn không còn là cộng tác viên",
         message: self
-          ? `${user.name} đã rời vị trí "${member.title}" của tổ chức "${organization.name}".`
+          ? `${user.name} đã rời vị trí "${member.title}" của tổ chức "${organization.name}".${handover}`
           : revokedInvite
             ? `Người đại diện tổ chức "${organization.name}" đã thu hồi lời mời bạn làm cộng tác viên "${member.title}".`
-            : `Người đại diện tổ chức "${organization.name}" đã gỡ bạn khỏi vị trí cộng tác viên "${member.title}". Bạn không còn quyền với tổ chức và các chiến dịch của tổ chức.`,
+            : `Người đại diện tổ chức "${organization.name}" đã gỡ bạn khỏi vị trí cộng tác viên "${member.title}". Bạn không còn quyền với tổ chức và các dự án mang danh tổ chức, kể cả dự án bạn đã tạo (người đại diện tiếp quản).`,
         link: "/to-chuc/cua-toi",
         relatedId: organizationId,
         // Mất quyền (hoặc mất một thành viên đội ngũ) là thay đổi quan trọng nên báo cả qua email.
@@ -201,12 +207,19 @@ export class OrganizationMembersService {
 
   async accept(memberId: string, user: User): Promise<CollaborationView> {
     const member = await this.getOwnInvitation(memberId, user);
+    const invitingOrganization = await this.getOrganization(member.organizationId);
+    if (
+      invitingOrganization.status === OrganizationStatus.REJECTED ||
+      invitingOrganization.status === OrganizationStatus.SUSPENDED
+    ) {
+      throw new ConflictException("Tổ chức đang bị từ chối hoặc tạm ngưng nên chưa nhận lời mời được. Bạn có thể từ chối lời mời này.");
+    }
     const updated = await this.memberRepo.update(
       { id: member.id, status: MemberStatus.PENDING },
       { status: MemberStatus.ACTIVE, acceptedAt: new Date() },
     );
     if (!updated.affected) throw new ConflictException("Lời mời đã được xử lý.");
-    const organization = await this.getOrganization(member.organizationId);
+    const organization = invitingOrganization;
     await this.auditService.record({
       userId: user.id,
       action: "organization.member.accept",

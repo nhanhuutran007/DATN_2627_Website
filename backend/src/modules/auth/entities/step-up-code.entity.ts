@@ -13,6 +13,8 @@ export enum StepUpPurpose {
   ADMIN_DISBURSE = "admin_disburse",
   ACCOUNT_BANK = "account_bank",
   DELETE_ACCOUNT = "delete_account",
+  ORGANIZATION_BANK = "organization_bank",
+  ADMIN_ORGANIZATION_BANK = "admin_organization_bank",
 }
 
 @Entity("step_up_codes")

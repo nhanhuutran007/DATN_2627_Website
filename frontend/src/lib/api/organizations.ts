@@ -48,6 +48,8 @@ export type Organization = {
   bankAccountName?: string | null;
   reviewNotes?: string | null;
   reviewedAt?: string | null;
+  /** Lần đổi email/điện thoại liên hệ gần nhất sau khi xác minh (chỉ người đại diện và admin). */
+  contactChangedAt?: string | null;
   /** Kèm theo ở danh bạ công khai và danh sách admin. */
   campaignCount?: number;
   totalRaised?: number;
@@ -141,4 +143,64 @@ export function fetchAdminOrganizations(query: { status?: OrganizationStatus | "
 
 export function reviewOrganization(id: string, status: ReviewDecision, notes?: string): Promise<Organization> {
   return api.patch<Organization>(`/admin/organizations/${encodeURIComponent(id)}/review`, { status, notes });
+}
+
+export type BankChangeStatus = "pending" | "approved" | "rejected" | "cancelled";
+
+export const BANK_CHANGE_STATUS_LABEL: Record<BankChangeStatus, { label: string; tone: string }> = {
+  pending: { label: "Chờ quản trị viên duyệt", tone: "tag-amber" },
+  approved: { label: "Đã duyệt", tone: "tag-green" },
+  rejected: { label: "Không được duyệt", tone: "tag-red" },
+  cancelled: { label: "Đã hủy", tone: "" },
+};
+
+export type BankAccount = { bankName: string; bankAccountNumber: string; bankAccountName: string };
+
+/** Yêu cầu đổi tài khoản ngân hàng của tổ chức đã xác minh (người đại diện gửi, admin duyệt). */
+export type BankChangeRequest = {
+  id: string;
+  status: BankChangeStatus;
+  organization: {
+    id: string;
+    slug: string;
+    name: string;
+    email: string;
+    phone: string;
+    status: OrganizationStatus;
+    contactChangedAt: string | null;
+  };
+  requester: { id: string; name: string; email: string } | null;
+  oldAccount: BankAccount | null;
+  newAccount: BankAccount;
+  documentUrl: string;
+  reason: string;
+  reviewNotes: string | null;
+  reviewedAt: string | null;
+  syncedCampaigns: number;
+  createdAt: string;
+};
+
+export function fetchLatestBankChange(organizationId: string): Promise<BankChangeRequest | null> {
+  return api.get<BankChangeRequest | null>(`/organizations/${encodeURIComponent(organizationId)}/bank-change`);
+}
+
+/** Cần mã OTP; hộp nhập mã tự mở rồi gửi lại. */
+export function requestBankChange(
+  organizationId: string,
+  payload: BankAccount & { documentUrl: string; reason: string },
+): Promise<BankChangeRequest> {
+  return api.post<BankChangeRequest>(`/organizations/${encodeURIComponent(organizationId)}/bank-change`, payload);
+}
+
+export function cancelBankChange(organizationId: string): Promise<void> {
+  return api.del<void>(`/organizations/${encodeURIComponent(organizationId)}/bank-change`);
+}
+
+export function fetchAdminBankChanges(status: BankChangeStatus = "pending"): Promise<BankChangeRequest[]> {
+  return api.get<BankChangeRequest[]>(`/admin/organizations/bank-changes?status=${status}`);
+}
+
+/** Duyệt cần mã OTP; từ chối cần lý do (≥ 10 ký tự). */
+export function reviewBankChange(id: string, decision: "approved" | "rejected", notes?: string): Promise<BankChangeRequest> {
+  return api.patch<BankChangeRequest>(`/admin/organizations/bank-changes/${encodeURIComponent(id)}`, { decision, notes });
 }

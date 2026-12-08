@@ -159,13 +159,15 @@ describe("Cộng tác viên tổ chức", () => {
     await rejects(service.accept(view.id, collab), ConflictException);
   });
 
-  it("cộng tác viên không có quyền trên chiến dịch người ngoài gây quỹ cho tổ chức; người đại diện (người phát hành) thì có", async () => {
+  it("dự án mang danh tổ chức của người ngoài đội ngũ: chỉ người đại diện (người phát hành) và admin quản lý", async () => {
     const view = await invite({ postUpdates: true });
     await service.accept(view.id, collab);
     const outsiderCampaign = { ownerId: OUTSIDER, organizationId: ORG };
     equal(await access.canOnCampaign(outsiderCampaign, collab, OrgPermission.POST_UPDATES), false);
     equal(await access.canOnCampaign(outsiderCampaign, rep, OrgPermission.POST_UPDATES), true);
-    equal(await access.canOnCampaign(outsiderCampaign, outsider, OrgPermission.POST_UPDATES), true);
+    // Người tạo không (còn) trong đội ngũ thì không thao tác nhân danh tổ chức.
+    equal(await access.canOnCampaign(outsiderCampaign, outsider, OrgPermission.POST_UPDATES), false);
+    equal(await access.isFormerTeamOwner(outsiderCampaign), true);
     equal(await access.canOnCampaign(outsiderCampaign, makeUser(ADMIN, UserRole.ADMIN), OrgPermission.POST_UPDATES), true);
   });
 
@@ -261,5 +263,26 @@ describe("Cộng tác viên tổ chức", () => {
     equal((await service.list(ORG, collab)).length, 1);
     equal((await service.list(ORG, rep))[0].status, MemberStatus.ACTIVE);
     await rejects(service.list(ORG, outsider), ForbiddenException);
+  });
+
+  it("cộng tác viên bị gỡ hoặc tự rời mất quyền trên dự án mình tạo cho tổ chức; người đại diện tiếp quản", async () => {
+    const view = await invite({ createCampaigns: true });
+    await service.accept(view.id, collab);
+    const collabCampaign = { ownerId: COLLAB, organizationId: ORG };
+    equal(await access.canOnCampaign(collabCampaign, collab, OrgPermission.MANAGE_REWARDS), true);
+    equal(await access.isFormerTeamOwner(collabCampaign), false);
+
+    await service.remove(ORG, view.id, rep);
+    equal(await access.canOnCampaign(collabCampaign, collab, OrgPermission.MANAGE_REWARDS), false);
+    equal(await access.isFormerTeamOwner(collabCampaign), true);
+    equal(await access.canOnCampaign(collabCampaign, rep, OrgPermission.MANAGE_REWARDS), true);
+    // Dự án cá nhân không bị ảnh hưởng.
+    equal(await access.canOnCampaign({ ownerId: COLLAB, organizationId: null }, collab, OrgPermission.MANAGE_REWARDS), true);
+  });
+
+  it("không nhận lời mời của tổ chức đang bị tạm ngưng", async () => {
+    const view = await invite({ postUpdates: true });
+    organization.status = OrganizationStatus.SUSPENDED;
+    await rejects(service.accept(view.id, collab), ConflictException);
   });
 });

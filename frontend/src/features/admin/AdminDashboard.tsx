@@ -15,6 +15,7 @@ import { BackupManager } from "@/features/admin/BackupManager";
 import { SupportContactManager } from "@/features/admin/SupportContactManager";
 import { EmailSettingsManager } from "@/features/admin/EmailSettingsManager";
 import { SectionTabBar, useSectionTab, type TabBadge } from "@/features/admin/AdminTabs";
+import { OrganizationBankChangeReview } from "@/features/admin/OrganizationBankChangeReview";
 import { OrganizationReview } from "@/features/admin/OrganizationReview";
 import { AdminFinance } from "@/features/admin/AdminFinance";
 import { ReviewAutomationPanel } from "@/features/admin/AutomationSettings";
@@ -2321,6 +2322,7 @@ export function AdminDashboard() {
           {showing("cai-dat", "lien-he") && <SupportContactManager />}
           {showing("cai-dat", "sao-luu") && <BackupManager />}
           {view === "to-chuc" && <OrganizationReview />}
+          {view === "to-chuc" && <OrganizationBankChangeReview />}
 
           {view === "nhat-ky-thao-tac" && (
           <AuditLogViewer onShowUser={setViewingUserId} />

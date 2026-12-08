@@ -7,7 +7,7 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
+import { InjectRepository, getRepositoryToken } from "@nestjs/typeorm";
 import { In, Like, Not, Repository, type FindOptionsWhere } from "typeorm";
 
 import { AuditService } from "../../common/audit/audit.service";
@@ -16,6 +16,9 @@ import { MediaFile, MediaPurpose } from "../media/entities/media-file.entity";
 import { MEDIA_URL_PREFIX } from "../media/media.service";
 import { NotificationType } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
+import type { EmailGateway } from "../../integrations/email/email.gateway";
+import { BankChangeStatus, OrganizationBankChange } from "./entities/organization-bank-change.entity";
+import { CONTACT_COOLDOWN_DAYS } from "./organization-contact";
 import { OrganizationAccessService } from "./organization-access.service";
 import type { User } from "../users/entities/user.entity";
 import {
@@ -41,6 +44,12 @@ const LEGAL_FIELDS = ["name", "type", "registrationNumber", "issuedBy", "documen
  * trừ khi hồ sơ cũ chưa khai báo thì người đại diện được bổ sung lần đầu.
  */
 const BANK_FIELDS = ["bankName", "bankAccountNumber", "bankAccountName"] as const;
+
+/**
+ * Liên hệ chính thức của tổ chức: email là nơi nhận cảnh báo đổi tài khoản ngân hàng, số điện thoại để admin gọi
+ * xác nhận. Chỉ người đại diện đổi được; đổi sau khi xác minh thì báo về email cũ và ghi `contactChangedAt`.
+ */
+const CONTACT_FIELDS = ["email", "phone"] as const;
 
 /** Hồ sơ còn "sống" (chặn trùng số giấy phép); hồ sơ bị từ chối không giữ chỗ. */
 const ACTIVE_STATUSES = [
@@ -145,6 +154,12 @@ export class OrganizationsService {
     // Kiểu `X | null` làm metadata thành Object: phải chỉ rõ token, nếu không Nest âm thầm inject null.
     @Inject(OrganizationAccessService)
     private readonly access: OrganizationAccessService | null = null,
+    @Optional()
+    @Inject("EmailGateway")
+    private readonly emailGateway: EmailGateway | null = null,
+    @Optional()
+    @Inject(getRepositoryToken(OrganizationBankChange))
+    private readonly bankChangeRepo: Repository<OrganizationBankChange> | null = null,
   ) {}
 
   /** Danh bạ công khai: chỉ tổ chức đã xác minh, kèm số chiến dịch và tổng đã huy động. */
@@ -223,6 +238,7 @@ export class OrganizationsService {
   async update(id: string, dto: UpdateOrganizationDto, user: User): Promise<Organization> {
     const organization = await this.findEditable(id, user);
     const locked = organization.status === OrganizationStatus.VERIFIED || organization.status === OrganizationStatus.SUSPENDED;
+    const isRepresentative = organization.representativeId === user.id;
 
     const current = organization as unknown as Record<string, unknown>;
     const oldValues: Record<string, unknown> = {};
@@ -234,8 +250,19 @@ export class OrganizationsService {
       if (locked && (LEGAL_FIELDS as readonly string[]).includes(field)) {
         throw new BadRequestException("Thông tin pháp lý đã được xác minh, vui lòng liên hệ quản trị viên để thay đổi.");
       }
-      if (locked && (BANK_FIELDS as readonly string[]).includes(field) && hasBankAccount(organization)) {
-        throw new BadRequestException("Tài khoản ngân hàng của tổ chức đã được xác minh, vui lòng liên hệ quản trị viên để thay đổi.");
+      if ((BANK_FIELDS as readonly string[]).includes(field)) {
+        // Nơi nhận tiền của tổ chức: chỉ người đại diện khai báo, kể cả lần đầu với hồ sơ cũ chưa có tài khoản.
+        if (!isRepresentative) {
+          throw new ForbiddenException("Chỉ người đại diện được khai báo tài khoản ngân hàng của tổ chức.");
+        }
+        if (locked && hasBankAccount(organization)) {
+          throw new BadRequestException(
+            "Tài khoản ngân hàng của tổ chức đã được xác minh. Gửi yêu cầu đổi tài khoản ở trang Tổ chức của tôi để quản trị viên duyệt.",
+          );
+        }
+      }
+      if ((CONTACT_FIELDS as readonly string[]).includes(field) && !isRepresentative) {
+        throw new ForbiddenException("Chỉ người đại diện được đổi email và số điện thoại liên hệ của tổ chức.");
       }
       oldValues[field] = current[field] ?? null;
       newValues[field] = value;
@@ -243,6 +270,18 @@ export class OrganizationsService {
     if (Object.keys(newValues).length === 0) {
       return organization;
     }
+    const contactChanged = locked && CONTACT_FIELDS.some((field) => newValues[field] !== undefined);
+    if (contactChanged && this.bankChangeRepo) {
+      const pending = await this.bankChangeRepo.exists({
+        where: { organizationId: organization.id, status: BankChangeStatus.PENDING },
+      });
+      if (pending) {
+        throw new ConflictException(
+          "Tổ chức đang có yêu cầu đổi tài khoản ngân hàng chờ duyệt. Hủy yêu cầu đó trước khi đổi email hoặc số điện thoại liên hệ.",
+        );
+      }
+    }
+    const previousEmail = organization.email;
     if (newValues.registrationNumber !== undefined) {
       await this.assertRegistrationAvailable(newValues.registrationNumber as string, organization.id);
     }
@@ -260,6 +299,7 @@ export class OrganizationsService {
       organization.status = OrganizationStatus.PENDING;
       organization.submittedAt = new Date();
     }
+    if (contactChanged) organization.contactChangedAt = new Date();
     const saved = await this.organizationRepo.save(organization);
     await this.auditService.record({
       userId: user.id,
@@ -269,7 +309,48 @@ export class OrganizationsService {
       oldValues,
       newValues,
     });
+    if (contactChanged) await this.notifyContactChanged(saved, previousEmail, newValues, user);
     return saved;
+  }
+
+  /**
+   * Liên hệ của tổ chức đã xác minh vừa đổi: báo về email CŨ (nếu tài khoản người đại diện bị chiếm, tổ chức vẫn
+   * biết) và báo người đại diện. Không làm hỏng việc lưu nếu gửi lỗi.
+   */
+  private async notifyContactChanged(
+    organization: Organization,
+    previousEmail: string,
+    changed: Record<string, unknown>,
+    actor: User,
+  ): Promise<void> {
+    const parts = [
+      changed.email !== undefined ? `email liên hệ sang ${String(changed.email)}` : null,
+      changed.phone !== undefined ? `số điện thoại liên hệ sang ${String(changed.phone)}` : null,
+    ].filter(Boolean);
+    const message = `Tổ chức "${organization.name}" vừa đổi ${parts.join(" và ")} (người thực hiện: ${actor.name}). Trong ${CONTACT_COOLDOWN_DAYS} ngày tới tổ chức chưa gửi được yêu cầu đổi tài khoản ngân hàng. Nếu tổ chức không thực hiện thay đổi này, hãy liên hệ Góp Mầm ngay.`;
+    await this.notificationsService
+      .notify({
+        userId: organization.representativeId,
+        type: NotificationType.SYSTEM,
+        title: "Đã đổi liên hệ của tổ chức",
+        message,
+        link: "/to-chuc/cua-toi",
+        relatedId: organization.id,
+        email: true,
+        emailCategory: "organizations",
+      })
+      .catch(() => undefined);
+    if (this.emailGateway && previousEmail && previousEmail.toLowerCase() !== (actor.email ?? "").toLowerCase()) {
+      await this.emailGateway
+        .sendNotification({
+          to: previousEmail,
+          name: organization.name,
+          subject: "Liên hệ của tổ chức trên Góp Mầm vừa thay đổi",
+          paragraphs: [message],
+          category: "organizations",
+        })
+        .catch(() => undefined);
+    }
   }
 
   /** Hàng chờ của admin; `open` = đang chờ admin xử lý (cũ nhất trước). */

@@ -118,8 +118,8 @@ export class CampaignsController {
   @Post(":id/submit")
   @UseGuards(JwtAuthGuard, NonAdminGuard)
   async submit(@Param("id", ParseUUIDPipe) id: string, @GetCurrentUser() user: User) {
-    // Kiểm tra lại lúc gửi duyệt (người tạo hoặc người đại diện gửi): chặn bản nháp cũ đã gắn tổ chức trước khi có
-    // quy tắc này, người tạo đã rời đội ngũ/bị gỡ quyền tạo dự án; đồng bộ tài khoản nhận tiền theo tài khoản của tổ chức.
+    // Kiểm tra lại lúc gửi duyệt theo người bấm gửi: người tạo đã rời đội ngũ hoặc bị gỡ quyền tạo dự án thì bị chặn;
+    // người đại diện gửi giúp thì luôn được (họ chịu trách nhiệm phát hành). Đồng bộ tài khoản nhận tiền theo tổ chức.
     const current = await this.campaignsService.findById(id);
     if (current.organizationId) {
       const organization = await this.organizationsService.assertCanReceiveCampaigns(current.organizationId, user);

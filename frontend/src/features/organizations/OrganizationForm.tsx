@@ -308,6 +308,11 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
 
       <fieldset className="org-form-section">
         <legend>{t("Liên hệ")}</legend>
+        {locked && (
+          <p className="hint">
+            {t("Email liên hệ nhận cảnh báo khi có người đổi tài khoản ngân hàng của tổ chức. Đổi email hoặc số điện thoại sẽ báo về email cũ, và 7 ngày sau mới gửi được yêu cầu đổi tài khoản ngân hàng.")}
+          </p>
+        )}
         <div className="field-row field-row-2">
           {text("email", t("Email liên hệ"), { type: "email", maxLength: 200, autoComplete: "email", placeholder: "lienhe@tochuc.vn" })}
           {text("phone", t("Số điện thoại"), { type: "tel", maxLength: 20, autoComplete: "tel", placeholder: "0251 3822 000" })}
@@ -331,7 +336,7 @@ export function OrganizationForm({ organization, representativeName, onSaved }: 
         {bankLocked ? (
           <p className="org-form-note">
             <Icon name="shield" size={16} /> {bank.bankName} {maskAccount(bank.accountNumber)} · {bank.accountName}.{" "}
-            {t("Tài khoản đã được xác minh cùng hồ sơ. Muốn đổi, vui lòng liên hệ quản trị viên.")}
+            {t("Tài khoản đã được xác minh cùng hồ sơ. Muốn đổi, bấm “Yêu cầu đổi tài khoản” ở thẻ tổ chức để quản trị viên duyệt.")}
           </p>
         ) : (
           <>

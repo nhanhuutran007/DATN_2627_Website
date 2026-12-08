@@ -14,6 +14,7 @@ import {
 import { fetchCollaboratorCampaigns, type ApiCampaign } from "@/lib/api/campaigns";
 import { useAuthUser, useRedirectAdmin } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
+import { BankChangePanel } from "./BankChangePanel";
 import { MyCollaborations } from "./MyCollaborations";
 import { OrganizationPublishQueue } from "./OrganizationPublishQueue";
 import { OrganizationForm } from "./OrganizationForm";
@@ -84,6 +85,12 @@ export function MyOrganizations() {
       </main>
     );
   }
+
+  // Yêu cầu đổi tài khoản vừa được duyệt: tải lại để thấy tài khoản mới.
+  const reloadOrganizations = () =>
+    fetchMyOrganizations()
+      .then(setItems)
+      .catch(() => undefined);
 
   const saved = (updated: Organization) => {
     setItems((list) => list.map((item) => (item.id === updated.id ? updated : item)));
@@ -164,6 +171,9 @@ export function MyOrganizations() {
                     </button>
                   )}
                 </div>
+                {(organization.status === "verified" || organization.status === "suspended") && (
+                  <BankChangePanel organization={organization} onApproved={() => void reloadOrganizations()} />
+                )}
                 <OrganizationPublishQueue
                   campaigns={awaiting.filter((campaign) => campaign.organizationId === organization.id)}
                   suspended={organization.status === "suspended"}

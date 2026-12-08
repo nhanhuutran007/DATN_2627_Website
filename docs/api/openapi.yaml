@@ -2092,8 +2092,11 @@ paths:
       summary: Người đại diện sửa hồ sơ
       description: >-
         Đã xác minh/tạm ngưng: chỉ sửa thông tin giới thiệu, thông tin pháp lý (tên, loại, số giấy phép, nơi cấp, ảnh
-        giấy phép, chức vụ) bị khóa (400). Đang `needs_info`/`rejected`: lưu là gửi xét lại (về `pending`, audit
-        `organization.resubmit`).
+        giấy phép, chức vụ) bị khóa (400); tài khoản ngân hàng đã có thì đổi qua `POST /organizations/{id}/bank-change`.
+        Tài khoản ngân hàng, email và số điện thoại liên hệ chỉ người đại diện đổi được (cộng tác viên: 403). Đổi
+        email/điện thoại sau khi xác minh: báo về email cũ, ghi `contactChangedAt` (7 ngày sau mới gửi được yêu cầu đổi
+        tài khoản); bị chặn (409) khi đang có yêu cầu đổi tài khoản chờ duyệt. Đang `needs_info`/`rejected`: lưu là gửi
+        xét lại (về `pending`, audit `organization.resubmit`).
       security:
         - bearerAuth: []
       parameters:
@@ -2113,6 +2116,8 @@ paths:
                 $ref: "#/components/schemas/Organization"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Đổi liên hệ khi đang có yêu cầu đổi tài khoản chờ duyệt
   /admin/organizations:
     get:
       operationId: adminListOrganizations
@@ -2170,6 +2175,131 @@ paths:
           description: Thiếu lý do
         "409":
           description: Chuyển trạng thái không hợp lệ
+  /organizations/{id}/bank-change:
+    get:
+      operationId: getLatestOrganizationBankChange
+      summary: Yêu cầu đổi tài khoản ngân hàng gần nhất của tổ chức (người đại diện, admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Yêu cầu gần nhất (mọi trạng thái) hoặc null
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: "#/components/schemas/OrganizationBankChange"
+        "403":
+          description: Không phải người đại diện
+    post:
+      operationId: requestOrganizationBankChange
+      summary: Người đại diện yêu cầu đổi tài khoản ngân hàng của tổ chức đã xác minh
+      description: >-
+        Cần OTP (`X-Step-Up-Token`, purpose `organization_bank`). Chỉ người đại diện, tổ chức `verified` đã có tài khoản;
+        mỗi tổ chức một yêu cầu đang chờ. `documentUrl` là ảnh `organization_document` chính người đại diện tải lên
+        (văn bản đề nghị có dấu). Tài khoản tổ chức chưa đổi cho tới khi admin duyệt; trong lúc chờ các dự án của tổ chức
+        tạm khóa giải ngân. Audit `organization.bank_change.request`; báo người đại diện, admin và gửi email về email
+        liên hệ của tổ chức.
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bankName, bankAccountNumber, bankAccountName, documentUrl, reason]
+              properties:
+                bankName: { type: string, minLength: 2, maxLength: 100 }
+                bankAccountNumber: { type: string, pattern: "^\\d{6,19}$" }
+                bankAccountName: { type: string, minLength: 3, maxLength: 70 }
+                documentUrl: { type: string }
+                reason: { type: string, minLength: 10, maxLength: 1000 }
+      responses:
+        "201":
+          description: Đã gửi yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationBankChange"
+        "400":
+          description: Trùng tài khoản cũ, ảnh văn bản không hợp lệ hoặc tổ chức chưa có tài khoản
+        "403":
+          description: Không phải người đại diện hoặc thiếu OTP
+        "409":
+          description: >-
+            Tổ chức chưa xác minh / tạm ngưng, đã có yêu cầu chờ duyệt, hoặc email/điện thoại liên hệ vừa đổi
+            chưa đủ 7 ngày (`contactChangedAt`)
+    delete:
+      operationId: cancelOrganizationBankChange
+      summary: Người đại diện hủy yêu cầu đổi tài khoản đang chờ
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Đã hủy
+        "404":
+          description: Không có yêu cầu đang chờ
+        "409":
+          description: Admin vừa xử lý yêu cầu
+  /admin/organizations/bank-changes:
+    get:
+      operationId: adminListOrganizationBankChanges
+      summary: Hàng chờ yêu cầu đổi tài khoản ngân hàng của tổ chức
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected, cancelled], default: pending } }
+      responses:
+        "200":
+          description: Tối đa 100 yêu cầu (đang chờ thì cũ nhất trước)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrganizationBankChange"
+  /admin/organizations/bank-changes/{changeId}:
+    patch:
+      operationId: adminReviewOrganizationBankChange
+      summary: Admin duyệt hoặc từ chối yêu cầu đổi tài khoản ngân hàng
+      description: >-
+        Cần OTP (purpose `admin_organization_bank`). Từ chối bắt buộc `notes` ≥ 10 ký tự. Duyệt (tổ chức phải `verified`):
+        trong một giao dịch đổi tài khoản tổ chức và tài khoản nhận tiền của mọi dự án của tổ chức chưa giải ngân (dự án
+        đã giải ngân giữ nguyên). Admin không tự xét tổ chức mình đại diện (403). Audit `organization.bank_change.approve`
+        / `.reject`; báo người đại diện, người tạo các dự án bị đổi và email liên hệ của tổ chức.
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: changeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, rejected] }
+                notes: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Đã xử lý
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationBankChange"
+        "400":
+          description: Thiếu lý do từ chối
+        "409":
+          description: Yêu cầu đã được xử lý, hoặc tổ chức không còn ở trạng thái đã xác minh
   /support-contact:
     get:
       operationId: getSupportContact
@@ -4443,6 +4573,47 @@ components:
         logoUrl: { type: string, description: Ảnh `purpose=organization_logo` }
         documentUrl: { type: string, description: Ảnh giấy phép `purpose=organization_document` (chỉ người đại diện và admin thấy) }
         representativeTitle: { type: string, minLength: 2, maxLength: 100 }
+    OrganizationBankChange:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, approved, rejected, cancelled] }
+        organization:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            slug: { type: string }
+            name: { type: string }
+            email: { type: string }
+            phone: { type: string }
+            status: { type: string }
+            contactChangedAt: { type: string, format: date-time, nullable: true }
+        requester:
+          type: object
+          nullable: true
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            email: { type: string }
+        oldAccount:
+          type: object
+          nullable: true
+          properties:
+            bankName: { type: string }
+            bankAccountNumber: { type: string }
+            bankAccountName: { type: string }
+        newAccount:
+          type: object
+          properties:
+            bankName: { type: string }
+            bankAccountNumber: { type: string }
+            bankAccountName: { type: string }
+        documentUrl: { type: string }
+        reason: { type: string }
+        reviewNotes: { type: string, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        syncedCampaigns: { type: integer, description: Số dự án chưa giải ngân được chuyển sang tài khoản mới }
+        createdAt: { type: string, format: date-time }
     Organization:
       allOf:
         - $ref: "#/components/schemas/OrganizationInput"

@@ -37,6 +37,8 @@ const ACTION_LABELS: Record<StepUpPurpose, string> = {
   [StepUpPurpose.ADMIN_DISBURSE]: "giải ngân tiền gây quỹ cho chủ dự án",
   [StepUpPurpose.ACCOUNT_BANK]: "lưu hoặc đổi tài khoản ngân hàng của bạn",
   [StepUpPurpose.DELETE_ACCOUNT]: "xóa tài khoản Góp Mầm của bạn",
+  [StepUpPurpose.ORGANIZATION_BANK]: "gửi yêu cầu đổi tài khoản ngân hàng của tổ chức",
+  [StepUpPurpose.ADMIN_ORGANIZATION_BANK]: "duyệt đổi tài khoản ngân hàng của tổ chức",
 };
 
 type StepUpClaims = { sub: string; typ: "step_up"; purpose: StepUpPurpose };
