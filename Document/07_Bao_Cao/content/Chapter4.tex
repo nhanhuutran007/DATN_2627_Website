@@ -291,6 +291,38 @@ Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.
 
 Isolation Forest, phương án ban đầu, cho kết quả xấp xỉ đoán ngẫu nhiên: các giao dịch bất thường về mặt thống kê không trùng với giao dịch gian lận thật. Phương án này đã bị loại. Mô hình có giám sát tuy có ROC-AUC ở mức trung bình nhưng tập trung được gian lận vào nhóm rủi ro cao nhất gấp khoảng 2,6 lần ngẫu nhiên, đủ để giúp quản trị viên ưu tiên kiểm tra. Vì dữ liệu IEEE-CIS là giao dịch thẻ thương mại điện tử, khác hành vi ủng hộ, điểm mô hình chỉ chiếm 25\% điểm cuối và không bao giờ làm giảm điểm của luật nghiệp vụ.
 
+\subsubsection{Thử nghiệm mô hình rủi ro lúc duyệt chiến dịch}
+
+Mô hình phát hiện gian lận chỉ có tác dụng khi chiến dịch đã có giao dịch. Lúc quản trị viên duyệt hồ sơ, chưa có giao dịch nào nên điểm luật bằng 0, và phần 25\% của mô hình giao dịch không thể đưa hồ sơ lên mức cần xem. Để AI hỗ trợ được ở bước này, đề tài thử thêm một mô hình chấm bản thân chiến dịch, học từ nhãn ``bị đình chỉ'' (\emph{suspended}) trong bộ dữ liệu Kickstarter trên Kaggle \citep{kaggle_kickstarter}: đây là các dự án bị Kickstarter dừng vì vi phạm quy định, trong đó có lừa đảo và dự án không có thật. Bộ dữ liệu có 372.293 dự án, trong đó 1.845 dự án bị đình chỉ, tức khoảng 0,5\%. Mô hình dùng sáu thông tin có ngay lúc tạo chiến dịch giống mô hình dự đoán thành công, và hậu tố ``(Suspended)'' trong tên dự án được xóa trước khi đếm số từ để mô hình không đoán nhãn từ chính hậu tố này.
+
+Cách dùng mô hình được quy định trước khi huấn luyện. Chiến dịch nằm trong nhóm rủi ro nhất sẽ được nâng lên mức cảnh báo Vừa để quản trị viên xem kỹ, nhưng mô hình không bao giờ tự đưa lên mức Cao. Dữ liệu được chia theo thời gian thành tập huấn luyện, tập kiểm định và tập kiểm tra. Ngưỡng gắn cờ được chọn trên tập kiểm định, trong hai mức 1\% và 2\% chiến dịch rủi ro nhất. Mô hình chỉ được đưa vào hệ thống khi nhóm bị gắn cờ trên tập kiểm tra có tỷ lệ bị đình chỉ cao gấp ít nhất ba lần mặt bằng chung. Mức ba lần được chọn vì với nhãn hiếm như vậy, thấp hơn mức này thì gần như mọi cảnh báo đều là báo nhầm và quản trị viên sẽ mất lòng tin vào danh sách cảnh báo. Kết quả ở Bảng~\ref{tab:ket_qua_rui_ro_duyet}.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Kết quả thử nghiệm mô hình rủi ro lúc duyệt}
+    \label{tab:ket_qua_rui_ro_duyet}
+    \begin{tabularx}{\textwidth}{|Y|P{3.2cm}|P{3.2cm}|}
+        \hline
+        \textbf{Chỉ số} & \textbf{Tập kiểm định} & \textbf{Tập kiểm tra} \\
+        \hline
+        ROC-AUC của mô hình & 0,628 & 0,638 \\
+        \hline
+        ROC-AUC khi chỉ nhìn số tiền mục tiêu & -- & 0,516 \\
+        \hline
+        Gắn cờ 2\% rủi ro nhất: gấp bao nhiêu lần mặt bằng & 3,16 lần & \textbf{2,86 lần} \\
+        \hline
+        Gắn cờ 1\% rủi ro nhất: gấp bao nhiêu lần mặt bằng & 3,79 lần & 3,26 lần \\
+        \hline
+        Tỷ lệ dự án bị đình chỉ trong nhóm bị gắn cờ 2\% & 2,0\% & 1,9\% \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Trên tập kiểm định, mức 2\% đạt điều kiện nên được chọn. Sang tập kiểm tra, nhóm này chỉ còn cao gấp 2,86 lần mặt bằng: trong khoảng 50 chiến dịch bị nâng lên mức Vừa thì chỉ một chiến dịch thật sự bị đình chỉ. Mô hình vẫn tốt hơn cách chỉ nhìn số tiền mục tiêu, nhưng không đạt điều kiện đã đặt ra, nên \textbf{không được đưa vào hệ thống}. Phần cảnh báo lúc duyệt tiếp tục dựa trên các bước sàng lọc theo luật (Mục~\ref{sec:sang_loc}) và quyết định của quản trị viên. Mức 1\% trên tập kiểm tra có vượt ngưỡng, nhưng đề tài không đổi sang mức này vì đó là chọn ngưỡng theo kết quả của chính tập dùng để đánh giá, khiến con số báo cáo không còn khách quan.
+
+Phân tích mức quan trọng cho thấy tín hiệu gần như chỉ đến từ lĩnh vực của dự án, sau đó là số tiền mục tiêu; số từ của tên, tháng và thứ ra mắt không giúp ích. Điều này cho thấy giới hạn nằm ở dữ liệu đầu vào hơn là ở thuật toán: nhiều dự án bị đình chỉ vì hành vi trong lúc gây quỹ hoặc vì nội dung mô tả, những thông tin mà bộ dữ liệu không có. Hướng cải thiện là bổ sung đặc trưng từ nội dung chiến dịch và tích lũy các hồ sơ bị từ chối hoặc bị tạm dừng trên chính Góp Mầm để có nhãn phù hợp hơn với bối cảnh Việt Nam.
+
 \subsubsection{Mô hình gợi ý}
 
 Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 người quyên góp trên DonorsChoose, dự đoán lĩnh vực của lượt quyên góp kế tiếp trong sáu lĩnh vực, dữ liệu chia theo thời gian 80/20 (Bảng~\ref{tab:ket_qua_goi_y}).
