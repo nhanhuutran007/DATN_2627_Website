@@ -77,7 +77,7 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
   const rewardTiers = await loadRewardTiers(campaign.slug);
   const percent = campaignProgress(campaign);
   const remaining = campaign.target - campaign.raised;
-  const accepting = isPublishedStatus(campaign.apiStatus) && campaign.status === "Đang gây quỹ";
+  const accepting = isPublishedStatus(campaign.apiStatus) && campaign.status === "Đang gây quỹ" && !campaign.organizationSuspended;
   const backHref = `/du-an/${encodeURIComponent(campaign.slug)}`;
 
   return (
@@ -113,7 +113,9 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
                 </p>
               </div>
               <p>
-                {!accepting
+                {campaign.organizationSuspended
+                  ? t("Tổ chức thụ hưởng đang bị tạm ngưng nên dự án tạm dừng nhận ủng hộ.")
+                  : !accepting
                   ? t("Dự án hiện không nhận ủng hộ ({status}).", { status: t(campaign.status).toLowerCase() })
                   : remaining > 0
                     ? t("Còn {amount} để đạt mục tiêu. Cùng tạo đà cho dự án!", { amount: formatVndCompact(remaining) })

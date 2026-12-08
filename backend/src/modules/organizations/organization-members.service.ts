@@ -34,6 +34,7 @@ function permissionsOf(member: OrganizationMember): MemberPermissions {
     postUpdates: member.canPostUpdates,
     reportProgress: member.canReportProgress,
     manageRewards: member.canManageRewards,
+    createCampaigns: member.canCreateCampaigns,
   };
 }
 
@@ -43,6 +44,7 @@ function applyPermissions(member: Partial<OrganizationMember>, permissions: Memb
   member.canPostUpdates = pick(permissions.postUpdates, member.canPostUpdates);
   member.canReportProgress = pick(permissions.reportProgress, member.canReportProgress);
   member.canManageRewards = pick(permissions.manageRewards, member.canManageRewards);
+  member.canCreateCampaigns = pick(permissions.createCampaigns, member.canCreateCampaigns);
 }
 
 /**

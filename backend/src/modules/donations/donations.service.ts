@@ -28,6 +28,7 @@ import { AuditService } from "../../common/audit/audit.service";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { CampaignFollow } from "../follows/entities/campaign-follow.entity";
 import { NotificationType } from "../notifications/entities/notification.entity";
+import { type Organization, OrganizationStatus } from "../organizations/entities/organization.entity";
 import { donationGroupText, NotificationsService } from "../notifications/notifications.service";
 import { RewardTier } from "../rewards/entities/reward-tier.entity";
 import { RewardRecipient } from "./entities/reward-recipient.entity";
@@ -858,12 +859,17 @@ export class DonationsService {
 
     const campaign = await this.campaignRepo.findOne({
       where: { id: dto.campaignId },
+      relations: { organization: true },
     });
     if (!campaign) {
       throw new NotFoundException("Campaign not found");
     }
     if (campaign.status !== CampaignStatus.ACTIVE) {
       throw new ConflictException("Campaign is not accepting donations");
+    }
+    // Tổ chức thụ hưởng bị admin tạm ngưng: dừng nhận khoản mới cho tới khi tổ chức được xác minh lại.
+    if (campaign.organizationId && (campaign.organization as Organization | null | undefined)?.status === OrganizationStatus.SUSPENDED) {
+      throw new ConflictException("Tổ chức thụ hưởng đang bị tạm ngưng nên dự án tạm dừng nhận ủng hộ.");
     }
 
     const endDate = new Date(campaign.endDate);

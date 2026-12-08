@@ -58,6 +58,17 @@ const UNPUBLISHED_STATUSES = [
   CampaignStatus.APPROVED,
 ];
 
+/** Dự án cộng tác viên tạo mà người đại diện tổ chức theo dõi trong "Tổ chức của tôi". */
+const COLLABORATOR_QUEUE_STATUSES = [
+  CampaignStatus.DRAFT,
+  CampaignStatus.NEEDS_INFO,
+  CampaignStatus.REJECTED,
+  CampaignStatus.PENDING,
+  CampaignStatus.APPROVED,
+  CampaignStatus.ACTIVE,
+  CampaignStatus.PAUSED,
+];
+
 /** Thông tin liên hệ của một chiến dịch công khai (nút "Liên hệ"); trường rỗng = chưa công khai. */
 export type CampaignContact = {
   owner: { name: string; email: string | null; phone: string | null; address: string | null };
@@ -453,6 +464,15 @@ export class CampaignsService {
         "Only draft, rejected or needs-info campaigns can be edited before approval",
       );
     }
+    // Người đại diện sửa giúp dự án của cộng tác viên nhưng không đổi đơn vị thụ hưởng (vd. biến thành dự án cá nhân của cộng tác viên).
+    if (
+      dto.organizationId !== undefined &&
+      dto.organizationId !== campaign.organizationId &&
+      campaign.ownerId !== currentUser.id &&
+      currentUser.role !== UserRole.ADMIN
+    ) {
+      throw new ForbiddenException("Chỉ người tạo dự án mới đổi được đơn vị thụ hưởng.");
+    }
 
     if (dto.endDate) this.assertDraftDuration(dto.endDate);
     if (dto.description !== undefined) dto.description = sanitizeRichText(dto.description);
@@ -616,6 +636,7 @@ export class CampaignsService {
     if (campaign.status !== CampaignStatus.APPROVED) {
       throw new ConflictException("Chỉ phát hành được chiến dịch đã được duyệt và chưa phát hành");
     }
+    this.assertOrganizationNotSuspended(campaign);
 
     const now = new Date();
     // Chủ dự án chỉ chọn ngày kết thúc lúc tạo; duyệt lâu thì tự dời để giữ số ngày gây quỹ đã dự định.
@@ -672,6 +693,7 @@ export class CampaignsService {
     if (campaign.status !== CampaignStatus.APPROVED) {
       throw new ConflictException("Chỉ bật trang sắp ra mắt cho chiến dịch đã được duyệt và chưa phát hành");
     }
+    if (enabled) this.assertOrganizationNotSuspended(campaign);
     const prelaunchAt = enabled ? (campaign.prelaunchAt ?? new Date()) : null;
     const result = await this.campaignRepo.update({ id: campaign.id, status: CampaignStatus.APPROVED }, { prelaunchAt });
     if (!result.affected) throw new ConflictException("Chiến dịch vừa đổi trạng thái, vui lòng tải lại trang");
@@ -767,7 +789,7 @@ export class CampaignsService {
 
   async remove(id: string, currentUser: User): Promise<void> {
     const campaign = await this.findById(id);
-    this.assertCanManage(campaign, currentUser);
+    this.assertCanManage(campaign, currentUser, false);
     // Chỉ xóa được hồ sơ chưa từng công khai; chiến dịch đã phát hành có thể đã
     // nhận tiền nên phải kết thúc qua luồng kiểm duyệt (moderate → ended) để giữ sổ cái.
     if (!OWNER_EDITABLE_STATUSES.includes(campaign.status)) {
@@ -980,22 +1002,39 @@ export class CampaignsService {
     });
   }
 
-  /** Dự án đã duyệt của các tổ chức mình đại diện, do cộng tác viên tạo, đang chờ mình phát hành. */
-  async listAwaitingPublish(user: Pick<User, "id">): Promise<Campaign[]> {
+  /**
+   * Dự án của các tổ chức mình đại diện do cộng tác viên tạo (trừ dự án đã đóng/hủy): người đại diện xem,
+   * sửa hồ sơ trước khi duyệt, phát hành khi đã duyệt và quản lý khi đang gây quỹ.
+   */
+  async listCollaboratorCampaigns(user: Pick<User, "id">): Promise<Campaign[]> {
     return this.campaignRepo
       .createQueryBuilder("c")
       .innerJoinAndSelect("c.organization", "o")
       .leftJoinAndSelect("c.owner", "u")
-      .where("c.status = :status", { status: CampaignStatus.APPROVED })
+      .where("c.status IN (:...statuses)", { statuses: COLLABORATOR_QUEUE_STATUSES })
       .andWhere("o.representativeId = :userId", { userId: user.id })
       .andWhere("c.ownerId <> :userId", { userId: user.id })
       .orderBy("c.updatedAt", "DESC")
       .getMany();
   }
 
-  private assertCanManage(campaign: Campaign, user: User): void {
-    if (campaign.ownerId !== user.id && user.role !== UserRole.ADMIN) {
-      throw new ForbiddenException("You can only manage your own campaigns");
+  /**
+   * Chủ dự án, admin, và (trừ khi `allowRepresentative = false`) người đại diện của tổ chức thụ hưởng:
+   * người đại diện phát hành dự án mang danh tổ chức nên phải sửa/gửi duyệt được cả dự án cộng tác viên tạo.
+   */
+  private assertCanManage(campaign: Campaign, user: User, allowRepresentative = true): void {
+    if (campaign.ownerId === user.id || user.role === UserRole.ADMIN) return;
+    if (allowRepresentative && campaign.organizationId && this.publisherIdOf(campaign) === user.id) return;
+    throw new ForbiddenException("You can only manage your own campaigns");
+  }
+
+  /** Tổ chức bị tạm ngưng thì không đưa thêm dự án mang danh tổ chức ra công khai. */
+  private assertOrganizationNotSuspended(campaign: Campaign): void {
+    const organization = campaign.organization as Organization | null | undefined;
+    if (campaign.organizationId && organization?.status === OrganizationStatus.SUSPENDED) {
+      throw new ConflictException(
+        "Tổ chức đang bị tạm ngưng nhận gây quỹ nên chưa phát hành được dự án. Vui lòng liên hệ Góp Mầm.",
+      );
     }
   }
 }

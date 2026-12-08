@@ -13,7 +13,8 @@ const STRANGER = { id: "user-2", role: UserRole.USER } as any;
 const ADMIN = { id: "admin-1", role: UserRole.ADMIN } as any;
 const INPUT = { bankName: "Vietcombank", bankAccountNumber: "0123456789", bankAccountName: "NGUYEN VAN A" };
 
-const ORG = { id: "org-1", name: "Quỹ Sách", bankName: "BIDV", bankAccountNumber: "5555666677", bankAccountName: "QUY SACH" };
+const ORG = { id: "org-1", name: "Quỹ Sách", representativeId: "rep-1", bankName: "BIDV", bankAccountNumber: "5555666677", bankAccountName: "QUY SACH" };
+const REP = { id: "rep-1", role: UserRole.USER } as any;
 
 function setup(organizationId: string | null = null) {
   const rows = new Map<string, any>();
@@ -25,6 +26,7 @@ function setup(organizationId: string | null = null) {
       rows.set(row.campaignId, { ...row, updatedAt: new Date() });
       return row;
     },
+    delete: async ({ campaignId }: any) => ({ affected: rows.delete(campaignId) ? 1 : 0 }),
   };
   const campaignRepo: any = {
     findOne: async ({ where }: any) => (where.id === CAMPAIGN_ID ? { id: CAMPAIGN_ID, ownerId: OWNER.id, title: "Giếng nước", organizationId } : null),
@@ -76,5 +78,28 @@ describe("CampaignPayoutService", () => {
     await service.useOrganizationAccount(CAMPAIGN_ID, ORG, OWNER);
     equal(audit.entries.length, 1);
     await service.set(CAMPAIGN_ID, { bankName: "BIDV", bankAccountNumber: "5555666677", bankAccountName: "QUY SACH" }, OWNER);
+  });
+
+  it("người đại diện tổ chức xem được tài khoản nhận tiền của dự án tổ chức nhưng không tự đổi", async () => {
+    const { service } = setup(ORG.id);
+    await service.useOrganizationAccount(CAMPAIGN_ID, ORG, OWNER);
+    equal((await service.get(CAMPAIGN_ID, REP))?.bankAccountNumber, "5555666677");
+    await rejects(service.set(CAMPAIGN_ID, INPUT, REP), ForbiddenException);
+    // Dự án cá nhân: người đại diện của một tổ chức nào đó không xem được.
+    const personal = setup(null);
+    await personal.service.set(CAMPAIGN_ID, INPUT, OWNER);
+    await rejects(personal.service.get(CAMPAIGN_ID, REP), NotFoundException);
+  });
+
+  it("bỏ gắn tổ chức thì gỡ tài khoản của tổ chức, giữ nguyên tài khoản khác", async () => {
+    const { service, audit } = setup(null);
+    await service.useOrganizationAccount(CAMPAIGN_ID, ORG, OWNER);
+    await service.releaseOrganizationAccount(CAMPAIGN_ID, ORG.id, OWNER);
+    equal(await service.get(CAMPAIGN_ID, OWNER), null);
+    equal(audit.entries.at(-1)?.action, "campaign.payout.organization_removed");
+
+    await service.set(CAMPAIGN_ID, INPUT, OWNER);
+    await service.releaseOrganizationAccount(CAMPAIGN_ID, ORG.id, OWNER);
+    equal((await service.get(CAMPAIGN_ID, OWNER))?.bankAccountNumber, INPUT.bankAccountNumber);
   });
 });

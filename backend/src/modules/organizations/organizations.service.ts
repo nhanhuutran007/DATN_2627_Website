@@ -346,7 +346,7 @@ export class OrganizationsService {
 
   /**
    * Tổ chức nhận được chiến dịch gây quỹ: phải đã xác minh, đã khai báo tài khoản ngân hàng, và người tạo
-   * phải là người đại diện hoặc cộng tác viên đang hoạt động của tổ chức. Người ngoài không được lấy danh
+   * phải là người đại diện hoặc cộng tác viên đang hoạt động được giao quyền "Tạo dự án". Người ngoài không được lấy danh
    * nghĩa tổ chức để quyên góp. Trả về tổ chức (kèm tài khoản) để chiến dịch dùng đúng tài khoản đó.
    */
   async assertCanReceiveCampaigns(organizationId: string, user: Pick<User, "id">): Promise<Organization> {
@@ -354,9 +354,9 @@ export class OrganizationsService {
     if (!organization || organization.status !== OrganizationStatus.VERIFIED) {
       throw new BadRequestException("Tổ chức không tồn tại hoặc chưa được xác minh để nhận gây quỹ.");
     }
-    if (!(await this.isTeamMember(organization, user))) {
+    if (!(await this.canCreateCampaignsFor(organization, user))) {
       throw new ForbiddenException(
-        "Chỉ người đại diện và cộng tác viên của tổ chức mới được tạo dự án gây quỹ cho tổ chức này.",
+        "Chỉ người đại diện và cộng tác viên được giao quyền tạo dự án mới được tạo dự án gây quỹ cho tổ chức này.",
       );
     }
     if (!hasBankAccount(organization)) {
@@ -367,9 +367,9 @@ export class OrganizationsService {
     return organization;
   }
 
-  /** Tổ chức đã xác minh mà người dùng được tạo dự án cho (đại diện hoặc cộng tác viên đang hoạt động). */
+  /** Tổ chức đã xác minh mà người dùng được tạo dự án cho (đại diện hoặc cộng tác viên có quyền tạo dự án). */
   async listFundable(user: Pick<User, "id">): Promise<FundableOrganization[]> {
-    const memberOf = this.access ? await this.access.activeOrganizationIds(user.id) : [];
+    const memberOf = this.access ? await this.access.campaignCreatorOrganizationIds(user.id) : [];
     const rows = await this.organizationRepo.find({
       where: [
         { representativeId: user.id, status: OrganizationStatus.VERIFIED },
@@ -391,9 +391,10 @@ export class OrganizationsService {
     }));
   }
 
-  private async isTeamMember(organization: Organization, user: Pick<User, "id">): Promise<boolean> {
+  private async canCreateCampaignsFor(organization: Organization, user: Pick<User, "id">): Promise<boolean> {
     if (organization.representativeId === user.id) return true;
-    return !!this.access && !!(await this.access.activeMember(organization.id, user.id));
+    const member = this.access ? await this.access.activeMember(organization.id, user.id) : null;
+    return !!member?.canCreateCampaigns;
   }
 
   /**

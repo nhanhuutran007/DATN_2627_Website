@@ -880,9 +880,11 @@ paths:
       summary: Chủ dự án phát hành chiến dịch đã được duyệt
       description: >-
         `approved` → `active`, chỉ chủ dự án (admin duyệt nhưng không phát hành
-        thay). `startDate` = thời điểm phát hành; ngày kết thúc phải còn 7–60
-        ngày, có thể gửi `endDate` mới khi ngày cũ không còn hợp lệ. Trước khi
-        phát hành chiến dịch không công khai. Ghi audit `campaign.publish`.
+        thay); dự án gây quỹ cho tổ chức thì chỉ người đại diện tổ chức phát hành,
+        và bị chặn (409) khi tổ chức đang bị tạm ngưng. `startDate` = thời điểm
+        phát hành; ngày kết thúc phải còn 7–60 ngày, có thể gửi `endDate` mới khi
+        ngày cũ không còn hợp lệ. Trước khi phát hành chiến dịch không công khai.
+        Ghi audit `campaign.publish`.
       security:
         - bearerAuth: []
       parameters:
@@ -911,7 +913,30 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          description: Chiến dịch chưa được duyệt hoặc đã phát hành
+          description: Chiến dịch chưa được duyệt, đã phát hành, hoặc tổ chức thụ hưởng đang bị tạm ngưng
+  /campaigns/collaborator-campaigns:
+    get:
+      operationId: listCollaboratorCampaigns
+      summary: Người đại diện tổ chức xem dự án cộng tác viên tạo cho tổ chức
+      description: >-
+        Dự án của các tổ chức mình đại diện do cộng tác viên tạo, trạng thái
+        draft/needs_info/rejected/pending/approved/active/paused. Người đại diện
+        sửa và gửi duyệt được hồ sơ (không đổi đơn vị thụ hưởng, không xóa),
+        phát hành khi đã duyệt, quản lý bài cập nhật/tiến độ/mức quà/FAQ khi đang
+        gây quỹ. Thay cho `GET /campaigns/awaiting-publish` (chỉ trả dự án đã duyệt).
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Danh sách dự án (kèm `organization`, `owner`)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Campaign"
+        "401":
+          description: Chưa đăng nhập
   /campaigns/{id}/moderate:
     patch:
       operationId: moderateCampaign

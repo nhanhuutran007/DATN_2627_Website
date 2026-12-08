@@ -139,7 +139,7 @@ describe("Cộng tác viên tổ chức", () => {
     await rejects(service.invite(ORG, { email: "ad@x.vn", title: "TT", permissions: {} }, rep), NotFoundException);
     const view = await invite();
     equal(view.status, "pending");
-    deepEqual(view.permissions, { editProfile: false, postUpdates: true, reportProgress: false, manageRewards: false });
+    deepEqual(view.permissions, { editProfile: false, postUpdates: true, reportProgress: false, manageRewards: false, createCampaigns: false });
     equal(notifier.notified.at(-1)?.userId, COLLAB);
     await rejects(invite(), ConflictException);
   });
@@ -159,21 +159,21 @@ describe("Cộng tác viên tổ chức", () => {
     await rejects(service.accept(view.id, collab), ConflictException);
   });
 
-  it("không có quyền trên chiến dịch người ngoài gây quỹ cho tổ chức, kể cả người đại diện", async () => {
+  it("cộng tác viên không có quyền trên chiến dịch người ngoài gây quỹ cho tổ chức; người đại diện (người phát hành) thì có", async () => {
     const view = await invite({ postUpdates: true });
     await service.accept(view.id, collab);
     const outsiderCampaign = { ownerId: OUTSIDER, organizationId: ORG };
     equal(await access.canOnCampaign(outsiderCampaign, collab, OrgPermission.POST_UPDATES), false);
-    equal(await access.canOnCampaign(outsiderCampaign, rep, OrgPermission.POST_UPDATES), false);
+    equal(await access.canOnCampaign(outsiderCampaign, rep, OrgPermission.POST_UPDATES), true);
     equal(await access.canOnCampaign(outsiderCampaign, outsider, OrgPermission.POST_UPDATES), true);
     equal(await access.canOnCampaign(outsiderCampaign, makeUser(ADMIN, UserRole.ADMIN), OrgPermission.POST_UPDATES), true);
   });
 
-  it("chiến dịch cộng tác viên tạo không phải chiến dịch chung; tổ chức tạm ngưng thì cộng tác viên mất quyền", async () => {
+  it("chiến dịch cộng tác viên tạo: người đại diện quản lý được; tổ chức tạm ngưng thì cộng tác viên mất quyền, người đại diện vẫn báo cáo được", async () => {
     const view = await invite({ reportProgress: true });
     await service.accept(view.id, collab);
     const collabCampaign = { ownerId: COLLAB, organizationId: ORG };
-    equal(await access.canOnCampaign(collabCampaign, rep, OrgPermission.REPORT_PROGRESS), false);
+    equal(await access.canOnCampaign(collabCampaign, rep, OrgPermission.REPORT_PROGRESS), true);
     equal(await access.canOnCampaign(collabCampaign, collab, OrgPermission.REPORT_PROGRESS), true);
 
     const repCampaign = { ownerId: REP, organizationId: ORG };
@@ -183,7 +183,7 @@ describe("Cộng tác viên tổ chức", () => {
     equal(await access.canOnCampaign(repCampaign, rep, OrgPermission.REPORT_PROGRESS), true);
   });
 
-  it("chỉ người đại diện và cộng tác viên đang hoạt động được tạo chiến dịch cho tổ chức", async () => {
+  it("chỉ người đại diện và cộng tác viên đang hoạt động có quyền tạo dự án được tạo chiến dịch cho tổ chức", async () => {
     const { OrganizationsService } = await import("../src/modules/organizations/organizations.service");
     const orgService = new OrganizationsService(
       makeRepo([organization]) as never,
@@ -196,10 +196,15 @@ describe("Cộng tác viên tổ chức", () => {
     equal((await orgService.assertCanReceiveCampaigns(ORG, rep)).id, ORG);
     await rejects(orgService.assertCanReceiveCampaigns(ORG, outsider), ForbiddenException);
 
-    const view = await invite();
+    const view = await invite({ postUpdates: true });
     await rejects(orgService.assertCanReceiveCampaigns(ORG, collab), ForbiddenException);
     await service.accept(view.id, collab);
+    // Đang hoạt động nhưng chưa được giao quyền tạo dự án.
+    await rejects(orgService.assertCanReceiveCampaigns(ORG, collab), ForbiddenException);
+    deepEqual((await orgService.listFundable(collab)).map((o) => o.id), []);
+    await service.update(ORG, view.id, { permissions: { createCampaigns: true } }, rep);
     equal((await orgService.assertCanReceiveCampaigns(ORG, collab)).id, ORG);
+    deepEqual((await orgService.listFundable(collab)).map((o) => o.id), [ORG]);
 
     organization.bankAccountNumber = null;
     await rejects(orgService.assertCanReceiveCampaigns(ORG, rep), BadRequestException);
@@ -208,7 +213,7 @@ describe("Cộng tác viên tổ chức", () => {
   it("sửa quyền, từ chối lời mời, gỡ và tự rời", async () => {
     const view = await invite({ postUpdates: true });
     const updated = await service.update(ORG, view.id, { permissions: { manageRewards: true } }, rep);
-    deepEqual(updated.permissions, { editProfile: false, postUpdates: true, reportProgress: false, manageRewards: true });
+    deepEqual(updated.permissions, { editProfile: false, postUpdates: true, reportProgress: false, manageRewards: true, createCampaigns: false });
     await rejects(service.update(ORG, view.id, { title: "X" }, collab), ForbiddenException);
 
     await service.decline(view.id, collab);

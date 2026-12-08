@@ -11,7 +11,7 @@ import {
   fetchMyOrganizations,
   type Organization,
 } from "@/lib/api/organizations";
-import { fetchAwaitingPublish, type ApiCampaign } from "@/lib/api/campaigns";
+import { fetchCollaboratorCampaigns, type ApiCampaign } from "@/lib/api/campaigns";
 import { useAuthUser, useRedirectAdmin } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { MyCollaborations } from "./MyCollaborations";
@@ -40,10 +40,10 @@ export function MyOrganizations() {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [teamId, setTeamId] = useState<string | null>(null);
-  // Dự án cộng tác viên tạo đã được duyệt, chờ người đại diện phát hành; hiện trong thẻ của từng tổ chức.
+  // Dự án cộng tác viên tạo cho tổ chức (sửa, phát hành, quản lý); hiện trong thẻ của từng tổ chức.
   const [awaiting, setAwaiting] = useState<ApiCampaign[]>([]);
   const loadAwaiting = () =>
-    fetchAwaitingPublish()
+    fetchCollaboratorCampaigns()
       .then(setAwaiting)
       .catch(() => undefined);
   const [notice, setNotice] = useState(searchParams.get("da-gui") ? "Đã gửi hồ sơ. Quản trị viên sẽ xem xét và thông báo kết quả cho bạn." : "");
@@ -60,7 +60,7 @@ export function MyOrganizations() {
       .catch(() => {
         if (!cancelled) setState("error");
       });
-    fetchAwaitingPublish()
+    fetchCollaboratorCampaigns()
       .then((list) => {
         if (!cancelled) setAwaiting(list);
       })
@@ -166,6 +166,7 @@ export function MyOrganizations() {
                 </div>
                 <OrganizationPublishQueue
                   campaigns={awaiting.filter((campaign) => campaign.organizationId === organization.id)}
+                  suspended={organization.status === "suspended"}
                   onPublished={async (campaign) => {
                     setNotice(t("Đã phát hành “{title}”. Dự án đã hiện công khai và bắt đầu nhận ủng hộ.", { title: campaign.title }));
                     await loadAwaiting();

@@ -1,4 +1,4 @@
-import { equal, ok } from "node:assert/strict";
+import { equal, ok, rejects } from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
 import {
@@ -206,6 +206,22 @@ describe("DonationsService", () => {
         .catch((err) => {
           equal(err.status, 409);
         });
+    });
+
+    it("should refuse new donations while the beneficiary organization is suspended", async () => {
+      repos.campaignRepo.findOne = async () => ({
+        ...repos.mockCampaign,
+        status: CampaignStatus.ACTIVE,
+        organizationId: "44444444-4444-4444-8444-444444444444",
+        organization: { id: "44444444-4444-4444-8444-444444444444", status: "suspended" },
+      });
+      await rejects(
+        service.create(
+          { campaignId: "33333333-3333-3333-3333-333333333333", amount: 500000, paymentMethod: "wallet", idempotencyKey: "key-suspended" } as any,
+          makeUser(),
+        ),
+        (err: { status: number; message: string }) => err.status === 409 && err.message.includes("tạm ngưng"),
+      );
     });
 
     it("should throw ConflictException for an expired campaign", async () => {

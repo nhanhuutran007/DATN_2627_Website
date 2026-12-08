@@ -190,7 +190,9 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
   // Mục rủi ro hiện riêng (như "Risks and challenges" của Kickstarter), không nằm trong câu chuyện thu gọn.
   const storySections = campaign.storyHtml ? splitRisks(campaign.storyHtml) : null;
   const percent = campaignProgress(campaign);
-  const open = campaign.status === "Đang gây quỹ";
+  // Tổ chức thụ hưởng bị tạm ngưng: máy chủ không nhận khoản mới nên ẩn nút ủng hộ.
+  const open = campaign.status === "Đang gây quỹ" && !campaign.organizationSuspended;
+  const statusLabel = campaign.organizationSuspended && campaign.status === "Đang gây quỹ" ? "Tạm dừng nhận ủng hộ" : campaign.status;
   // Hồ sơ chưa công khai: các API theo dõi/lượt xem/sổ cái/bình luận/báo cáo trả 404.
   const published = publishedStatus;
   const plannedBudget = campaign.milestones.reduce((sum, milestone) => sum + milestone.budget, 0);
@@ -267,7 +269,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
         <div className="detail-hero-media">
           <figure className="detail-cover">
             <Image src={cover.src} alt={t(cover.alt)} fill priority sizes="(max-width: 960px) 100vw, 720px" unoptimized={!cover.illustrative} />
-            {!open && <span className="detail-cover-status">{t(campaign.status)}</span>}
+            {!open && <span className="detail-cover-status">{t(statusLabel)}</span>}
             {cover.illustrative && !campaign.videoUrl && <figcaption>{t("Ảnh minh họa theo lĩnh vực")}</figcaption>}
             {campaign.videoUrl && <CoverVideo url={campaign.videoUrl} title={campaign.title} />}
           </figure>
@@ -331,7 +333,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                     </>
                   ) : (
                     <>
-                      <p className="fund-stat-value">{t(campaign.status)}</p>
+                      <p className="fund-stat-value">{t(statusLabel)}</p>
                       <p className="fund-stat-label">{t("trạng thái gây quỹ")}</p>
                     </>
                   )}
@@ -346,6 +348,9 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                 </p>
               )}
             </div>
+            {campaign.organizationSuspended && published && (
+              <p className="hint" role="status">{t("Tổ chức thụ hưởng đang bị tạm ngưng nên dự án tạm dừng nhận ủng hộ.")}</p>
+            )}
             {open && published && (
               <div className="fund-actions">
                 <DonateLink className="button button-primary button-block button-lg" href={donateHref}>{t("Ủng hộ ngay")}</DonateLink>

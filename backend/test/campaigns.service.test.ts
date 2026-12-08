@@ -673,6 +673,26 @@ describe("CampaignsService", () => {
       equal(saved.status, CampaignStatus.ACTIVE);
     });
 
+    it("tổ chức bị tạm ngưng: người đại diện không phát hành, không bật trang sắp ra mắt được", async () => {
+      const REP_ID = "123e4567-e89b-12d3-a456-426614174888";
+      const campaign = {
+        ...createMockRepo().mockCampaign,
+        status: CampaignStatus.APPROVED,
+        endDate: new Date(Date.now() + 30 * DAY),
+        organizationId: "123e4567-e89b-12d3-a456-426614174999",
+        organization: { id: "123e4567-e89b-12d3-a456-426614174999", name: "Quỹ Sách", representativeId: REP_ID, status: "suspended" },
+      };
+      repo.findOne = async () => campaign;
+      repo.update = async (where: any) => ({ affected: where.status === campaign.status ? 1 : 0 });
+      const rep = makeUser(UserRole.USER, REP_ID);
+      await rejects(campaignsService.publish(ID, rep), (err: { status: number }) => err.status === 409);
+      await rejects(campaignsService.setPrelaunch(ID, rep, true), (err: { status: number }) => err.status === 409);
+      // Tắt trang sắp ra mắt vẫn được.
+      await campaignsService.setPrelaunch(ID, rep, false);
+      campaign.organization.status = "verified";
+      equal((await campaignsService.publish(ID, rep)).status, CampaignStatus.ACTIVE);
+    });
+
     it("chưa được duyệt thì không phát hành được", async () => {
       repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.PENDING });
       await rejects(campaignsService.publish(ID, makeUser()), (err: { status: number }) => err.status === 409);
@@ -690,6 +710,39 @@ describe("CampaignsService", () => {
       const newEnd = new Date(Date.now() + 45 * DAY);
       const saved = await campaignsService.publish(ID, makeUser(), newEnd.toISOString());
       equal(saved.endDate.getTime(), newEnd.getTime());
+    });
+  });
+
+  describe("người đại diện với dự án cộng tác viên tạo", () => {
+    const ID = "123e4567-e89b-12d3-a456-426614174000";
+    const REP_ID = "123e4567-e89b-12d3-a456-426614174888";
+    const ORG_ID = "123e4567-e89b-12d3-a456-426614174999";
+    function collaboratorDraft() {
+      const campaign = {
+        ...createMockRepo().mockCampaign,
+        status: CampaignStatus.DRAFT,
+        organizationId: ORG_ID,
+        organization: { id: ORG_ID, name: "Quỹ Sách", representativeId: REP_ID, status: "verified" },
+      };
+      repo.findOne = async () => campaign;
+      return campaign;
+    }
+
+    it("sửa được hồ sơ nhưng không đổi đơn vị thụ hưởng, không xóa được", async () => {
+      collaboratorDraft();
+      const rep = makeUser(UserRole.USER, REP_ID);
+      const saved = await campaignsService.update(ID, { title: "Tên mới do người đại diện sửa" } as any, rep);
+      equal(saved.title, "Tên mới do người đại diện sửa");
+      await rejects(campaignsService.update(ID, { organizationId: null } as any, rep), (err: { status: number }) => err.status === 403);
+      await rejects(campaignsService.remove(ID, rep), (err: { status: number }) => err.status === 403);
+    });
+
+    it("người đại diện tổ chức khác không sửa được", async () => {
+      collaboratorDraft();
+      await rejects(
+        campaignsService.update(ID, { title: "Không được" } as any, makeUser(UserRole.USER, "123e4567-e89b-12d3-a456-426614174777")),
+        (err: { status: number }) => err.status === 403,
+      );
     });
   });
 

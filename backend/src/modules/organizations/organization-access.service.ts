@@ -9,10 +9,12 @@ import { Organization, OrganizationStatus } from "./entities/organization.entity
 
 /**
  * Kiểm tra quyền dùng chung cho mọi module quản lý chiến dịch. Chủ chiến dịch và admin
- * luôn được phép. Ngoài ra, với chiến dịch của một tổ chức (không bị tạm ngưng) do chính
- * người đại diện tạo, cộng tác viên đang hoạt động có quyền nào thì làm được việc đó.
- * Cộng tác viên đang hoạt động cũng tạo được chiến dịch cho tổ chức (xem `assertCanReceiveCampaigns`);
- * chiến dịch đó thuộc về chính cộng tác viên, người ngoài tổ chức thì không tạo được.
+ * luôn được phép. Người đại diện tổ chức được làm mọi việc trên mọi chiến dịch của tổ chức,
+ * kể cả chiến dịch do cộng tác viên tạo (người đại diện là người phát hành và chịu trách nhiệm),
+ * và vẫn được khi tổ chức bị tạm ngưng để tiếp tục báo cáo tiến độ, chi tiêu.
+ * Với chiến dịch của tổ chức (không bị tạm ngưng) do chính người đại diện tạo, cộng tác viên
+ * đang hoạt động có quyền nào thì làm được việc đó. Cộng tác viên có quyền `createCampaigns` tạo
+ * được chiến dịch cho tổ chức (xem `assertCanReceiveCampaigns`); chiến dịch đó thuộc về chính họ.
  */
 @Injectable()
 export class OrganizationAccessService {
@@ -31,7 +33,9 @@ export class OrganizationAccessService {
     if (campaign.ownerId === user.id || user.role === UserRole.ADMIN) return true;
     if (!campaign.organizationId) return false;
     const organization = await this.organizationRepo.findOneBy({ id: campaign.organizationId });
-    if (!organization || organization.status === OrganizationStatus.SUSPENDED) return false;
+    if (!organization) return false;
+    if (organization.representativeId === user.id) return true;
+    if (organization.status === OrganizationStatus.SUSPENDED) return false;
     // Chỉ chiến dịch người đại diện tạo mới là chiến dịch chung của đội ngũ.
     if (organization.representativeId !== campaign.ownerId) return false;
     const member = await this.activeMember(organization.id, user.id);
@@ -63,6 +67,15 @@ export class OrganizationAccessService {
   /** Tổ chức mà người dùng đang là cộng tác viên (đã nhận lời mời). */
   async activeOrganizationIds(userId: string): Promise<string[]> {
     const rows = await this.memberRepo.find({ where: { userId, status: MemberStatus.ACTIVE }, select: { organizationId: true } });
+    return rows.map((row) => row.organizationId);
+  }
+
+  /** Tổ chức mà người dùng là cộng tác viên đang hoạt động có quyền tạo dự án. */
+  async campaignCreatorOrganizationIds(userId: string): Promise<string[]> {
+    const rows = await this.memberRepo.find({
+      where: { userId, status: MemberStatus.ACTIVE, canCreateCampaigns: true },
+      select: { organizationId: true },
+    });
     return rows.map((row) => row.organizationId);
   }
 }

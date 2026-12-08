@@ -210,9 +210,9 @@ export async function publishCampaign(id: string, endDate?: string): Promise<Api
   return api.post<ApiCampaign>(`/campaigns/${encodeURIComponent(id)}/publish`, endDate ? { endDate } : {});
 }
 
-/** Người đại diện tổ chức: dự án cộng tác viên tạo đã được duyệt, chờ mình phát hành. */
-export async function fetchAwaitingPublish(): Promise<ApiCampaign[]> {
-  return api.get<ApiCampaign[]>("/campaigns/awaiting-publish");
+/** Người đại diện tổ chức: dự án cộng tác viên tạo cho tổ chức (sửa trước khi duyệt, phát hành, quản lý). */
+export async function fetchCollaboratorCampaigns(): Promise<ApiCampaign[]> {
+  return api.get<ApiCampaign[]>("/campaigns/collaborator-campaigns");
 }
 
 export async function deleteCampaign(id: string): Promise<void> {
@@ -537,6 +537,7 @@ export function apiCampaignToView(api: ApiCampaign): Campaign {
       api.organization && api.organization.status === "verified"
         ? { slug: api.organization.slug, name: api.organization.name, logoUrl: api.organization.logoUrl ?? null }
         : null,
+    organizationSuspended: api.organization?.status === "suspended",
     latestUpdate: {
       date: formatDate(latestDate),
       title: firstMilestone?.title ?? "Chiến dịch vừa được tạo",

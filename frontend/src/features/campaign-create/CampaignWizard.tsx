@@ -333,6 +333,8 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
   // Chỉ gắn tổ chức khi đang chọn "Một tổ chức đã xác minh".
   const pickedOrganization = beneficiary === "organization" ? organization : null;
   const [editState, setEditState] = useState<EditState>(editId ? "loading" : "none");
+  // Người đại diện tổ chức sửa giúp dự án cộng tác viên tạo: giữ nguyên đơn vị thụ hưởng là tổ chức.
+  const [editingForOrganization, setEditingForOrganization] = useState(false);
   const [reviewNote, setReviewNote] = useState("");
   const userId = user?.id;
   // Tổ chức đã xác minh mình được tạo dự án cho (người đại diện hoặc cộng tác viên đang hoạt động).
@@ -409,11 +411,13 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
     Promise.all([fetchCampaign(editId), fetchManagedRewardTiers(editId), fetchPayoutAccount(editId).catch(() => null)])
       .then(([campaign, rewardTiers, payout]) => {
         if (cancelled) return;
-        if (campaign.ownerId !== userId || !EDITABLE_STATUSES.includes(campaign.status)) {
-          setError(t("Hồ sơ này không sửa được: chỉ sửa bản nháp, hồ sơ cần bổ sung hoặc bị từ chối của chính bạn."));
+        const asRepresentative = campaign.ownerId !== userId && campaign.organization?.representativeId === userId;
+        if ((campaign.ownerId !== userId && !asRepresentative) || !EDITABLE_STATUSES.includes(campaign.status)) {
+          setError(t("Hồ sơ này không sửa được: chỉ sửa bản nháp, hồ sơ cần bổ sung hoặc bị từ chối của chính bạn hoặc của cộng tác viên tổ chức bạn đại diện."));
           setEditState("error");
           return;
         }
+        setEditingForOrganization(asRepresentative);
         setDraft({
           title: campaign.title,
           category: campaign.category,
@@ -815,9 +819,13 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                 <>
                   <fieldset className="create-q">
                     <legend>{t("Bạn gây quỹ cho ai?")}</legend>
+                    {editingForOrganization && (
+                      <p className="hint">{t("Bạn đang sửa giúp dự án do cộng tác viên tạo cho tổ chức; đơn vị thụ hưởng giữ nguyên.")}</p>
+                    )}
                     <div className="create-beneficiary">
                       <button
                         type="button"
+                        disabled={editingForOrganization}
                         aria-pressed={beneficiary === "self"}
                         onClick={() => {
                           setBeneficiary("self");

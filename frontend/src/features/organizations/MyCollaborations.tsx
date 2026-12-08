@@ -140,6 +140,11 @@ export function MyCollaborations() {
                     {verified && (
                       <Link className="button button-outline button-sm" href={`/to-chuc/${item.organization.slug}`}>{t("Trang công khai")}</Link>
                     )}
+                    {permissions.createCampaigns && verified && (
+                      <Link className="button button-primary button-sm" href={`/tao-chien-dich?to-chuc=${encodeURIComponent(item.organization.slug)}`}>
+                        {t("Tạo dự án cho tổ chức")}
+                      </Link>
+                    )}
                     {permissions.editProfile && verified && (
                       <button
                         className="button button-ghost button-sm"

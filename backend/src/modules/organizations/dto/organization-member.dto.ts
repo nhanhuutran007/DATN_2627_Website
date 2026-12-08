@@ -21,6 +21,10 @@ export class MemberPermissionsDto {
   @IsOptional()
   @IsBoolean()
   manageRewards?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  createCampaigns?: boolean;
 }
 
 export class InviteMemberDto {

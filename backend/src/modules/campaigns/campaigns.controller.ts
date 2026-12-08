@@ -53,11 +53,11 @@ export class CampaignsController {
     return this.campaignsService.findAll(query, user.id);
   }
 
-  /** Người đại diện tổ chức: dự án cộng tác viên tạo đã được duyệt, chờ mình phát hành. */
-  @Get("awaiting-publish")
+  /** Người đại diện tổ chức: dự án cộng tác viên tạo cho tổ chức (sửa trước khi duyệt, phát hành, quản lý). */
+  @Get("collaborator-campaigns")
   @UseGuards(JwtAuthGuard)
-  awaitingPublish(@GetCurrentUser() user: User) {
-    return this.campaignsService.listAwaitingPublish(user);
+  collaboratorCampaigns(@GetCurrentUser() user: User) {
+    return this.campaignsService.listCollaboratorCampaigns(user);
   }
 
   /** Thống kê công khai toàn nền tảng (tính từ dữ liệu thật, không số mô phỏng). */
@@ -107,18 +107,21 @@ export class CampaignsController {
     const organization = dto.organizationId
       ? await this.organizationsService.assertCanReceiveCampaigns(dto.organizationId, user)
       : null;
+    const previousOrganizationId = dto.organizationId === null ? (await this.campaignsService.findById(id)).organizationId : null;
     const campaign = await this.campaignsService.update(id, dto, user);
     if (organization) await this.payoutService.useOrganizationAccount(campaign.id, organization, user);
+    // Bỏ gắn tổ chức: gỡ tài khoản của tổ chức để dự án cá nhân không nhận tiền vào tài khoản tổ chức.
+    if (previousOrganizationId) await this.payoutService.releaseOrganizationAccount(campaign.id, previousOrganizationId, user);
     return campaign;
   }
 
   @Post(":id/submit")
   @UseGuards(JwtAuthGuard, NonAdminGuard)
   async submit(@Param("id", ParseUUIDPipe) id: string, @GetCurrentUser() user: User) {
-    // Kiểm tra lại lúc gửi duyệt: chặn cả bản nháp cũ đã gắn tổ chức trước khi có quy tắc này,
-    // hoặc người tạo đã rời đội ngũ; đồng bộ tài khoản nhận tiền theo tài khoản hiện tại của tổ chức.
+    // Kiểm tra lại lúc gửi duyệt (người tạo hoặc người đại diện gửi): chặn bản nháp cũ đã gắn tổ chức trước khi có
+    // quy tắc này, người tạo đã rời đội ngũ/bị gỡ quyền tạo dự án; đồng bộ tài khoản nhận tiền theo tài khoản của tổ chức.
     const current = await this.campaignsService.findById(id);
-    if (current.organizationId && current.ownerId === user.id) {
+    if (current.organizationId) {
       const organization = await this.organizationsService.assertCanReceiveCampaigns(current.organizationId, user);
       await this.payoutService.useOrganizationAccount(id, organization, user);
     }

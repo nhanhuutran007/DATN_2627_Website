@@ -67,10 +67,10 @@ export class CampaignPayoutService {
     private readonly organizationRepo: Repository<Organization> | null = null,
   ) {}
 
-  /** Chủ dự án hoặc admin; `null` = chưa khai báo. */
+  /** Chủ dự án, admin hoặc người đại diện tổ chức thụ hưởng (xem trước khi phát hành); `null` = chưa khai báo. */
   async get(campaignId: string, viewer: Pick<User, "id" | "role">): Promise<PayoutAccountView | null> {
     const campaign = await this.getCampaign(campaignId);
-    if (campaign.ownerId !== viewer.id && viewer.role !== UserRole.ADMIN) {
+    if (campaign.ownerId !== viewer.id && viewer.role !== UserRole.ADMIN && !(await this.isRepresentative(campaign, viewer))) {
       throw new NotFoundException("Campaign not found");
     }
     const account = await this.payoutRepo.findOne({ where: { campaignId } });
@@ -195,10 +195,41 @@ export class CampaignPayoutService {
     });
   }
 
+  /**
+   * Dự án bỏ gắn tổ chức (chuyển thành dự án cá nhân): xóa tài khoản nhận tiền nếu đó là tài khoản của tổ chức
+   * cũ, để người tạo phải tự khai báo tài khoản của mình (kèm OTP) trước khi gửi duyệt.
+   */
+  async releaseOrganizationAccount(campaignId: string, organizationId: string, actor: Pick<User, "id">): Promise<void> {
+    const previous = await this.payoutRepo.findOne({ where: { campaignId } });
+    if (!previous || !this.organizationRepo) return;
+    const organization = await this.organizationRepo.findOneBy({ id: organizationId });
+    if (!organization?.bankName || !organization.bankAccountNumber || !organization.bankAccountName) return;
+    const orgAccount: PayoutAccountInput = {
+      bankName: organization.bankName,
+      bankAccountNumber: organization.bankAccountNumber,
+      bankAccountName: organization.bankAccountName,
+    };
+    if (!sameAccount(previous, orgAccount)) return;
+    await this.payoutRepo.delete({ campaignId });
+    await this.auditService.record({
+      userId: actor.id,
+      action: "campaign.payout.organization_removed",
+      entity: "campaign",
+      entityId: campaignId,
+      oldValues: { account: describe(previous), organization: organization.name },
+    });
+  }
+
   private async getCampaign(id: string): Promise<Campaign> {
     const campaign = await this.campaignRepo.findOne({ where: { id } });
     if (!campaign) throw new NotFoundException("Campaign not found");
     return campaign;
+  }
+
+  private async isRepresentative(campaign: Campaign, viewer: Pick<User, "id">): Promise<boolean> {
+    if (!campaign.organizationId || !this.organizationRepo) return false;
+    const organization = await this.organizationRepo.findOneBy({ id: campaign.organizationId });
+    return organization?.representativeId === viewer.id;
   }
 
   private toView(account: CampaignPayoutAccount): PayoutAccountView {

@@ -37,6 +37,8 @@ export type Campaign = {
   featured?: boolean;
   /** Trang "Sắp ra mắt": đã duyệt, chủ dự án bật trang này, chưa phát hành. */
   prelaunch?: boolean;
+  /** Tổ chức thụ hưởng đang bị admin tạm ngưng: dự án tạm dừng nhận ủng hộ. */
+  organizationSuspended?: boolean;
   /** Lý do chủ dự án tự hủy (chỉ có khi `apiStatus = cancelled`). */
   cancelReason?: string | null;
   image:

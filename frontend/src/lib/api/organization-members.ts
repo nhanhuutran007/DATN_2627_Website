@@ -6,6 +6,7 @@ export type MemberPermissions = {
   postUpdates: boolean;
   reportProgress: boolean;
   manageRewards: boolean;
+  createCampaigns: boolean;
 };
 
 export type PermissionKey = keyof MemberPermissions;
@@ -16,9 +17,10 @@ export const PERMISSIONS: { key: PermissionKey; label: string; hint: string }[] 
   { key: "postUpdates", label: "Đăng bài cập nhật", hint: "Viết, sửa, xóa bài “Cập nhật #N” trên chiến dịch của tổ chức" },
   { key: "reportProgress", label: "Báo cáo tiến độ & chi tiêu", hint: "Quản lý mốc, đăng báo cáo kèm chứng từ" },
   { key: "manageRewards", label: "Quản lý quà", hint: "Sửa mức quà, xem danh sách người nhận để gửi quà" },
+  { key: "createCampaigns", label: "Tạo dự án cho tổ chức", hint: "Tạo và gửi duyệt dự án mang danh tổ chức; người đại diện phát hành" },
 ];
 
-export const NO_PERMISSIONS: MemberPermissions = { editProfile: false, postUpdates: false, reportProgress: false, manageRewards: false };
+export const NO_PERMISSIONS: MemberPermissions = { editProfile: false, postUpdates: false, reportProgress: false, manageRewards: false, createCampaigns: false };
 
 export type OrganizationMember = {
   id: string;

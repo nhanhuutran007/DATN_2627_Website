@@ -20,6 +20,8 @@ export enum OrgPermission {
   REPORT_PROGRESS = "reportProgress",
   /** Quản lý mức quà và xem danh sách người nhận quà để gửi quà. */
   MANAGE_REWARDS = "manageRewards",
+  /** Tạo dự án gây quỹ mang danh tổ chức (dự án thuộc về cộng tác viên, người đại diện phát hành). */
+  CREATE_CAMPAIGNS = "createCampaigns",
 }
 
 export const ORG_PERMISSIONS = Object.values(OrgPermission);
@@ -30,6 +32,7 @@ export const PERMISSION_COLUMN: Record<OrgPermission, keyof OrganizationMember> 
   [OrgPermission.POST_UPDATES]: "canPostUpdates",
   [OrgPermission.REPORT_PROGRESS]: "canReportProgress",
   [OrgPermission.MANAGE_REWARDS]: "canManageRewards",
+  [OrgPermission.CREATE_CAMPAIGNS]: "canCreateCampaigns",
 };
 
 @Entity("organization_members")
@@ -70,6 +73,9 @@ export class OrganizationMember extends BaseEntity {
 
   @Column({ name: "can_manage_rewards", default: false })
   canManageRewards!: boolean;
+
+  @Column({ name: "can_create_campaigns", default: false })
+  canCreateCampaigns!: boolean;
 
   @Column({ name: "accepted_at", type: "datetime", nullable: true })
   acceptedAt?: Date | null;

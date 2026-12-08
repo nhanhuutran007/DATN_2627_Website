@@ -24,7 +24,7 @@ import { User } from "../src/modules/users/entities/user.entity";
 const DAY_MS = 86_400_000;
 const M = 1_000_000;
 
-type Perms = { profile?: boolean; posts?: boolean; progress?: boolean; rewards?: boolean };
+type Perms = { profile?: boolean; posts?: boolean; progress?: boolean; rewards?: boolean; campaigns?: boolean };
 
 type MemberSeed = {
   org: string;
@@ -83,15 +83,15 @@ const EXTRA_ORGANIZATION = {
 // Người đại diện (đã có từ seed gốc): Mầm Xanh = user3, Rừng ngập mặn = user4, Thầy thuốc = user5.
 // Chủ dự án của các chiến dịch tổ chức đều là cộng tác viên đang hoạt động, để quyền theo tổ chức có hiệu lực.
 const MEMBERS: MemberSeed[] = [
-  { org: "quy-hoc-bong-mam-xanh", email: "owner1@gopmam.com", title: "Điều phối dự án", status: MemberStatus.ACTIVE, perms: { posts: true, progress: true, rewards: true }, invitedDaysAgo: 150 },
+  { org: "quy-hoc-bong-mam-xanh", email: "owner1@gopmam.com", title: "Điều phối dự án", status: MemberStatus.ACTIVE, perms: { posts: true, progress: true, rewards: true, campaigns: true }, invitedDaysAgo: 150 },
   { org: "quy-hoc-bong-mam-xanh", email: "user1@gopmam.com", title: "Phụ trách truyền thông", status: MemberStatus.ACTIVE, perms: { profile: true, posts: true }, invitedDaysAgo: 90 },
   { org: "quy-hoc-bong-mam-xanh", email: "user8@gopmam.com", title: "Tình nguyện viên điều phối học bổng", status: MemberStatus.PENDING, perms: { posts: true }, invitedDaysAgo: 2 },
-  { org: "trung-tam-bao-ton-rung-ngap-man-cuu-long", email: "owner3@gopmam.com", title: "Kỹ sư hiện trường", status: MemberStatus.ACTIVE, perms: { posts: true, progress: true, rewards: true }, invitedDaysAgo: 40 },
+  { org: "trung-tam-bao-ton-rung-ngap-man-cuu-long", email: "owner3@gopmam.com", title: "Kỹ sư hiện trường", status: MemberStatus.ACTIVE, perms: { posts: true, progress: true, rewards: true, campaigns: true }, invitedDaysAgo: 40 },
   { org: "trung-tam-bao-ton-rung-ngap-man-cuu-long", email: "user2@gopmam.com", title: "Kế toán dự án", status: MemberStatus.ACTIVE, perms: { progress: true }, invitedDaysAgo: 35 },
-  { org: "hoi-thay-thuoc-tinh-nguyen-nghe-an", email: "owner1@gopmam.com", title: "Điều phối xe khám lưu động", status: MemberStatus.ACTIVE, perms: { posts: true, progress: true, rewards: true }, invitedDaysAgo: 65 },
+  { org: "hoi-thay-thuoc-tinh-nguyen-nghe-an", email: "owner1@gopmam.com", title: "Điều phối xe khám lưu động", status: MemberStatus.ACTIVE, perms: { posts: true, progress: true, rewards: true, campaigns: true }, invitedDaysAgo: 65 },
   { org: "hoi-thay-thuoc-tinh-nguyen-nghe-an", email: "user6@gopmam.com", title: "Thư ký hội", status: MemberStatus.ACTIVE, perms: { profile: true, posts: true }, invitedDaysAgo: 50 },
   { org: "hoi-thay-thuoc-tinh-nguyen-nghe-an", email: "user1@gopmam.com", title: "Tình nguyện viên hậu cần", status: MemberStatus.PENDING, perms: { rewards: true }, invitedDaysAgo: 1 },
-  { org: "trung-tam-ky-nang-song-huong-duong", email: "owner2@gopmam.com", title: "Quản lý chương trình", status: MemberStatus.ACTIVE, perms: { profile: true, posts: true, progress: true, rewards: true }, invitedDaysAgo: 28 },
+  { org: "trung-tam-ky-nang-song-huong-duong", email: "owner2@gopmam.com", title: "Quản lý chương trình", status: MemberStatus.ACTIVE, perms: { profile: true, posts: true, progress: true, rewards: true, campaigns: true }, invitedDaysAgo: 28 },
   { org: "trung-tam-ky-nang-song-huong-duong", email: "user3@gopmam.com", title: "Cố vấn tài chính", status: MemberStatus.ACTIVE, perms: { progress: true }, invitedDaysAgo: 20 },
 ];
 
@@ -251,6 +251,7 @@ export async function seedOrganizationExtras(dataSource: DataSource): Promise<vo
         canPostUpdates: !!row.perms.posts,
         canReportProgress: !!row.perms.progress,
         canManageRewards: !!row.perms.rewards,
+        canCreateCampaigns: !!row.perms.campaigns,
         acceptedAt: row.status === MemberStatus.ACTIVE ? at(Math.max(0, row.invitedDaysAgo - 1), 14) : null,
         createdAt: invitedAt,
         updatedAt: invitedAt,
