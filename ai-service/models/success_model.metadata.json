@@ -1,8 +1,8 @@
 {
-  "model_version": "2026.12-real.4",
-  "notebook_updated": "2026-12-03",
+  "model_version": "2026.12-real.5",
+  "notebook_updated": "2026-12-08",
   "feature_schema_version": "3.1.0",
-  "trained_at": "2026-12-03T10:55:25+00:00",
+  "trained_at": "2026-12-08T16:37:40+00:00",
   "features": [
     "ks_category_id",
     "goal_amount",
@@ -12,5 +12,5 @@
     "launch_weekday",
     "owner_campaign_count"
   ],
-  "best_model": "hist_gradient_boosting + trọng số chọn mẫu"
+  "best_model": "hist_gradient_boosting + trọng số chọn mẫu + ưu tiên dữ liệu gần đây"
 }

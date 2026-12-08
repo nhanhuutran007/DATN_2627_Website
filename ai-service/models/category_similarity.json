@@ -1,6 +1,6 @@
 {
-  "model_version": "2026.10-real.1",
-  "trained_at": "2026-10-27T08:22:03+00:00",
+  "model_version": "2026.12-real.5",
+  "trained_at": "2026-12-08T16:42:37+00:00",
   "source": "DonorsChoose.org (Kaggle hanselhansel/donorschoose) — cosine giữa lĩnh vực theo người quyên góp chung",
   "categories": [
     "Môi trường",

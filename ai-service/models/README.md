@@ -5,12 +5,12 @@ Thiếu file nào thì dịch vụ không lỗi mà lùi về phương án dự 
 
 | File | Dùng cho | Nguồn |
 |------|----------|-------|
-| `success_model.pkl` + `success_features.json` + `success_model.metadata.json` | Dự đoán khả năng thành công (`2026.12-real.4`, 03/12/2026: HistGradientBoosting, 15 nhóm lĩnh vực, 7 đặc trưng gồm số dự án của chủ — xem dưới) | Kickstarter (Web Robots 2009–2026) |
+| `success_model.pkl` + `success_features.json` + `success_model.metadata.json` | Dự đoán khả năng thành công (`2026.12-real.5`, 08/12/2026 — huấn luyện lại đúng cấu hình `real.4`, kết quả trùng khớp: HistGradientBoosting, 15 nhóm lĩnh vực, 7 đặc trưng gồm số dự án của chủ — xem dưới) | Kickstarter (Web Robots 2009–2026) |
 | `success_metrics.json`, `success_diagnostics.png` | Số liệu đánh giá, biểu đồ hiệu chỉnh | Kickstarter |
-| `webrobots_comparison.json` | So sánh các cấu hình mục 2b với bản chỉ Kaggle trên cùng tập kiểm tra, hệ số bù dự án thất bại | Kickstarter (Web Robots + Kaggle) |
-| `fraud_classifier.pkl` + `fraud_score_reference.json` | Phát hiện rủi ro (`2026.10-real.1`; HistGradientBoosting có giám sát, điểm quy về phân vị) | IEEE-CIS Fraud Detection (Kaggle) |
+| `webrobots_comparison.json` | So sánh các cấu hình (notebook `real.4`) với bản chỉ Kaggle trên cùng tập kiểm tra, hệ số bù dự án thất bại | Kickstarter (Web Robots + Kaggle) |
+| `fraud_classifier.pkl` + `fraud_score_reference.json` | Phát hiện rủi ro (`2026.12-real.5`, huấn luyện lại 08/12/2026, dự đoán trùng bản `2026.10-real.1`; HistGradientBoosting có giám sát, điểm quy về phân vị) | IEEE-CIS Fraud Detection (Kaggle) |
 | `fraud_metrics.json` | Số liệu đánh giá mô hình rủi ro | IEEE-CIS |
-| `campaign_risk_model.pkl` + `campaign_risk_features.json` + `campaign_risk_reference.json` + `campaign_risk_metrics.json` | Rủi ro lúc duyệt: chiến dịch giống các dự án từng bị Kickstarter đình chỉ (`2026.12-susp.1`, **chưa huấn luyện** — chạy mục 3b notebook; thiếu file thì bỏ qua) | Kickstarter (Kaggle, nhãn `suspended`) |
+| `campaign_risk_model.pkl` + `campaign_risk_features.json` + `campaign_risk_reference.json` + `campaign_risk_metrics.json` | Rủi ro lúc duyệt: chiến dịch giống các dự án từng bị Kickstarter đình chỉ (`2026.12-susp.2`, 08/12/2026: **chưa đạt điều kiện xuất**, chỉ có `campaign_risk_metrics.json` — xem mục dưới; thiếu file `.pkl` thì bỏ qua) | Kickstarter (Kaggle, nhãn `suspended`) |
 | `category_similarity.json` + `recommender_metrics.json` | Độ tương đồng giữa lĩnh vực cho gợi ý, số liệu đánh giá | DonorsChoose (Kaggle) |
 | `education_success_model.pkl` + `education_success_features.json` + `education_success_metrics.json` (+ `.metadata.json`, `education_diagnostics.png`) | Dự đoán riêng cho lĩnh vực Giáo dục (`2026.12-edu.3`) — chỉ dùng khi metrics ghi `recommended: true`; thiếu file thì Giáo dục dùng mô hình chung | DonorsChoose (Kaggle, notebook mục 5) |
 
@@ -44,7 +44,7 @@ cũ, cùng thuật toán và cách chia: 0,685 → **+0,023**), PR-AUC 0,605, Br
 `duration_days` −0,109), `launch_month` −0,014, `launch_weekday` −0,011 — tên chiến dịch đủ ý đóng
 góp chính, tháng/thứ chỉ phụ.
 
-### Bản `2026.12-real.4` (đang dùng, huấn luyện 03/12/2026)
+### Bản `2026.12-real.4` (huấn luyện 03/12/2026; `2026.12-real.5` ngày 08/12 là cùng cấu hình học lại, dự đoán trùng khớp)
 
 Dữ liệu: Kickstarter của Web Robots, 10 đợt thu thập (đợt lớn nhất mỗi năm 2018–2026), gộp theo
 id còn 334.567 dự án đã có kết quả (2009-04 → 2026-11). Nhãn khớp bộ Kaggle 99,999% trên phần trùng.
@@ -284,14 +284,31 @@ số ngày, số từ của tên, tháng, thứ), học từ nhãn `state = susp
 - Backend gửi thêm `goal_amount`, `duration_days`, `name_words`, `launch_month`,
   `launch_weekday`, `category_id` và `category_name` khi quét chiến dịch; các trường này không
   hiện trong `evidences`, thay vào đó là `suspension_risk_percentile`.
-- Xác suất đổi thành phân vị như mô hình IEEE-CIS; hai mô hình lấy **giá trị cao hơn** rồi vẫn
-  chỉ chiếm 25% điểm (`max(0,75 × luật + 0,25 × mô hình, luật)`), nên một mình mô hình không tạo
-  được cảnh báo. Ở nhóm 10% cao nhất, cảnh báo có lý do `ML_SUSPENSION_PATTERN`.
-- Notebook chỉ xuất file mô hình khi ROC-AUC test ≥ 0,60 **và** hơn mốc "chỉ nhìn mục tiêu";
-  nếu không chỉ có `campaign_risk_metrics.json` (`adopted: false`). Thiếu file thì `/health`
-  báo `suspension_risk.loaded = false` nhưng vẫn `ready` (mô hình không bắt buộc).
+- Xác suất đổi thành phân vị (bảng phân vị lấy từ tập valid); hai mô hình lấy **giá trị cao
+  hơn** và chiếm 25% điểm (`max(0,75 × luật + 0,25 × mô hình, luật)`). Lúc duyệt chưa có giao
+  dịch nên điểm luật bằng 0 và phần 25% không bao giờ chạm mức Vừa (0,35): với công thức đó mô
+  hình không đóng góp gì. Từ `2026.12-susp.2`, chiến dịch có phân vị ≥ `alert_percentile` (ghi
+  trong `campaign_risk_metrics.json`, mặc định 0,99) được nâng lên **mức Vừa** kèm lý do
+  `ML_SUSPENSION_PATTERN`; mô hình không bao giờ tự đẩy lên mức Cao.
+- `alert_percentile` chọn trên tập valid: gắn cờ 1% hoặc 2% chiến dịch rủi ro nhất, lấy mức rộng
+  nhất mà nhóm bị gắn cờ có tỷ lệ bị đình chỉ ≥ 3 lần mặt bằng. `system_contribution_test` trong
+  metrics so "chỉ luật" (0 chiến dịch bị gắn cờ lúc duyệt) với "luật + mô hình" trên tập test.
+- Notebook chỉ xuất file mô hình khi ROC-AUC test ≥ 0,60, hơn mốc "chỉ nhìn mục tiêu" **và**
+  nhóm bị gắn cờ trên test vẫn có lift ≥ 3; nếu không chỉ có `campaign_risk_metrics.json`
+  (`adopted: false`). Thiếu file thì `/health` báo `suspension_risk.loaded = false` nhưng vẫn
+  `ready` (mô hình không bắt buộc).
 - Giới hạn: "bị đình chỉ" ≠ "lừa đảo"; nhiều dự án bị đình chỉ vì hành vi trong lúc gây quỹ mà
   thông tin lúc ra mắt không thấy; dữ liệu Kickstarter 2009–2018, chủ yếu ở Mỹ.
+
+**Kết quả `2026.12-susp.2` (08/12/2026) — chưa xuất mô hình.** 372.293 dự án Kaggle, 1.845 bị
+đình chỉ (0,50%); chia 70/10/20 theo thời gian. ROC-AUC test 0,638 (valid 0,628; chỉ nhìn mục tiêu
+0,516), kiểm định chéo 0,589 ± 0,031. Lĩnh vực là tín hiệu chính (giảm ROC-AUC 0,12 khi xáo trộn),
+tiếp theo là mục tiêu (0,026); số từ của tên, tháng, thứ không giúp. Trên valid, gắn cờ 2% chiến
+dịch đạt lift 3,16× (1%: 3,79×) nên chọn `alert_percentile` 0,98. Trên test, nhóm 2% này chỉ còn
+lift **2,86×** (18,5/1.000 chiến dịch lên mức Vừa, 1,9% trong số đó bị đình chỉ thật, bắt được 5,3%
+tổng số dự án bị đình chỉ) — dưới ngưỡng 3× nên notebook không xuất `.pkl`; ai-service chạy như
+trước (chỉ luật). Nếu muốn bật, phương án thận trọng là gắn cờ 1% (test lift 3,26×), nhưng ngưỡng
+phải chọn lại trên valid chứ không chọn theo test.
 
 ## Phương án dự phòng
 

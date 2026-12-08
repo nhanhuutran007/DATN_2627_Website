@@ -1,7 +1,7 @@
 {
-  "model_version": "2026.10-real.1",
+  "model_version": "2026.12-real.5",
   "model": "hist_gradient_boosting (có giám sát)",
-  "trained_at": "2026-10-27T08:19:55+00:00",
+  "trained_at": "2026-12-08T16:38:51+00:00",
   "risk_output": "phân vị rủi ro so với phân phối điểm tập train (fraud_score_reference.json)",
   "rows": 590540,
   "known_anomalies": 20663,
@@ -40,19 +40,10 @@
   },
   "rejected_alternatives": {
     "isolation_forest": {
-      "roc_auc": 0.4912404269663705,
-      "pr_auc": 0.032747156769025516,
-      "pr_auc_random_baseline": 0.034409184813899145,
-      "top_1pct": {
-        "precision": 0.0,
-        "lift": 0.0,
-        "recall": 0.0
-      },
-      "top_5pct": {
-        "precision": 0.031837425910245555,
-        "lift": 0.9252595224919493,
-        "recall": 0.04625984251968504
-      },
+      "measured_in": "2026.10-real.1",
+      "roc_auc": 0.4912,
+      "pr_auc": 0.0327,
+      "pr_auc_random_baseline": 0.0344,
       "reason": "Không giám sát, xấp xỉ ngẫu nhiên trên dữ liệu thật: bất thường thống kê không trùng với gian lận."
     }
   },
