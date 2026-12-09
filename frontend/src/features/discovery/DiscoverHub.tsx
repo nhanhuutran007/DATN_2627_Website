@@ -50,7 +50,8 @@ export async function DiscoverHub() {
   return (
     <>
       <section className="container discover-hero" aria-labelledby="discover-title">
-        <h1 id="discover-title">{t("Khám phá dự án theo lĩnh vực")}</h1>
+        {/* Giữ "dự án" trên cùng một dòng để tiêu đề ngắt thành "Khám phá dự án / theo lĩnh vực". */}
+        <h1 id="discover-title">{t("Khám phá dự án theo lĩnh vực").replace("dự án", "dự\u00a0án")}</h1>
         <p>
           {t("Cộng đồng đang gây quỹ cho những điều họ tâm huyết. Mọi dự án ở đây đều đã được quản trị viên duyệt trước khi công khai.")}
         </p>

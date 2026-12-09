@@ -2199,7 +2199,7 @@ export function AdminDashboard() {
                   [t("Tổng"), overview.users.total, DEFAULT_USER_FILTERS],
                   [t("Hoạt động"), overview.users.active, { ...DEFAULT_USER_FILTERS, status: "active" }],
                   [t("Bị khóa"), overview.users.banned, { ...DEFAULT_USER_FILTERS, status: "banned" }],
-                  [t("Người tạo dự án"), overview.users.creators, { ...DEFAULT_USER_FILTERS, creator: "verified" }],
+                  [t("Đã xác minh người tạo"), overview.users.creators, { ...DEFAULT_USER_FILTERS, creator: "verified" }],
                 ] as [string, number, UserFilters][]).map(([label, count, filters]) => {
                   const active =
                     filters.role === userFilter.role && filters.status === userFilter.status && filters.creator === userFilter.creator && !userFilter.q;

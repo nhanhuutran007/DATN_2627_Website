@@ -45,7 +45,8 @@ export const USER_ROLE_LABEL: Record<AdminUser["role"], string> = {
 /** Nhãn loại tài khoản: quản trị, hoặc theo xác minh người tạo (không còn vai trò "chủ dự án" tự khai). */
 export function accountKindLabel(user: Pick<AdminUser, "role" | "creatorVerifiedAt">): string {
   if (user.role === "admin") return "Quản trị";
-  return user.creatorVerifiedAt ? "Người tạo dự án" : "Người ủng hộ";
+  // Xác minh người tạo chỉ là điều kiện gửi duyệt, không phải vai trò: người chưa có dự án vẫn có thể đã xác minh.
+  return user.creatorVerifiedAt ? "Thành viên · đã xác minh người tạo" : "Thành viên";
 }
 
 export const RISK_LEVEL_LABEL: Record<AdminRiskAlert["level"], string> = {
