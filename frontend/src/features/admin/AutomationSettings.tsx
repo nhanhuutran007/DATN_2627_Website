@@ -32,6 +32,8 @@ function autoReviewText(result: AutoReviewResult, t: Translator): string {
   return result.failed > 0 ? t("{text} {failed} hồ sơ chưa chấm được, hãy kiểm tra lại sau.", { text, failed: result.failed }) : text;
 }
 
+const NOTICE_TIMEOUT_MS = 6000;
+
 function useAutomationSettings(onAutoApproved?: () => void) {
   const t = useT();
   const [settings, setSettings] = useState<AutomationSettings | null>(null);
@@ -47,6 +49,13 @@ function useAutomationSettings(onAutoApproved?: () => void) {
       active = false;
     };
   }, [t]);
+
+  // Thông báo thành công tự tắt sau vài giây (như thông báo thao tác ở AdminDashboard); lỗi giữ lại để đọc
+  useEffect(() => {
+    if (notice?.tone !== "ok") return;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const save = async (patch: Partial<Omit<AutomationSettings, "updatedAt">>, success: string) => {
     setBusy(true);
