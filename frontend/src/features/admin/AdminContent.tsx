@@ -13,6 +13,7 @@ import { createCategory, fetchAdminCategories, reorderCategories, updateCategory
 import { ACCEPTED_IMAGE_TYPES, uploadImage, validateImageFile } from "@/lib/api/media";
 import { categoryCover, categoryIcon } from "@/lib/covers";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
@@ -43,6 +44,7 @@ export function CategoryManager({ onShowCampaigns }: { onShowCampaigns?: (catego
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  useAutoDismiss(notice, () => setNotice(null));
   const fileInput = useRef<HTMLInputElement>(null);
   const [imageTarget, setImageTarget] = useState<AdminCategory | null>(null);
 
@@ -330,6 +332,7 @@ export function StatsExport() {
   const [to, setTo] = useState(today);
   const [busy, setBusy] = useState<"campaigns" | "daily" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useAutoDismiss(error, () => setError(null));
 
   const download = async (kind: "campaigns" | "daily") => {
     setBusy(kind);

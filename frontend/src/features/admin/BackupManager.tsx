@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { downloadBackup, fetchBackupStatus, restoreBackup, type BackupStatus, type RestoreBackupResult } from "@/lib/api/admin";
 import { useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translate";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 /** Phải khớp `RESTORE_CONFIRMATION` ở backend. */
 const RESTORE_CONFIRMATION = "KHÔI PHỤC";
@@ -59,13 +60,16 @@ export function BackupManager() {
   const [checkedAt, setCheckedAt] = useState(0);
   const [busy, setBusy] = useState<"export" | "restore" | null>(null);
   const [exportNotice, setExportNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  useAutoDismiss(exportNotice, () => setExportNotice(null));
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<BackupPreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  useAutoDismiss(previewError, () => setPreviewError(null));
   const [backupFirst, setBackupFirst] = useState(true);
   const [confirm, setConfirm] = useState("");
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  useAutoDismiss(restoreError, () => setRestoreError(null));
   const [restored, setRestored] = useState<RestoreBackupResult | null>(null);
 
   const loadStatus = useCallback(() => {

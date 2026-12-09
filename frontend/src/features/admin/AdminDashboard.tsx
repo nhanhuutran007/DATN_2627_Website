@@ -93,6 +93,7 @@ import { formatCurrency } from "@/lib/data/campaigns";
 import { paymentMethodLabel } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translate";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 const DONATION_STATUS_LABEL: Record<AdminDonation["status"], string> = {
   pending: "Chờ xử lý",
@@ -299,7 +300,6 @@ const RISK_METHOD_TEXT: Record<AdminRiskAlert["method"], string> = {
 };
 
 const NARROW_QUERY = "(max-width: 960px)";
-const NOTICE_TIMEOUT_MS = 6000;
 
 type Paging = { page: number; total: number };
 
@@ -445,12 +445,8 @@ export function AdminDashboard() {
   const showActionError = (err: unknown, fallback: string) =>
     setNotice({ tone: "error", text: err instanceof Error ? err.message : fallback });
 
-  // Thông báo kết quả thao tác tự tắt sau vài giây và không mang sang mục khác
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), NOTICE_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  // Thông báo kết quả thao tác tự tắt sau 5 giây và không mang sang mục khác
+  useAutoDismiss(notice, () => setNotice(null));
 
   const [noticeView, setNoticeView] = useState(view);
   if (noticeView !== view) {

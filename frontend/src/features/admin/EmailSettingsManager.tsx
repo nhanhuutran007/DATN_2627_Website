@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/emailSettings";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
@@ -59,6 +60,7 @@ export function EmailSettingsManager() {
   const [busy, setBusy] = useState(false);
   // Chỉ báo khi lưu lỗi: công tắc đã tự cho thấy trạng thái mới nên không cần thông báo "đã bật/tắt".
   const [saveError, setSaveError] = useState("");
+  useAutoDismiss(saveError, () => setSaveError(""));
 
   useEffect(() => {
     let active = true;

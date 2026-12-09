@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
 import { fetchSupportContact, updateSupportContact, type SupportContact } from "@/lib/api/support";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 type Draft = Omit<SupportContact, "updatedAt">;
 
@@ -28,7 +29,9 @@ export function SupportContactManager() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useAutoDismiss(error, () => setError(""));
   const [notice, setNotice] = useState("");
+  useAutoDismiss(notice, () => setNotice(""));
 
   useEffect(() => {
     let active = true;

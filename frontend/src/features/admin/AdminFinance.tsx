@@ -28,6 +28,7 @@ import {
 } from "@/lib/api/finance";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 /** Ngày theo lịch địa phương dạng yyyy-mm-dd (toISOString lệch ngày trước 7h sáng giờ VN). */
 const isoDay = (date: Date) =>
@@ -95,11 +96,13 @@ export function AdminFinance({ view, onChanged }: { view: "refunds" | "reconcili
   const [reportPage, setReportPage] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  useAutoDismiss(notice, () => setNotice(null));
 
   const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 30 * 86_400_000)));
   const [to, setTo] = useState(() => isoDay(new Date()));
   const [report, setReport] = useState<ReconciliationReport | null>(null);
   const [reportError, setReportError] = useState<string | null>(null);
+  useAutoDismiss(reportError, () => setReportError(null));
 
   const loadRefunds = useCallback(async (filters: RefundFilters, page: number) => {
     const minAmount = amountParam(filters.minAmount);

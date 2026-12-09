@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api";
 import { disburseCampaign, fetchDisbursements, type DisbursementRow, type DisbursementState } from "@/lib/api/finance";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 const STATE_LABEL: Record<DisbursementState, { label: string; tone: string }> = {
   ready: { label: "Chờ giải ngân", tone: "pending" },
@@ -40,6 +41,7 @@ export function AdminDisbursements() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  useAutoDismiss(notice, () => setNotice(null));
 
   const load = useCallback(async (next: DisbursementState | "") => {
     setLoading(true);

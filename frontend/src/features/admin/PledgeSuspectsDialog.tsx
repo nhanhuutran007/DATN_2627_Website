@@ -8,6 +8,7 @@ import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type Ple
 import { formatDateTime, formatDay, formatVnd } from "@/lib/format";
 import { riskReasonText } from "@/features/admin/riskReasons";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 const SIGNAL_LABEL: Record<PledgeSuspectSignal, string> = {
   shared_ip_owner: "Chung IP với chủ dự án",
@@ -44,6 +45,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  useAutoDismiss(message, () => setMessage(null));
 
   useEffect(() => {
     const element = ref.current;

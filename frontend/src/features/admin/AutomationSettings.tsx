@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/automation";
 import { useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translate";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
@@ -31,8 +32,6 @@ function autoReviewText(result: AutoReviewResult, t: Translator): string {
       : t("Đã chấm lại {screened} hồ sơ đang chờ, chưa có hồ sơ nào đủ điều kiện tự duyệt.", { screened: result.screened });
   return result.failed > 0 ? t("{text} {failed} hồ sơ chưa chấm được, hãy kiểm tra lại sau.", { text, failed: result.failed }) : text;
 }
-
-const NOTICE_TIMEOUT_MS = 6000;
 
 function useAutomationSettings(onAutoApproved?: () => void) {
   const t = useT();
@@ -50,12 +49,8 @@ function useAutomationSettings(onAutoApproved?: () => void) {
     };
   }, [t]);
 
-  // Thông báo thành công tự tắt sau vài giây (như thông báo thao tác ở AdminDashboard); lỗi giữ lại để đọc
-  useEffect(() => {
-    if (notice?.tone !== "ok") return;
-    const timer = window.setTimeout(() => setNotice(null), NOTICE_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  // Thông báo kết quả (thành công hay thất bại) tự tắt sau 5 giây
+  useAutoDismiss(notice, () => setNotice(null));
 
   const save = async (patch: Partial<Omit<AutomationSettings, "updatedAt">>, success: string) => {
     setBusy(true);

@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api";
 import type { RefundBankAccount } from "@/lib/api/finance";
 import { uploadImage, validateImageFile } from "@/lib/api/media";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 export type ManualRefundOptions = {
   title: string;
@@ -59,6 +60,7 @@ function ManualRefundView({ pending, onDone }: { pending: Pending; onDone: () =>
   const [proof, setProof] = useState<{ id: string; name: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  useAutoDismiss(error, () => setError(""));
 
   const finish = useCallback(
     (result: ManualRefundResult | null) => {

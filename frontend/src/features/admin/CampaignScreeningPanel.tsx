@@ -14,6 +14,7 @@ import {
   type ScreeningSummary,
 } from "@/lib/api/automation";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 const STATUS_ICON: Record<ScreeningCheck["status"], IconName> = { pass: "check", warn: "flag", fail: "x" };
 const STATUS_TEXT: Record<ScreeningCheck["status"], string> = { pass: "Đạt", warn: "Cần lưu ý", fail: "Không đạt" };
@@ -42,7 +43,9 @@ export function CampaignScreeningPanel({ campaignId, onAutoApproved }: { campaig
   const t = useT();
   const [screening, setScreening] = useState<CampaignScreening | null>(null);
   const [error, setError] = useState("");
+  useAutoDismiss(error, () => setError(""));
   const [notice, setNotice] = useState("");
+  useAutoDismiss(notice, () => setNotice(""));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {

@@ -14,6 +14,7 @@ import {
   type BankChangeStatus,
 } from "@/lib/api/organizations";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 const MIN_NOTES = 10;
 
@@ -55,6 +56,7 @@ export function OrganizationBankChangeReview() {
   const [requestKey, setRequestKey] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  useAutoDismiss(notice, () => setNotice(null));
 
   useEffect(() => {
     let active = true;

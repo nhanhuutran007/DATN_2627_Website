@@ -18,6 +18,7 @@ import {
 import { formatVnd } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translate";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 type StatusFilter = OrganizationStatus | "open" | "";
 
@@ -70,6 +71,7 @@ export function OrganizationReview() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  useAutoDismiss(notice, () => setNotice(null));
 
   useEffect(() => {
     let active = true;

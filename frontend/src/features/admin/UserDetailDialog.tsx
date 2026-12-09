@@ -23,6 +23,7 @@ import {
 } from "@/lib/api/admin";
 import type { ApiCampaignStatus } from "@/lib/api/campaigns";
 import { useT } from "@/lib/i18n/client";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 const money = (value: number | string | null | undefined) => `${Number(value ?? 0).toLocaleString("vi-VN")}\u00A0₫`;
 const date = (value?: string | null) => (value ? new Date(value).toLocaleDateString("vi-VN") : "—");
@@ -56,6 +57,7 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
   const [role, setRole] = useState<AdminUserRole | "">("");
   const [busy, setBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  useAutoDismiss(actionMessage, () => setActionMessage(null));
 
   useEffect(() => {
     const dialog = ref.current;
