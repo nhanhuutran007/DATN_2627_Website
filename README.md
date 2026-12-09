@@ -111,12 +111,12 @@ Các nền tảng gây quỹ thông thường còn tồn tại một số hạn 
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Khách truy cập** | Xem, tìm kiếm, lọc dự án; xem số liệu gây quỹ công khai; đăng ký tài khoản.                                                                     |
 | **Người tài trợ**  | Nhận gợi ý cá nhân hóa; tài trợ; xem lịch sử giao dịch và tiến độ sử dụng quỹ; báo cáo vi phạm.                                                 |
-| **Chủ dự án**      | Tạo và chỉnh sửa chiến dịch; gửi xét duyệt; theo dõi số liệu; công bố cập nhật và mốc tiến độ. Một tài khoản có thể đồng thời là người tài trợ. |
+| **Người tạo dự án** | Soạn và chỉnh sửa chiến dịch; **xác minh người tạo** (email, họ tên pháp lý, số điện thoại, đồng ý điều khoản) trước khi gửi xét duyệt; theo dõi số liệu; công bố cập nhật và mốc tiến độ. Không phải vai trò chọn lúc đăng ký: cùng một tài khoản vừa tài trợ vừa tạo dự án được. |
 | **Người đại diện tổ chức** | Đăng ký hồ sơ tổ chức kèm ảnh giấy phép; bổ sung khi được yêu cầu; cập nhật logo, sứ mệnh, liên hệ; theo dõi các chiến dịch gây quỹ cho tổ chức. Là một tài khoản người dùng bình thường, không phải vai trò riêng. |
 | **Quản trị viên**  | Xét duyệt, kích hoạt, tạm dừng và kết thúc chiến dịch; xác minh tổ chức; quản lý tài khoản (khóa/mở, đổi vai trò, xóa tài khoản chưa hoạt động); xử lý báo cáo vi phạm; xem cảnh báo rủi ro AI; tra cứu nhật ký kiểm toán; sao lưu/khôi phục dữ liệu. |
 | **Hệ thống ngoài** | Cổng thanh toán (ví demo sandbox và SePay), dịch vụ email, lưu trữ tệp, đăng nhập Google. Được đóng gói qua interface để thay nhà cung cấp mà không ảnh hưởng nghiệp vụ lõi. |
 
-Vai trò trong hệ thống: `user` (người tài trợ), `campaign_owner` (chủ dự án), `admin` (quản trị viên). Người dùng **không thể tự đăng ký vai trò `admin`**.
+Vai trò trong hệ thống chỉ có `user` và `admin` (như Kickstarter: một loại tài khoản cho cả người tài trợ lẫn người tạo dự án). Khác biệt giữa hai tác nhân nằm ở **xác minh người tạo** (điều kiện gửi duyệt dự án) và ở hoạt động thật của tài khoản: nhãn "Người tạo dự án"/"Người ủng hộ" tính từ dữ liệu, quyền quản lý dự án kiểm tra theo quyền sở hữu từng dự án. Người dùng **không thể tự đăng ký vai trò `admin`**.
 
 ---
 
@@ -379,7 +379,7 @@ cd backend
 ..\scripts\npm-local.cmd run seed
 cd ..
 # Seed (chỉ chạy khi DB chưa có người dùng): 12 tài khoản mẫu, mật khẩu chung Test@123
-#   admin@gopmam.com · owner1..3@gopmam.com (chủ dự án) · user1..8@gopmam.com (người ủng hộ)
+#   admin@gopmam.com · owner1..3@gopmam.com (người tạo dự án đã xác minh) · user1..8@gopmam.com (người ủng hộ)
 #   25 chiến dịch (6 lĩnh vực, đủ trạng thái), ~600 giao dịch trải 6–7 tháng, lượt xem theo ngày, theo dõi
 #   7 chiến dịch có kế hoạch theo mốc kèm bài cập nhật, khoản chi và chứng từ mẫu; lời động viên, hỏi đáp
 #   5 tổ chức mẫu (4 đã xác minh, 1 chờ xác minh; số giấy phép là dữ liệu giả), 15 chiến dịch gây quỹ cho tổ chức,
@@ -635,6 +635,10 @@ DATN_2627_Website/
 - AI: gọn notebook và đánh giá mô hình rủi ro lúc duyệt (09/12/2026, không cần migration):
   - Notebook `2026.12-real.5`: chỉ huấn luyện các mô hình đang dùng (mục 2 gộp 2b với cấu hình đã chốt; bỏ các phương án đã so xong, Isolation Forest, Kiva), bảng lịch sử thay đổi làm mới. Huấn luyện lại cho mô hình trùng khớp bản cũ, chỉ đổi nhãn phiên bản trong metrics.
   - Mô hình rủi ro lúc duyệt `2026.12-susp.2` (giống dự án bị Kickstarter đình chỉ): ngưỡng gắn cờ chọn trên tập valid, chiến dịch bị gắn cờ được nâng lên mức Vừa (không bao giờ lên mức Cao). Kết quả ROC-AUC test 0,638 (chỉ nhìn mục tiêu 0,516), nhưng nhóm gắn cờ 2% trên test chỉ gấp 2,86 lần mặt bằng (< 3 lần) nên **không xuất mô hình**; ai-service giữ cảnh báo lúc duyệt theo luật. Ghi trong báo cáo chương 4.
+- Bỏ vai trò "chủ dự án" tự khai, thay bằng **xác minh người tạo dự án** theo cách Kickstarter (09/12/2026, **migration `1790000000047`**):
+  - `users.role` chỉ còn `user` | `admin`; thêm `legal_name`, `creator_verified_at`. Migration đánh dấu đã xác minh cho người đã có dự án gửi duyệt hoặc đại diện/cộng tác cho tổ chức, rồi chuyển `campaign_owner` về `user`.
+  - Đăng ký không còn ô "Tôi muốn gây quỹ"; ai cũng soạn nháp được, nhưng `POST /campaigns/:id/submit` cần đã xác minh (403 `creator_verification_required` kèm mục còn thiếu). `GET/POST /users/me/creator-verification`: cần email đã xác minh, họ tên pháp lý đủ họ tên, số điện thoại, đồng ý điều khoản người tạo; xác minh một lần, họ tên pháp lý khóa sau đó; audit `user.creator_verify` không ghi dữ liệu cá nhân.
+  - Giao diện: dòng "Người tạo dự án" ở Cài đặt › Tài khoản, khung xác minh ở bước Kiểm tra của trình tạo dự án, nhãn ở menu tài khoản theo trạng thái xác minh. Admin lọc người dùng theo xác minh người tạo, chỉ còn cấp/thu quyền quản trị, xem họ tên pháp lý trong hồ sơ tài khoản.
 
 _Cập nhật lần cuối: 09/12/2026._
 

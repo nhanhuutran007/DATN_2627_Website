@@ -38,7 +38,7 @@ function makeCampaign(overrides: Partial<Campaign> = {}): Campaign {
     description: "Description",
     category: "Giáo dục",
     ownerId: OTHER_ID,
-    owner: makeUser({ role: UserRole.CAMPAIGN_OWNER }),
+    owner: makeUser({ role: UserRole.USER }),
     goalAmount: 10000000,
     currentAmount: 0,
     startDate: new Date(),
@@ -83,7 +83,7 @@ type MockRepo = {
 
 function createMockRepos() {
   const userRepo: MockRepo = {
-    find: async () => [makeUser({ role: UserRole.CAMPAIGN_OWNER })],
+    find: async () => [makeUser({ role: UserRole.USER, creatorVerifiedAt: new Date() })],
     findAndCount: async () => [[makeUser()], 1],
     findOneBy: async ({ id }: { id: string }) =>
       id === "missing" ? null : makeUser(),
@@ -176,7 +176,7 @@ describe("AdminService", () => {
     it("should aggregate users, campaigns and donations", async () => {
       const overview = (await service.getOverview()) as any;
       equal(overview.users.total, 1);
-      equal(overview.users.owners, 1);
+      equal(overview.users.creators, 1);
 
       equal(overview.campaigns.total, 2);
       equal(overview.campaigns.pending, 1);
@@ -321,9 +321,9 @@ describe("AdminService", () => {
     });
 
     it("should pass role and status filters into the query", async () => {
-      await service.listUsers({ role: UserRole.CAMPAIGN_OWNER, status: UserStatus.ACTIVE });
+      await service.listUsers({ role: UserRole.USER, status: UserStatus.ACTIVE });
       const call = repos.userRepo.calls.find((c) => c.method === "findAndCount");
-      equal(call.args[0].where.role, UserRole.CAMPAIGN_OWNER);
+      equal(call.args[0].where.role, UserRole.USER);
       equal(call.args[0].where.status, UserStatus.ACTIVE);
     });
   });

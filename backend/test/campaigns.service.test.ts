@@ -101,6 +101,7 @@ function makeUser(role: UserRole = UserRole.USER, id = "123e4567-e89b-12d3-a456-
     role,
     status: UserStatus.ACTIVE,
     emailVerified: true,
+    creatorVerifiedAt: new Date("2026-01-01T00:00:00Z"),
     failedLoginCount: 0,
     lockedUntil: null,
     aiTrackingConsent: false,
@@ -330,7 +331,7 @@ describe("CampaignsService", () => {
     }
 
     it("should show an unpublished campaign to its owner and to admins", async () => {
-      const owner = await campaignsService.findVisible(ID, makeUser(UserRole.CAMPAIGN_OWNER, OWNER_ID));
+      const owner = await campaignsService.findVisible(ID, makeUser(UserRole.USER, OWNER_ID));
       equal(owner.status, CampaignStatus.DRAFT);
       const admin = await campaignsService.findVisible(ID, makeUser(UserRole.ADMIN, ADMIN_ID));
       equal(admin.id, ID);
@@ -415,6 +416,15 @@ describe("CampaignsService", () => {
         .catch((err) => {
           equal(err.status, 403);
         });
+    });
+
+    it("should require creator verification before submitting (no self-declared owner role)", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.DRAFT });
+      await rejects(
+        campaignsService.submitForReview("123e4567-e89b-12d3-a456-426614174000", { ...makeUser(), creatorVerifiedAt: null } as any),
+        (err: { status?: number; response?: { code?: string } }) =>
+          err.status === 403 && err.response?.code === "creator_verification_required",
+      );
     });
 
     it("should reject someone who is not the owner", async () => {

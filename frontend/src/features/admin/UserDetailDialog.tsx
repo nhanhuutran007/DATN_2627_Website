@@ -8,6 +8,7 @@ import {
   CAMPAIGN_STATUS_TONE,
   RISK_LEVEL_LABEL,
   USER_ROLE_LABEL,
+  accountKindLabel,
   USER_STATUS_LABEL,
 } from "@/features/admin/labels";
 import { useDialog } from "@/components/ui/DialogProvider";
@@ -26,7 +27,8 @@ import { useT } from "@/lib/i18n/client";
 const money = (value: number | string | null | undefined) => `${Number(value ?? 0).toLocaleString("vi-VN")}\u00A0₫`;
 const date = (value?: string | null) => (value ? new Date(value).toLocaleDateString("vi-VN") : "—");
 
-const ROLE_OPTIONS: AdminUserRole[] = ["user", "campaign_owner", "admin"];
+/** Chỉ cấp/thu quyền quản trị; "người tạo dự án" do người dùng tự xác minh, admin không gán tay. */
+const ROLE_OPTIONS: AdminUserRole[] = ["user", "admin"];
 
 type UserDetailDialogProps = {
   userId: string;
@@ -210,7 +212,7 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
               </span>
               <div>
                 <div className="user-detail-tags">
-                  <span className="tag">{t(USER_ROLE_LABEL[user.role])}</span>
+                  <span className="tag">{t(accountKindLabel(user))}</span>
                   <span className={`table-status ${user.status === "active" ? "success" : user.status === "banned" ? "failed" : "changes"}`}>
                     {user.deletedAt ? t("Đã xóa") : t(USER_STATUS_LABEL[user.status])}
                   </span>
@@ -227,6 +229,13 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
             <dl className="review-facts">
               <div><dt>Email</dt><dd>{user.email}</dd></div>
               <div><dt>{t("Số điện thoại")}</dt><dd>{user.phone || "—"}</dd></div>
+              <div>
+                <dt>{t("Xác minh người tạo")}</dt>
+                <dd>
+                  {user.creatorVerifiedAt ? t("Đã xác minh ngày {date}", { date: date(user.creatorVerifiedAt) }) : t("Chưa xác minh")}
+                  {user.legalName && <small>{t("Họ tên pháp lý:")} {user.legalName}</small>}
+                </dd>
+              </div>
               <div><dt>{t("Tổ chức")}</dt><dd>{user.organization || "—"}</dd></div>
               <div><dt>{t("Ngày tham gia")}</dt><dd>{date(user.createdAt)}</dd></div>
               <div>

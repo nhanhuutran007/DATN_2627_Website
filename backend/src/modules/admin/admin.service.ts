@@ -10,7 +10,9 @@ import {
   FindOptionsOrder,
   FindOptionsWhere,
   In,
+  IsNull,
   Like,
+  Not,
   Repository,
 } from "typeorm";
 
@@ -167,7 +169,7 @@ export class AdminService {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
     const users = await this.userRepo.find({
-      select: { role: true, status: true, createdAt: true },
+      select: { role: true, status: true, createdAt: true, creatorVerifiedAt: true },
     });
     const campaigns = await this.campaignRepo.find({
       select: {
@@ -277,7 +279,8 @@ export class AdminService {
         total: users.length,
         active: users.filter((user) => user.status === UserStatus.ACTIVE).length,
         banned: users.filter((user) => user.status === UserStatus.BANNED).length,
-        owners: users.filter((user) => user.role === UserRole.CAMPAIGN_OWNER).length,
+        // Không còn vai trò "chủ dự án": đếm tài khoản đã xác minh người tạo (điều kiện gửi duyệt dự án).
+        creators: users.filter((user) => user.creatorVerifiedAt != null).length,
         newThisMonth: users.filter(
           (user) => new Date(user.createdAt).getTime() >= monthStart.getTime(),
         ).length,
@@ -447,6 +450,8 @@ export class AdminService {
     const base: FindOptionsWhere<User> = {
       ...(query.role ? { role: query.role } : {}),
       ...(query.status ? { status: query.status } : {}),
+      ...(query.creator === "verified" ? { creatorVerifiedAt: Not(IsNull()) } : {}),
+      ...(query.creator === "unverified" ? { creatorVerifiedAt: IsNull() } : {}),
     };
     let where: FindOptionsWhere<User> | FindOptionsWhere<User>[];
     const keyword = query.q?.trim();
@@ -514,6 +519,8 @@ export class AdminService {
         role: user.role,
         status: user.status,
         emailVerified: user.emailVerified,
+        legalName: user.legalName ?? null,
+        creatorVerifiedAt: user.creatorVerifiedAt ?? null,
         createdAt: user.createdAt,
         deletedAt: user.deletedAt ?? null,
       },

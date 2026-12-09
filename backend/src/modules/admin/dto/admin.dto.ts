@@ -130,6 +130,11 @@ export class AdminUserQueryDto {
   @IsEnum(UserStatus)
   status?: UserStatus;
 
+  /** Lọc theo xác minh người tạo dự án (thay cho vai trò "chủ dự án" cũ). */
+  @IsOptional()
+  @IsIn(["verified", "unverified"])
+  creator?: "verified" | "unverified";
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()

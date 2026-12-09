@@ -1,5 +1,6 @@
 import { Transform, type TransformFnParams } from "class-transformer";
 import {
+  Equals,
   IsBoolean,
   IsEnum,
   IsOptional,
@@ -89,6 +90,24 @@ export class UpdateUserDto {
 export class UpdateRoleDto {
   @IsEnum(UserRole)
   role!: UserRole;
+}
+
+/** Xác minh người tạo dự án (một lần, trước khi gửi duyệt dự án đầu tiên). */
+export class CreatorVerificationDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(4, { message: "Họ tên pháp lý cần ít nhất 4 ký tự." })
+  @MaxLength(100, { message: "Họ tên pháp lý tối đa 100 ký tự." })
+  @Matches(/^\S+(\s+\S+)+$/, { message: "Nhập đầy đủ họ và tên như trên giấy tờ tùy thân." })
+  legalName!: string;
+
+  @Transform(trim)
+  @IsString()
+  @Matches(/^\+?[0-9 .-]{8,20}$/, { message: "Số điện thoại không hợp lệ." })
+  phone!: string;
+
+  @Equals(true, { message: "Vui lòng đồng ý điều khoản dành cho người tạo dự án." })
+  acceptTerms!: boolean;
 }
 
 export class UpdateAiConsentDto {

@@ -15,8 +15,7 @@ describe("NonAdminGuard", () => {
     throws(() => guard.canActivate(contextFor({ id: "a1", role: UserRole.ADMIN })), ForbiddenException);
   });
 
-  it("should allow regular users and campaign owners", () => {
+  it("should allow regular users", () => {
     equal(guard.canActivate(contextFor({ id: "u1", role: UserRole.USER })), true);
-    equal(guard.canActivate(contextFor({ id: "u2", role: UserRole.CAMPAIGN_OWNER })), true);
   });
 });

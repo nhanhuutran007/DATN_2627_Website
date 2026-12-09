@@ -10,7 +10,6 @@ Project gop_mam {
 
 Enum users_role {
   user
-  campaign_owner
   admin
 }
 
@@ -167,6 +166,8 @@ Table users {
   bio varchar(500)
   phone varchar(100)
   organization varchar(255) [note: 'đơn vị công tác ghi tự do, khác bảng organizations']
+  legal_name varchar(100) [note: 'họ tên pháp lý khai khi xác minh người tạo (migration 047)']
+  creator_verified_at datetime [note: 'xác minh người tạo dự án; NULL = chưa, chưa được gửi duyệt']
   email_verified tinyint(1) [not null, default: 0]
   failed_login_count int [not null, default: 0]
   locked_until datetime

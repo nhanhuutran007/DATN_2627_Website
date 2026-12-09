@@ -38,10 +38,15 @@ export const USER_STATUS_LABEL: Record<AdminUserStatus, string> = {
 };
 
 export const USER_ROLE_LABEL: Record<AdminUser["role"], string> = {
-  user: "Người ủng hộ",
-  campaign_owner: "Chủ dự án",
+  user: "Thành viên",
   admin: "Quản trị",
 };
+
+/** Nhãn loại tài khoản: quản trị, hoặc theo xác minh người tạo (không còn vai trò "chủ dự án" tự khai). */
+export function accountKindLabel(user: Pick<AdminUser, "role" | "creatorVerifiedAt">): string {
+  if (user.role === "admin") return "Quản trị";
+  return user.creatorVerifiedAt ? "Người tạo dự án" : "Người ủng hộ";
+}
 
 export const RISK_LEVEL_LABEL: Record<AdminRiskAlert["level"], string> = {
   high: "Cao",

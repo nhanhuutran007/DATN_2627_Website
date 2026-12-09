@@ -112,7 +112,8 @@ export function AccountDashboard() {
     };
   }, [donations]);
 
-  const isOwner = user?.role === "campaign_owner" || campaigns.length > 0;
+  // Không còn vai trò "chủ dự án": ai đã soạn/gửi dự án thì có tab chiến dịch.
+  const isOwner = campaigns.length > 0;
   // Chủ dự án mặc định mở tab chiến dịch; người ủng hộ mở tab khoản ủng hộ.
   const defaultTab: Tab = isOwner && campaigns.length > 0 ? "campaigns" : "donations";
   const activeTab: Tab = tab === "campaigns" && !isOwner ? defaultTab : tab ?? defaultTab;

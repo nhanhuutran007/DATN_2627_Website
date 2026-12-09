@@ -29,9 +29,12 @@ export class RegisterDto {
   @IsStrongPassword()
   password!: string;
 
-  /** Chỉ cho phép tự chọn vai trò không đặc quyền; admin phải do quản trị cấp. */
+  /**
+   * Không còn chọn vai trò khi đăng ký: mọi tài khoản là `user` (vừa ủng hộ vừa tạo dự án được, như Kickstarter).
+   * Trường cũ vẫn nhận để client cũ không lỗi, nhưng chỉ chấp nhận `user`; admin phải do quản trị cấp.
+   */
   @IsOptional()
-  @IsIn([UserRole.USER, UserRole.CAMPAIGN_OWNER])
+  @IsIn([UserRole.USER])
   role?: UserRole;
 }
 
@@ -141,6 +144,8 @@ export class TokenResponseDto {
     name: string;
     role: string;
     emailVerified: boolean;
+    /** Đã xác minh người tạo dự án (điều kiện gửi duyệt). */
+    creatorVerified: boolean;
     aiTrackingConsent: boolean;
     /** false = chưa từng chọn → frontend hiển thị lời mời đồng ý. */
     aiConsentDecided: boolean;

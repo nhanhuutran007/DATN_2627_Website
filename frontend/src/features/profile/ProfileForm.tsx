@@ -7,6 +7,7 @@ import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Icon } from "@/components/ui/Icon";
 import { AiConsentSettings } from "@/features/ai-consent/AiConsentSettings";
+import { CreatorVerificationSettings } from "@/features/creator/CreatorVerification";
 import { AccountDeletionSettings } from "@/features/profile/AccountDeletionSettings";
 import { BankAccountSettings } from "@/features/profile/BankAccountSettings";
 import { ApiError, logoutAllRequest, resolveMediaUrl } from "@/lib/api";
@@ -14,12 +15,6 @@ import { ACCEPTED_IMAGE_TYPES, uploadImage, validateImageFile } from "@/lib/api/
 import { fetchMyProfile, updateMyProfile, type MyProfile, type ProfileUpdate } from "@/lib/api/users";
 import { useAuthUser, useIsAuthenticated } from "@/lib/auth";
 import { useLocale, useT } from "@/lib/i18n/client";
-
-const ROLE_LABEL: Record<MyProfile["role"], string> = {
-  user: "Người ủng hộ",
-  campaign_owner: "Chủ dự án",
-  admin: "Quản trị viên",
-};
 
 const PHONE_PATTERN = /^\+?[0-9 .-]{8,20}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -396,11 +391,13 @@ function ProfileView({ profile, onSaved, aiUser }: ProfileViewProps) {
 
         <section className="account-row is-readonly" aria-labelledby="account-role-label">
           <div className="account-row-main">
-            <h2 id="account-role-label" className="account-label">{t("Vai trò")}</h2>
-            <p className="account-value">{t(ROLE_LABEL[profile.role])}</p>
+            <h2 id="account-role-label" className="account-label">{t("Loại tài khoản")}</h2>
+            <p className="account-value">{isAdmin ? t("Quản trị viên") : t("Thành viên — ủng hộ và tạo dự án trên cùng một tài khoản")}</p>
             {memberSince(profile.createdAt) && <small className="account-hint">{memberSince(profile.createdAt)}</small>}
           </div>
         </section>
+
+        {!isAdmin && <CreatorVerificationSettings />}
 
         {isAdmin && (
           <section className="account-row" aria-labelledby="account-admin-label">

@@ -12,9 +12,12 @@ import type { Donation } from "../../donations/entities/donation.entity";
  */
 export const USER_PRIVATE_GROUP = "user:private";
 
+/**
+ * Chỉ có hai vai trò hệ thống (như Kickstarter): mọi tài khoản thường vừa ủng hộ vừa tạo dự án được.
+ * "Người tạo dự án" không phải vai trò tự khai mà là trạng thái xác minh (`creatorVerifiedAt`).
+ */
 export enum UserRole {
   USER = "user",
-  CAMPAIGN_OWNER = "campaign_owner",
   ADMIN = "admin",
 }
 
@@ -77,6 +80,15 @@ export class User extends BaseEntity {
   @Expose({ groups: [USER_PRIVATE_GROUP] })
   @Column({ name: "contact_address", type: "varchar", length: 300, nullable: true })
   contactAddress?: string | null;
+
+  /** Họ tên pháp lý khai khi xác minh người tạo (chỉ chính chủ/admin thấy). */
+  @Expose({ groups: [USER_PRIVATE_GROUP] })
+  @Column({ name: "legal_name", type: "varchar", length: 100, nullable: true })
+  legalName?: string | null;
+
+  /** Thời điểm xác minh người tạo dự án; NULL = chưa xác minh, chưa được gửi duyệt dự án. */
+  @Column({ name: "creator_verified_at", type: "datetime", nullable: true })
+  creatorVerifiedAt?: Date | null;
 
   @Column({ name: "email_verified", default: false })
   emailVerified!: boolean;

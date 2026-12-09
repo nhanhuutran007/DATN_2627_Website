@@ -2,7 +2,9 @@ import { api, apiDownload, apiFetch } from "../api";
 import type { ScreeningSummary } from "./automation";
 import type { ApiCampaign, ApiCampaignStatus } from "./campaigns";
 
-export type AdminUserRole = "user" | "campaign_owner" | "admin";
+/** Chỉ hai vai trò; "người tạo dự án" là trạng thái xác minh (`creatorVerifiedAt`). */
+export type AdminUserRole = "user" | "admin";
+export type AdminCreatorFilter = "verified" | "unverified";
 export type AdminUserStatus = "active" | "inactive" | "banned";
 export type AdminDonationStatus =
   | "pending"
@@ -21,7 +23,8 @@ export type AdminOverview = {
     total: number;
     active: number;
     banned: number;
-    owners: number;
+    /** Tài khoản đã xác minh người tạo dự án. */
+    creators: number;
     newThisMonth: number;
   };
   campaigns: {
@@ -108,6 +111,8 @@ export type AdminUser = {
   role: AdminUserRole;
   status: AdminUserStatus;
   emailVerified: boolean;
+  /** Thời điểm xác minh người tạo dự án; null = chưa. */
+  creatorVerifiedAt?: string | null;
   createdAt: string;
   /** Tài khoản đã xóa (ẩn danh hóa). */
   deletedAt?: string | null;
@@ -119,6 +124,7 @@ export type AdminUserDetail = {
     organization: string | null;
     bio: string | null;
     avatar: string | null;
+    legalName: string | null;
   };
   campaigns: {
     total: number;
@@ -376,6 +382,7 @@ export async function fetchAdminUsers(query: {
   q?: string;
   role?: AdminUserRole;
   status?: AdminUserStatus;
+  creator?: AdminCreatorFilter;
   limit?: number;
   offset?: number;
 } = {}): Promise<AdminUserList> {

@@ -14,6 +14,7 @@ import { isUploadedVideo, videoSource } from "@/lib/video";
 import { ImageUploader } from "@/features/media/ImageUploader";
 import { BankFields, bankDraftError, bankPayload, EMPTY_BANK, maskAccount, type BankDraft } from "@/features/finance/BankFields";
 import { DurationEstimatePanel } from "@/features/campaign-create/DurationEstimatePanel";
+import { CreatorVerificationCard, useCreatorVerification } from "@/features/creator/CreatorVerification";
 import { VideoInput } from "@/features/campaign-create/VideoInput";
 import { OrganizationPicker } from "@/features/organizations/OrganizationPicker";
 import {
@@ -318,6 +319,9 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [declared, setDeclared] = useState(false);
+  // Như Kickstarter: không có vai trò "chủ dự án" — người gửi duyệt phải xác minh người tạo (tải ở bước cuối).
+  const creator = useCreatorVerification(Boolean(user) && step === LAST_STEP);
+  const [creatorHighlight, setCreatorHighlight] = useState(false);
   // Sau lần lưu đầu, các lần lưu sau cập nhật đúng bản nháp đó thay vì tạo bản mới
   const [campaignId, setCampaignId] = useState<string | null>(null);
   const [savedMilestoneIds, setSavedMilestoneIds] = useState<string[]>([]);
@@ -716,6 +720,11 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
     const invalid = firstInvalid(false);
     if (invalid) {
       failAt(invalid);
+      return;
+    }
+    if (creator.status && !creator.status.verified) {
+      setCreatorHighlight(true);
+      showError(t("Vui lòng xác minh người tạo dự án ở khung bên dưới trước khi gửi duyệt."));
       return;
     }
     if (!declared) {
@@ -1160,6 +1169,18 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                     </ul>
                     <p className="hint">{t("Đây là danh sách tự kiểm tra, không phải điểm chấm. Quản trị viên là người quyết định duyệt hồ sơ.")}</p>
                   </div>
+                  {user && (
+                    <CreatorVerificationCard
+                      status={creator.status}
+                      error={creator.error}
+                      highlight={creatorHighlight}
+                      onVerified={(next) => {
+                        creator.setStatus(next);
+                        setCreatorHighlight(false);
+                        setError("");
+                      }}
+                    />
+                  )}
                   <label className={`check-row${error && !declared ? " is-invalid" : ""}`}>
                     <input
                       type="checkbox"

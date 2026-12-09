@@ -18,7 +18,7 @@ function makeUser(): User {
     email: "owner@example.com",
     phone: "0900000000",
     passwordHash: "$2a$10$secret-hash",
-    role: UserRole.CAMPAIGN_OWNER,
+    role: UserRole.USER,
     status: UserStatus.ACTIVE,
     emailVerified: true,
     failedLoginCount: 2,

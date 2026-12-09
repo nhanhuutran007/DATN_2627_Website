@@ -88,7 +88,6 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
   const [lastName, setLastName] = useState("");
   const [firstName, setFirstName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [campaignOwner, setCampaignOwner] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
@@ -179,7 +178,6 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
         name: fullName,
         email: emailValue,
         password,
-        role: campaignOwner ? "campaign_owner" : undefined,
       });
       finish(session);
     } catch (err) {
@@ -370,10 +368,6 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
             <RevealButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)} />
           </label>
           <PasswordRules value={password} id={`${errorId}-rules`} />
-          <label className="signin-check">
-            <input type="checkbox" checked={campaignOwner} onChange={(event) => setCampaignOwner(event.target.checked)} />
-            <span>{t("Tôi muốn gây quỹ cho dự án của mình")}</span>
-          </label>
           {errorLine}
           <button className="signin-submit" type="submit" disabled={busy}>
             {busy ? t("Đang tạo tài khoản…") : t("Tạo tài khoản")}

@@ -1,6 +1,6 @@
 import * as bcrypt from "bcryptjs";
 
-import { createSeedDataSource } from "./seed-data-source";
+import { createSeedDataSource, markVerifiedCreators } from "./seed-data-source";
 import { seedOrganizationExtras } from "./seed-org-extras";
 import { User, UserRole } from "../src/modules/users/entities/user.entity";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
@@ -188,9 +188,9 @@ async function seed() {
 
   const admin = makeUser({ name: "Administrator", email: "admin@gopmam.com", role: UserRole.ADMIN });
   const owners = [
-    makeUser({ name: "Nguyễn Văn An", email: "owner1@gopmam.com", role: UserRole.CAMPAIGN_OWNER, bio: "Điều phối dự án cộng đồng vùng cao", organization: "Trung tâm Phát triển Cộng đồng" }),
-    makeUser({ name: "Trần Thị Bích", email: "owner2@gopmam.com", role: UserRole.CAMPAIGN_OWNER, bio: "Nhà sáng lập khởi nghiệp nông nghiệp – công nghệ", organization: "GreenTech Startup" }),
-    makeUser({ name: "Phạm Minh Đức", email: "owner3@gopmam.com", role: UserRole.CAMPAIGN_OWNER, bio: "Kỹ sư môi trường, tình nguyện viên lâu năm", organization: "Nhóm Xanh Miền Trung" }),
+    makeUser({ name: "Nguyễn Văn An", email: "owner1@gopmam.com", role: UserRole.USER, phone: "0901 000 001", bio: "Điều phối dự án cộng đồng vùng cao", organization: "Trung tâm Phát triển Cộng đồng" }),
+    makeUser({ name: "Trần Thị Bích", email: "owner2@gopmam.com", role: UserRole.USER, phone: "0901 000 002", bio: "Nhà sáng lập khởi nghiệp nông nghiệp – công nghệ", organization: "GreenTech Startup" }),
+    makeUser({ name: "Phạm Minh Đức", email: "owner3@gopmam.com", role: UserRole.USER, phone: "0901 000 003", bio: "Kỹ sư môi trường, tình nguyện viên lâu năm", organization: "Nhóm Xanh Miền Trung" }),
   ];
   const donorNames = ["Lê Văn Cường", "Hoàng Thu Hà", "Vũ Quốc Huy", "Đặng Mai Giang", "Bùi Anh Hào", "Đỗ Khánh Linh", "Ngô Lan Khuê", "Trịnh Bảo Long"];
   const donors = donorNames.map((name, index) =>
@@ -501,6 +501,7 @@ async function seed() {
   );
   // Cộng tác viên tổ chức, dự án do tổ chức thực hiện và mức quà tặng.
   await seedOrganizationExtras(dataSource);
+  await markVerifiedCreators(dataSource);
   await dataSource.destroy();
   console.log("Done!");
 }

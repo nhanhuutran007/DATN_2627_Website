@@ -40,7 +40,7 @@ function makeUser(id: string, role: UserRole): User {
 }
 
 const reporter = makeUser(REPORTER_ID, UserRole.USER);
-const owner = makeUser(OWNER_ID, UserRole.CAMPAIGN_OWNER);
+const owner = makeUser(OWNER_ID, UserRole.USER);
 const admin = makeUser(ADMIN_ID, UserRole.ADMIN);
 
 function makeCampaign(status = CampaignStatus.ACTIVE): Campaign {

@@ -2,9 +2,12 @@ export type AuthUser = {
   id: string;
   email: string;
   name: string;
-  role: "user" | "campaign_owner" | "admin";
+  /** Chỉ hai vai trò hệ thống; "người tạo dự án" là trạng thái xác minh (`creatorVerified`), không phải vai trò. */
+  role: "user" | "admin";
   /** Thiếu ở phiên đăng nhập cũ (trước khi có xác minh email). */
   emailVerified?: boolean;
+  /** Đã xác minh người tạo dự án (điều kiện gửi duyệt); thiếu ở phiên cũ. */
+  creatorVerified?: boolean;
   /** Đồng ý ghi nhận hành vi để cá nhân hóa gợi ý AI (mặc định tắt). */
   aiTrackingConsent?: boolean;
   /** false/thiếu = chưa từng chọn → hiển thị lời mời đồng ý. */
@@ -424,7 +427,6 @@ export type RegisterPayload = {
   name: string;
   email: string;
   password: string;
-  role?: AuthUser["role"];
 };
 
 export async function registerRequest(payload: RegisterPayload): Promise<AuthSession> {

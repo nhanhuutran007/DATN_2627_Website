@@ -28,6 +28,7 @@ import { AdminAccountMenu } from "@/features/admin/AdminAccountMenu";
 import { hasPledgeIntegrityReason, RISK_STRENGTH_LABEL, riskFindings } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
 import {
+  accountKindLabel,
   CAMPAIGN_STATUS_LABEL,
   CAMPAIGN_STATUS_TONE,
   RISK_LEVEL_LABEL,
@@ -53,6 +54,7 @@ import {
   setRiskStatus,
   setUserStatus,
   type AdminCampaign,
+  type AdminCreatorFilter,
   type AdminDonation,
   type AdminNavCounts,
   type AdminOverview,
@@ -333,8 +335,8 @@ const DEFAULT_DONATION_FILTERS: DonationFilters = { status: "completed", q: "", 
 type CommentFilters = { status: CommentStatus | ""; q: string; kind: CommentKind | ""; level: "root" | "reply" | ""; reported: boolean };
 const DEFAULT_COMMENT_FILTERS: CommentFilters = { status: "visible", q: "", kind: "", level: "", reported: false };
 
-type UserFilters = { q: string; role: AdminUser["role"] | ""; status: AdminUserStatus | "" };
-const DEFAULT_USER_FILTERS: UserFilters = { q: "", role: "", status: "" };
+type UserFilters = { q: string; role: AdminUser["role"] | ""; status: AdminUserStatus | ""; creator: AdminCreatorFilter | "" };
+const DEFAULT_USER_FILTERS: UserFilters = { q: "", role: "", status: "", creator: "" };
 
 function goalParam(value: string): number | undefined {
   const amount = Number(value.replace(",", "."));
@@ -626,6 +628,7 @@ export function AdminDashboard() {
           q: filters.q.trim() || undefined,
           role: filters.role || undefined,
           status: filters.status || undefined,
+          creator: filters.creator || undefined,
           limit: PAGE_SIZE,
           offset,
         }),
@@ -1417,7 +1420,7 @@ export function AdminDashboard() {
           <section className="admin-stat-grid">
             <article>
               <span className="stat-icon blue"><Icon name="users" /></span>
-              <div><small>{t("Tài khoản")}</small><strong>{overview?.users.total.toLocaleString("vi-VN") ?? "—"}</strong><em>+{overview?.users.newThisMonth ?? 0} {t("tháng này ·")} {overview?.users.owners ?? 0} {t("chủ dự án")}</em></div>
+              <div><small>{t("Tài khoản")}</small><strong>{overview?.users.total.toLocaleString("vi-VN") ?? "—"}</strong><em>+{overview?.users.newThisMonth ?? 0} {t("tháng này ·")} {overview?.users.creators ?? 0} {t("người tạo dự án")}</em></div>
             </article>
             <article>
               <span className="stat-icon orange"><Icon name="rocket" /></span>
@@ -2196,9 +2199,10 @@ export function AdminDashboard() {
                   [t("Tổng"), overview.users.total, DEFAULT_USER_FILTERS],
                   [t("Hoạt động"), overview.users.active, { ...DEFAULT_USER_FILTERS, status: "active" }],
                   [t("Bị khóa"), overview.users.banned, { ...DEFAULT_USER_FILTERS, status: "banned" }],
-                  [t("Chủ dự án"), overview.users.owners, { ...DEFAULT_USER_FILTERS, role: "campaign_owner" }],
+                  [t("Người tạo dự án"), overview.users.creators, { ...DEFAULT_USER_FILTERS, creator: "verified" }],
                 ] as [string, number, UserFilters][]).map(([label, count, filters]) => {
-                  const active = filters.role === userFilter.role && filters.status === userFilter.status && !userFilter.q;
+                  const active =
+                    filters.role === userFilter.role && filters.status === userFilter.status && filters.creator === userFilter.creator && !userFilter.q;
                   return (
                     <button
                       key={label}
@@ -2242,6 +2246,16 @@ export function AdminDashboard() {
               </select>
               <select
                 className="filter-button"
+                aria-label={t("Lọc theo xác minh người tạo")}
+                value={userDraft.creator}
+                onChange={(event) => applyUserFilters({ ...userDraft, creator: event.target.value as UserFilters["creator"] })}
+              >
+                <option value="">{t("Mọi người dùng")}</option>
+                <option value="verified">{t("Đã xác minh người tạo")}</option>
+                <option value="unverified">{t("Chưa xác minh người tạo")}</option>
+              </select>
+              <select
+                className="filter-button"
                 aria-label={t("Lọc theo trạng thái tài khoản")}
                 value={userDraft.status}
                 onChange={(event) => applyUserFilters({ ...userDraft, status: event.target.value as UserFilters["status"] })}
@@ -2252,7 +2266,7 @@ export function AdminDashboard() {
                 ))}
               </select>
               <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
-              {(userFilter.q || userFilter.role || userFilter.status) && (
+              {(userFilter.q || userFilter.role || userFilter.status || userFilter.creator) && (
                 <button className="link-inline" type="button" onClick={() => applyUserFilters(DEFAULT_USER_FILTERS)}>
                   {t("Xóa bộ lọc")}
                 </button>
@@ -2278,7 +2292,7 @@ export function AdminDashboard() {
                           {adminUser.email}
                           {!adminUser.emailVerified && <span className="user-unverified" title={t("Người dùng chưa bấm link xác thực email")}>{t("Chưa xác thực")}</span>}
                         </td>
-                        <td>{t(USER_ROLE_LABEL[adminUser.role])}</td>
+                        <td>{t(accountKindLabel(adminUser))}</td>
                         <td>{formatDate(adminUser.createdAt)}</td>
                         <td><span className={`table-status ${adminUser.status === "active" ? "success" : adminUser.status === "banned" ? "failed" : "changes"}`}>{t(USER_STATUS_LABEL[adminUser.status])}</span></td>
                         <td>

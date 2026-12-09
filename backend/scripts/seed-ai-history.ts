@@ -22,7 +22,7 @@
  */
 import { In } from "typeorm";
 
-import { createSeedDataSource } from "./seed-data-source";
+import { createSeedDataSource, markVerifiedCreators } from "./seed-data-source";
 import { PROVINCES } from "../src/common/constants/provinces";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { Donation, DonationStatus, RefundMethod } from "../src/modules/donations/entities/donation.entity";
@@ -390,6 +390,7 @@ async function main() {
     const own = plans.filter((plan) => plan.category === spec.name);
     console.log(`  ${spec.name}: ${own.filter((plan) => plan.reached).length}/${own.length} đạt`);
   }
+  await markVerifiedCreators(dataSource);
   await dataSource.destroy();
 }
 

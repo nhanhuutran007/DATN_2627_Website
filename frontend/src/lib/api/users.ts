@@ -5,8 +5,10 @@ export type MyProfile = {
   id: string;
   name: string;
   email: string;
-  role: "user" | "campaign_owner" | "admin";
+  role: "user" | "admin";
   emailVerified: boolean;
+  /** Họ tên pháp lý khai khi xác minh người tạo dự án. */
+  legalName?: string | null;
   avatar?: string | null;
   bio?: string | null;
   phone?: string | null;
@@ -41,6 +43,33 @@ export async function updateMyProfile(id: string, update: ProfileUpdate): Promis
     updateStoredUser({ ...stored, name: saved.name });
   }
   return saved;
+}
+
+export type CreatorRequirement = "email_verified" | "legal_name" | "phone" | "terms";
+
+/** Xác minh người tạo dự án (`GET /users/me/creator-verification`): điều kiện gửi duyệt + hoạt động thật. */
+export type CreatorVerification = {
+  verified: boolean;
+  verifiedAt: string | null;
+  legalName: string | null;
+  phone: string | null;
+  emailVerified: boolean;
+  missing: CreatorRequirement[];
+  activity: { launchedCampaigns: number; backedCampaigns: number };
+};
+
+export const CREATOR_VERIFICATION_REQUIRED = "creator_verification_required";
+
+export function fetchCreatorVerification(): Promise<CreatorVerification> {
+  return api.get<CreatorVerification>("/users/me/creator-verification");
+}
+
+/** Xác minh một lần; cập nhật phiên để nhãn ở header đổi ngay thành "Người tạo dự án". */
+export async function verifyCreator(input: { legalName: string; phone: string; acceptTerms: true }): Promise<CreatorVerification> {
+  const status = await api.post<CreatorVerification>("/users/me/creator-verification", input);
+  const stored = getStoredUser();
+  if (stored && status.verified && !stored.creatorVerified) updateStoredUser({ ...stored, creatorVerified: true });
+  return status;
 }
 
 /** Tài khoản ngân hàng mặc định của chính mình (Cài đặt › Tài khoản). */

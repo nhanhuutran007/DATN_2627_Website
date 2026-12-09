@@ -14,7 +14,7 @@ import { makeAuditRecorder } from "./helpers/audit";
 import { makeNotifierRecorder } from "./helpers/notifications";
 
 const CAMPAIGN_ID = "123e4567-e89b-12d3-a456-426614174010";
-const OWNER = { id: "123e4567-e89b-12d3-a456-426614174002", name: "Chủ dự án", role: UserRole.CAMPAIGN_OWNER } as any;
+const OWNER = { id: "123e4567-e89b-12d3-a456-426614174002", name: "Chủ dự án", role: UserRole.USER } as any;
 const ALICE = { id: "123e4567-e89b-12d3-a456-426614174003", name: "Alice", role: UserRole.USER } as any;
 const BOB = { id: "123e4567-e89b-12d3-a456-426614174004", name: "Bob", role: UserRole.USER } as any;
 const ADMIN = { id: "123e4567-e89b-12d3-a456-426614174001", name: "Admin", role: UserRole.ADMIN } as any;

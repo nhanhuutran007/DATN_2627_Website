@@ -144,7 +144,7 @@ describe("CampaignsService — duyệt tự động khi gửi hồ sơ", () => {
     const audit = makeAuditRecorder();
     const notifier = makeNotifierRecorder();
     const service = new CampaignsService(repo, audit.service, notifier.service, screening, settings);
-    const owner: any = { id: "owner-1", role: "user" };
+    const owner: any = { id: "owner-1", role: "user", creatorVerifiedAt: new Date() };
     return { service, owner, updates, marked, audit, notifier };
   }
 

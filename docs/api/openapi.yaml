@@ -463,6 +463,53 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
+  /users/me/creator-verification:
+    get:
+      operationId: getCreatorVerification
+      summary: Trạng thái xác minh người tạo dự án của chính mình
+      description: >-
+        Không có vai trò "chủ dự án" tự khai (như Kickstarter): mọi tài khoản vừa ủng hộ vừa tạo
+        dự án được. Trả mục còn thiếu để gửi duyệt và số dự án đã phát hành/đã ủng hộ (nguồn của
+        nhãn "Người tạo dự án"/"Người ủng hộ").
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Trạng thái xác minh
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorVerification"
+    post:
+      operationId: verifyCreator
+      summary: Xác minh người tạo dự án (một lần, trước khi gửi duyệt dự án)
+      description: >-
+        Cần email đã xác minh. Lưu họ tên pháp lý, số điện thoại và thời điểm đồng ý điều khoản
+        người tạo; sau đó họ tên pháp lý bị khóa. Ghi audit `user.creator_verify` (không ghi dữ liệu cá nhân).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [legalName, phone, acceptTerms]
+              properties:
+                legalName: { type: string, minLength: 4, maxLength: 100, description: Đủ họ và tên }
+                phone: { type: string, pattern: '^\+?[0-9 .-]{8,20}$' }
+                acceptTerms: { type: boolean, enum: [true] }
+      responses:
+        "201":
+          description: Đã xác minh
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorVerification"
+        "400":
+          description: Dữ liệu không hợp lệ
+        "409":
+          description: Email chưa xác minh, hoặc tài khoản đã xác minh người tạo
   /users/me/ai-consent:
     patch:
       operationId: updateAiConsent
@@ -806,7 +853,9 @@ paths:
       description: >-
         Chỉ khi đang ở `draft`, `rejected` hoặc `needs_info` → chuyển sang
         `pending`. Ngày kết thúc phải cách hôm nay 10–63 ngày (7–60 ngày gây
-        quỹ + 3 ngày dự trù chờ duyệt 24–48 giờ). Ghi audit `campaign.submit`.
+        quỹ + 3 ngày dự trù chờ duyệt 24–48 giờ). Người gửi phải đã xác minh người tạo
+        dự án (`POST /users/me/creator-verification`), nếu chưa trả 403 với
+        `code: creator_verification_required` và `missing[]`. Ghi audit `campaign.submit`.
         Chế độ `auto_low_risk` chỉ tự duyệt (→ `approved`), không tự phát hành.
       security:
         - bearerAuth: []
@@ -822,7 +871,9 @@ paths:
         "400":
           description: Ngày kết thúc không còn đủ thời gian gây quỹ sau khi duyệt, hoặc quá xa
         "403":
-          description: Không có quyền, hoặc chiến dịch không ở trạng thái gửi duyệt được
+          description: >-
+            Không có quyền, chiến dịch không ở trạng thái gửi duyệt được, hoặc chưa xác minh
+            người tạo dự án (`code: creator_verification_required`)
         "404":
           $ref: "#/components/responses/NotFound"
   /campaigns/{id}/prelaunch:
@@ -1797,7 +1848,13 @@ paths:
           in: query
           schema:
             type: string
-            enum: [user, campaign_owner, admin]
+            enum: [user, admin]
+        - name: creator
+          in: query
+          description: Lọc theo xác minh người tạo dự án (thay cho vai trò `campaign_owner` đã bỏ)
+          schema:
+            type: string
+            enum: [verified, unverified]
         - name: status
           in: query
           schema:
@@ -4209,7 +4266,10 @@ components:
           minLength: 8
         role:
           type: string
-          enum: [user, campaign_owner, admin]
+          enum: [user]
+          description: >-
+            Không còn chọn vai trò khi đăng ký; mọi tài khoản là `user` (vừa ủng hộ vừa tạo dự án).
+            Trường chỉ giữ cho client cũ, giá trị khác bị từ chối.
     LoginRequest:
       type: object
       required: [email, password]
@@ -4281,6 +4341,22 @@ components:
           type: string
         user:
           $ref: "#/components/schemas/UserSummary"
+    CreatorVerification:
+      type: object
+      properties:
+        verified: { type: boolean }
+        verifiedAt: { type: string, format: date-time, nullable: true }
+        legalName: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        emailVerified: { type: boolean }
+        missing:
+          type: array
+          items: { type: string, enum: [email_verified, legal_name, phone, terms] }
+        activity:
+          type: object
+          properties:
+            launchedCampaigns: { type: integer }
+            backedCampaigns: { type: integer }
     UserSummary:
       type: object
       required: [id, email, name]
@@ -4294,10 +4370,13 @@ components:
           type: string
         role:
           type: string
-          enum: [user, campaign_owner, admin]
+          enum: [user, admin]
         emailVerified:
           type: boolean
           description: Có trong phản hồi đăng nhập/đăng ký/refresh/đổi mật khẩu
+        creatorVerified:
+          type: boolean
+          description: Đã xác minh người tạo dự án (điều kiện gửi duyệt)
         aiTrackingConsent:
           type: boolean
           description: Đã đồng ý ghi nhận hành vi cho gợi ý AI
@@ -4320,7 +4399,16 @@ components:
           type: string
         role:
           type: string
-          enum: [user, campaign_owner, admin]
+          enum: [user, admin]
+        legalName:
+          type: string
+          nullable: true
+          description: Họ tên pháp lý khai khi xác minh người tạo (chỉ chính chủ/admin)
+        creatorVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Thời điểm xác minh người tạo dự án; null = chưa, chưa được gửi duyệt dự án
         status:
           type: string
           enum: [active, inactive, banned]
@@ -4413,7 +4501,7 @@ components:
       properties:
         role:
           type: string
-          enum: [user, campaign_owner, admin]
+          enum: [user, admin]
     UpdateUserStatusRequest:
       type: object
       required: [status]
@@ -5350,7 +5438,7 @@ components:
             total: { type: integer }
             active: { type: integer }
             banned: { type: integer }
-            owners: { type: integer }
+            creators: { type: integer, description: Tài khoản đã xác minh người tạo dự án }
             newThisMonth: { type: integer }
         campaigns:
           type: object

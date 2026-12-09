@@ -16426,6 +16426,46 @@ html:has(dialog:modal) .admin-sidebar {
   background: #fdecea;
 }
 
+/* Xác minh người tạo dự án (Cài đặt + bước Kiểm tra của trình tạo dự án) */
+.creator-verify-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  max-width: 560px;
+}
+
+.creator-verify-form .check-row span {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.creator-verify-card {
+  display: grid;
+  gap: 6px;
+}
+
+.creator-verify-card.is-invalid {
+  border-color: #f7c1ba;
+  background: #fffaf9;
+}
+
+.creator-verify-card .hint {
+  margin: 0;
+}
+
+.creator-verify-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.creator-verify-done svg {
+  color: var(--success);
+}
+
 .create-bar-actions .button {
   display: inline-flex;
   align-items: center;

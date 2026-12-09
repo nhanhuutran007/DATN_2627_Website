@@ -15,6 +15,7 @@ import { ProgressManager } from "@/features/progress/ProgressManager";
 import { RewardManager } from "@/features/rewards/RewardManager";
 import { ApiError } from "@/lib/api";
 import { cancelCampaign, deleteCampaign, submitCampaign, type ApiCampaign, type ApiCampaignStatus } from "@/lib/api/campaigns";
+import { CREATOR_VERIFICATION_REQUIRED } from "@/lib/api/users";
 import { formatVnd, formatVndCompact } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translate";
@@ -101,7 +102,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const isOpen = (id: string, kind: PanelKind) => panel?.id === id && panel.kind === kind;
   const toggle = (id: string, kind: PanelKind) => setPanel((current) => (current?.id === id && current.kind === kind ? null : { id, kind }));
-  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string; verifyLink?: boolean } | null>(null);
 
   const totals = useMemo(() => campaigns.reduce(
     (acc, c) => {
@@ -168,7 +169,14 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
       await reload();
       setMessage({ tone: "ok", text: action === "submit" ? t("Đã gửi “{title}” để xét duyệt. Quản trị viên sẽ phản hồi trong 24–48 giờ.", { title: campaign.title }) : t("Đã xóa “{title}”.", { title: campaign.title }) });
     } catch (err) {
-      setMessage({ tone: "error", text: err instanceof ApiError ? err.message : t("Không thực hiện được, vui lòng thử lại.") });
+      const needsCreator = err instanceof ApiError && err.code === CREATOR_VERIFICATION_REQUIRED;
+      setMessage({
+        tone: "error",
+        text: needsCreator
+          ? t("Bạn cần xác minh người tạo dự án (Cài đặt › Tài khoản › Người tạo dự án) trước khi gửi duyệt.")
+          : err instanceof ApiError ? err.message : t("Không thực hiện được, vui lòng thử lại."),
+        verifyLink: needsCreator,
+      });
     } finally {
       setBusyId(null);
     }
@@ -185,7 +193,12 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
 
   return (
     <div className="owner-area">
-      {message && <p className={message.tone === "ok" ? "form-notice" : "form-error"} role="status">{t(message.text)}</p>}
+      {message && (
+        <p className={message.tone === "ok" ? "form-notice" : "form-error"} role="status">
+          {t(message.text)}
+          {message.verifyLink && <> <Link href="/ho-so#nguoi-tao">{t("Xác minh ngay")}</Link></>}
+        </p>
+      )}
 
       <div className="owner-stats">
         <div><small>{t("Đã nhận (đã xác nhận)")}</small><strong className="num">{formatVnd(totals.raised)}</strong></div>

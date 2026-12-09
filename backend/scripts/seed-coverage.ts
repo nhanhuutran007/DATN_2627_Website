@@ -1,6 +1,6 @@
 import { In, type EntityManager } from "typeorm";
 
-import { createSeedDataSource } from "./seed-data-source";
+import { createSeedDataSource, markVerifiedCreators } from "./seed-data-source";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { CampaignComment, CommentKind, CommentStatus } from "../src/modules/comments/entities/campaign-comment.entity";
 import { Donation, DonationStatus } from "../src/modules/donations/entities/donation.entity";
@@ -413,6 +413,7 @@ async function main() {
   });
 
   for (const line of log) console.log(line);
+  await markVerifiedCreators(dataSource);
   await dataSource.destroy();
 }
 

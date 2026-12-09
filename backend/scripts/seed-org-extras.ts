@@ -1,6 +1,6 @@
 import { DataSource, In } from "typeorm";
 
-import { createSeedDataSource } from "./seed-data-source";
+import { createSeedDataSource, markVerifiedCreators } from "./seed-data-source";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { Donation, DonationStatus } from "../src/modules/donations/entities/donation.entity";
 import { RewardRecipient } from "../src/modules/donations/entities/reward-recipient.entity";
@@ -402,6 +402,7 @@ if (require.main === module) {
   dataSource
     .initialize()
     .then(() => seedOrganizationExtras(dataSource))
+    .then(() => markVerifiedCreators(dataSource))
     .then(() => dataSource.destroy())
     .then(() => console.log("Done!"))
     .catch((err: unknown) => {

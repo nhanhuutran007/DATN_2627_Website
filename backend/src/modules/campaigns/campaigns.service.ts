@@ -22,6 +22,7 @@ import { Organization, OrganizationStatus } from "../organizations/entities/orga
 import { OrganizationAccessService } from "../organizations/organization-access.service";
 import { AutomationSettingsService } from "../support/automation-settings.service";
 import { User, UserRole } from "../users/entities/user.entity";
+import { assertVerifiedCreator } from "../users/creator-verification";
 import {
   draftDurationProblem,
   type DurationProblem,
@@ -515,6 +516,9 @@ export class CampaignsService {
         "Only draft, rejected or needs-info campaigns can be submitted for review",
       );
     }
+
+    // Như Kickstarter: không có vai trò "chủ dự án" — người gửi duyệt phải xác minh người tạo một lần.
+    assertVerifiedCreator(currentUser);
 
     // Ngày kết thúc phải cách hôm nay 7–60 ngày (chủ dự án tự dự trù thời gian chờ duyệt).
     this.assertDraftDuration(campaign.endDate);

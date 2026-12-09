@@ -83,7 +83,7 @@ export class AuthService {
       name: dto.name,
       email: dto.email,
       passwordHash,
-      role: dto.role ?? UserRole.USER,
+      role: UserRole.USER,
     });
 
     await this.accountDeletion?.inheritFromDeleted(user);
@@ -423,6 +423,7 @@ export class AuthService {
         name: user.name,
         role: user.role,
         emailVerified: Boolean(user.emailVerified),
+        creatorVerified: user.creatorVerifiedAt != null,
         aiTrackingConsent: Boolean(user.aiTrackingConsent),
         aiConsentDecided: user.aiConsentUpdatedAt != null,
       },

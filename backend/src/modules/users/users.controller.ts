@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Put,
   SerializeOptions,
   UseGuards,
@@ -22,7 +23,8 @@ import { NonAdminGuard } from "../auth/guards/non-admin.guard";
 import { RefundBankInfoDto } from "../finance/dto/finance.dto";
 import { USER_PRIVATE_GROUP, User, UserRole } from "./entities/user.entity";
 import { AccountDeletionService } from "./account-deletion.service";
-import { DeleteAccountDto, UpdateAiConsentDto, UpdateUserDto, UpdateRoleDto } from "./dto/user.dto";
+import { CreatorVerificationService } from "./creator-verification";
+import { CreatorVerificationDto, DeleteAccountDto, UpdateAiConsentDto, UpdateUserDto, UpdateRoleDto } from "./dto/user.dto";
 import { UserBankAccountService } from "./user-bank-account.service";
 import { UsersService } from "./users.service";
 
@@ -35,6 +37,7 @@ export class UsersController {
     private readonly usersService: UsersService,
     private readonly bankAccountService: UserBankAccountService,
     private readonly accountDeletion: AccountDeletionService,
+    private readonly creatorVerification: CreatorVerificationService,
   ) {}
 
   @Get()
@@ -52,6 +55,18 @@ export class UsersController {
   @Patch("me/ai-consent")
   updateAiConsent(@Body() dto: UpdateAiConsentDto, @GetCurrentUser() user: User) {
     return this.usersService.updateAiConsent(user, dto.consent);
+  }
+
+  /** Trạng thái xác minh người tạo dự án + số dự án đã phát hành/đã ủng hộ (nguồn của nhãn hiển thị). */
+  @Get("me/creator-verification")
+  creatorVerificationStatus(@GetCurrentUser() user: User) {
+    return this.creatorVerification.status(user);
+  }
+
+  /** Xác minh người tạo (bắt buộc trước khi gửi duyệt dự án); cần email đã xác minh. */
+  @Post("me/creator-verification")
+  verifyCreator(@Body() dto: CreatorVerificationDto, @GetCurrentUser() user: User) {
+    return this.creatorVerification.verify(user, dto);
   }
 
   /** Tài khoản ngân hàng mặc định của chính mình (`null` = chưa lưu). */

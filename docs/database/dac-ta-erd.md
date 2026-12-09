@@ -35,12 +35,14 @@ Quy ước chung cho mọi bảng (không nhắc lại ở từng mục):
 - `email` (VARCHAR(255), NOT NULL, UNIQUE): Email đăng nhập
 - `password_hash` (VARCHAR(255), NOT NULL): Mật khẩu đã băm (không bao giờ trả ra API); tài khoản tạo bằng Google nhận hash của một mật khẩu ngẫu nhiên, người dùng đặt mật khẩu riêng qua "Quên mật khẩu"
 - `google_id` (VARCHAR(64), UNIQUE): Mã tài khoản Google (`sub`) khi đăng nhập bằng Google; NULL nếu chưa liên kết. Nhận diện theo cột này nên người dùng đổi email Google vẫn vào đúng tài khoản
-- `role` (ENUM: user / campaign_owner / admin, NOT NULL): Vai trò, mặc định `user`
+- `role` (ENUM: user / admin, NOT NULL): Vai trò hệ thống, mặc định `user`. Từ migration `1790000000047` bỏ `campaign_owner` (như Kickstarter: một loại tài khoản vừa ủng hộ vừa tạo dự án); "người tạo dự án" là trạng thái xác minh ở `creator_verified_at`
 - `status` (ENUM: active / inactive / banned, NOT NULL): Trạng thái tài khoản, mặc định `active`
 - `avatar` (VARCHAR(255)): Đường dẫn ảnh đại diện
 - `bio` (VARCHAR(500)): Giới thiệu ngắn
 - `phone` (VARCHAR(100)): Số điện thoại (chỉ chính chủ/admin xem được)
 - `organization` (VARCHAR(255)): Đơn vị công tác ghi tự do trên hồ sơ cá nhân; không liên quan tới bảng `organizations` (tổ chức thụ hưởng đã xác minh, mục 2.23)
+- `legal_name` (VARCHAR(100)): Họ tên pháp lý khai khi xác minh người tạo dự án (chỉ chính chủ/admin xem được, khóa sau khi xác minh)
+- `creator_verified_at` (DATETIME): Thời điểm xác minh người tạo (email đã xác minh + họ tên pháp lý + số điện thoại + đồng ý điều khoản người tạo); NULL = chưa xác minh, chưa được gửi duyệt dự án
 - `email_verified` (TINYINT(1), NOT NULL): Đã xác minh email, mặc định 0
 - `failed_login_count` (INT, NOT NULL): Số lần đăng nhập sai liên tiếp, mặc định 0
 - `locked_until` (DATETIME): Khóa đăng nhập tạm thời tới thời điểm này

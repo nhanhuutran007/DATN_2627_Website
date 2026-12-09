@@ -17,11 +17,11 @@ type MenuKey = "ung-ho" | "gay-quy" | "gioi-thieu" | "tai-khoan";
 const SCROLL_THRESHOLD = 80;
 type MenuLink = { href: string; label: string; hint?: string };
 
-const ROLE_LABEL: Record<"user" | "campaign_owner" | "admin", string> = {
-  user: "Người ủng hộ",
-  campaign_owner: "Chủ dự án",
-  admin: "Quản trị viên",
-};
+/** Như Kickstarter: không có vai trò "chủ dự án" tự khai — nhãn theo trạng thái xác minh người tạo. */
+function accountLabel(user: { role: "user" | "admin"; creatorVerified?: boolean }): string {
+  if (user.role === "admin") return "Quản trị viên";
+  return user.creatorVerified ? "Người tạo dự án" : "Người ủng hộ";
+}
 
 /** Tên gọi kiểu Việt: chữ cuối của họ tên ("Trần Hữu Nhân" → "Nhân"). */
 function givenName(name: string): string {
@@ -177,7 +177,7 @@ export function SiteHeader() {
                     <div className="gh-account-head">
                       <b>{user.name}</b>
                       <small>{user.email}</small>
-                      <span className={`tag ${user.role === "admin" ? "tag-blue" : "tag-green"}`}>{t(ROLE_LABEL[user.role])}</span>
+                      <span className={`tag ${user.role === "admin" ? "tag-blue" : "tag-green"}`}>{t(accountLabel(user))}</span>
                     </div>
                     <MenuList links={accountLinks} onNavigate={closeAll} />
                     <button className="gh-menu-item gh-menu-logout" type="button" onClick={logout}>{t("Đăng xuất")}</button>
