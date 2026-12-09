@@ -495,7 +495,6 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                       <CreatorBadges badges={creator.badges} size="sm" />
                     </>
                   )}
-                  {creatorHref && <Link href={creatorHref}>{t("Xem hồ sơ người tạo")}</Link>}
                 </div>
               </div>
               {campaign.organization && (

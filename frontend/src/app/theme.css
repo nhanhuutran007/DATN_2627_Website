@@ -78,12 +78,6 @@ body {
   }
 }
 
-@media screen and (min-width: 1600px) {
-  :root {
-    --header-zoom: 1.25;
-  }
-}
-
 @media screen and (min-width: 1024px) {
   :root {
     --page-zoom: 0.9;
@@ -95,17 +89,41 @@ body {
 }
 
 /*
- * Màn hình rộng hơn laptop (PC, màn 2K/4K): phóng to cả trang theo bề rộng màn hình để bố cục giữ
- * đúng tỉ lệ như trên laptop (~1536px ở 90%), không để trống hai bên. Mốc tăng dần ≈ 0,9 × (bề rộng / 1536).
+ * Màn hình rộng hơn laptop (PC, màn 2K/4K): phóng cả trang theo bề rộng để bố cục chiếm cùng tỉ lệ
+ * màn hình như trên laptop 13–14 inch, không để trống hai bên. Bề rộng bố cục được giữ ≈ 1520px:
+ * mức phóng = bề rộng màn hình / 1520 (bậc 80px, làm tròn xuống), laptop ≤1439px giữ 90%.
  */
-@media screen and (min-width: 1680px) { :root { --page-zoom: 1; } }
-@media screen and (min-width: 1840px) { :root { --page-zoom: 1.08; } }
-@media screen and (min-width: 2000px) { :root { --page-zoom: 1.17; } }
-@media screen and (min-width: 2240px) { :root { --page-zoom: 1.3; } }
-@media screen and (min-width: 2480px) { :root { --page-zoom: 1.45; } }
-@media screen and (min-width: 2800px) { :root { --page-zoom: 1.64; } }
-@media screen and (min-width: 3200px) { :root { --page-zoom: 1.88; } }
-@media screen and (min-width: 3600px) { :root { --page-zoom: 2.1; } }
+@media screen and (min-width: 1440px) { :root { --page-zoom: 0.947; } }
+@media screen and (min-width: 1520px) { :root { --page-zoom: 1.000; } }
+@media screen and (min-width: 1600px) { :root { --page-zoom: 1.053; } }
+@media screen and (min-width: 1680px) { :root { --page-zoom: 1.105; } }
+@media screen and (min-width: 1760px) { :root { --page-zoom: 1.158; } }
+@media screen and (min-width: 1840px) { :root { --page-zoom: 1.211; } }
+@media screen and (min-width: 1920px) { :root { --page-zoom: 1.263; } }
+@media screen and (min-width: 2000px) { :root { --page-zoom: 1.316; } }
+@media screen and (min-width: 2080px) { :root { --page-zoom: 1.368; } }
+@media screen and (min-width: 2160px) { :root { --page-zoom: 1.421; } }
+@media screen and (min-width: 2240px) { :root { --page-zoom: 1.474; } }
+@media screen and (min-width: 2320px) { :root { --page-zoom: 1.526; } }
+@media screen and (min-width: 2400px) { :root { --page-zoom: 1.579; } }
+@media screen and (min-width: 2480px) { :root { --page-zoom: 1.632; } }
+@media screen and (min-width: 2560px) { :root { --page-zoom: 1.684; } }
+@media screen and (min-width: 2640px) { :root { --page-zoom: 1.737; } }
+@media screen and (min-width: 2720px) { :root { --page-zoom: 1.789; } }
+@media screen and (min-width: 2800px) { :root { --page-zoom: 1.842; } }
+@media screen and (min-width: 2880px) { :root { --page-zoom: 1.895; } }
+@media screen and (min-width: 2960px) { :root { --page-zoom: 1.947; } }
+@media screen and (min-width: 3040px) { :root { --page-zoom: 2.000; } }
+@media screen and (min-width: 3120px) { :root { --page-zoom: 2.053; } }
+@media screen and (min-width: 3200px) { :root { --page-zoom: 2.105; } }
+@media screen and (min-width: 3280px) { :root { --page-zoom: 2.158; } }
+@media screen and (min-width: 3360px) { :root { --page-zoom: 2.211; } }
+@media screen and (min-width: 3440px) { :root { --page-zoom: 2.263; } }
+@media screen and (min-width: 3520px) { :root { --page-zoom: 2.316; } }
+@media screen and (min-width: 3600px) { :root { --page-zoom: 2.368; } }
+@media screen and (min-width: 3680px) { :root { --page-zoom: 2.421; } }
+@media screen and (min-width: 3760px) { :root { --page-zoom: 2.474; } }
+@media screen and (min-width: 3840px) { :root { --page-zoom: 2.526; } }
 
 /*
  * Khu quản trị toàn bảng số liệu và chữ chú thích nhỏ: trang chung đang thu 90% trên laptop nên chữ
@@ -17268,47 +17286,6 @@ html:has(dialog:modal) .admin-sidebar {
 .prelaunch-toggle small {
   color: var(--text-2);
   font-size: 0.85rem;
-}
-
-/* Lọc nhanh ở trang tìm kiếm */
-.quick-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-
-.quick-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  color: var(--navy);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--soft);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-}
-
-.quick-filter:hover {
-  border-color: var(--navy);
-}
-
-.quick-filter.is-active {
-  color: var(--white);
-  border-color: var(--navy);
-  background: var(--navy);
-}
-
-.quick-filter:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
 }
 
 /* Mục "Rủi ro và thách thức" tách riêng khỏi câu chuyện */
