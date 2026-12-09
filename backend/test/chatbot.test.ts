@@ -18,6 +18,7 @@ const catalogRow = {
   goal: "50000000",
   raised: "12500000",
   backers: 8,
+  startDate: new Date("2026-11-30T05:00:00Z"),
   endDate: new Date("2026-12-25T05:00:00Z"),
   owner: "Nguyễn Văn A",
   organization: null,
@@ -92,6 +93,8 @@ describe("ChatbotService", () => {
     const request = captured as CapturedRequest;
     match(request.config.systemInstruction, /Tà Xùa · lĩnh vực Giáo dục · tại Sơn La · đang gây quỹ/);
     match(request.config.systemInstruction, /25%/);
+    match(request.config.systemInstruction, /phát hành 30\/11\/2026/);
+    match(request.config.systemInstruction, /Hôm nay là /);
     // Lượt trợ lý đứng đầu bị bỏ: hội thoại phải mở đầu bằng người dùng.
     equal(request.contents.length, 1);
     equal(request.contents[0].role, "user");

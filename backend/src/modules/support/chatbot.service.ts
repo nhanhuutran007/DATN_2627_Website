@@ -39,6 +39,8 @@ type CatalogRow = {
   goal: string;
   raised: string;
   backers: number;
+  /** Ngày phát hành (bắt đầu gây quỹ): để trả lời "dự án mới đăng/mới tạo gần đây". */
+  startDate: Date;
   endDate: Date;
   owner: string | null;
   organization: string | null;
@@ -122,6 +124,8 @@ ${details || "(không có dự án nào khớp câu hỏi)"}
       const config = {
         systemInstruction: `${SYSTEM_PROMPT}
 
+Hôm nay là ${vnDate(new Date())}. Danh sách dự án dưới đây xếp dự án đang gây quỹ trước, trong mỗi nhóm dự án phát hành gần nhất đứng đầu.
+
 <danh_sach_du_an>
 ${this.formatCatalog(catalog)}
 </danh_sach_du_an>`,
@@ -183,13 +187,14 @@ ${this.formatCatalog(catalog)}
       .addSelect("c.goalAmount", "goal")
       .addSelect("c.currentAmount", "raised")
       .addSelect("c.backerCount", "backers")
+      .addSelect("c.startDate", "startDate")
       .addSelect("c.endDate", "endDate")
       .addSelect("u.name", "owner")
       .addSelect("o.name", "organization")
       .where("c.status IN (:...statuses)", { statuses: CHAT_STATUSES })
       .andWhere("c.isSimulated = :simulated", { simulated: false })
       .orderBy("CASE WHEN c.status = :active THEN 0 ELSE 1 END", "ASC")
-      .addOrderBy("c.endDate", "DESC")
+      .addOrderBy("c.startDate", "DESC")
       .setParameter("active", CampaignStatus.ACTIVE)
       .limit(CATALOG_LIMIT)
       .getRawMany<CatalogRow>();
@@ -241,6 +246,7 @@ ${this.formatCatalog(catalog)}
           STATUS_LABEL[row.status] ?? row.status,
           `đã huy động ${vnd(row.raised)}/${vnd(row.goal)} (${percent}%)`,
           `${row.backers} lượt ủng hộ`,
+          `phát hành ${vnDate(row.startDate)}`,
           `kết thúc ${vnDate(row.endDate)}`,
           `người tổ chức: ${by}`,
         ]
@@ -260,6 +266,7 @@ Cách trả lời:
 - Văn bản thuần, không dùng markdown đậm/tiêu đề.
 - Khi nhắc tới một dự án, ghi kèm đường dẫn dạng /du-an/<mã dự án> (mã nằm trong ngoặc vuông ở dữ liệu).
 - Số tiền viết kiểu 1.500.000đ. Số đã huy động là số liệu tại thời điểm hỏi.
+- Hỏi dự án "mới tạo", "mới đăng", "mới ra mắt", "gần đây": dựa vào ngày phát hành trong danh sách (dự án chỉ công khai từ lúc phát hành), liệt kê khoảng 3–5 dự án phát hành gần nhất kèm ngày phát hành. Tương tự, "sắp kết thúc" dựa vào ngày kết thúc, "gần đạt mục tiêu" dựa vào phần trăm đã huy động.
 - Không đưa lời khuyên đầu tư hay cam kết dự án chắc chắn thành công; có thể nêu tiến độ thực tế.
 - Không hỏi hay xử lý thông tin cá nhân, mật khẩu, số tài khoản; việc thanh toán, hoàn tiền của riêng người dùng thì hướng dẫn vào "Khoản ủng hộ của tôi" hoặc liên hệ quản trị viên.
 
