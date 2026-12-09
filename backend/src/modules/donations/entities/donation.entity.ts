@@ -19,7 +19,7 @@ export enum DonationStatus {
    * độ chiến dịch; chỉ trừ tiền khi chiến dịch hết hạn và đạt mục tiêu.
    */
   PLEDGED = "pledged",
-  /** Chiến dịch đạt mục tiêu nhưng trừ tiền thẻ thất bại: người ủng hộ có hạn để đổi thẻ. */
+  /** Chiến dịch đạt mục tiêu nhưng trừ tiền thất bại: người ủng hộ có hạn để thử lại. */
   CHARGE_FAILED = "charge_failed",
   /** Chiến dịch không đạt mục tiêu (hoặc bị hủy): cam kết được giải phóng, không trừ tiền. */
   RELEASED = "released",
@@ -132,21 +132,9 @@ export class Donation extends BaseEntity {
   @Column({ name: "refund_method", type: "varchar", length: 20, nullable: true })
   refundMethod?: RefundMethod | null;
 
-  /** Lúc cam kết được ghi nhận (thẻ/ví đã lưu, chưa trừ tiền). */
+  /** Lúc cam kết được ghi nhận (chưa trừ tiền). */
   @Column({ name: "pledged_at", type: "datetime", nullable: true })
   pledgedAt?: Date | null;
-
-  /** Mã khách hàng ở cổng thẻ (Stripe `cus_…`) — không chứa số thẻ. */
-  @Column({ name: "payment_customer_ref", type: "varchar", length: 255, nullable: true })
-  paymentCustomerRef?: string | null;
-
-  /** Mã phương thức thanh toán đã lưu ở cổng thẻ (Stripe `pm_…`) — không chứa số thẻ. */
-  @Column({ name: "payment_method_ref", type: "varchar", length: 255, nullable: true })
-  paymentMethodRef?: string | null;
-
-  /** Phiên lưu thẻ gần nhất (Stripe Checkout `cs_…`), để đối soát khi webhook không tới. */
-  @Column({ name: "setup_session_ref", type: "varchar", length: 255, nullable: true })
-  setupSessionRef?: string | null;
 
   /** Lúc gửi yêu cầu thanh toán (chiến dịch đạt mục tiêu): mốc tính hạn trả. */
   @Column({ name: "payment_requested_at", type: "datetime", nullable: true })
@@ -156,10 +144,7 @@ export class Donation extends BaseEntity {
   @Column({ name: "payment_reminded_at", type: "datetime", nullable: true })
   paymentRemindedAt?: Date | null;
 
-  @Column({ name: "charge_attempts", type: "int", default: 0 })
-  chargeAttempts!: number;
-
-  /** Lần trừ tiền thất bại đầu tiên: mốc tính hạn đổi thẻ. */
+  /** Lần trừ tiền thất bại đầu tiên: mốc tính hạn thử lại. */
   @Column({ name: "charge_failed_at", type: "datetime", nullable: true })
   chargeFailedAt?: Date | null;
 

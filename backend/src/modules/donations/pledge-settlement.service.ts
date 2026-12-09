@@ -45,7 +45,7 @@ export type SettlementResult = {
  * `CampaignExpiryService` hoặc admin đổi trạng thái):
  * 1. Đạt mục tiêu → trừ tiền mọi cam kết `pledged`.
  * 2. Không đạt/bị hủy → giải phóng cam kết (không trừ đồng nào).
- * 3. Trừ tiền thất bại quá `CHARGE_RETRY_DAYS` ngày chưa đổi thẻ → hủy cam kết.
+ * 3. Trừ tiền thất bại quá `CHARGE_RETRY_DAYS` ngày chưa trừ được → hủy cam kết.
  * 4. Khoản đã thu ngay (SePay) của chiến dịch không đạt → tự tạo yêu cầu hoàn cho admin.
  * Mọi bước có điều kiện trên trạng thái nên chạy lại (hoặc chạy chồng) không xử lý trùng.
  */

@@ -57,9 +57,6 @@ locals {
     { name = "SEPAY_MERCHANT_ID", value = var.sepay_merchant_id },
     { name = "SEPAY_SECRET_KEY", value = var.sepay_secret_key },
     { name = "SEPAY_IPN_SECRET", value = var.sepay_ipn_secret },
-    # Thẻ Stripe (tất cả hoặc không); webhook: <public_url>/api/v1/payments/stripe/webhook
-    { name = "STRIPE_SECRET_KEY", value = var.stripe_secret_key },
-    { name = "STRIPE_WEBHOOK_SECRET", value = var.stripe_webhook_secret },
     # Đăng nhập Google; để trống = ẩn nút Google. Origin <public_url> phải có trong OAuth client.
     { name = "GOOGLE_CLIENT_ID", value = var.google_client_id },
     # Trợ lý AI hộp hỗ trợ; để trống = chỉ dùng bộ hỏi đáp có sẵn

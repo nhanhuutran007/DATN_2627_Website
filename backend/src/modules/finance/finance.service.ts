@@ -17,7 +17,6 @@ import { Between, DataSource, FindOptionsWhere, In, Like, Repository } from "typ
 import { AuditService, truncateForAudit } from "../../common/audit/audit.service";
 import { rangeFilter, vnDateRange, vnDayEnd, vnDayStart } from "../../common/query/range";
 import type { PaymentGateway } from "../../integrations/payment/payment.gateway";
-import type { CardPledgeGateway } from "../../integrations/payment/stripe";
 import { CampaignDisbursement } from "../campaigns/entities/campaign-disbursement.entity";
 import { Campaign } from "../campaigns/entities/campaign.entity";
 import { COUNTED_DONATION_STATUSES, Donation, DonationStatus, RefundMethod } from "../donations/entities/donation.entity";
@@ -137,9 +136,6 @@ export class FinanceService {
     private readonly notificationsService: NotificationsService,
     @InjectRepository(MediaFile)
     private readonly mediaRepo: Repository<MediaFile>,
-    @Optional()
-    @Inject("StripeGateway")
-    private readonly stripe: CardPledgeGateway | null = null,
     @Optional()
     @InjectRepository(CampaignDisbursement)
     private readonly disbursementRepo: Repository<CampaignDisbursement> | null = null,
@@ -392,16 +388,6 @@ export class FinanceService {
       let refundId: string;
       if (manualTransfer && transferReference) {
         refundId = transferReference;
-      } else if (donation.paymentMethod === "stripe") {
-        // Khoản cam kết đã trừ tiền thẻ: hoàn qua Stripe theo mã PaymentIntent (`pi_…`).
-        if (!this.stripe || !donation.transactionId) {
-          throw new BadGatewayException("Cổng thẻ Stripe chưa cấu hình nên chưa hoàn được khoản này.");
-        }
-        const result = await this.stripe.refund(donation.transactionId);
-        if (!result.success) {
-          throw new BadGatewayException("Stripe từ chối hoàn tiền. Vui lòng thử lại sau.");
-        }
-        refundId = result.refundId;
       } else {
         const result = await this.paymentGateway.refundTransaction({
           transactionId: donation.transactionId ?? donation.id,

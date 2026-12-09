@@ -4,7 +4,6 @@ import { beforeEach, describe, it } from "node:test";
 import { ConflictException } from "@nestjs/common";
 
 import { DemoWalletGateway } from "../src/integrations/payment/payment.gateway";
-import type { CardPledgeGateway, CardSetupResult, ChargeResult } from "../src/integrations/payment/stripe";
 import { CampaignStatus, type Campaign } from "../src/modules/campaigns/entities/campaign.entity";
 import { CHARGE_RETRY_DAYS, DonationsService } from "../src/modules/donations/donations.service";
 import { Donation, DonationStatus } from "../src/modules/donations/entities/donation.entity";
@@ -156,45 +155,29 @@ function makeWorld(opts: { campaign?: Partial<Campaign>; donations?: Array<Parti
   return { campaign, rows, uncounted, rewardReleases, increments, refundRequests, donationRepo, campaignRepo, refundRepo, dataSource };
 }
 
-/** Cổng thẻ giả: điều khiển kết quả trừ tiền và phiên lưu thẻ. */
-function makeCardGateway(overrides: Partial<CardPledgeGateway> = {}) {
-  const charges: Array<{ idempotencyKey: string; paymentMethodId: string }> = [];
-  let chargeResult: ChargeResult = { success: true, transactionId: "pi_ok" };
-  let setupResult: CardSetupResult = { status: "open", donationId: null };
-  const gateway: CardPledgeGateway = {
-    testMode: true,
-    createSetupCheckout: async () => ({ sessionId: "cs_new", url: "https://checkout.stripe.test/cs_new" }),
-    getSetupResult: async () => setupResult,
-    chargeSaved: async (p) => {
-      charges.push({ idempotencyKey: p.idempotencyKey, paymentMethodId: p.paymentMethodId });
-      return chargeResult;
-    },
-    refund: async () => ({ success: true, refundId: "re_1" }),
-    parseWebhook: () => {
-      throw new Error("bad signature");
-    },
-    ...overrides,
-  };
-  return {
-    gateway,
-    charges,
-    setCharge: (r: ChargeResult) => (chargeResult = r),
-    setSetup: (r: CardSetupResult) => (setupResult = r),
-  };
+/** Cổng ví demo ghi lại các lần trừ tiền; `fail = true` để giả lập trừ tiền thất bại. */
+class RecordingGateway extends DemoWalletGateway {
+  charges = 0;
+  fail = false;
+
+  async createTransaction(params: { amount: number; currency: string; metadata?: Record<string, unknown> }) {
+    this.charges += 1;
+    if (this.fail) return { success: false, transactionId: "" };
+    return super.createTransaction(params);
+  }
 }
 
-function makeService(world: ReturnType<typeof makeWorld>, card: CardPledgeGateway | null = null) {
+function makeService(world: ReturnType<typeof makeWorld>, gateway: DemoWalletGateway = new DemoWalletGateway("secret")) {
   const audit = makeAuditRecorder();
   const notifier = makeNotifierRecorder();
   const service = new DonationsService(
     world.donationRepo as never,
     world.campaignRepo as never,
     world.dataSource as never,
-    new DemoWalletGateway("secret"),
+    gateway,
     audit.service,
     notifier.service,
     null,
-    card,
   );
   return { service, audit, notifier };
 }
@@ -212,7 +195,7 @@ describe("Gây quỹ tất cả hoặc không — cam kết", () => {
       ok(notifier.notified[0].message.includes("CHƯA phải trả tiền"));
     });
 
-    it("chiến dịch đã chốt trong lúc lưu thẻ → không nhận cam kết muộn", async () => {
+    it("chiến dịch đã chốt trong lúc xác nhận → không nhận cam kết muộn", async () => {
       const world = makeWorld({
         campaign: { status: CampaignStatus.FAILED, endDate: new Date(Date.now() - DAY) },
         donations: [{ status: DonationStatus.PENDING }],
@@ -222,25 +205,6 @@ describe("Gây quỹ tất cả hoặc không — cam kết", () => {
       equal(result.status, DonationStatus.FAILED);
       equal(world.increments.length, 0);
       equal(audit.entries.at(-1)?.action, "donation.pledge.rejected");
-    });
-
-    it("Stripe: phiên lưu thẻ hoàn tất → cam kết kèm mã khách hàng/thẻ (không trừ tiền)", async () => {
-      const world = makeWorld({ donations: [{ status: DonationStatus.PENDING, paymentMethod: "stripe", setupSessionRef: "cs_1" }] });
-      const card = makeCardGateway();
-      card.setSetup({ status: "saved", donationId: world.rows[0].id, customerId: "cus_1", paymentMethodId: "pm_1" });
-      const { service } = makeService(world, card.gateway);
-      const { donation, applied } = await service.syncStripeDonation(world.rows[0].id, donor);
-      ok(applied);
-      equal(donation.status, DonationStatus.PLEDGED);
-      equal(world.rows[0].paymentMethodRef, "pm_1");
-      equal(card.charges.length, 0);
-    });
-
-    it("Stripe: webhook sai chữ ký bị từ chối và ghi audit", async () => {
-      const world = makeWorld();
-      const { service, audit } = makeService(world, makeCardGateway().gateway);
-      await rejects(service.handleStripeWebhook(Buffer.from("{}"), "t=1,v1=bad"), (e: { status?: number }) => e.status === 401);
-      equal(audit.entries.at(-1)?.action, "donation.stripe.rejected");
     });
   });
 
@@ -273,38 +237,25 @@ describe("Gây quỹ tất cả hoặc không — cam kết", () => {
       equal(notifier.notified[0].title, "Đã trừ tiền khoản ủng hộ");
     });
 
-    it("Stripe từ chối thẻ → `charge_failed`, báo hạn đổi thẻ; đổi thẻ mới thì trừ lại ngay", async () => {
-      const world = makeWorld({
-        campaign: { status: CampaignStatus.SUCCESS },
-        donations: [{ paymentMethod: "stripe", paymentCustomerRef: "cus_1", paymentMethodRef: "pm_old", setupSessionRef: "cs_1" }],
-      });
-      const card = makeCardGateway();
-      card.setCharge({ success: false, error: "card_declined" });
-      const { service, notifier } = makeService(world, card.gateway);
+    it("trừ tiền thất bại → `charge_failed`, báo hạn thử lại; thử lại trong hạn thì trừ được", async () => {
+      const world = makeWorld({ campaign: { status: CampaignStatus.SUCCESS }, donations: [{}] });
+      const gateway = new RecordingGateway("secret");
+      gateway.fail = true;
+      const { service, notifier } = makeService(world, gateway);
 
       const failed = await service.chargePledge(world.rows[0].id);
       equal(failed.status, DonationStatus.CHARGE_FAILED);
-      equal(world.rows[0].lastChargeError, "card_declined");
+      equal(world.rows[0].lastChargeError, "Ví demo từ chối");
       ok(world.rows[0].chargeFailedAt);
-      equal(card.charges[0].idempotencyKey, `pledge-charge-${world.rows[0].id}-1`);
-      ok(notifier.notified[0].message.includes("cập nhật thẻ"));
+      ok(notifier.notified[0].message.includes("thử thanh toán lại"));
 
-      // Phiên cũ (thẻ đã thử) không kích hoạt trừ lại.
-      card.setSetup({ status: "saved", donationId: world.rows[0].id, customerId: "cus_1", paymentMethodId: "pm_old" });
-      equal((await service.syncStripeDonation(world.rows[0].id, donor)).applied, false);
-      equal(card.charges.length, 1);
-
-      card.setSetup({ status: "saved", donationId: world.rows[0].id, customerId: "cus_1", paymentMethodId: "pm_new" });
-      card.setCharge({ success: true, transactionId: "pi_2" });
-      const { donation, applied } = await service.syncStripeDonation(world.rows[0].id, donor);
-      ok(applied);
-      equal(donation.status, DonationStatus.COMPLETED);
-      equal(world.rows[0].transactionId, "pi_2");
-      equal(card.charges[1].paymentMethodId, "pm_new");
-      equal(card.charges[1].idempotencyKey, `pledge-charge-${world.rows[0].id}-2`);
+      gateway.fail = false;
+      const retried = await service.retryCharge(world.rows[0].id, donor);
+      equal(retried.status, DonationStatus.COMPLETED);
+      equal(gateway.charges, 2);
     });
 
-    it("thử trừ lại chỉ trong hạn đổi thẻ", async () => {
+    it("thử trừ lại chỉ trong hạn", async () => {
       const world = makeWorld({
         campaign: { status: CampaignStatus.SUCCESS },
         donations: [{ status: DonationStatus.CHARGE_FAILED, chargeFailedAt: new Date(Date.now() - (CHARGE_RETRY_DAYS + 1) * DAY) }],
@@ -315,8 +266,8 @@ describe("Gây quỹ tất cả hoặc không — cam kết", () => {
 
   describe("PledgeSettlementService", () => {
     let world: ReturnType<typeof makeWorld>;
-    const settlement = (w: ReturnType<typeof makeWorld>, card: CardPledgeGateway | null = null) => {
-      const { service, notifier } = makeService(w, card);
+    const settlement = (w: ReturnType<typeof makeWorld>, gateway?: DemoWalletGateway) => {
+      const { service, notifier } = makeService(w, gateway);
       const audit = makeAuditRecorder();
       return {
         job: new PledgeSettlementService(w.donationRepo as never, w.refundRepo as never, service, audit.service, notifier.service),
@@ -399,12 +350,12 @@ describe("Gây quỹ tất cả hoặc không — cam kết", () => {
 
     it("chiến dịch không đạt → giải phóng cam kết, không trừ đồng nào", async () => {
       world = makeWorld({ campaign: { status: CampaignStatus.FAILED, currentAmount: 300_000 }, donations: [{}] });
-      const card = makeCardGateway();
-      const { job, notifier } = settlement(world, card.gateway);
+      const gateway = new RecordingGateway("secret");
+      const { job, notifier } = settlement(world, gateway);
       const result = await job.settle();
       equal(result.released, 1);
       equal(world.rows[0].status, DonationStatus.RELEASED);
-      equal(card.charges.length, 0);
+      equal(gateway.charges, 0);
       equal(world.uncounted[0]?.amount, 300_000);
       ok(notifier.notified.some((n) => n.title === "Bạn không bị trừ tiền"));
     });

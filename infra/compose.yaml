@@ -68,9 +68,6 @@ services:
       SEPAY_MERCHANT_ID: ${SEPAY_MERCHANT_ID:-}
       SEPAY_SECRET_KEY: ${SEPAY_SECRET_KEY:-}
       SEPAY_IPN_SECRET: ${SEPAY_IPN_SECRET:-}
-      # Thẻ Stripe test mode (để trống = ẩn kênh thẻ; tất cả hoặc không)
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       # Trợ lý AI hộp hỗ trợ; để trống = chỉ dùng bộ hỏi đáp có sẵn
       CHATBOT_API_KEY: ${CHATBOT_API_KEY:-}
       CHATBOT_MODEL: ${CHATBOT_MODEL:-gemini-3.8-flash}

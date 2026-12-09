@@ -44,7 +44,7 @@ export class CreateDonationDto {
 
   /**
    * Chỉ còn `sepay`: tạo cam kết, không thu tiền lúc ủng hộ; chiến dịch đạt mục tiêu mới
-   * yêu cầu quét QR SePay. Ví Góp Mầm (`balance`), thẻ Stripe và ví demo (`wallet`) đã ngừng
+   * yêu cầu quét QR SePay. Ví demo (`wallet`) đã ngừng
    * nhận khoản mới (dữ liệu cũ vẫn được tất toán như trước).
    */
   @IsOptional()

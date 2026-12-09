@@ -61,7 +61,6 @@ export const AUDIT_CODE_TEXT: Record<string, string> = {
   "invalid-signature": "Chữ ký không hợp lệ (có thể giả mạo)",
   "invalid-secret": "Sai khóa bí mật cổng thanh toán",
   "stale-timestamp": "Thông báo đã quá hạn",
-  "stripe-disabled": "Cổng Stripe chưa bật",
   "sepay-disabled": "Cổng SePay chưa bật",
   "real-payment-method": "Đơn dùng cổng thanh toán thật, không nhận giả lập",
   "campaign-closed": "Chiến dịch đã đóng",
@@ -234,21 +233,12 @@ export const AUDIT_GUIDANCE: Record<string, AuditGuidance> = {
     text: "Đã nhận tiền nhưng không tìm thấy đơn ủng hộ tương ứng. Đối chiếu mã giao dịch trên cổng thanh toán, rồi ghi nhận thủ công hoặc hoàn tiền cho người chuyển.",
     link: GO_RECON,
   },
-  "donation.stripe.unmatched": {
-    tone: "danger",
-    text: "Đã nhận tiền nhưng không tìm thấy đơn ủng hộ tương ứng. Đối chiếu mã giao dịch trên cổng thanh toán, rồi ghi nhận thủ công hoặc hoàn tiền cho người chuyển.",
-    link: GO_RECON,
-  },
   "donation.sepay.amount-mismatch": {
     tone: "danger",
     text: "Số tiền nhận được khác số tiền của đơn ủng hộ (so sánh \"Số tiền\" với \"Số tiền dự kiến\" bên dưới). Đơn chưa được ghi nhận — đối chiếu ở trang Đối soát rồi hoàn phần chênh lệch hoặc liên hệ người ủng hộ.",
     link: GO_RECON,
   },
   "donation.sepay.rejected": {
-    tone: "warning",
-    text: "Hệ thống từ chối một thông báo thanh toán không hợp lệ. Nếu lặp lại nhiều lần, kiểm tra cấu hình khóa của cổng thanh toán hoặc đây có thể là thông báo giả mạo.",
-  },
-  "donation.stripe.rejected": {
     tone: "warning",
     text: "Hệ thống từ chối một thông báo thanh toán không hợp lệ. Nếu lặp lại nhiều lần, kiểm tra cấu hình khóa của cổng thanh toán hoặc đây có thể là thông báo giả mạo.",
   },

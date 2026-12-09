@@ -4,7 +4,7 @@ import type { ReferralSource } from "../referral";
 /**
  * `pledged`: đã cam kết, CHƯA trả tiền — chỉ phải trả khi chiến dịch đạt mục tiêu.
  * `awaiting_payment`: chiến dịch đã đạt mục tiêu, người ủng hộ cần quét QR SePay trong hạn.
- * `charge_failed`: đạt mục tiêu nhưng trừ thẻ thất bại, cần đổi thẻ trong hạn.
+ * `charge_failed`: đạt mục tiêu nhưng trừ tiền thất bại, cần thử lại trong hạn.
  * `released`: chiến dịch không đạt, cam kết được hủy, không trừ tiền.
  */
 export type ApiDonationStatus =
@@ -37,7 +37,7 @@ export type ApiDonation = {
   completedAt?: string | null;
   /** Lúc cam kết được ghi nhận (gây quỹ tất cả hoặc không). */
   pledgedAt?: string | null;
-  /** Lần trừ tiền thất bại đầu tiên — hạn đổi thẻ tính từ mốc này. */
+  /** Lần trừ tiền thất bại đầu tiên — hạn thử lại tính từ mốc này. */
   chargeFailedAt?: string | null;
   lastChargeError?: string | null;
   /** Lúc được yêu cầu thanh toán (chiến dịch đạt mục tiêu) — hạn trả tính từ mốc này. */
@@ -126,11 +126,9 @@ export type PaymentOptions = {
   sepay: { env: "sandbox" | "production" } | null;
   /** Ví demo (tự xác nhận, không có tiền thật); tắt khi SePay chạy production. */
   demoWallet: boolean;
-  /** Thẻ qua Stripe (lưu thẻ, trừ khi đạt mục tiêu); null khi máy chủ chưa cấu hình. */
-  stripe?: { testMode: boolean } | null;
 };
 
-/** Hạn đổi thẻ sau khi trừ tiền cam kết thất bại (khớp `CHARGE_RETRY_DAYS` ở backend). */
+/** Hạn thử lại sau khi trừ tiền cam kết thất bại (khớp `CHARGE_RETRY_DAYS` ở backend). */
 export const CHARGE_RETRY_DAYS = 7;
 
 /** Hạn thanh toán sau khi chiến dịch đạt mục tiêu (khớp `PAYMENT_WINDOW_DAYS` ở backend, như Kickstarter). */
@@ -140,16 +138,6 @@ export const PAYMENT_WINDOW_DAYS = 7;
 export function paymentDeadline(donation: Pick<ApiDonation, "paymentRequestedAt">): Date {
   const requestedAt = donation.paymentRequestedAt ? new Date(donation.paymentRequestedAt) : new Date();
   return new Date(requestedAt.getTime() + PAYMENT_WINDOW_DAYS * 86_400_000);
-}
-
-/** Mở Stripe Checkout để lưu thẻ (cam kết) hoặc đổi thẻ khi trừ tiền thất bại. */
-export async function createStripeCheckout(donationId: string): Promise<{ url: string }> {
-  return api.post<{ url: string }>(`/donations/${encodeURIComponent(donationId)}/stripe-checkout`);
-}
-
-/** Nhờ server hỏi lại Stripe kết quả lưu thẻ (khi webhook chưa tới). */
-export async function syncStripeDonation(donationId: string): Promise<{ donation: ApiDonation; applied: boolean }> {
-  return api.post<{ donation: ApiDonation; applied: boolean }>(`/donations/${encodeURIComponent(donationId)}/stripe-sync`);
 }
 
 /** Thử trừ lại khoản cam kết trừ tiền thất bại. */

@@ -77,7 +77,7 @@ export const NOTIFICATION_TEMPLATES = [
   "Đã trừ tiền khoản ủng hộ",
   "Chiến dịch \"{title}\" đã đạt mục tiêu nên khoản cam kết {amount} của bạn vừa được trừ tiền. Cảm ơn bạn!",
   "Chưa trừ được tiền khoản ủng hộ",
-  "Chiến dịch \"{title}\" đã đạt mục tiêu nhưng chưa trừ được {amount} từ phương thức bạn đã lưu. Vui lòng cập nhật thẻ trước {date}, nếu không khoản cam kết sẽ bị hủy.",
+  "Chiến dịch \"{title}\" đã đạt mục tiêu nhưng chưa trừ được {amount}. Vui lòng thử thanh toán lại trước {date}, nếu không khoản cam kết sẽ bị hủy.",
   "Đã ghi nhận cam kết ủng hộ",
   "Cam kết {amount} cho chiến dịch \"{title}\" đã được ghi nhận, bạn CHƯA phải trả tiền. Nếu chiến dịch đạt mục tiêu khi kết thúc ngày {date}, bạn sẽ nhận thông báo thanh toán bằng QR SePay (có {n} ngày để trả); không đạt thì không phát sinh thanh toán.",
   "Ủng hộ thành công",

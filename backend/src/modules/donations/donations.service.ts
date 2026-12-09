@@ -16,7 +16,6 @@ import {
   PaymentGateway,
   WEBHOOK_MAX_SKEW_MS,
 } from "../../integrations/payment/payment.gateway";
-import type { CardPledgeGateway, CardSetupResult, ChargeResult } from "../../integrations/payment/stripe";
 import { frontendBaseUrl } from "../../integrations/email/email.gateway";
 import {
   generateTransferCode,
@@ -49,7 +48,10 @@ export type BackerQuality = {
 };
 export const BACKER_QUALITY_MIN = 3;
 
-/** Hạn đổi thẻ sau khi trừ tiền cam kết thất bại (như Kickstarter: 7 ngày). */
+/** Kết quả trừ tiền một khoản cam kết (ví demo). */
+type ChargeResult = { success: true; transactionId: string } | { success: false; error: string };
+
+/** Hạn thử trừ lại sau khi trừ tiền cam kết thất bại (như Kickstarter: 7 ngày). */
 export const CHARGE_RETRY_DAYS = 7;
 /**
  * Hạn thanh toán sau khi chiến dịch đạt mục tiêu (như Kickstarter: người ủng hộ có 7 ngày
@@ -72,8 +74,8 @@ function paymentLink(donation: Pick<Donation, "id" | "campaignId">): string {
 }
 
 /**
- * Kênh trả ngay (tiền chuyển đi lúc ủng hộ): SePay. Các kênh còn lại (thẻ Stripe, ví
- * demo) theo mô hình tất cả hoặc không — chỉ cam kết, trừ tiền khi chiến dịch đạt mục tiêu.
+ * Kênh trả sau (QR SePay khi đạt mục tiêu): SePay. Ví demo (dữ liệu cũ) theo mô hình tất cả
+ * hoặc không — chỉ cam kết, trừ tiền khi chiến dịch đạt mục tiêu.
  */
 export function isPledgeMethod(paymentMethod?: string | null): boolean {
   return paymentMethod !== "sepay";
@@ -125,20 +127,13 @@ export type PaymentOptions = {
   sepay: { env: "sandbox" | "production" } | null;
   /** Ví demo: người ủng hộ tự bấm xác nhận (không có tiền thật). */
   demoWallet: boolean;
-  /** Thẻ qua Stripe (lưu thẻ, trừ khi đạt mục tiêu); null khi chưa cấu hình khóa. */
-  stripe: { testMode: boolean } | null;
 };
-
-/** Kết quả đối soát phiên lưu thẻ Stripe. */
-export type StripeSyncResult = { donation: Donation; applied: boolean };
 
 type PaymentSource =
   | "payment-webhook"
   | "demo-wallet"
   | "sepay-ipn"
   | "sepay-sync"
-  | "stripe-webhook"
-  | "stripe-sync"
   /** Tạo cam kết trả sau (SePay khi đạt mục tiêu): ghi nhận `pledged`, chưa thu tiền. */
   | "pledge"
   /** Thanh toán thử cam kết khi chưa cấu hình SePay (chỉ môi trường demo). */
@@ -181,7 +176,7 @@ function transitionSources(next: DonationStatus): DonationStatus[] {
   if (next === DonationStatus.COMPLETED) {
     return [DonationStatus.PENDING, DonationStatus.AWAITING_PAYMENT, DonationStatus.EXPIRED, DonationStatus.CANCELLED];
   }
-  // Lưu thẻ xong ngay sau khi đơn quá hạn chờ vẫn nhận; đơn người dùng đã hủy thì không.
+  // Ghi nhận cam kết ngay sau khi đơn quá hạn chờ vẫn nhận; đơn người dùng đã hủy thì không.
   if (next === DonationStatus.PLEDGED) {
     return [DonationStatus.PENDING, DonationStatus.EXPIRED];
   }
@@ -210,9 +205,6 @@ export class DonationsService {
     @Optional()
     @Inject("SepayGateway")
     private readonly sepay: SepayGateway | null = null,
-    @Optional()
-    @Inject("StripeGateway")
-    private readonly stripe: CardPledgeGateway | null = null,
   ) {}
 
   /**
@@ -224,156 +216,12 @@ export class DonationsService {
   }
 
   paymentOptions(): PaymentOptions {
-    // Mô hình trả sau: chỉ còn cam kết + QR SePay khi đạt mục tiêu. Thẻ Stripe đã ngừng nhận khoản mới.
+    // Mô hình trả sau: chỉ còn cam kết + QR SePay khi đạt mục tiêu.
     return {
       sepay: this.sepay ? { env: this.sepay.env } : null,
       // Chưa cấu hình SePay ở môi trường demo: cho "thanh toán thử" cam kết đang chờ trả.
       demoWallet: !this.sepay && this.demoWalletEnabled(),
-      stripe: null,
     };
-  }
-
-  /**
-   * Trang Stripe Checkout (chế độ `setup`: chỉ lưu thẻ, KHÔNG trừ tiền) cho đơn `pending`
-   * của chính người ủng hộ, hoặc để đổi thẻ khi lần trừ tiền cam kết thất bại.
-   */
-  async createStripeCheckout(donationId: string, user: User, now = new Date()): Promise<{ url: string }> {
-    if (!this.stripe) {
-      throw new NotFoundException("Cổng thẻ Stripe chưa được cấu hình");
-    }
-    const donation = await this.donationRepo.findOne({ where: { id: donationId } });
-    if (!donation || donation.userId !== user.id) {
-      throw new NotFoundException("Donation not found");
-    }
-    if (donation.paymentMethod !== "stripe") {
-      throw new ConflictException("Giao dịch này không thanh toán bằng thẻ Stripe");
-    }
-    if (donation.status === DonationStatus.CHARGE_FAILED) {
-      if (now.getTime() > this.chargeRetryDeadline(donation).getTime()) {
-        throw new ConflictException("Đã quá hạn cập nhật thẻ cho khoản cam kết này.");
-      }
-    } else if (donation.status !== DonationStatus.PENDING) {
-      throw new ConflictException("Giao dịch không còn chờ lưu thẻ. Vui lòng tạo giao dịch mới.");
-    }
-    const base = `${frontendBaseUrl()}/du-an/${encodeURIComponent(donation.campaignId)}/ung-ho?donation=${donation.id}`;
-    let session: { sessionId: string; url: string };
-    try {
-      session = await this.stripe.createSetupCheckout({
-        donationId: donation.id,
-        userId: user.id,
-        description: `Cam ket ung ho Gop Mam ${donation.id.slice(0, 8).toUpperCase()}`,
-        successUrl: `${base}&payment=success`,
-        cancelUrl: `${base}&payment=cancel`,
-        customerId: donation.paymentCustomerRef ?? null,
-      });
-    } catch {
-      throw new ServiceUnavailableException("Không kết nối được Stripe. Vui lòng thử lại sau.");
-    }
-    await this.donationRepo.update({ id: donation.id }, { setupSessionRef: session.sessionId });
-    return { url: session.url };
-  }
-
-  /**
-   * Hỏi Stripe kết quả phiên lưu thẻ (khi webhook chưa tới, vd. chạy local không có
-   * `stripe listen`). Nguồn sự thật là Stripe gọi từ server, không phải URL trả về.
-   */
-  async syncStripeDonation(donationId: string, user: User): Promise<StripeSyncResult> {
-    if (!this.stripe) {
-      throw new NotFoundException("Cổng thẻ Stripe chưa được cấu hình");
-    }
-    const donation = await this.donationRepo.findOne({ where: { id: donationId } });
-    if (!donation || (donation.userId !== user.id && user.role !== UserRole.ADMIN)) {
-      throw new NotFoundException("Donation not found");
-    }
-    const waiting = [DonationStatus.PENDING, DonationStatus.EXPIRED, DonationStatus.CHARGE_FAILED];
-    if (donation.paymentMethod !== "stripe" || !donation.setupSessionRef || !waiting.includes(donation.status)) {
-      return { donation, applied: false };
-    }
-    let result: CardSetupResult;
-    try {
-      result = await this.stripe.getSetupResult(donation.setupSessionRef);
-    } catch {
-      throw new ServiceUnavailableException("Không kết nối được Stripe. Vui lòng thử lại sau.");
-    }
-    return this.applyCardSaved(donation, result, "stripe-sync", user.id);
-  }
-
-  /**
-   * Webhook Stripe (`checkout.session.completed`, chế độ setup). Chữ ký `Stripe-Signature`
-   * trên raw body được kiểm TRƯỚC mọi truy vấn; sau đó vẫn hỏi lại Stripe trạng thái phiên.
-   */
-  async handleStripeWebhook(rawBody: Buffer | undefined, signature: string | undefined): Promise<{ received: true; applied: boolean }> {
-    let event;
-    try {
-      if (!this.stripe || !rawBody) throw new Error("stripe-disabled");
-      event = this.stripe.parseWebhook(rawBody, signature);
-    } catch {
-      await this.auditService.record({
-        action: "donation.stripe.rejected",
-        entity: "donation",
-        newValues: { reason: this.stripe ? "invalid-signature" : "stripe-disabled" },
-      });
-      throw new UnauthorizedException("Invalid Stripe signature");
-    }
-    if (event.type !== "setup-completed") {
-      return { received: true, applied: false };
-    }
-    const donation = await this.donationRepo.findOne({ where: { setupSessionRef: event.sessionId } });
-    if (!donation) {
-      await this.auditService.record({
-        action: "donation.stripe.unmatched",
-        entity: "donation",
-        newValues: { sessionId: event.sessionId },
-      });
-      return { received: true, applied: false };
-    }
-    // Lỗi mạng ở đây ném 5xx để Stripe tự gửi lại webhook.
-    const result = await this.stripe!.getSetupResult(event.sessionId);
-    const outcome = await this.applyCardSaved(donation, result, "stripe-webhook");
-    return { received: true, applied: outcome.applied };
-  }
-
-  /**
-   * Thẻ đã lưu ở Stripe: đơn đang chờ → cam kết; khoản trừ tiền thất bại → cập nhật thẻ
-   * mới rồi trừ lại ngay. Phiên của đơn khác hoặc thẻ cũ (đã thử) bị bỏ qua.
-   */
-  private async applyCardSaved(
-    donation: Donation,
-    result: CardSetupResult,
-    source: "stripe-webhook" | "stripe-sync",
-    actorId?: string,
-  ): Promise<StripeSyncResult> {
-    if (result.status !== "saved" || (result.donationId && result.donationId !== donation.id)) {
-      return { donation, applied: false };
-    }
-    if (donation.status === DonationStatus.CHARGE_FAILED) {
-      if (result.paymentMethodId === donation.paymentMethodRef) {
-        return { donation, applied: false };
-      }
-      const updated = await this.donationRepo.update(
-        { id: donation.id, status: DonationStatus.CHARGE_FAILED },
-        { paymentCustomerRef: result.customerId, paymentMethodRef: result.paymentMethodId },
-      );
-      if (!updated.affected) {
-        return { donation, applied: false };
-      }
-      await this.auditService.record({
-        userId: actorId,
-        action: "donation.pledge.card-updated",
-        entity: "donation",
-        entityId: donation.id,
-        newValues: { source },
-      });
-      const charged = await this.chargePledge(donation.id);
-      return { donation: charged, applied: charged.status === DonationStatus.COMPLETED };
-    }
-    const pledged = await this.applyPaymentResult(
-      { donationId: donation.id, status: "completed", timestamp: Date.now() },
-      source,
-      actorId,
-      { paymentCustomerRef: result.customerId, paymentMethodRef: result.paymentMethodId },
-    );
-    return { donation: pledged, applied: pledged.status === DonationStatus.PLEDGED };
   }
 
   private chargeRetryDeadline(donation: Donation): Date {
@@ -382,10 +230,9 @@ export class DonationsService {
   }
 
   /**
-   * Trừ tiền một khoản cam kết (chiến dịch đã đạt mục tiêu). Gọi bởi job tất toán, sau
-   * khi người ủng hộ đổi thẻ, hoặc khi họ bấm "Thử trừ lại". Số liệu chiến dịch không
-   * đổi (cam kết đã được tính); chỉ trạng thái chuyển `completed` hoặc `charge_failed`.
-   * Khóa idempotency theo lần thử: job chạy chồng không trừ hai lần cùng một lần thử.
+   * Trừ tiền một khoản cam kết (chiến dịch đã đạt mục tiêu). Gọi bởi job tất toán hoặc khi
+   * người ủng hộ bấm "Thử trừ lại". Cam kết SePay chuyển sang chờ quét QR. Số liệu chiến dịch
+   * không đổi (cam kết đã được tính); chỉ trạng thái chuyển `completed` hoặc `charge_failed`.
    */
   async chargePledge(donationId: string, now = new Date(), actorId?: string): Promise<Donation> {
     const donation = await this.donationRepo.findOne({ where: { id: donationId } });
@@ -399,27 +246,14 @@ export class DonationsService {
     if (donation.paymentMethod === "sepay") {
       return from === DonationStatus.PLEDGED ? this.requestPayment(donation, now) : donation;
     }
-    const attempt = (donation.chargeAttempts ?? 0) + 1;
-    let result: ChargeResult;
-    if (donation.paymentMethod === "stripe") {
-      result =
-        this.stripe && donation.paymentCustomerRef && donation.paymentMethodRef
-          ? await this.stripe.chargeSaved({
-              donationId: donation.id,
-              amount: Number(donation.amount),
-              customerId: donation.paymentCustomerRef,
-              paymentMethodId: donation.paymentMethodRef,
-              idempotencyKey: `pledge-charge-${donation.id}-${attempt}`,
-            })
-          : { success: false, error: "Không có thẻ đã lưu hoặc cổng Stripe đang tắt" };
-    } else {
-      const tx = await this.paymentGateway.createTransaction({
-        amount: Number(donation.amount),
-        currency: donation.currency ?? "VND",
-        metadata: { donationId: donation.id, pledgeCharge: true },
-      });
-      result = tx.success ? { success: true, transactionId: tx.transactionId } : { success: false, error: "Ví demo từ chối" };
-    }
+    // Cam kết ví demo (dữ liệu cũ): trừ qua cổng demo. Cập nhật có điều kiện theo trạng thái
+    // nên job chạy chồng không trừ hai lần.
+    const tx = await this.paymentGateway.createTransaction({
+      amount: Number(donation.amount),
+      currency: donation.currency ?? "VND",
+      metadata: { donationId: donation.id, pledgeCharge: true },
+    });
+    const result: ChargeResult = tx.success ? { success: true, transactionId: tx.transactionId } : { success: false, error: "Ví demo từ chối" };
 
     if (result.success) {
       const updated = await this.donationRepo.update(
@@ -428,21 +262,20 @@ export class DonationsService {
           status: DonationStatus.COMPLETED,
           transactionId: result.transactionId,
           completedAt: now,
-          chargeAttempts: attempt,
           lastChargeError: null,
         },
       );
       if (!updated.affected) {
         return (await this.donationRepo.findOne({ where: { id: donation.id } })) ?? donation;
       }
-      const charged = { ...donation, status: DonationStatus.COMPLETED, transactionId: result.transactionId, completedAt: now, chargeAttempts: attempt, lastChargeError: null } as Donation;
+      const charged = { ...donation, status: DonationStatus.COMPLETED, transactionId: result.transactionId, completedAt: now, lastChargeError: null } as Donation;
       await this.auditService.record({
         userId: actorId,
         action: "donation.pledge.charged",
         entity: "donation",
         entityId: donation.id,
         oldValues: { status: from },
-        newValues: { status: DonationStatus.COMPLETED, amount: Number(donation.amount), campaignId: donation.campaignId, transactionId: result.transactionId, attempt },
+        newValues: { status: DonationStatus.COMPLETED, amount: Number(donation.amount), campaignId: donation.campaignId, transactionId: result.transactionId },
       });
       await this.notifyPledgeCharged(charged).catch(() => undefined);
       return charged;
@@ -452,19 +285,19 @@ export class DonationsService {
     const lastChargeError = result.error.slice(0, 255);
     const updated = await this.donationRepo.update(
       { id: donation.id, status: from },
-      { status: DonationStatus.CHARGE_FAILED, chargeAttempts: attempt, chargeFailedAt, lastChargeError },
+      { status: DonationStatus.CHARGE_FAILED, chargeFailedAt, lastChargeError },
     );
     if (!updated.affected) {
       return (await this.donationRepo.findOne({ where: { id: donation.id } })) ?? donation;
     }
-    const failed = { ...donation, status: DonationStatus.CHARGE_FAILED, chargeAttempts: attempt, chargeFailedAt, lastChargeError } as Donation;
+    const failed = { ...donation, status: DonationStatus.CHARGE_FAILED, chargeFailedAt, lastChargeError } as Donation;
     await this.auditService.record({
       userId: actorId,
       action: "donation.pledge.charge-failed",
       entity: "donation",
       entityId: donation.id,
       oldValues: { status: from },
-      newValues: { status: DonationStatus.CHARGE_FAILED, error: lastChargeError, attempt },
+      newValues: { status: DonationStatus.CHARGE_FAILED, error: lastChargeError },
     });
     await this.notifyChargeFailed(failed).catch(() => undefined);
     return failed;
@@ -635,7 +468,7 @@ export class DonationsService {
     return true;
   }
 
-  /** Quá hạn đổi thẻ: bỏ khoản cam kết, trừ khỏi số liệu chiến dịch, trả suất quà. */
+  /** Quá hạn thử lại: bỏ khoản cam kết, trừ khỏi số liệu chiến dịch, trả suất quà. */
   async expireChargeFailure(donation: Donation, campaignTitle: string): Promise<boolean> {
     const expired = await this.uncountPledge(donation, DonationStatus.CHARGE_FAILED, DonationStatus.FAILED);
     if (!expired) return false;
@@ -1181,14 +1014,13 @@ export class DonationsService {
 
   /**
    * Ghi kết quả thanh toán. Với kênh trả ngay (SePay) "completed" là đã thu tiền; với
-   * kênh cam kết (thẻ, ví demo) "completed" là đã lưu phương thức → `pledged`, chưa trừ.
+   * kênh cam kết (ví demo) "completed" là đã ghi nhận cam kết → `pledged`, chưa trừ.
    * Cả hai đều được cộng vào tiến độ chiến dịch và giữ suất quà.
    */
   private async applyPaymentResult(
     dto: WebhookDonationDto,
     source: PaymentSource,
     actorId?: string,
-    extra: Partial<Pick<Donation, "paymentCustomerRef" | "paymentMethodRef">> = {},
   ): Promise<Donation> {
     const donation = await this.donationRepo.findOne({
       where: { id: dto.donationId },
@@ -1206,11 +1038,11 @@ export class DonationsService {
     if (nextStatus === DonationStatus.PLEDGED) {
       const campaign = await this.campaignRepo.findOne({ where: { id: donation.campaignId } });
       if (!campaignOpenForPledges(campaign)) {
-        // Chiến dịch đã chốt kết quả trong lúc người ủng hộ đang lưu thẻ: không nhận cam
+        // Chiến dịch đã chốt kết quả trong lúc người ủng hộ đang xác nhận: không nhận cam
         // kết muộn (sẽ làm lệch kết quả đã chốt). Chưa trừ tiền nên không cần hoàn.
         const closed = await this.donationRepo.update(
           { id: donation.id, status: previousStatus },
-          { status: DonationStatus.FAILED, lastChargeError: "Chiến dịch đã kết thúc trước khi lưu thẻ xong" },
+          { status: DonationStatus.FAILED, lastChargeError: "Chiến dịch đã kết thúc trước khi xác nhận cam kết" },
         );
         if (closed.affected) {
           await this.auditService.record({
@@ -1251,7 +1083,7 @@ export class DonationsService {
           status: nextStatus,
           transactionId: nextTransactionId,
           completedAt,
-          ...(nextStatus === DonationStatus.PLEDGED ? { pledgedAt, ...extra } : {}),
+          ...(nextStatus === DonationStatus.PLEDGED ? { pledgedAt } : {}),
         },
       );
 
@@ -1304,7 +1136,7 @@ export class DonationsService {
           status: nextStatus,
           transactionId: nextTransactionId,
           completedAt,
-          ...(nextStatus === DonationStatus.PLEDGED ? { pledgedAt, ...extra } : {}),
+          ...(nextStatus === DonationStatus.PLEDGED ? { pledgedAt } : {}),
           rewardTierId: rewardDropped ? null : donation.rewardTierId,
         } as Donation,
       };
@@ -1374,7 +1206,7 @@ export class DonationsService {
     });
   }
 
-  /** Báo người ủng hộ: trừ tiền thất bại, cần đổi thẻ trước hạn. */
+  /** Báo người ủng hộ: trừ tiền thất bại, cần thử lại trước hạn. */
   private async notifyChargeFailed(donation: Donation): Promise<void> {
     const campaign = await this.campaignRepo.findOne({ where: { id: donation.campaignId } });
     const deadline = this.chargeRetryDeadline(donation);
@@ -1383,7 +1215,7 @@ export class DonationsService {
       userId: donation.userId,
       type: NotificationType.SYSTEM,
       title: "Chưa trừ được tiền khoản ủng hộ",
-      message: `Chiến dịch "${campaign?.title ?? ""}" đã đạt mục tiêu nhưng chưa trừ được ${money(donation.amount)} từ phương thức bạn đã lưu. Vui lòng cập nhật thẻ trước ${vnDate(deadline)}, nếu không khoản cam kết sẽ bị hủy.`,
+      message: `Chiến dịch "${campaign?.title ?? ""}" đã đạt mục tiêu nhưng chưa trừ được ${money(donation.amount)}. Vui lòng thử thanh toán lại trước ${vnDate(deadline)}, nếu không khoản cam kết sẽ bị hủy.`,
       link,
       relatedId: donation.id,
       email: true,

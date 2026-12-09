@@ -162,13 +162,6 @@ variable "sepay_ipn_secret" {
   sensitive   = true
 }
 
-variable "stripe_secret_key" {
-  description = "Khóa bí mật Stripe (sk_test_… cho đồ án); để trống = ẩn kênh thẻ"
-  type        = string
-  default     = ""
-  sensitive   = true
-}
-
 variable "web_min_count" {
   description = "Số task tối thiểu cho mỗi service sau ALB (frontend, backend); ≥2 để ALB thật sự chia tải và chịu được 1 AZ/task hỏng"
   type        = number
@@ -199,13 +192,6 @@ variable "autoscaling_requests_per_target" {
   description = "Số request/phút trên mỗi task mà tự co giãn cố giữ (chỉ số ALBRequestCountPerTarget)"
   type        = number
   default     = 1000
-}
-
-variable "stripe_webhook_secret" {
-  description = "Khóa ký webhook Stripe (whsec_…) để xác thực sự kiện checkout.session.completed"
-  type        = string
-  default     = ""
-  sensitive   = true
 }
 
 # --- Đăng nhập Google ---

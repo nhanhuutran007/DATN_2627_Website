@@ -11,12 +11,10 @@ import {
   CHARGE_RETRY_DAYS,
   confirmDonation,
   createSepayCheckout,
-  createStripeCheckout,
   PAYMENT_WINDOW_DAYS,
   paymentDeadline,
   retryCharge,
   submitSepayCheckout,
-  syncStripeDonation,
   type ApiDonation,
   type PaymentOptions,
 } from "@/lib/api/donations";
@@ -47,18 +45,17 @@ function errorText(err: unknown, fallback: string): string {
 }
 
 /**
- * Trạng thái khoản ủng hộ theo mô hình tất cả hoặc không: chờ lưu thẻ, đã cam kết
- * (chưa trừ tiền), trừ tiền thất bại (đổi thẻ / thử lại trong hạn), hoặc đã giải phóng.
+ * Trạng thái khoản ủng hộ theo mô hình tất cả hoặc không: đã cam kết (chưa trừ tiền), chờ
+ * thanh toán QR, trừ tiền thất bại (thử lại trong hạn), hoặc đã giải phóng.
  */
 export function PledgeStatus({ donation, campaignId, campaignTitle, endDate, rewardTitle, options, onChange, onStartOver }: PledgeStatusProps) {
   const t = useT();
-  const [busy, setBusy] = useState<"" | "card" | "retry" | "cancel" | "check" | "pay">("");
+  const [busy, setBusy] = useState<"" | "retry" | "cancel" | "pay">("");
   const [error, setError] = useState("");
   // Mốc "bây giờ" cố định lúc mở trang (so với hạn thanh toán) để render thuần.
   const [openedAt] = useState(() => Date.now());
   const amount = formatVnd(Number(donation.amount));
-  const isCard = donation.paymentMethod === "stripe";
-  /** Cam kết trả sau: không lưu thẻ/giữ tiền, đạt mục tiêu mới quét QR SePay. */
+  /** Cam kết trả sau: không giữ tiền, đạt mục tiêu mới quét QR SePay. */
   const payLater = donation.paymentMethod === "sepay";
 
   const run = async (kind: Exclude<typeof busy, "">, action: () => Promise<void>, fallback: string) => {
@@ -73,17 +70,8 @@ export function PledgeStatus({ donation, campaignId, campaignTitle, endDate, rew
     }
   };
 
-  const openCardCheckout = () =>
-    run("card", async () => {
-      const { url } = await createStripeCheckout(donation.id);
-      window.location.assign(url);
-    }, "Không mở được trang lưu thẻ. Vui lòng thử lại.");
-
-  const checkAgain = () =>
-    run("check", async () => onChange((await syncStripeDonation(donation.id)).donation), "Chưa kiểm tra được với Stripe. Vui lòng thử lại.");
-
   const retry = () =>
-    run("retry", async () => onChange(await retryCharge(donation.id)), "Chưa trừ được tiền. Vui lòng thử lại hoặc cập nhật thẻ khác.");
+    run("retry", async () => onChange(await retryCharge(donation.id)), "Chưa trừ được tiền. Vui lòng thử lại.");
 
   // Chuyển sang trang thanh toán SePay (hiện QR); kết quả về qua IPN, trang quay lại sẽ tự kiểm tra.
   const payNow = () =>
@@ -112,30 +100,6 @@ export function PledgeStatus({ donation, campaignId, campaignTitle, endDate, rew
   );
   const errorLine = error && <p className="form-error" role="alert">{error}</p>;
 
-  if (donation.status === "pending") {
-    return (
-      <div className="donate-result" aria-live="polite">
-        <h2>{t("Chưa lưu thẻ xong")}</h2>
-        <p>
-          {t("Bạn chưa hoàn tất bước lưu thẻ ở Stripe nên cam kết chưa được ghi nhận. Nếu vừa lưu xong, bấm “Kiểm tra lại”; giao dịch chưa lưu thẻ sẽ tự hết hạn sau 30 phút.")}
-        </p>
-        {details}
-        {errorLine}
-        <div className="donate-result-actions">
-          <button className="button button-primary button-lg" type="button" disabled={!!busy} onClick={openCardCheckout}>
-            {busy === "card" ? t("Đang mở Stripe…") : t("Tiếp tục lưu thẻ")}
-          </button>
-          <button className="button button-outline button-lg" type="button" disabled={!!busy} onClick={checkAgain}>
-            {busy === "check" ? t("Đang kiểm tra…") : t("Kiểm tra lại")}
-          </button>
-          <button className="button button-ghost button-lg" type="button" disabled={!!busy} onClick={withdraw}>
-            {busy === "cancel" ? t("Đang hủy…") : t("Hủy giao dịch")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   if (donation.status === "pledged") {
     return (
       <div className="donate-result" aria-live="polite">
@@ -158,7 +122,7 @@ export function PledgeStatus({ donation, campaignId, campaignTitle, endDate, rew
         <ul className="pledge-rules">
           <li>
             <Icon name="check" size={16} /> {t("Nếu dự án đạt mục tiêu khi kết thúc")}{endDate ? ` (${endDate})` : ""}{t(", hệ thống mới trừ")} {amount}
-            {isCard ? t(" từ thẻ bạn đã lưu") : t(" từ ví demo")}.
+            {t(" từ ví demo")}.
           </li>
           <li>
             <Icon name="check" size={16} /> {t("Nếu không đạt mục tiêu, cam kết tự hủy và bạn không mất đồng nào.")}
@@ -219,26 +183,16 @@ export function PledgeStatus({ donation, campaignId, campaignTitle, endDate, rew
       <div className="donate-result" aria-live="polite">
         <h2>{t("Chưa trừ được tiền")}</h2>
         <p>
-          “{campaignTitle}{t("” đã đạt mục tiêu nhưng chưa trừ được")} {amount} {t("từ phương thức bạn đã lưu")}
-          {donation.lastChargeError ? t(" (lý do: {lastChargeError})", { lastChargeError: donation.lastChargeError }) : ""}{t(". Hãy cập nhật thẻ hoặc thử lại trước")}{" "}
+          “{campaignTitle}{t("” đã đạt mục tiêu nhưng chưa trừ được")} {amount}
+          {donation.lastChargeError ? t(" (lý do: {lastChargeError})", { lastChargeError: donation.lastChargeError }) : ""}{t(". Hãy thử lại trước")}{" "}
           <b>{vnDate(deadline)}</b>{t(", nếu không cam kết sẽ bị hủy.")}
         </p>
         {details}
         {errorLine}
         <div className="donate-result-actions">
-          {isCard && (
-            <button className="button button-primary button-lg" type="button" disabled={!!busy} onClick={openCardCheckout}>
-              {busy === "card" ? t("Đang mở Stripe…") : t("Dùng thẻ khác")}
-            </button>
-          )}
-          <button className={isCard ? "button button-outline button-lg" : "button button-primary button-lg"} type="button" disabled={!!busy} onClick={retry}>
+          <button className="button button-primary button-lg" type="button" disabled={!!busy} onClick={retry}>
             {busy === "retry" ? t("Đang thử…") : t("Thử trừ lại")}
           </button>
-          {isCard && (
-            <button className="button button-ghost button-lg" type="button" disabled={!!busy} onClick={checkAgain}>
-              {busy === "check" ? t("Đang kiểm tra…") : t("Tôi vừa đổi thẻ")}
-            </button>
-          )}
         </div>
       </div>
     );
