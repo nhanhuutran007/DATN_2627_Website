@@ -27,8 +27,8 @@ import { PledgeSuspectsDialog } from "@/features/admin/PledgeSuspectsDialog";
 import { AdminAccountMenu } from "@/features/admin/AdminAccountMenu";
 import { hasPledgeIntegrityReason, RISK_STRENGTH_LABEL, riskFindings } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
+import { AccountKind } from "@/features/admin/AccountKind";
 import {
-  accountKindLabel,
   CAMPAIGN_STATUS_LABEL,
   CAMPAIGN_STATUS_TONE,
   RISK_LEVEL_LABEL,
@@ -2288,7 +2288,7 @@ export function AdminDashboard() {
                           {adminUser.email}
                           {!adminUser.emailVerified && <span className="user-unverified" title={t("Người dùng chưa bấm link xác thực email")}>{t("Chưa xác thực")}</span>}
                         </td>
-                        <td>{t(accountKindLabel(adminUser))}</td>
+                        <td><AccountKind user={adminUser} /></td>
                         <td>{formatDate(adminUser.createdAt)}</td>
                         <td><span className={`table-status ${adminUser.status === "active" ? "success" : adminUser.status === "banned" ? "failed" : "changes"}`}>{t(USER_STATUS_LABEL[adminUser.status])}</span></td>
                         <td>

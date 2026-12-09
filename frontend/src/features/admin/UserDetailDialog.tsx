@@ -8,9 +8,9 @@ import {
   CAMPAIGN_STATUS_TONE,
   RISK_LEVEL_LABEL,
   USER_ROLE_LABEL,
-  accountKindLabel,
   USER_STATUS_LABEL,
 } from "@/features/admin/labels";
+import { AccountKind } from "@/features/admin/AccountKind";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { resolveMediaUrl } from "@/lib/api";
 import {
@@ -214,7 +214,7 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
               </span>
               <div>
                 <div className="user-detail-tags">
-                  <span className="tag">{t(accountKindLabel(user))}</span>
+                  <AccountKind user={user} className="tag" />
                   <span className={`table-status ${user.status === "active" ? "success" : user.status === "banned" ? "failed" : "changes"}`}>
                     {user.deletedAt ? t("Đã xóa") : t(USER_STATUS_LABEL[user.status])}
                   </span>

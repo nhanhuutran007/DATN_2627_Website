@@ -3708,7 +3708,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Lọc theo xác minh người tạo": "Filter by creator verification",
   "Mọi người dùng": "All users",
   "Đã xác minh người tạo": "Verified creators",
-  "Thành viên · đã xác minh người tạo": "Member · verified creator",
+  "Đã xác minh là tài khoản tạo dự án": "Verified as a project creator account",
   "Chưa xác minh người tạo": "Unverified creators",
   "Xác minh người tạo": "Creator verification",
   "Đã xác minh ngày {date}": "Verified on {date}",
