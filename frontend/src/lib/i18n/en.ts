@@ -2872,6 +2872,8 @@ export const EN: Readonly<Record<string, string>> = {
   "tài khoản có dấu hiệu bất thường. Đây là gợi ý để kiểm tra, không phải kết luận: người nhà hay bạn bè ủng hộ chung wifi cũng có thể trùng IP.": "accounts show unusual signals. This is a hint to check, not a conclusion: family or friends donating on the same wifi can share an IP.",
   "Tài khoản của bạn": "Your account",
   "Tài khoản đã bị xóa": "Account deleted",
+  "Chưa cấp quyền quản trị được: tài khoản này": "Admin rights cannot be granted yet: this account",
+  "Tài khoản quản trị không làm chủ dự án hay đại diện tổ chức được — chờ các việc trên hoàn tất hoặc dùng một tài khoản riêng cho việc quản trị.": "Admin accounts cannot own campaigns or represent organizations — wait until the items above are finished, or use a separate account for administration.",
   "Tài khoản đã có chiến dịch hoặc giao dịch nên không xóa được — dùng “Khóa tài khoản” để giữ lịch sử.": "This account has campaigns or transactions so it cannot be deleted — use “Lock account” to keep the history.",
   "Tài khoản đã có chiến dịch hoặc giao dịch: hãy khóa trước, tài khoản đã khóa sẽ được xóa kiểu ẩn danh hóa": "The account has campaigns or transactions: lock it first; a locked account is deleted by anonymization",
   "Tài khoản này không phải quản trị viên.": "This account is not an admin.",

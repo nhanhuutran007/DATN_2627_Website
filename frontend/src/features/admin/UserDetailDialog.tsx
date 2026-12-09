@@ -83,11 +83,15 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
   const isSelf = Boolean(currentUserId && currentUserId === userId);
   // Tài khoản đã có chiến dịch/ủng hộ thì server không cho xóa: báo trước thay vì để bấm rồi lỗi.
   const hasHistory = Boolean(detail && (detail.campaigns.total > 0 || detail.donations.count > 0));
+  // Còn chiến dịch dở dang, tiền chờ giải ngân hay vai trò trong tổ chức thì server không cấp quyền admin:
+  // báo trước để khỏi nhập OTP rồi mới bị từ chối.
+  const grantBlockers = user && user.role !== "admin" ? (detail?.adminGrantBlockers ?? []) : [];
 
   async function handleSaveRole() {
     if (!user || !role || role === user.role) return;
     const granting = role === "admin";
     const revoking = user.role === "admin";
+    if (granting && grantBlockers.length > 0) return;
     const confirmed = await dialog.confirm({
       title: granting ? t("Cấp quyền quản trị") : t("Đổi vai trò tài khoản"),
       message: (
@@ -343,7 +347,9 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
                   onChange={(event) => setRole(event.target.value as AdminUserRole)}
                 >
                   {ROLE_OPTIONS.map((option) => (
-                    <option key={option} value={option}>{t(USER_ROLE_LABEL[option])}</option>
+                    <option key={option} value={option} disabled={option === "admin" && grantBlockers.length > 0}>
+                      {t(USER_ROLE_LABEL[option])}
+                    </option>
                   ))}
                 </select>
                 <button
@@ -381,6 +387,12 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
               role={actionMessage.tone === "error" ? "alert" : "status"}
             >
               {t(actionMessage.text)}
+            </p>
+          )}
+          {!isSelf && grantBlockers.length > 0 && (
+            <p className="table-muted user-manage-message">
+              {t("Chưa cấp quyền quản trị được: tài khoản này")} {grantBlockers.join("; ")}.{" "}
+              {t("Tài khoản quản trị không làm chủ dự án hay đại diện tổ chức được — chờ các việc trên hoàn tất hoặc dùng một tài khoản riêng cho việc quản trị.")}
             </p>
           )}
           {!isSelf && hasHistory && user.role !== "admin" && (

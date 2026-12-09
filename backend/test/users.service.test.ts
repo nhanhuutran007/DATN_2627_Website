@@ -134,9 +134,31 @@ describe("UsersService", () => {
       status: UserStatus.ACTIVE,
     });
 
+    /** Giả lập COUNT của kiểm tra trước khi cấp admin: khóa là đoạn SQL nhận diện truy vấn. */
+    function withBlockerCounts(counts: { open?: number; payout?: number; orgs?: number; members?: number } = {}) {
+      const queries: Array<{ sql: string; params: unknown[] }> = [];
+      userRepo.manager = {
+        query: async (sql: string, params: unknown[]) => {
+          queries.push({ sql, params });
+          const n = sql.includes("`campaign_disbursements`")
+            ? counts.payout
+            : sql.includes("FROM `campaigns`")
+              ? counts.open
+              : sql.includes("FROM `organizations`")
+                ? counts.orgs
+                : sql.includes("FROM `organization_members`")
+                  ? counts.members
+                  : 0;
+          return [{ n: n ?? 0 }];
+        },
+      };
+      return queries;
+    }
+
     it("should update user role", async () => {
       userRepo.findOneBy = async () => target();
       userRepo.save = async (u: any) => u;
+      const queries = withBlockerCounts();
 
       const result = await usersService.updateRole("123", { role: UserRole.ADMIN }, makeAdmin());
       equal(result.role, UserRole.ADMIN);
@@ -144,6 +166,40 @@ describe("UsersService", () => {
       equal(audit.entries[0].action, "user.role.update");
       equal(audit.entries[0].oldValues?.role, UserRole.USER);
       equal(audit.entries[0].newValues?.role, UserRole.ADMIN);
+      equal(queries.length, 4);
+      ok(queries.every((q) => q.params[0] === "123"));
+    });
+
+    it("should not grant admin to a campaign owner with unfinished campaigns or organizations", async () => {
+      userRepo.findOneBy = async () => target();
+      userRepo.save = async () => {
+        throw new Error("should not save");
+      };
+      withBlockerCounts({ open: 2, payout: 1, orgs: 1 });
+
+      await rejects(usersService.updateRole("123", { role: UserRole.ADMIN }, makeAdmin()), (error: any) => {
+        ok(error instanceof ConflictException);
+        ok(error.message.includes("còn 2 chiến dịch chưa kết thúc"));
+        ok(error.message.includes("còn 1 chiến dịch đã kết thúc nhưng chưa giải ngân"));
+        ok(error.message.includes("đang đại diện 1 tổ chức"));
+        return true;
+      });
+      equal(audit.entries.length, 0);
+    });
+
+    it("should not grant admin to an organization collaborator", async () => {
+      userRepo.findOneBy = async () => target();
+      withBlockerCounts({ members: 1 });
+      await rejects(usersService.updateRole("123", { role: UserRole.ADMIN }, makeAdmin()), ConflictException);
+    });
+
+    it("should revoke admin without checking campaigns", async () => {
+      userRepo.findOneBy = async () => ({ ...target(), role: UserRole.ADMIN });
+      userRepo.save = async (u: any) => u;
+      const queries = withBlockerCounts({ open: 5 });
+      const result = await usersService.updateRole("123", { role: UserRole.USER }, makeAdmin());
+      equal(result.role, UserRole.USER);
+      equal(queries.length, 0);
     });
 
     it("should forbid admins from changing their own role", async () => {

@@ -22,6 +22,7 @@ import { CampaignScreening } from "../campaigns/entities/campaign-screening.enti
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { COUNTED_DONATION_STATUSES, Donation, DonationStatus } from "../donations/entities/donation.entity";
 import { computePledgeStanding, type PledgeStanding } from "../donations/pledge-policy";
+import { adminGrantBlockers } from "../users/admin-grant-blockers";
 import { User, UserRole, UserStatus } from "../users/entities/user.entity";
 import {
   AdminCampaignQueryDto,
@@ -534,6 +535,11 @@ export class AdminService {
         count: donations.length,
         amount: donations.reduce((sum, donation) => sum + toMoney(donation.amount), 0),
       },
+      // Lý do chưa cấp quyền quản trị được (giao diện báo trước, khỏi nhập OTP rồi mới bị từ chối).
+      adminGrantBlockers:
+        user.role === UserRole.ADMIN
+          ? []
+          : await adminGrantBlockers((sql, params) => this.userRepo.manager.query(sql, params), user.id),
       pledgeStanding: await computePledgeStanding(this.donationRepo, user),
       pledgeResetAt: user.pledgeResetAt ?? null,
       openRisks: openAlerts.map((alert) => ({

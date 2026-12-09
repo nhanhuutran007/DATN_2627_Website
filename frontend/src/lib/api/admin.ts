@@ -144,6 +144,8 @@ export type AdminUserDetail = {
   };
   donations: { count: number; amount: number };
   /** Quyền cam kết trả sau (số lần bỏ cam kết, giới hạn đang áp dụng). */
+  /** Lý do chưa cấp quyền quản trị được (rỗng = cấp được). */
+  adminGrantBlockers?: string[];
   pledgeStanding?: AdminPledgeStanding;
   pledgeResetAt?: string | null;
   openRisks: Array<{ id: string; entityType: "campaign" | "user"; entityName: string; level: RiskLevel; score: number }>;

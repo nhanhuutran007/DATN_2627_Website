@@ -5,6 +5,7 @@ import { Repository } from "typeorm";
 import { AuditService, truncateForAudit } from "../../common/audit/audit.service";
 import { BehaviorEvent } from "../ai/entities/behavior-event.entity";
 import { AccountDeletionService } from "./account-deletion.service";
+import { adminGrantBlockedMessage, adminGrantBlockers } from "./admin-grant-blockers";
 import { CreateUserDto, UpdateUserDto, UpdateRoleDto } from "./dto/user.dto";
 import { User, UserRole, UserStatus } from "./entities/user.entity";
 
@@ -125,6 +126,13 @@ export class UsersService {
     }
     if (dto.role === UserRole.ADMIN && user.status !== UserStatus.ACTIVE) {
       throw new ConflictException("Chỉ cấp quyền quản trị cho tài khoản đang hoạt động.");
+    }
+    if (dto.role === UserRole.ADMIN) {
+      // Admin bị chặn thao tác của chủ dự án/tổ chức: còn việc dở dang thì không cấp, tránh chiến dịch "mồ côi".
+      const blockers = await adminGrantBlockers((sql, params) => this.userRepo.manager.query(sql, params), user.id);
+      if (blockers.length > 0) {
+        throw new ConflictException(adminGrantBlockedMessage(blockers));
+      }
     }
 
     const previousRole = user.role;
