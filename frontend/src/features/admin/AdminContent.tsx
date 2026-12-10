@@ -348,7 +348,7 @@ export function StatsExport() {
   };
 
   return (
-    <section className="admin-card admin-table-card" id="xuat-thong-ke">
+    <section className="admin-card admin-table-card export-card" id="xuat-thong-ke">
       <div className="card-heading">
         <div><p className="eyebrow">{t("Báo cáo")}</p><h2>{t("Xuất thống kê")}</h2></div>
       </div>
@@ -373,11 +373,11 @@ export function StatsExport() {
         </article>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <p className="risk-footnote">
-        <Icon name="shield" size={15} /> {t("File chỉ chứa số liệu tổng hợp: không tên, email, số điện thoại hay danh tính người ủng hộ; chủ dự án được giả danh (mã CDA-…). Mỗi lần xuất được ghi nhật ký thao tác.")}
-      </p>
-      <p className="risk-footnote">
-        <Icon name="clock" size={15} /> {t("Ngày ghi dạng năm-tháng-ngày theo giờ Việt Nam. Mở bằng Excel mà cột ngày hiện")} <code>#####</code> {t("là do cột hẹp: bấm đúp vào mép tiêu đề cột để nới rộng.")}
+      <p
+        className="risk-footnote"
+        title={`${t("File chỉ chứa số liệu tổng hợp: không tên, email, số điện thoại hay danh tính người ủng hộ; chủ dự án được giả danh (mã CDA-…). Mỗi lần xuất được ghi nhật ký thao tác.")} ${t("Ngày ghi dạng năm-tháng-ngày theo giờ Việt Nam. Mở bằng Excel mà cột ngày hiện")} ##### ${t("là do cột hẹp: bấm đúp vào mép tiêu đề cột để nới rộng.")}`}
+      >
+        <Icon name="shield" size={15} /> {t("File chỉ có số liệu tổng hợp, không có thông tin cá nhân")}
       </p>
     </section>
   );

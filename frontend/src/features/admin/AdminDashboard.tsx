@@ -1302,6 +1302,12 @@ export function AdminDashboard() {
 
   const campaignsStats = overview?.campaigns;
   const pendingCount = campaignsStats?.pending ?? 0;
+  const reviewRanks = [
+    { label: "Chờ duyệt", value: overview?.campaigns.pending ?? 0, primary: true },
+    { label: "Cần bổ sung", value: overview?.campaigns.needsInfo ?? 0, primary: false },
+    { label: "Đang gây quỹ", value: overview?.campaigns.active ?? 0, primary: false },
+  ];
+  const reviewRankMax = Math.max(1, ...reviewRanks.map((row) => row.value));
   // Hàng chờ duyệt thì cột "Đã huy động" luôn 0 đ: thay bằng ngày gửi duyệt
   const awaitingReview = campaignFilter.status === "pending";
   const maxMonthly = Math.max(1, ...(overview?.monthly ?? []).map((entry) => entry.raised));
@@ -1415,23 +1421,18 @@ export function AdminDashboard() {
             <>
           <section className="admin-stat-grid">
             <article>
-              <span className="stat-icon blue"><Icon name="users" /></span>
               <div><small>{t("Tài khoản")}</small><strong>{overview?.users.total.toLocaleString("vi-VN") ?? "—"}</strong><em>+{overview?.users.newThisMonth ?? 0} {t("tháng này ·")} {overview?.users.creators ?? 0} {t("người tạo dự án")}</em></div>
             </article>
             <article>
-              <span className="stat-icon orange"><Icon name="rocket" /></span>
               <div><small>{t("Chiến dịch")}</small><strong>{overview?.campaigns.total.toLocaleString("vi-VN") ?? "—"}</strong><em>{pendingCount} {t("đang chờ duyệt")}</em></div>
             </article>
             <article>
-              <span className="stat-icon green"><Icon name="wallet" /></span>
               <div><small>{t("Tài trợ đã xác minh")}</small><strong>{overview ? money(overview.donations.completedAmount) : "—"}</strong><em>{overview?.donations.completed ?? 0} {t("giao dịch thành công")}</em></div>
             </article>
-            <article>
-              <span className="stat-icon red"><Icon name="shield" /></span>
+            <article className={(overview?.risks.high ?? 0) > 0 ? "is-alert" : undefined}>
               <div><small>{t("Cảnh báo AI")}</small><strong>{overview?.risks.open.toLocaleString("vi-VN") ?? "—"}</strong><em>{overview?.risks.high ?? 0} {t("mức ưu tiên cao · chờ xử lý")}</em></div>
             </article>
             <article>
-              <span className="stat-icon yellow"><Icon name="chart" /></span>
               <div><small>{t("Tỷ lệ thành công")}</small><strong>{Math.round((overview?.successRate ?? 0) * 100)}%</strong><em>{overview?.campaigns.success ?? 0} {t("đạt mục tiêu /")} {overview?.campaigns.failed ?? 0} {t("thất bại")}</em></div>
             </article>
           </section>
@@ -1457,10 +1458,10 @@ export function AdminDashboard() {
                 <span><i /> {t("Tài trợ thành công")}</span>
               </div>
               <div className="admin-month-bars" aria-label={t("Biểu đồ tài trợ theo tháng")} aria-busy={chartLoading} style={chartLoading ? { opacity: 0.5 } : undefined}>
-                {(overview?.monthly ?? []).map((entry) => (
+                {(overview?.monthly ?? []).map((entry, index, all) => (
                   <div className="bar-row" key={entry.month}>
                     <span>{entry.month.slice(5, 7)}/{entry.month.slice(2, 4)}</span>
-                    <div className="bar-track"><div className="bar-fill" style={{ width: `${Math.max(2, (entry.raised / maxMonthly) * 100)}%` }} /></div>
+                    <div className="bar-track"><div className={`bar-fill${index === all.length - 1 ? " is-current" : ""}`} style={{ width: `${Math.max(2, (entry.raised / maxMonthly) * 100)}%` }} /></div>
                     <b>{formatCurrency(entry.raised)}</b>
                   </div>
                 ))}
@@ -1469,15 +1470,15 @@ export function AdminDashboard() {
             </section>
 
             <section className="admin-card review-overview-card">
-              <div className="card-heading"><div><p className="eyebrow">{t("Hàng chờ xét duyệt")}</p><h2>{pendingCount} {t("hồ sơ")}</h2></div><Link href={adminHref("cho-duyet")}>{t("Xem tất cả")}</Link></div>
-              <div className="donut-wrap">
-                <div className="donut"><span><b>{pendingCount}</b><small>{t("chờ duyệt")}</small></span></div>
-                <ul>
-                  <li><i className="orange" /><span>{t("Chờ duyệt")}</span><b>{overview?.campaigns.pending ?? 0}</b></li>
-                  <li><i className="yellow" /><span>{t("Cần bổ sung")}</span><b>{overview?.campaigns.needsInfo ?? 0}</b></li>
-                  <li><i className="green" /><span>{t("Đang gây quỹ")}</span><b>{overview?.campaigns.active ?? 0}</b></li>
-                </ul>
-              </div>
+              <div className="card-heading"><div><p className="eyebrow">{t("Hàng chờ xét duyệt")}</p><h2>{pendingCount} {t("hồ sơ chờ duyệt")}</h2></div><Link href={adminHref("cho-duyet")}>{t("Xem tất cả")}</Link></div>
+              <ul className="review-rank">
+                {reviewRanks.map((row) => (
+                  <li key={row.label}>
+                    <div><span>{t(row.label)}</span><b>{row.value}</b></div>
+                    <div className="review-rank-track"><div className={`review-rank-fill${row.primary ? " is-primary" : ""}`} style={{ width: `${(row.value / reviewRankMax) * 100}%` }} /></div>
+                  </li>
+                ))}
+              </ul>
               <div className="review-sla"><Icon name="clock" size={18} /><span><b>{t("Đã duyệt")} {overview?.campaigns.reviewed ?? 0} {t("chiến dịch")}</b><small>{t("Kể từ khi hệ thống vận hành")}</small></span></div>
             </section>
           </div>

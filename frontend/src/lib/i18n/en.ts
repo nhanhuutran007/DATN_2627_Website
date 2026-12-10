@@ -2570,6 +2570,8 @@ export const EN: Readonly<Record<string, string>> = {
   "Hồ sơ hoàn chờ xử lý": "Refund cases pending",
   "hồ sơ tổ chức chờ xác minh": "organization applications awaiting verification",
   "hồ sơ": "applications",
+  "hồ sơ chờ duyệt": "pending applications",
+  "File chỉ có số liệu tổng hợp, không có thông tin cá nhân": "Aggregate figures only, no personal data",
   "Hoàn qua cổng thanh toán": "Refund through the payment gateway",
   "Hoàn tất lúc": "Completed at",
   "Hoàn thành mốc": "Milestone completed",
