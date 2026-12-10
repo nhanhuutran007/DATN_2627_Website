@@ -2789,7 +2789,7 @@ input::-ms-clear {
 .features {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  align-items: center;
+  align-items: start;
   gap: 64px;
 }
 
@@ -2797,39 +2797,57 @@ input::-ms-clear {
   margin: 16px 0;
   color: var(--white);
   font-size: clamp(1.7rem, 1.8vw + 1rem, 2.4rem);
+  font-weight: 600;
   line-height: 1.25;
-  text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .features-intro p {
   margin: 0 0 28px;
 }
 
+.features-dark .button-primary {
+  box-shadow: none;
+}
+
+/* Lưới 2×2 chia ô bằng đường kẻ mảnh như một trang sổ cái: gap 1px để lộ nền kẻ. */
 .features-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 36px 40px;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.features-grid article {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 24px;
+  background: var(--navy);
 }
 
 .feature-icon {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 16px;
-  color: var(--white);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  background: rgba(224, 64, 43, 0.9);
+  height: 24px;
+  color: #aab2c8;
 }
 
 .features-grid h3 {
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--white);
   font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 24px;
 }
 
 .features-grid p {
+  grid-column: 2;
   margin: 0;
   font-size: 0.92rem;
 }

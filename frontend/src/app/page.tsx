@@ -87,7 +87,7 @@ const features: Array<{ icon: IconName; title: string; text: string }> = [
   { icon: "shield", title: "Kiểm duyệt hồ sơ", text: "Quản trị viên duyệt, yêu cầu bổ sung hoặc từ chối kèm lý do trước khi dự án được công khai." },
   { icon: "receipt", title: "Minh bạch dòng tiền", text: "Mỗi khoản ủng hộ đã xác nhận đều hiện trong sổ cái của chiến dịch." },
   { icon: "chart", title: "Theo dõi tiến độ", text: "Kế hoạch chia theo mốc, có ngân sách và báo cáo chi tiêu thực tế." },
-  { icon: "sparkles", title: "AI hỗ trợ có giải thích", text: "Gợi ý dự án và ước lượng khả năng thành công chỉ để tham khảo, không thay con người quyết định." },
+  { icon: "compass", title: "AI hỗ trợ có giải thích", text: "Gợi ý dự án và ước lượng khả năng thành công chỉ để tham khảo, không thay con người quyết định." },
 ];
 
 export default async function Home() {
@@ -240,7 +240,7 @@ export default async function Home() {
           <div className="features-grid">
             {features.map((feature) => (
               <article key={feature.title}>
-                <span className="feature-icon"><Icon name={feature.icon} size={24} /></span>
+                <span className="feature-icon"><Icon name={feature.icon} size={20} /></span>
                 <h3>{t(feature.title)}</h3>
                 <p>{t(feature.text)}</p>
               </article>
