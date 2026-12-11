@@ -32,8 +32,9 @@ import { donationGroupText, NotificationsService } from "../notifications/notifi
 import { RewardTier } from "../rewards/entities/reward-tier.entity";
 import { RewardRecipient } from "./entities/reward-recipient.entity";
 import { User, UserRole, UserStatus } from "../users/entities/user.entity";
-import { CreateDonationDto, WebhookDonationDto, type WebhookStatus } from "./dto/donation.dto";
+import { CreateDonationDto, UpdatePledgeDto, WebhookDonationDto, type WebhookStatus } from "./dto/donation.dto";
 import { COUNTED_DONATION_STATUSES, Donation, DonationStatus } from "./entities/donation.entity";
+import { finalHoursLockApplies, PLEDGE_FINAL_LOCK_HOURS } from "./pledge-limits";
 import { computePledgeStanding, OPEN_PLEDGE_STATUSES, standingNotice, type PledgeStanding } from "./pledge-policy";
 
 export type BackerQuality = {
@@ -88,6 +89,11 @@ function campaignOpenForPledges(campaign: Campaign | null, now = new Date()): bo
     (campaign.status === CampaignStatus.ACTIVE || campaign.status === CampaignStatus.PAUSED) &&
     new Date(campaign.endDate).getTime() > now.getTime()
   );
+}
+
+/** Lỗi trùng khóa unique của MySQL/MariaDB. */
+function isDuplicateEntry(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === "ER_DUP_ENTRY";
 }
 
 function money(value: number | string): string {
@@ -682,10 +688,20 @@ export class DonationsService {
     return { success: true, applied: result.status === DonationStatus.COMPLETED };
   }
 
+  /**
+   * Khoản đã tạo bằng khóa idempotency này (gửi lại cùng yêu cầu). Khóa là duy nhất toàn bảng nên
+   * khóa trùng của người khác bị từ chối thay vì trả về khoản ủng hộ của họ.
+   */
+  private async findByIdempotencyKey(idempotencyKey: string, user: User): Promise<Donation | null> {
+    const existing = await this.donationRepo.findOne({ where: { idempotencyKey } });
+    if (existing && existing.userId !== user.id) {
+      throw new ConflictException("Mã giao dịch không hợp lệ. Vui lòng tải lại trang rồi thử lại.");
+    }
+    return existing;
+  }
+
   async create(dto: CreateDonationDto, user: User): Promise<Donation> {
-    const existing = await this.donationRepo.findOne({
-      where: { idempotencyKey: dto.idempotencyKey },
-    });
+    const existing = await this.findByIdempotencyKey(dto.idempotencyKey, user);
     if (existing) {
       return existing;
     }
@@ -709,6 +725,12 @@ export class DonationsService {
     if (endDate.getTime() <= Date.now()) {
       throw new ConflictException("Campaign has ended");
     }
+    // Như Kickstarter: người tạo (và người đại diện phát hành dự án của tổ chức) không tự ủng hộ dự án của mình
+    // — cam kết không giữ tiền trước nên tự cam kết sẽ làm phồng tiến độ.
+    const representativeId = (campaign.organization as Organization | null | undefined)?.representativeId ?? null;
+    if (campaign.ownerId === user.id || representativeId === user.id) {
+      throw new ForbiddenException("Bạn không thể tự cam kết ủng hộ dự án do mình tạo hoặc phát hành.");
+    }
 
     let rewardNeedsShipping = false;
     if (dto.rewardTierId) {
@@ -724,7 +746,42 @@ export class DonationsService {
     if (paymentMethod !== "sepay") {
       throw new BadRequestException("Chỉ hỗ trợ cam kết ủng hộ, thanh toán qua SePay khi dự án đạt mục tiêu.");
     }
-    await this.assertCanPledge(user, campaign.id);
+    return this.withPledgeLock(user.id, () => this.recordPledge(dto, user, paymentMethod, rewardNeedsShipping));
+  }
+
+  /**
+   * Chạy `fn` trong khóa riêng của người dùng (`GET_LOCK` của MySQL/MariaDB): hai yêu cầu cam kết song
+   * song của cùng một người không cùng vượt qua kiểm tra "mỗi dự án một cam kết" / số cam kết tối đa.
+   * Nguồn dữ liệu không mở được kết nối riêng (mock trong test) thì chạy thẳng.
+   */
+  private async withPledgeLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+    if (typeof this.dataSource.createQueryRunner !== "function") return fn();
+    const runner = this.dataSource.createQueryRunner();
+    const lockName = `gopmam:pledge:${userId}`;
+    await runner.connect();
+    try {
+      const [row] = (await runner.query("SELECT GET_LOCK(?, 10) AS acquired", [lockName])) as Array<{ acquired: number | string | null }>;
+      if (Number(row?.acquired) !== 1) {
+        throw new ServiceUnavailableException("Hệ thống đang bận xử lý cam kết trước của bạn. Vui lòng thử lại.");
+      }
+      try {
+        return await fn();
+      } finally {
+        await runner.query("SELECT RELEASE_LOCK(?)", [lockName]).catch(() => undefined);
+      }
+    } finally {
+      await runner.release();
+    }
+  }
+
+  /** Kiểm tra quyền cam kết rồi ghi cam kết (gọi trong `withPledgeLock`). */
+  private async recordPledge(
+    dto: CreateDonationDto,
+    user: User,
+    paymentMethod: string,
+    rewardNeedsShipping: boolean,
+  ): Promise<Donation> {
+    await this.assertCanPledge(user, dto.campaignId);
     const donation = this.donationRepo.create({
       userId: user.id,
       campaignId: dto.campaignId,
@@ -742,7 +799,16 @@ export class DonationsService {
       refSource: dto.refSource ?? null,
     });
 
-    const saved = await this.donationRepo.save(donation);
+    let saved: Donation;
+    try {
+      saved = await this.donationRepo.save(donation);
+    } catch (error) {
+      // Hai yêu cầu cùng khóa idempotency gửi đồng thời: bên thua trả lại bản ghi bên thắng đã tạo.
+      if (!isDuplicateEntry(error)) throw error;
+      const winner = await this.findByIdempotencyKey(dto.idempotencyKey, user);
+      if (!winner) throw error;
+      return winner;
+    }
     // Quà không cần giao (quà số, ghi danh…): không lưu địa chỉ dù trình duyệt có gửi.
     if (dto.rewardTierId && dto.rewardRecipient && rewardNeedsShipping) {
       await this.dataSource.getRepository(RewardRecipient).save({
@@ -1251,7 +1317,14 @@ export class DonationsService {
             userId: donation.userId,
             type: NotificationType.DONATION_CONFIRMED,
             title: "Đã ghi nhận cam kết ủng hộ",
-            message: `Cam kết ${amount} cho chiến dịch "${campaign.title}" đã được ghi nhận, bạn CHƯA phải trả tiền. Nếu chiến dịch đạt mục tiêu khi kết thúc ngày ${vnDate(campaign.endDate)}, bạn sẽ nhận thông báo thanh toán bằng QR SePay (có ${PAYMENT_WINDOW_DAYS} ngày để trả); không đạt thì không phát sinh thanh toán.${rewardNote} Cảm ơn bạn!`,
+            // Thông báo trong ứng dụng: một câu. Hướng dẫn đầy đủ (hạn thanh toán, rút/đổi cam kết) chỉ trong email.
+            message: `Cam kết ${amount} cho "${campaign.title}" đã được ghi nhận. Bạn chưa phải trả tiền.${rewardNote}`,
+            emailSubject: `Đã ghi nhận cam kết ${amount} cho "${campaign.title}"`,
+            emailParagraphs: [
+              `Cảm ơn bạn! Cam kết ${amount} cho chiến dịch "${campaign.title}" đã được ghi nhận và tính vào tiến độ dự án. Hôm nay bạn chưa phải trả tiền.${rewardNote}`,
+              `Nếu chiến dịch đạt mục tiêu khi kết thúc (${vnDate(campaign.endDate)}), bạn sẽ nhận thông báo và email mời thanh toán ${amount} bằng QR SePay, có ${PAYMENT_WINDOW_DAYS} ngày để trả. Nếu không đạt mục tiêu, cam kết tự hủy và không phát sinh thanh toán.`,
+              `Bạn có thể đổi số tiền hoặc rút cam kết trước khi chiến dịch kết thúc, trừ 24 giờ cuối nếu việc đó làm dự án rơi xuống dưới mục tiêu.`,
+            ],
             link: `/du-an/${campaign.id}`,
             relatedId: donation.id,
             email: true,
@@ -1383,10 +1456,15 @@ export class DonationsService {
    * Rút cam kết trước hạn chiến dịch (như Kickstarter): chưa trừ tiền nên chỉ cần bỏ
    * khỏi tiến độ và trả suất quà. Sau hạn (đang/đã trừ tiền) thì không rút được.
    */
-  private async cancelPledge(donation: Donation, user: User): Promise<Donation> {
+  private async cancelPledge(donation: Donation, user: User, now = new Date()): Promise<Donation> {
     const campaign = await this.campaignRepo.findOne({ where: { id: donation.campaignId } });
-    if (!campaignOpenForPledges(campaign)) {
+    if (!campaignOpenForPledges(campaign, now)) {
       throw new ConflictException("Chiến dịch đã kết thúc nên không rút được cam kết.");
+    }
+    if (campaign && finalHoursLockApplies(campaign, Number(donation.amount), now)) {
+      throw new ConflictException(
+        `Trong ${PLEDGE_FINAL_LOCK_HOURS} giờ cuối, bạn không thể rút cam kết nếu việc đó làm dự án rơi xuống dưới mục tiêu.`,
+      );
     }
     const cancelled = await this.uncountPledge(donation, DonationStatus.PLEDGED, DonationStatus.CANCELLED);
     if (!cancelled) {
@@ -1401,6 +1479,76 @@ export class DonationsService {
       newValues: { status: DonationStatus.CANCELLED, amount: donation.amount, campaignId: donation.campaignId },
     });
     return { ...donation, status: DonationStatus.CANCELLED } as Donation;
+  }
+
+  /**
+   * Đổi số tiền một cam kết đang mở (như "Manage pledge" của Kickstarter): chỉ trước hạn chiến dịch;
+   * tăng chỉ khi chiến dịch đang nhận ủng hộ; giảm thì theo quy tắc 24 giờ cuối như khi rút; số tiền
+   * mới vẫn phải đủ mức tối thiểu của quà đã chọn (muốn đổi quà: rút rồi cam kết lại). Tiến độ chiến
+   * dịch cộng/trừ đúng phần chênh trong cùng transaction với cập nhật có điều kiện.
+   */
+  async updatePledge(donationId: string, dto: UpdatePledgeDto, user: User, now = new Date()): Promise<Donation> {
+    const donation = await this.donationRepo.findOne({ where: { id: donationId } });
+    if (!donation || donation.userId !== user.id) {
+      throw new NotFoundException("Donation not found");
+    }
+    if (donation.status !== DonationStatus.PLEDGED) {
+      throw new ConflictException("Chỉ đổi được khoản cam kết khi dự án chưa kết thúc.");
+    }
+    const campaign = await this.campaignRepo.findOne({ where: { id: donation.campaignId } });
+    if (!campaign || !campaignOpenForPledges(campaign, now)) {
+      throw new ConflictException("Chiến dịch đã kết thúc nên không đổi được cam kết.");
+    }
+    const oldAmount = Number(donation.amount);
+    const newAmount = dto.amount;
+    if (newAmount === oldAmount) return donation;
+    const delta = newAmount - oldAmount;
+    if (delta > 0 && campaign.status !== CampaignStatus.ACTIVE) {
+      throw new ConflictException("Chiến dịch đang tạm dừng nên chưa tăng được cam kết.");
+    }
+    if (delta < 0 && finalHoursLockApplies(campaign, -delta, now)) {
+      throw new ConflictException(
+        `Trong ${PLEDGE_FINAL_LOCK_HOURS} giờ cuối, bạn không thể giảm cam kết nếu việc đó làm dự án rơi xuống dưới mục tiêu.`,
+      );
+    }
+    if (donation.rewardTierId) {
+      const tier = await this.dataSource.getRepository(RewardTier).findOne({ where: { id: donation.rewardTierId } });
+      if (tier && newAmount < Number(tier.minAmount)) {
+        throw new BadRequestException(
+          `Mức quà "${tier.title}" cần tối thiểu ${money(tier.minAmount)}. Muốn đổi quà, hãy rút cam kết rồi cam kết lại.`,
+        );
+      }
+    }
+
+    const changed = await this.dataSource.transaction(async (m) => {
+      // Có điều kiện trên trạng thái + số tiền đã đọc: hai lần sửa đồng thời không cộng lệch tiến độ.
+      const result = await m.update(
+        Donation,
+        { id: donation.id, status: DonationStatus.PLEDGED, amount: donation.amount },
+        { amount: newAmount },
+      );
+      if (!result.affected) return false;
+      await m
+        .createQueryBuilder()
+        .update(Campaign)
+        .set({ currentAmount: () => "GREATEST(current_amount + :amount, 0)" })
+        .where("id = :id", { id: donation.campaignId })
+        .setParameter("amount", delta)
+        .execute();
+      return true;
+    });
+    if (!changed) {
+      throw new ConflictException("Khoản cam kết vừa được xử lý. Vui lòng tải lại trang.");
+    }
+    await this.auditService.record({
+      userId: user.id,
+      action: "donation.pledge.update",
+      entity: "donation",
+      entityId: donation.id,
+      oldValues: { amount: oldAmount },
+      newValues: { amount: newAmount, campaignId: donation.campaignId },
+    });
+    return { ...donation, amount: newAmount } as Donation;
   }
 
   async findMine(userId: string): Promise<Donation[]> {

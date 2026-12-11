@@ -3,18 +3,19 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsNumber,
   IsOptional,
   IsPositive,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
   ValidateNested,
 } from "class-validator";
 
+import { MAX_PLEDGE_AMOUNT, MIN_PLEDGE_AMOUNT } from "../pledge-limits";
 import { REFERRAL_SOURCES, type ReferralSource } from "../referral-source";
 
 /** Người nhận quà: bắt buộc khi chọn mức quà để chủ dự án gửi được quà (TC_DON_007). */
@@ -38,8 +39,9 @@ export class CreateDonationDto {
   @IsUUID()
   campaignId!: string;
 
-  @IsNumber()
-  @Min(20_000)
+  @IsInt({ message: "Số tiền phải là số nguyên (đồng)." })
+  @Min(MIN_PLEDGE_AMOUNT)
+  @Max(MAX_PLEDGE_AMOUNT, { message: `Mỗi khoản cam kết tối đa ${MAX_PLEDGE_AMOUNT.toLocaleString("vi-VN")} ₫.` })
   amount!: number;
 
   /**
@@ -106,4 +108,12 @@ export class WebhookDonationDto {
   @IsInt()
   @IsPositive()
   timestamp!: number;
+}
+
+/** Đổi số tiền một khoản cam kết đang mở (như "Manage pledge" của Kickstarter). */
+export class UpdatePledgeDto {
+  @IsInt({ message: "Số tiền phải là số nguyên (đồng)." })
+  @Min(MIN_PLEDGE_AMOUNT)
+  @Max(MAX_PLEDGE_AMOUNT, { message: `Mỗi khoản cam kết tối đa ${MAX_PLEDGE_AMOUNT.toLocaleString("vi-VN")} ₫.` })
+  amount!: number;
 }

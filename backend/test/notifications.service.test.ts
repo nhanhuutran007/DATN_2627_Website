@@ -96,6 +96,19 @@ describe("NotificationsService", () => {
     equal(emails[0].link, "/dashboard");
   });
 
+  it("email dùng `emailParagraphs` (chi tiết), thông báo trong ứng dụng giữ câu ngắn", async () => {
+    await service.notify({
+      userId: OWNER,
+      type: NotificationType.DONATION_CONFIRMED,
+      title: "Đã ghi nhận cam kết",
+      message: "Ngắn gọn.",
+      emailParagraphs: ["Đoạn 1", "Đoạn 2"],
+      email: true,
+    });
+    equal(repo.rows[0].message, "Ngắn gọn.");
+    equal(emails[0].paragraphs.join("|"), "Đoạn 1|Đoạn 2");
+  });
+
   it("không ném lỗi khi lưu thất bại (không làm hỏng nghiệp vụ chính)", async () => {
     repo.failSave = true;
     await service.notify({ userId: OWNER, type: NotificationType.SYSTEM, title: "t", message: "m", email: true });

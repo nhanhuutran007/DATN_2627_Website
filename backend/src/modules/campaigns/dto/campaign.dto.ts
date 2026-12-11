@@ -24,6 +24,10 @@ import { IsImageUrl } from "../../../common/validators/is-image-url";
 import { IsCampaignVideoUrl, normalizeVideoUrl } from "../../../common/validators/is-video-url";
 import { CampaignStatus } from "../entities/campaign.entity";
 
+/** Mục tiêu gây quỹ: tối thiểu khớp wizard tạo dự án; tối đa để không tràn cột `decimal(15,2)`. */
+export const MIN_GOAL_AMOUNT = 1_000_000;
+export const MAX_GOAL_AMOUNT = 10_000_000_000;
+
 export class CreateCampaignDto {
   @IsString()
   @MaxLength(200)
@@ -38,8 +42,9 @@ export class CreateCampaignDto {
   @MaxLength(100)
   category!: string;
 
-  @IsNumber()
-  @Min(1000)
+  @IsInt({ message: "Mục tiêu phải là số nguyên (đồng)." })
+  @Min(MIN_GOAL_AMOUNT, { message: `Mục tiêu tối thiểu là ${MIN_GOAL_AMOUNT.toLocaleString("vi-VN")} ₫.` })
+  @Max(MAX_GOAL_AMOUNT, { message: `Mục tiêu tối đa là ${MAX_GOAL_AMOUNT.toLocaleString("vi-VN")} ₫.` })
   goalAmount!: number;
 
   @IsOptional()
@@ -87,8 +92,9 @@ export class UpdateCampaignDto {
   category?: string;
 
   @IsOptional()
-  @IsNumber()
-  @Min(1000)
+  @IsInt({ message: "Mục tiêu phải là số nguyên (đồng)." })
+  @Min(MIN_GOAL_AMOUNT, { message: `Mục tiêu tối thiểu là ${MIN_GOAL_AMOUNT.toLocaleString("vi-VN")} ₫.` })
+  @Max(MAX_GOAL_AMOUNT, { message: `Mục tiêu tối đa là ${MAX_GOAL_AMOUNT.toLocaleString("vi-VN")} ₫.` })
   goalAmount?: number;
 
   @IsOptional()

@@ -58,7 +58,7 @@ function createMockRepos() {
     title: "Test Campaign",
     description: "A campaign",
     category: "Giáo dục",
-    ownerId: "11111111-1111-1111-1111-111111111111",
+    ownerId: "99999999-9999-9999-9999-999999999999",
     goalAmount: 50000000,
     currentAmount: 0,
     startDate: new Date(),
@@ -246,6 +246,46 @@ describe("DonationsService", () => {
         .catch((err) => {
           equal(err.status, 409);
         });
+    });
+
+    const pledgeDto = (key: string) => ({
+      campaignId: "33333333-3333-3333-3333-333333333333",
+      amount: 500000,
+      paymentMethod: "sepay",
+      idempotencyKey: key,
+    });
+
+    it("không cho chủ dự án tự cam kết ủng hộ dự án của mình", async () => {
+      repos.campaignRepo.findOne = async () => ({ ...repos.mockCampaign, ownerId: makeUser().id });
+      await rejects(service.create(pledgeDto("own-1") as any, makeUser()), (err: { status: number }) => err.status === 403);
+    });
+
+    it("không cho người đại diện tổ chức tự cam kết dự án của tổ chức", async () => {
+      repos.campaignRepo.findOne = async () => ({
+        ...repos.mockCampaign,
+        organizationId: "org-1",
+        organization: { status: "verified", representativeId: makeUser().id },
+      });
+      await rejects(service.create(pledgeDto("rep-1") as any, makeUser()), (err: { status: number }) => err.status === 403);
+    });
+
+    it("khóa idempotency của người khác bị từ chối, không trả khoản ủng hộ của họ", async () => {
+      const someoneElse = makeUser("55555555-5555-5555-5555-555555555555");
+      await rejects(service.create(pledgeDto("existing-key") as any, someoneElse), (err: { status: number }) => err.status === 409);
+    });
+
+    it("hai yêu cầu cùng khóa chạy song song: bên thua trả lại bản ghi đã tạo thay vì lỗi 500", async () => {
+      let saved = false;
+      repos.donationRepo.findOne = async (opts: any) => {
+        if (opts?.where?.idempotencyKey) return saved ? { ...repos.mockDonation, idempotencyKey: "race-key" } : null;
+        return { ...repos.mockDonation, id: opts?.where?.id };
+      };
+      repos.donationRepo.save = async () => {
+        saved = true;
+        throw Object.assign(new Error("Duplicate entry"), { code: "ER_DUP_ENTRY" });
+      };
+      const donation = await service.create(pledgeDto("race-key") as any, makeUser());
+      equal(donation.id, "22222222-2222-2222-2222-222222222222");
     });
   });
 

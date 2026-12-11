@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   UseGuards,
 } from "@nestjs/common";
@@ -19,6 +20,7 @@ import { User } from "../users/entities/user.entity";
 import {
   ConfirmDonationDto,
   CreateDonationDto,
+  UpdatePledgeDto,
   WebhookDonationDto,
 } from "./dto/donation.dto";
 import { DonationsService } from "./donations.service";
@@ -65,6 +67,14 @@ export class DonationsController {
   @UseGuards(JwtAuthGuard)
   cancel(@Param("id", ParseUUIDPipe) id: string, @GetCurrentUser() user: User) {
     return this.donationsService.cancel(id, user);
+  }
+
+  /** Người ủng hộ đổi số tiền cam kết trước khi dự án kết thúc. */
+  @Patch(":id")
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit({ limit: 10, windowMs: 60_000, keyPrefix: "pledge-update" })
+  updatePledge(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdatePledgeDto, @GetCurrentUser() user: User) {
+    return this.donationsService.updatePledge(id, dto, user);
   }
 
   /** Quyền cam kết trả sau của chính mình (để form ủng hộ cảnh báo / chuyển sang trả ngay). */

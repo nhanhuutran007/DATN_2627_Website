@@ -27,6 +27,11 @@ export type NotifyInput = {
   donationGroup?: { campaignTitle: string; amount: number };
   /** Tiêu đề email riêng (mặc định dùng `title`); nên cụ thể để Gmail không gom nhầm các thư. */
   emailSubject?: string;
+  /**
+   * Nội dung email riêng, mỗi phần tử một đoạn (mặc định dùng `message`): thông báo trong ứng dụng
+   * giữ ngắn gọn, còn hướng dẫn chi tiết (hạn thanh toán, quy tắc rút cam kết…) chỉ nằm trong email.
+   */
+  emailParagraphs?: string[];
   /** Email dùng template "Cần xử lý" (trừ tiền cam kết thất bại) thay cho email thông báo chung. */
   chargeFailed?: ChargeFailedDetails;
   /** Loại email cho cài đặt bật/tắt của admin; thiếu thì suy từ `type` (`emailCategoryForType`). */
@@ -182,7 +187,7 @@ export class NotificationsService {
             to: user.email,
             name: user.name,
             subject: i.emailSubject ?? i.title,
-            paragraphs: [i.message],
+            paragraphs: i.emailParagraphs?.length ? i.emailParagraphs : [i.message],
             link: i.link,
             chargeFailed: i.chargeFailed,
             category: emailCategoryOf(i),

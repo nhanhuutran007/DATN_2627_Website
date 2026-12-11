@@ -4,6 +4,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Between, In, IsNull, LessThan, Repository } from "typeorm";
 
 import { AuditService } from "../../common/audit/audit.service";
+import { endedReachedGoal } from "../campaigns/campaign-outcome";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { RefundRequest, RefundRequestStatus } from "../finance/entities/refund-request.entity";
 import { NotificationType } from "../notifications/entities/notification.entity";
@@ -100,14 +101,20 @@ export class PledgeSettlementService {
   }
 
   /**
-   * Kết quả của chiến dịch đã khép lại. `ended` (admin đóng) xét theo tiến độ hiện tại
-   * — gồm cả cam kết chưa trừ — giống tiêu chí job hết hạn dùng để chốt success/failed.
+   * Kết quả của chiến dịch đã khép lại. `ended` (admin đóng) xét theo tổng gộp gồm cả cam kết chưa
+   * trừ (`endedReachedGoal`) — cùng tiêu chí phần báo cáo tiến độ dùng, nên hai nơi không lệch nhau.
+   * `cache` giữ kết quả theo chiến dịch trong một lượt tất toán.
    */
-  private outcomeOf(campaign: Campaign): "reached" | "missed" | "open" {
+  private async outcomeOf(campaign: Campaign, cache: Map<string, boolean>): Promise<"reached" | "missed" | "open"> {
     if (campaign.status === CampaignStatus.SUCCESS) return "reached";
     if (FAILED_STATUSES.includes(campaign.status)) return "missed";
     if (campaign.status === CampaignStatus.ENDED) {
-      return Number(campaign.currentAmount) >= Number(campaign.goalAmount) ? "reached" : "missed";
+      let reached = cache.get(campaign.id);
+      if (reached === undefined) {
+        reached = await endedReachedGoal(campaign, this.donationRepo);
+        cache.set(campaign.id, reached);
+      }
+      return reached ? "reached" : "missed";
     }
     return "open";
   }
@@ -122,9 +129,11 @@ export class PledgeSettlementService {
       order: { createdAt: "ASC" },
       take: BATCH_SIZE,
     });
+    const endedOutcomes = new Map<string, boolean>();
     for (const pledge of pledges) {
-      const outcome = this.outcomeOf(pledge.campaign);
       try {
+        // Đọc kết quả trước mọi lần tất toán trong lượt (giải phóng cam kết làm tổng gộp giảm).
+        const outcome = await this.outcomeOf(pledge.campaign, endedOutcomes);
         if (outcome === "reached") {
           const charged = await this.donationsService.chargePledge(pledge.id, now);
           if (charged.status === DonationStatus.COMPLETED) result.charged += 1;

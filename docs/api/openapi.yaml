@@ -1278,7 +1278,9 @@ paths:
         "404":
           description: Không tìm thấy đơn tài trợ thuộc về người dùng hiện tại
         "409":
-          description: Đơn không còn ở trạng thái chờ thanh toán
+          description: >-
+            Đơn không còn ở trạng thái chờ thanh toán, hoặc rút cam kết trong 24 giờ cuối sẽ làm dự án
+            đang đạt mục tiêu rơi xuống dưới mục tiêu (quy tắc như Kickstarter).
   /donations/mine:
     get:
       operationId: listMyDonations
@@ -1312,6 +1314,40 @@ paths:
                 $ref: "#/components/schemas/Donation"
         "404":
           $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updatePledgeAmount
+      summary: Đổi số tiền một khoản cam kết đang mở
+      description: >-
+        Chỉ người ủng hộ, chỉ cam kết `pledged` của chiến dịch chưa kết thúc. Tăng chỉ khi chiến dịch
+        `active`; giảm theo quy tắc 24 giờ cuối như khi rút. Số tiền mới phải đủ mức tối thiểu của quà
+        đã chọn (đổi quà: rút rồi cam kết lại). Tiến độ cộng/trừ phần chênh; ghi audit `donation.pledge.update`.
+        Giới hạn 10 lần/phút.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: integer, minimum: 20000, maximum: 100000000 }
+      responses:
+        "200":
+          description: Cam kết sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        "400":
+          description: Số tiền không hợp lệ hoặc thấp hơn mức tối thiểu của quà đã chọn
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Cam kết không còn mở, chiến dịch đã kết thúc/tạm dừng, hoặc vướng quy tắc 24 giờ cuối
 
   /campaigns/{id}/milestones:
     get:
@@ -4803,8 +4839,9 @@ components:
           type: string
           maxLength: 100
         goalAmount:
-          type: number
-          minimum: 1000
+          type: integer
+          minimum: 1000000
+          maximum: 10000000000
         startDate:
           type: string
           format: date-time
@@ -4836,8 +4873,9 @@ components:
           type: string
           maxLength: 100
         goalAmount:
-          type: number
-          minimum: 1000
+          type: integer
+          minimum: 1000000
+          maximum: 10000000000
         startDate:
           type: string
           format: date-time
@@ -4946,8 +4984,12 @@ components:
           type: string
           format: uuid
         amount:
-          type: number
+          type: integer
           minimum: 20000
+          maximum: 100000000
+          description: >-
+            Số nguyên (đồng). Chủ dự án và người đại diện tổ chức không tự cam kết được (403). Khóa
+            `idempotencyKey` của người khác bị từ chối (409).
         paymentMethod:
           type: string
           enum: [wallet, sepay]
