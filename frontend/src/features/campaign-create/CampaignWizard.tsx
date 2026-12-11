@@ -117,6 +117,8 @@ const initialDraft: Draft = {
 
 const MIN_STORY = 80;
 const MIN_TARGET = 1_000_000;
+/** Khớp `MAX_GOAL_AMOUNT` ở máy chủ. */
+const MAX_TARGET = 10_000_000_000;
 
 // Xem trước dùng bộ lọc HTML (nặng): chỉ tải khi mở.
 const CampaignPreview = dynamic(() => import("@/features/campaign-create/CampaignPreview").then((m) => m.CampaignPreview), {
@@ -522,6 +524,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
     }
     if (index === STEP_GOAL) {
       if (target < MIN_TARGET) return t("Mục tiêu tối thiểu là 1.000.000 ₫.");
+      if (target > MAX_TARGET) return t("Mục tiêu tối đa là 10.000.000.000 ₫.");
       if (!draft.deadline) return t("Vui lòng chọn ngày kết thúc gây quỹ.");
       if (draft.deadline < minDeadline()) {
         return t("Ngày kết thúc phải từ {date} trở đi (tối thiểu {n} ngày gây quỹ).", { date: formatDay(minDeadline()), n: MIN_DURATION_DAYS });

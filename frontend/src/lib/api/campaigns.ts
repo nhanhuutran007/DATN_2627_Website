@@ -520,6 +520,8 @@ export function apiCampaignToView(api: ApiCampaign): Campaign {
     status: statusToDisplay(api.status, Boolean(api.prelaunchAt)),
     apiStatus: api.status,
     ...(api.ownerId ? { ownerId: api.ownerId } : {}),
+    ...(api.organization?.representativeId ? { representativeId: api.organization.representativeId } : {}),
+    beneficiary: api.organization ? { name: api.organization.name, verified: api.organization.status === "verified" } : null,
     featured: Boolean(api.isFeatured),
     prelaunch: api.status === "approved" && Boolean(api.prelaunchAt),
     cancelReason: api.cancelReason ?? null,

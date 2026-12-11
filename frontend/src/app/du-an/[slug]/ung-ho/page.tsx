@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -9,6 +10,7 @@ import { DonationPanel } from "@/features/donations/DonationPanel";
 import type { SepayReturn } from "@/features/donations/SepayPaymentStatus";
 import { apiCampaignToView, fetchCampaign, isPublishedStatus } from "@/lib/api/campaigns";
 import { fetchRewardTiers, type RewardTier } from "@/lib/api/rewards";
+import { coverFor } from "@/lib/covers";
 import { campaignProgress, type Campaign } from "@/lib/data/campaigns";
 import { getT } from "@/lib/i18n/server";
 import { formatVnd, formatVndCompact, isLiveId } from "@/lib/format";
@@ -80,6 +82,50 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
   const accepting = isPublishedStatus(campaign.apiStatus) && campaign.status === "Đang gây quỹ" && !campaign.organizationSuspended;
   const backHref = `/du-an/${encodeURIComponent(campaign.slug)}`;
 
+  const cover = coverFor(campaign);
+  const statusLine = campaign.organizationSuspended
+    ? t("Tổ chức thụ hưởng đang bị tạm ngưng nên dự án tạm dừng nhận ủng hộ.")
+    : !accepting
+      ? t("Dự án hiện không nhận ủng hộ ({status}).", { status: t(campaign.status).toLowerCase() })
+      : remaining > 0
+        ? t("Còn {amount} để đạt mục tiêu", { amount: formatVndCompact(remaining) })
+        : t("Đã đạt mục tiêu");
+
+  // Đầu thẻ tóm tắt (cột phải) — như Kickstarter ghi rõ đang ủng hộ dự án nào ngay cạnh nút cam kết.
+  const summaryHead = (
+    <div className="donate-project">
+      <div className="donate-project-head">
+        <span className="donate-project-thumb" aria-hidden="true">
+          <Image src={cover.src} alt="" fill sizes="64px" unoptimized={!cover.illustrative} />
+        </span>
+        <div>
+          <p className="donate-project-kicker">{t("Bạn đang ủng hộ")}</p>
+          <h1>{t(campaign.title)}</h1>
+          {campaign.beneficiary && (
+            <p className="donate-beneficiary">
+              <b>{campaign.beneficiary.name}</b>
+              {/* Khiên xanh: tổ chức đã xác minh; khiên bạc: chưa xác minh. Chữ chỉ cho trình đọc màn hình + tooltip. */}
+              <span
+                className={`donate-shield${campaign.beneficiary.verified ? " is-verified" : ""}`}
+                title={campaign.beneficiary.verified ? t("Tổ chức thụ hưởng đã xác minh") : t("Tổ chức thụ hưởng chưa xác minh")}
+              >
+                <Icon name="shield" size={15} />
+                <span className="sr-only">{campaign.beneficiary.verified ? t("Tổ chức thụ hưởng đã xác minh") : t("Tổ chức thụ hưởng chưa xác minh")}</span>
+              </span>
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="donate-progress">
+        <ProgressBar value={percent} label={t("Đạt {n}% mục tiêu", { n: percent })} />
+        <p className="donate-progress-figures">
+          <span><b title={formatVnd(campaign.raised)}>{formatVndCompact(campaign.raised)}</b> / <span title={formatVnd(campaign.target)}>{formatVndCompact(campaign.target)}</span> · {statusLine}</span>
+          <b className="num">{percent}%</b>
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <div className="donate-page">
       <header className="donate-topbar">
@@ -94,48 +140,17 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
       </header>
 
       <main className="donate-main">
-        <div className="donate-card">
-          <div className="donate-card-head">
-            <div>
-              <h1>{t(campaign.title)}</h1>
-              {campaign.organization && (
-                <p className="donate-beneficiary">
-                  <Icon name="shield" size={14} />
-                  <span>{t("Khoản ủng hộ dành cho")} <b>{campaign.organization.name}</b> {t("· tổ chức đã xác minh")}</span>
-                </p>
-              )}
-              {/* Thanh tiến độ ngang như trang chi tiết dự án (thay vòng tròn %). */}
-              <div className="donate-progress">
-                <ProgressBar value={percent} label={t("Đạt {n}% mục tiêu", { n: percent })} />
-                <p className="donate-progress-figures">
-                  <span><b title={formatVnd(campaign.raised)}>{formatVndCompact(campaign.raised)}</b> / <span title={formatVnd(campaign.target)}>{formatVndCompact(campaign.target)}</span></span>
-                  <b className="num">{percent}%</b>
-                </p>
-              </div>
-              <p>
-                {campaign.organizationSuspended
-                  ? t("Tổ chức thụ hưởng đang bị tạm ngưng nên dự án tạm dừng nhận ủng hộ.")
-                  : !accepting
-                  ? t("Dự án hiện không nhận ủng hộ ({status}).", { status: t(campaign.status).toLowerCase() })
-                  : remaining > 0
-                    ? t("Còn {amount} để đạt mục tiêu. Cùng tạo đà cho dự án!", { amount: formatVndCompact(remaining) })
-                    : t("Dự án đã đạt mục tiêu — khoản ủng hộ thêm giúp dự án làm được nhiều hơn.")}
-              </p>
-            </div>
-          </div>
-
-          <DonationPanel campaignId={campaign.slug} campaignTitle={campaign.title} enabled={accepting} rewardTiers={rewardTiers} sepayReturn={sepayReturn} endDate={campaign.endDate} initialRewardId={initialRewardId} />
-        </div>
-
-        <aside className="donate-protect">
-          <Icon name="shield" size={22} />
-          <div>
-            <h2>{t("Góp Mầm minh bạch khoản ủng hộ của bạn")}</h2>
-            <p>
-              {t("Số tiền chỉ được cộng vào dự án khi giao dịch được xác nhận và hiện trong sổ cái công khai. Dự án không đạt mục tiêu thì cam kết tự hủy, bạn không bị trừ tiền.")}
-            </p>
-          </div>
-        </aside>
+        <DonationPanel
+          campaignId={campaign.slug}
+          campaignTitle={campaign.title}
+          enabled={accepting}
+          rewardTiers={rewardTiers}
+          sepayReturn={sepayReturn}
+          endDate={campaign.endDate}
+          initialRewardId={initialRewardId}
+          creatorIds={[campaign.ownerId, campaign.representativeId].filter((id): id is string => Boolean(id))}
+          summaryHead={summaryHead}
+        />
       </main>
     </div>
   );

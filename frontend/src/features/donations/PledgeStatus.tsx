@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { ShareCampaignButton } from "@/features/follows/ShareCampaignButton";
@@ -11,22 +11,20 @@ import {
   CHARGE_RETRY_DAYS,
   confirmDonation,
   createSepayCheckout,
-  PAYMENT_WINDOW_DAYS,
   paymentDeadline,
   retryCharge,
   submitSepayCheckout,
+  updatePledgeAmount,
   type ApiDonation,
   type PaymentOptions,
 } from "@/lib/api/donations";
-import { formatVnd, paymentMethodLabel } from "@/lib/format";
+import { formatVnd } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 
 type PledgeStatusProps = {
   donation: ApiDonation;
   campaignId: string;
   campaignTitle: string;
-  /** Ngày kết thúc gây quỹ (đã định dạng) — mốc trừ tiền nếu đạt mục tiêu. */
-  endDate?: string;
   rewardTitle?: string | null;
   /** Kênh thanh toán đang bật (SePay thật hay chỉ thanh toán thử ở môi trường demo). */
   options?: PaymentOptions | null;
@@ -48,15 +46,17 @@ function errorText(err: unknown, fallback: string): string {
  * Trạng thái khoản ủng hộ theo mô hình tất cả hoặc không: đã cam kết (chưa trừ tiền), chờ
  * thanh toán QR, trừ tiền thất bại (thử lại trong hạn), hoặc đã giải phóng.
  */
-export function PledgeStatus({ donation, campaignId, campaignTitle, endDate, rewardTitle, options, onChange, onStartOver }: PledgeStatusProps) {
+export function PledgeStatus({ donation, campaignId, campaignTitle, rewardTitle, options, onChange, onStartOver }: PledgeStatusProps) {
   const t = useT();
-  const [busy, setBusy] = useState<"" | "retry" | "cancel" | "pay">("");
+  const [busy, setBusy] = useState<"" | "retry" | "cancel" | "pay" | "edit">("");
+  // Đổi số tiền cam kết tại chỗ (như "Manage pledge" của Kickstarter); máy chủ kiểm tra lại mọi giới hạn.
+  const [editing, setEditing] = useState(false);
+  const [editDigits, setEditDigits] = useState("");
+  const amountInputId = useId();
   const [error, setError] = useState("");
   // Mốc "bây giờ" cố định lúc mở trang (so với hạn thanh toán) để render thuần.
   const [openedAt] = useState(() => Date.now());
   const amount = formatVnd(Number(donation.amount));
-  /** Cam kết trả sau: không giữ tiền, đạt mục tiêu mới quét QR SePay. */
-  const payLater = donation.paymentMethod === "sepay";
 
   const run = async (kind: Exclude<typeof busy, "">, action: () => Promise<void>, fallback: string) => {
     setBusy(kind);
@@ -88,10 +88,15 @@ export function PledgeStatus({ donation, campaignId, campaignTitle, endDate, rew
       onChange(await cancelDonation(donation.id));
     }, "Không rút được cam kết. Vui lòng thử lại.");
 
+  const saveAmount = () =>
+    run("edit", async () => {
+      onChange(await updatePledgeAmount(donation.id, Number(editDigits)));
+      setEditing(false);
+    }, "Không đổi được số tiền. Vui lòng thử lại.");
+
   const details = (
     <dl className="receipt">
       <div><dt>{t("Số tiền cam kết")}</dt><dd className="num">{amount}</dd></div>
-      <div><dt>{t("Kênh")}</dt><dd>{paymentMethodLabel(donation.paymentMethod)}</dd></div>
       {rewardTitle !== undefined && (
         <div><dt>{t("Phần quà")}</dt><dd>{donation.rewardTierId ? rewardTitle ?? t("Có") : t("Không kèm quà")}</dd></div>
       )}
@@ -106,37 +111,53 @@ export function PledgeStatus({ donation, campaignId, campaignTitle, endDate, rew
         <span className="donate-result-icon" aria-hidden="true"><Icon name="heart" size={28} /></span>
         <h2>{t("Bạn đã cam kết ủng hộ!")}</h2>
         <p>
-          {t("Cam kết")} {amount} cho “{campaignTitle}{t("” đã được ghi nhận và tính vào tiến độ dự án.")}{" "}
-          <b>{t("Bạn chưa phải trả tiền.")}</b>{" "}
-          {t("Bạn đã được tự động theo dõi dự án để nhận cập nhật.")}
+          {t("Cam kết cho")} “{campaignTitle}{t("” đã được ghi nhận.")} <b>{t("Bạn chưa phải trả tiền.")}</b>{" "}
+          {t("Chi tiết đã gửi qua email.")}
         </p>
-        {payLater ? (
-          <ul className="pledge-rules">
-            <li>
-              <Icon name="check" size={16} /> {t("Nếu dự án đạt mục tiêu khi kết thúc")}{endDate ? ` (${endDate})` : ""}{t(", bạn sẽ nhận thông báo và email mời thanh toán")} {amount} {t("bằng QR SePay, có")} {PAYMENT_WINDOW_DAYS} {t("ngày để trả.")}
-            </li>
-            <li><Icon name="check" size={16} /> {t("Nếu không đạt mục tiêu, cam kết tự hủy và không phát sinh thanh toán.")}</li>
-            <li><Icon name="check" size={16} /> {t("Bạn có thể rút cam kết bất cứ lúc nào trước khi dự án kết thúc.")}</li>
-          </ul>
-        ) : (
-        <ul className="pledge-rules">
-          <li>
-            <Icon name="check" size={16} /> {t("Nếu dự án đạt mục tiêu khi kết thúc")}{endDate ? ` (${endDate})` : ""}{t(", hệ thống mới trừ")} {amount}
-            {t(" từ ví demo")}.
-          </li>
-          <li>
-            <Icon name="check" size={16} /> {t("Nếu không đạt mục tiêu, cam kết tự hủy và bạn không mất đồng nào.")}
-          </li>
-          <li><Icon name="check" size={16} /> {t("Bạn có thể rút cam kết bất cứ lúc nào trước khi dự án kết thúc.")}</li>
-        </ul>
-        )}
         {details}
+        {editing && (
+          <div className="field">
+            <label htmlFor={amountInputId}>{t("Số tiền cam kết mới")}</label>
+            <input
+              id={amountInputId}
+              inputMode="numeric"
+              autoComplete="off"
+              value={editDigits ? Number(editDigits).toLocaleString("vi-VN") : ""}
+              onChange={(event) => setEditDigits(event.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 12))}
+            />
+          </div>
+        )}
         {errorLine}
         <div className="donate-result-actions">
-          <ShareCampaignButton campaignId={campaignId} title={campaignTitle} className="button button-dark button-lg" label={t("Chia sẻ dự án")} />
-          <button className="button button-outline button-lg" type="button" disabled={!!busy} onClick={withdraw}>
-            {busy === "cancel" ? t("Đang rút…") : t("Rút cam kết")}
-          </button>
+          {editing ? (
+            <>
+              <button className="button button-dark button-lg" type="button" disabled={!!busy || !editDigits} onClick={saveAmount}>
+                {busy === "edit" ? t("Đang lưu…") : t("Lưu số tiền")}
+              </button>
+              <button className="button button-outline button-lg" type="button" disabled={!!busy} onClick={() => setEditing(false)}>
+                {t("Hủy")}
+              </button>
+            </>
+          ) : (
+            <>
+              <ShareCampaignButton campaignId={campaignId} title={campaignTitle} className="button button-dark button-lg" label={t("Chia sẻ dự án")} />
+              <button
+                className="button button-outline button-lg"
+                type="button"
+                disabled={!!busy}
+                onClick={() => {
+                  setEditDigits(String(Math.round(Number(donation.amount))));
+                  setError("");
+                  setEditing(true);
+                }}
+              >
+                {t("Đổi số tiền")}
+              </button>
+              <button className="button button-outline button-lg" type="button" disabled={!!busy} onClick={withdraw}>
+                {busy === "cancel" ? t("Đang rút…") : t("Rút cam kết")}
+              </button>
+            </>
+          )}
         </div>
         <Link className="donate-result-back" href={`/du-an/${encodeURIComponent(campaignId)}`}>{t("Quay lại trang dự án")}</Link>
       </div>

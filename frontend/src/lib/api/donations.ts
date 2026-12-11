@@ -109,6 +109,11 @@ export async function confirmDonation(payload: ConfirmDonationPayload): Promise<
 }
 
 /** Hủy giao dịch đang chờ thanh toán (chỉ chủ giao dịch). */
+/** Đổi số tiền một khoản cam kết đang mở (trước khi dự án kết thúc). */
+export async function updatePledgeAmount(donationId: string, amount: number): Promise<ApiDonation> {
+  return api.patch<ApiDonation>(`/donations/${encodeURIComponent(donationId)}`, { amount });
+}
+
 export async function cancelDonation(donationId: string): Promise<ApiDonation> {
   return api.post<ApiDonation>(`/donations/${encodeURIComponent(donationId)}/cancel`);
 }

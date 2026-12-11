@@ -33,6 +33,10 @@ export type Campaign = {
   apiStatus?: ApiCampaignStatus;
   /** Id chủ dự án (link tới hồ sơ công khai); dữ liệu mẫu không có. */
   ownerId?: string;
+  /** Người đại diện tổ chức thụ hưởng (người phát hành dự án của tổ chức). */
+  representativeId?: string;
+  /** Tổ chức thụ hưởng bất kể trạng thái (khác `organization` chỉ có khi đã xác minh): khiên xanh/bạc ở trang ủng hộ. */
+  beneficiary?: { name: string; verified: boolean } | null;
   /** "Góp Mầm chọn": admin đánh dấu nổi bật. */
   featured?: boolean;
   /** Trang "Sắp ra mắt": đã duyệt, chủ dự án bật trang này, chưa phát hành. */

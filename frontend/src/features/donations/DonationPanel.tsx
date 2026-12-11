@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useId, useState } from "react";
+import { FormEvent, type ReactNode, useCallback, useEffect, useId, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { PledgeStatus } from "@/features/donations/PledgeStatus";
-import { RewardCard } from "@/features/rewards/RewardCard";
+import { RewardOption } from "@/features/donations/RewardOption";
 import { SepayPaymentStatus, type SepayReturn } from "@/features/donations/SepayPaymentStatus";
 import { ShareCampaignButton } from "@/features/follows/ShareCampaignButton";
 import { ApiError, hasSession } from "@/lib/api";
@@ -14,7 +14,6 @@ import { useAuthUser, useIsAdmin } from "@/lib/auth";
 import {
   cancelDonation,
   createDonation,
-  fetchCampaignLedger,
   fetchDonation,
   fetchPaymentOptions,
   fetchPledgeStanding,
@@ -22,7 +21,6 @@ import {
   PAYMENT_WINDOW_DAYS,
   type ApiDonation,
   type ApiDonationStatus,
-  type LedgerEntry,
   type PaymentOptions,
   type PledgeStanding,
   syncSepayDonation,
@@ -48,14 +46,19 @@ type DonationPanelProps = {
   endDate?: string;
   /** Mức quà chọn sẵn từ nút "Chọn quà này" ở trang dự án (`?qua=`). */
   initialRewardId?: string;
+  /** Chủ dự án và người đại diện tổ chức: không được tự cam kết (máy chủ cũng chặn). */
+  creatorIds?: string[];
+  /** Ảnh, tên và tiến độ dự án (render ở server): đầu thẻ tóm tắt bên phải, hoặc đầu thẻ kết quả. */
+  summaryHead?: ReactNode;
 };
 
 /** Trạng thái riêng của khoản cam kết (tất cả hoặc không), hiển thị bằng `PledgeStatus`. */
 const PLEDGE_STATES: ApiDonationStatus[] = ["pledged", "awaiting_payment", "charge_failed", "released"];
 
 const PRESETS = [50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000];
-const SUGGESTED = 200_000;
 const MIN_AMOUNT = 20_000;
+/** Khớp `MAX_PLEDGE_AMOUNT` ở máy chủ. */
+const MAX_AMOUNT = 100_000_000;
 const PHONE_PATTERN = /^\+?[0-9 .-]{8,20}$/;
 
 /** Kiểm tra thông tin nhận quà giống máy chủ (`RewardRecipientDto`); trả lỗi đầu tiên hoặc "". */
@@ -72,9 +75,10 @@ const MAX_DIGITS = 12;
 const vnNumber = new Intl.NumberFormat("vi-VN");
 
 /**
- * Form ủng hộ trên trang /du-an/[id]/ung-ho (bố cục theo trang donate của GoFundMe):
- * chọn nhanh số tiền hoặc nhập ô lớn → quà (nếu có) → tóm tắt → cam kết. Như Kickstarter, Góp Mầm
- * không thu tiền lúc ủng hộ: dự án đạt mục tiêu mới mời người ủng hộ quét QR SePay.
+ * Form ủng hộ trên trang /du-an/[id]/ung-ho, bố cục theo bước thanh toán của Kickstarter: cột trái
+ * chọn quà (nếu có) → số tiền → lời động viên (thu gọn); cột phải là thẻ tóm tắt dính khi cuộn với
+ * tổng cam kết và nút cam kết. Góp Mầm không thu tiền lúc ủng hộ: dự án đạt mục tiêu mới mời quét QR SePay.
+ * Các trạng thái sau khi cam kết hiện trong một thẻ hẹp ở giữa.
  */
 export function DonationPanel({
   campaignId,
@@ -84,6 +88,8 @@ export function DonationPanel({
   sepayReturn = null,
   endDate,
   initialRewardId,
+  creatorIds = [],
+  summaryHead = null,
 }: DonationPanelProps) {
   const t = useT();
   const router = useRouter();
@@ -102,7 +108,6 @@ export function DonationPanel({
   const [rewardTierId, setRewardTierId] = useState(initialTier?.id ?? "");
   // Người nhận quà (TC_DON_007): chỉ hỏi khi chọn mức quà, gửi cho chủ dự án để gửi quà.
   const [recipient, setRecipient] = useState({ name: "", phone: "", address: "" });
-  const [recent, setRecent] = useState<LedgerEntry | null>(null);
   const [options, setOptions] = useState<PaymentOptions | null>(null);
   const [standing, setStanding] = useState<PledgeStanding | null>(null);
   const amountId = useId();
@@ -113,22 +118,8 @@ export function DonationPanel({
   // Như Kickstarter: phần vượt mức tối thiểu của quà là "ủng hộ thêm".
   const bonus = selectedTier ? Math.max(0, amount - selectedTier.minAmount) : 0;
 
-  // Một dòng "ai đó vừa ủng hộ" dưới ô số tiền, lấy từ sổ cái đã xác nhận.
   // Người vào thẳng trang ủng hộ (không qua trang dự án) vẫn được ghi nguồn.
   useEffect(() => captureReferral(campaignId), [campaignId]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    fetchCampaignLedger(campaignId, 1, "recent")
-      .then((page) => {
-        if (active) setRecent(page.items[0] ?? null);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [campaignId, enabled]);
 
   useEffect(() => {
     let active = true;
@@ -157,6 +148,7 @@ export function DonationPanel({
     };
   }, [userId, enabled]);
   const pledgeFull = !!standing && !standing.canPledge;
+  const isCreator = !!userId && creatorIds.includes(userId);
 
   // Mở từ thông báo hoặc quay về từ SePay: tải lại khoản đó (trạng thái thật do IPN quyết định, không theo URL).
   const returnDonationId = sepayReturn?.donationId;
@@ -186,9 +178,11 @@ export function DonationPanel({
 
   // Giao dịch vừa xác nhận hoặc vừa cam kết: tải lại số liệu tiến độ ở đầu trang từ server.
   const counted = donation?.status === "completed" || donation?.status === "pledged";
+  // Đổi số tiền cam kết cũng làm đổi tiến độ: tải lại theo cả số tiền.
+  const countedAmount = counted ? Number(donation?.amount) : 0;
   useEffect(() => {
-    if (counted) router.refresh();
-  }, [counted, router]);
+    if (countedAmount > 0) router.refresh();
+  }, [countedAmount, router]);
 
   const setAmount = (value: number) => setDigits(String(value));
 
@@ -201,6 +195,10 @@ export function DonationPanel({
     }
     if (amount < MIN_AMOUNT) {
       setError(t("Số tiền tối thiểu là {amount}.", { amount: formatVnd(MIN_AMOUNT) }));
+      return;
+    }
+    if (amount > MAX_AMOUNT) {
+      setError(t("Mỗi khoản cam kết tối đa {amount}.", { amount: formatVnd(MAX_AMOUNT) }));
       return;
     }
     if (selectedTier && amount < selectedTier.minAmount) {
@@ -259,9 +257,17 @@ export function DonationPanel({
     setError("");
   };
 
+  // Các trạng thái ngoài form: một thẻ hẹp ở giữa, đầu thẻ là dự án đang ủng hộ.
+  const shell = (node: ReactNode) => (
+    <div className="donate-card donate-card-narrow">
+      {summaryHead}
+      {node}
+    </div>
+  );
+
   // Tài khoản quản trị chỉ dùng để quản trị (backend cũng từ chối tạo khoản ủng hộ).
   if (isAdmin) {
-    return (
+    return shell(
       <div className="form-notice" role="status">
         {t("Tài khoản quản trị không thể ủng hộ. Hãy dùng một tài khoản người dùng thường.")}{" "}
         <Link href="/admin">{t("Về trang quản trị")}</Link>
@@ -275,7 +281,7 @@ export function DonationPanel({
     (donation.status === "pending" ||
       (donation.status === "awaiting_payment" && sepayReturn?.donationId === donation.id && !!sepayReturn.result));
   if (donation && waitingSepay) {
-    return (
+    return shell(
       <SepayPaymentStatus
         donation={donation}
         result={sepayReturn?.donationId === donation.id && sepayReturn.result ? sepayReturn.result : "error"}
@@ -285,12 +291,11 @@ export function DonationPanel({
   }
 
   if (donation && PLEDGE_STATES.includes(donation.status)) {
-    return (
+    return shell(
       <PledgeStatus
         donation={donation}
         campaignId={campaignId}
         campaignTitle={campaignTitle}
-        endDate={endDate}
         options={options}
         rewardTitle={donation.rewardTierId ? rewardTiers.find((tier) => tier.id === donation.rewardTierId)?.title ?? null : undefined}
         onChange={handleStatusChange}
@@ -309,7 +314,7 @@ export function DonationPanel({
       refunded: { title: t("Khoản ủng hộ đã được hoàn tiền"), text: "" },
     };
     const outcome = outcomes[donation.status] ?? { title: t("Giao dịch đã kết thúc"), text: "" };
-    return (
+    return shell(
       <div className="donate-result" aria-live="polite">
         <h2>{t(outcome.title)}</h2>
         <p>{t(outcome.text)}</p>
@@ -332,7 +337,7 @@ export function DonationPanel({
   }
 
   if (donation) {
-    return (
+    return shell(
       <div className="donate-result" aria-live="polite">
         <span className="donate-result-icon" aria-hidden="true"><Icon name="heart" size={28} /></span>
         <h2>{t("Cảm ơn bạn đã ủng hộ!")}</h2>
@@ -357,192 +362,152 @@ export function DonationPanel({
   }
 
   return (
-    <form className="donate-form" onSubmit={submit} noValidate>
-      <fieldset className="donate-presets">
-        <legend className="sr-only">{t("Chọn nhanh số tiền")}</legend>
-        {PRESETS.map((preset) => (
-          <button aria-pressed={amount === preset} key={preset} type="button" onClick={() => setAmount(preset)}>
-            <span className="num">{vnNumber.format(preset)}</span>
-            {preset === SUGGESTED && <small>{t("Gợi ý")}</small>}
-          </button>
-        ))}
-      </fieldset>
-
-      <div className="donate-amount">
-        <label htmlFor={amountId}>
-          <b>₫</b>
-          <span>{t("VNĐ")}</span>
-        </label>
-        <input
-          id={amountId}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="0"
-          aria-describedby={`${amountId}-hint`}
-          value={digits ? vnNumber.format(amount) : ""}
-          onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, MAX_DIGITS))}
-        />
-      </div>
-      <p className="donate-amount-hint" id={`${amountId}-hint`}>
-        {selectedTier ? (
-          <>
-            {t("Mức quà cần từ {amount}", { amount: formatVnd(selectedTier.minAmount) })}
-            {bonus > 0 && <> {t("· gồm")} <b className="num">{formatVnd(bonus)}</b> {t("ủng hộ thêm")}</>}
-          </>
-        ) : (
-          <>{t("Tối thiểu {amount}", { amount: formatVnd(MIN_AMOUNT) })}</>
-        )}
-        {recent && (
-          <span className="donate-recent">
-            <Icon name="heart" size={14} /> {t("{name} vừa ủng hộ {amount}", { name: recent.donorName ?? t("Một người ẩn danh"), amount: formatVnd(recent.amount) })}
-          </span>
-        )}
-      </p>
-
-      {rewardTiers.length > 0 && (
-        <fieldset className="donate-section give-rewards">
-          <legend>{t("Chọn phần quà")} <small>{t("(không bắt buộc)")}</small></legend>
-          <label className="reward-option">
-            <input type="radio" name="reward" value="" checked={!rewardTierId} onChange={() => setRewardTierId("")} />
-            <span className="reward-option-body"><b>{t("Ủng hộ không nhận quà")}</b></span>
-          </label>
-          {rewardTiers.map((tier) => {
-            const available = isRewardAvailable(tier);
-            return (
-              <label className={`reward-option reward-option-card${available ? "" : " is-unavailable"}`} key={tier.id}>
-                <input
-                  type="radio"
-                  name="reward"
-                  value={tier.id}
+    <form className="donate-form donate-layout" onSubmit={submit} noValidate>
+      <div className="donate-card donate-choose">
+        {rewardTiers.length > 0 && (
+          <fieldset className="donate-step">
+            <legend className="donate-step-title">{t("Chọn phần quà")}</legend>
+            <div className="reward-rows">
+              <RewardOption tier={null} checked={!rewardTierId} onSelect={() => setRewardTierId("")} />
+              {rewardTiers.map((tier) => (
+                <RewardOption
+                  key={tier.id}
+                  tier={tier}
                   checked={rewardTierId === tier.id}
-                  disabled={!available}
-                  onChange={() => {
+                  onSelect={() => {
                     setRewardTierId(tier.id);
                     if (amount < tier.minAmount) setAmount(tier.minAmount);
                   }}
                 />
-                <RewardCard tier={tier} selected={rewardTierId === tier.id} />
-              </label>
-            );
-          })}
-          {selectedTier && !needsAddress && (
-            <p className="reward-recipient-note">{t("Phần quà này không cần giao nên không cần địa chỉ nhận quà.")}</p>
-          )}
-          {needsAddress && (
-            <div className="reward-recipient">
-              <p className="reward-recipient-note">
-                {t("Thông tin nhận quà chỉ chia sẻ với chủ dự án để gửi quà (kể cả khi bạn ủng hộ ẩn danh), không hiển thị công khai.")}
-              </p>
-              <label className="field">
-                <span>{t("Họ tên người nhận")}</span>
-                <input
-                  value={recipient.name}
-                  maxLength={120}
-                  autoComplete="name"
-                  onChange={(e) => setRecipient((r) => ({ ...r, name: e.target.value }))}
-                />
-              </label>
-              <label className="field">
-                <span>{t("Số điện thoại")}</span>
-                <input
-                  value={recipient.phone}
-                  maxLength={20}
-                  inputMode="tel"
-                  autoComplete="tel"
-                  onChange={(e) => setRecipient((r) => ({ ...r, phone: e.target.value }))}
-                />
-              </label>
-              <label className="field reward-recipient-address">
-                <span>{t("Địa chỉ nhận quà")}</span>
-                <input
-                  value={recipient.address}
-                  maxLength={300}
-                  autoComplete="street-address"
-                  placeholder={t("Số nhà, đường, phường/xã, tỉnh/thành")}
-                  onChange={(e) => setRecipient((r) => ({ ...r, address: e.target.value }))}
-                />
-              </label>
+              ))}
             </div>
-          )}
+            {needsAddress && (
+              <div className="reward-recipient">
+                <p className="donate-step-sub">{t("Địa chỉ nhận quà")} <small>{t("(chỉ chủ dự án thấy)")}</small></p>
+                <label className="field">
+                  <span>{t("Họ tên người nhận")}</span>
+                  <input
+                    value={recipient.name}
+                    maxLength={120}
+                    autoComplete="name"
+                    onChange={(e) => setRecipient((r) => ({ ...r, name: e.target.value }))}
+                  />
+                </label>
+                <label className="field">
+                  <span>{t("Số điện thoại")}</span>
+                  <input
+                    value={recipient.phone}
+                    maxLength={20}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    onChange={(e) => setRecipient((r) => ({ ...r, phone: e.target.value }))}
+                  />
+                </label>
+                <label className="field reward-recipient-address">
+                  <span>{t("Địa chỉ nhận quà")}</span>
+                  <input
+                    value={recipient.address}
+                    maxLength={300}
+                    autoComplete="street-address"
+                    placeholder={t("Số nhà, đường, phường/xã, tỉnh/thành")}
+                    onChange={(e) => setRecipient((r) => ({ ...r, address: e.target.value }))}
+                  />
+                </label>
+              </div>
+            )}
+          </fieldset>
+        )}
+
+        <fieldset className="donate-step">
+          <legend className="donate-step-title">{t("Số tiền cam kết")}</legend>
+          <div className="donate-presets">
+            {PRESETS.map((preset) => (
+              <button aria-pressed={amount === preset} key={preset} type="button" onClick={() => setAmount(preset)}>
+                <span className="num">{vnNumber.format(preset)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="donate-amount">
+            <label htmlFor={amountId}>
+              <b>₫</b>
+              <span className="sr-only">{t("Số tiền cam kết")}</span>
+            </label>
+            <input
+              id={amountId}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="0"
+              aria-describedby={`${amountId}-hint`}
+              value={digits ? vnNumber.format(amount) : ""}
+              onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, MAX_DIGITS))}
+            />
+          </div>
+          <p className="donate-amount-hint" id={`${amountId}-hint`}>
+            {selectedTier
+              ? t("Tối thiểu {amount} cho phần quà đã chọn", { amount: formatVnd(selectedTier.minAmount) })
+              : t("Tối thiểu {amount}", { amount: formatVnd(MIN_AMOUNT) })}
+          </p>
         </fieldset>
-      )}
 
-      <section className="donate-section donate-methods" aria-labelledby={`${amountId}-how`}>
-        <h2 className="donate-section-title" id={`${amountId}-how`}>{t("Cách thanh toán")}</h2>
-        <ol className="pledge-steps">
-          <li><b>{t("Hôm nay:")}</b> {t("bạn chỉ cam kết, không phải trả đồng nào.")}</li>
-          <li>
-            <b>{endDate ? t("Dự án đạt mục tiêu khi kết thúc ({date}):", { date: endDate }) : t("Dự án đạt mục tiêu khi kết thúc:")}</b>{" "}
-            {t("bạn nhận thông báo và email mời thanh toán, quét QR SePay trong {n} ngày.", { n: PAYMENT_WINDOW_DAYS })}
-          </li>
-          <li><b>{t("Không đạt mục tiêu:")}</b> {t("cam kết tự hủy, không phát sinh thanh toán.")}</li>
-        </ol>
-        <p className="donate-aon">
-          <Icon name="shield" size={15} />
-          <span>
-            {t("Góp Mầm không giữ tiền của bạn. Tiền chỉ chuyển khi dự án thành công, sau đó được gom và chuyển cho chủ dự án một lần. Bạn có thể rút cam kết bất cứ lúc nào trước khi dự án kết thúc.")}
-          </span>
-        </p>
-      </section>
+        <details className="donate-note" open={message.length > 0 || undefined}>
+          <summary>{t("Thêm lời động viên")}</summary>
+          <textarea
+            id={`${amountId}-message`}
+            aria-label={t("Lời động viên")}
+            rows={3}
+            maxLength={MESSAGE_MAX}
+            placeholder={t("Gửi vài lời tới người tổ chức và dự án…")}
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+          />
+          <small className="num">{message.length}/{MESSAGE_MAX}</small>
+        </details>
 
-      <div className="donate-section donate-message">
-        <label className="donate-message-label" htmlFor={`${amountId}-message`}>
-          {t("Lời động viên")} <small>{t("(không bắt buộc)")}</small>
+        <label className="donate-check">
+          <input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
+          <span>{t("Ủng hộ ẩn danh")}</span>
         </label>
-        <textarea
-          id={`${amountId}-message`}
-          rows={3}
-          maxLength={MESSAGE_MAX}
-          placeholder={t("Gửi vài lời tới người tổ chức và dự án…")}
-          value={message}
-          aria-describedby={`${amountId}-message-hint`}
-          onChange={(event) => setMessage(event.target.value)}
-        />
-        <small id={`${amountId}-message-hint`}>
-          {anonymous
-            ? t("Hiển thị công khai ở mục “Lời động viên” của dự án dưới tên “Người ủng hộ ẩn danh” khi khoản ủng hộ được xác nhận.")
-            : t("Hiển thị công khai ở mục “Lời động viên” của dự án kèm tên của bạn khi khoản ủng hộ được xác nhận.")}
-          <span className="num"> {message.length}/{MESSAGE_MAX}</span>
-        </small>
       </div>
 
-      <label className="donate-check">
-        <input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
-        <span>{t("Không hiển thị tên tôi công khai trên dự án và sổ cái.")}</span>
-      </label>
-
-      <section className="donate-summary" aria-labelledby={`${amountId}-summary`}>
-        <h2 id={`${amountId}-summary`}>{t("Khoản ủng hộ của bạn")}</h2>
-        <dl>
-          <div><dt>{t("Số tiền cam kết")}</dt><dd className="num">{formatVnd(amount)}</dd></div>
-          {selectedTier && <div><dt>{t("Phần quà")}</dt><dd>{t(selectedTier.title)}</dd></div>}
+      <aside className="donate-card donate-checkout" aria-label={t("Tóm tắt")}>
+        {summaryHead}
+        <dl className="donate-total">
+          {selectedTier && <div><dt>{t(selectedTier.title)}</dt><dd className="num">{formatVnd(selectedTier.minAmount)}</dd></div>}
           {selectedTier && bonus > 0 && <div><dt>{t("Ủng hộ thêm")}</dt><dd className="num">{formatVnd(bonus)}</dd></div>}
+          <div className="donate-total-row"><dt>{t("Tổng cam kết")}</dt><dd className="num">{formatVnd(amount)}</dd></div>
         </dl>
-      </section>
 
-      {standing && <PledgeStandingNotice standing={standing} />}
-
-      {error === "login" ? (
-        <p className="form-error" role="alert">
-          {t("Bạn cần")} <Link href={`/dang-nhap?next=/du-an/${encodeURIComponent(campaignId)}/ung-ho`}>{t("đăng nhập")}</Link> {t("để ủng hộ.")}
-        </p>
-      ) : error ? (
-        <p className="form-error" role="alert">{t(error)}</p>
-      ) : null}
-
-      <button className="button button-primary button-block button-lg" type="submit" disabled={loading || !enabled || pledgeFull}>
-        {loading ? t("Đang xử lý…") : t("Cam kết ủng hộ")}
-      </button>
-      <p className="fineprint">
-        {enabled ? (
-          <>
-            {t("Khi bấm “Cam kết ủng hộ”, bạn đồng ý với")} <Link href="/chinh-sach-bao-mat">{t("chính sách quyền riêng tư")}</Link>{" "}
-            {t("của Góp Mầm và cam kết thanh toán {amount} qua QR SePay nếu dự án đạt mục tiêu.", { amount: amount > 0 ? formatVnd(amount) : t("số tiền trên") })}
-          </>
-        ) : (
-          t("Dự án hiện không nhận ủng hộ.")
+        {standing && <PledgeStandingNotice standing={standing} />}
+        {isCreator && (
+          <p className="form-error" role="status">{t("Đây là dự án của bạn nên bạn không thể tự cam kết ủng hộ.")}</p>
         )}
-      </p>
+        {error === "login" ? (
+          <p className="form-error" role="alert">
+            {t("Bạn cần")} <Link href={`/dang-nhap?next=/du-an/${encodeURIComponent(campaignId)}/ung-ho`}>{t("đăng nhập")}</Link> {t("để ủng hộ.")}
+          </p>
+        ) : error ? (
+          <p className="form-error" role="alert">{t(error)}</p>
+        ) : null}
+
+        <button className="button button-primary button-block button-lg" type="submit" disabled={loading || !enabled || pledgeFull || isCreator}>
+          {loading ? t("Đang xử lý…") : t("Cam kết ủng hộ")}
+        </button>
+        {enabled ? (
+          <p className="donate-aon">
+            <Icon name="shield" size={15} />
+            <span>
+              {endDate
+                ? t("Hôm nay bạn chưa bị trừ tiền. Chỉ thanh toán bằng QR SePay nếu dự án đạt mục tiêu vào {date}.", { date: endDate })
+                : t("Hôm nay bạn chưa bị trừ tiền. Chỉ thanh toán bằng QR SePay nếu dự án đạt mục tiêu.")}
+            </span>
+          </p>
+        ) : (
+          <p className="fineprint">{t("Dự án hiện không nhận ủng hộ.")}</p>
+        )}
+        <p className="fineprint">
+          {t("Khi cam kết, bạn đồng ý với")} <Link href="/chinh-sach-bao-mat">{t("chính sách quyền riêng tư")}</Link> {t("của Góp Mầm.")}
+        </p>
+      </aside>
     </form>
   );
 }
