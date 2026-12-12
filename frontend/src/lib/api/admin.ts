@@ -259,7 +259,7 @@ export type AuditLogQuery = {
 
 export type ModerateDecision = Extract<
   ApiCampaignStatus,
-  "approved" | "active" | "rejected" | "needs_info" | "paused" | "ended"
+  "approved" | "active" | "rejected" | "needs_info" | "paused" | "ended" | "cancelled"
 >;
 
 export type RiskLevel = "high" | "medium" | "low";
@@ -419,11 +419,14 @@ export async function moderateCampaign(
   id: string,
   status: ModerateDecision,
   reason?: string,
+  /** Quy tắc bị vi phạm (bắt buộc khi từ chối hoặc đình chỉ). */
+  code?: string,
 ): Promise<ApiCampaign> {
   const body: Record<string, string> = { status };
   if (reason && reason.trim()) {
     body.reason = reason.trim();
   }
+  if (code) body.code = code;
   return api.patch<ApiCampaign>(`/campaigns/${encodeURIComponent(id)}/moderate`, body);
 }
 

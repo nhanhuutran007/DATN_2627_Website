@@ -66,6 +66,7 @@ import {
 } from "@/lib/api/admin";
 import { logoutRequest, resolveMediaUrl } from "@/lib/api";
 import type { ApiCampaignStatus } from "@/lib/api/campaigns";
+import { MIN_MODERATION_REASON, MODERATION_CODE_LABEL } from "@/lib/moderation-codes";
 import { fetchAdminCategories } from "@/lib/api/categories";
 import { syncSepayDonation } from "@/lib/api/donations";
 import { needsManualRefund, refundDonationDirectly } from "@/lib/api/finance";
@@ -247,6 +248,11 @@ function waitingLabel(value: string, t: Translator): string {
 /** Cam kết với chủ dự án: hồ sơ được phản hồi trong 24–48 giờ (khớp `REVIEW_SLA_HOURS` ở backend). */
 const REVIEW_SLA_HOURS = 48;
 
+/** Nhãn trạng thái; chiến dịch bị admin đình chỉ ghi rõ "Đã đình chỉ" thay vì "Đã huỷ". */
+function campaignStatusLabel(campaign: AdminCampaign): string {
+  return campaign.status === "cancelled" && campaign.cancelledBy === "admin" ? "Đã đình chỉ" : CAMPAIGN_STATUS_LABEL[campaign.status];
+}
+
 /** Hồ sơ chờ duyệt quá thời hạn cam kết. */
 function reviewOverdue(campaign: AdminCampaign): boolean {
   if (campaign.status !== "pending") return false;
@@ -256,6 +262,11 @@ function reviewOverdue(campaign: AdminCampaign): boolean {
 
 /** Chiến dịch chưa gây quỹ mà sắp tới (≤ 7 ngày) hoặc đã qua ngày kết thúc: cần duyệt gấp. */
 function endDateWarning(campaign: AdminCampaign, t: Translator): string | null {
+  // Tạm dừng: nhắc số ngày đã dừng (cam kết vẫn bị giữ); cho tiếp tục sẽ bù đúng khoảng này vào hạn gây quỹ.
+  if (campaign.status === "paused" && campaign.pausedAt) {
+    const days = Math.floor((Date.now() - new Date(campaign.pausedAt).getTime()) / DAY_MS);
+    return days >= 1 ? t("Đã tạm dừng {days} ngày", { days }) : null;
+  }
   if (!["pending", "needs_info"].includes(campaign.status)) return null;
   const days = Math.ceil((new Date(campaign.endDate).getTime() - Date.now()) / DAY_MS);
   if (days <= 0) return t("Đã quá ngày kết thúc");
@@ -673,8 +684,36 @@ export function AdminDashboard() {
 
   async function handleModerate(campaign: AdminCampaign, status: ModerateDecision) {
     const needsReason = status === "needs_info" || status === "rejected";
+    const revoking = campaign.status === "approved";
+    // Quy tắc bị vi phạm: bắt buộc khi từ chối/đình chỉ, tùy chọn khi yêu cầu bổ sung/tạm dừng.
+    const ruleSelect = (required: boolean) => ({
+      label: required ? t("Quy tắc bị vi phạm") : t("Quy tắc liên quan (không bắt buộc)"),
+      options: Object.entries(MODERATION_CODE_LABEL).map(([value, label]) => ({ value, label })),
+      required,
+    });
     let reason: string | undefined;
-    if (status === "paused") {
+    let code: string | undefined;
+    if (status === "cancelled") {
+      const result = await dialog.prompt({
+        title: t("Đình chỉ chiến dịch"),
+        message: (
+          <>
+            {t("Chiến dịch")} <b>{t(campaign.title)}</b>{" "}
+            {t("sẽ dừng hẳn vì vi phạm. Mọi khoản cam kết bị hủy (không trừ tiền, kể cả khi đã đạt mục tiêu), khoản đã thanh toán được mở hồ sơ hoàn. Không hoàn tác được.")}
+          </>
+        ),
+        select: ruleSelect(true),
+        label: t("Lý do đình chỉ (công khai trên trang dự án)"),
+        placeholder: t("VD: Chứng từ chi tiêu bị làm giả, đã đối chiếu với đơn vị cung cấp…"),
+        minLength: MIN_MODERATION_REASON,
+        maxLength: 500,
+        confirmLabel: t("Đình chỉ"),
+        tone: "danger",
+      });
+      if (!result) return;
+      reason = result.value;
+      code = result.choice;
+    } else if (status === "paused") {
       const result = await dialog.prompt({
         title: t("Tạm dừng chiến dịch"),
         message: (
@@ -682,20 +721,24 @@ export function AdminDashboard() {
             {t("Chiến dịch")} <b>{t(campaign.title)}</b> {t("sẽ ngừng nhận ủng hộ cho tới khi được cho tiếp tục. Chủ dự án và người ủng hộ nhận thông báo kèm lý do.")}
           </>
         ),
+        select: ruleSelect(false),
         label: t("Lý do tạm dừng (công khai cho chủ dự án và người ủng hộ)"),
         placeholder: t("VD: Đang xác minh chứng từ chi tiêu theo báo cáo của cộng đồng…"),
+        minLength: MIN_MODERATION_REASON,
         maxLength: 1000,
         confirmLabel: t("Tạm dừng"),
         tone: "danger",
       });
       if (!result) return;
       reason = result.value;
+      code = result.choice || undefined;
     } else if (status === "ended") {
       const confirmed = await dialog.confirm({
         title: t("Kết thúc chiến dịch"),
         message: (
           <>
-            {t("Chiến dịch")} <b>{t(campaign.title)}</b> {t("sẽ đóng hẳn và không nhận thêm ủng hộ. Thao tác không hoàn tác được.")}
+            {t("Chiến dịch")} <b>{t(campaign.title)}</b> {t("sẽ đóng hẳn và không nhận thêm ủng hộ. Thao tác không hoàn tác được.")}{" "}
+            {t("Nếu đã đạt mục tiêu, người ủng hộ vẫn bị trừ tiền và dự án được giải ngân. Nếu dự án vi phạm, hãy dùng")} <b>{t("Đình chỉ")}</b>.
           </>
         ),
         confirmLabel: t("Kết thúc chiến dịch"),
@@ -705,23 +748,29 @@ export function AdminDashboard() {
     } else if (needsReason) {
       const asking = status === "needs_info";
       const result = await dialog.prompt({
-        title: asking ? t("Yêu cầu bổ sung hồ sơ") : t("Từ chối chiến dịch"),
+        title: revoking
+          ? (asking ? t("Thu hồi duyệt: yêu cầu bổ sung") : t("Thu hồi duyệt: từ chối"))
+          : (asking ? t("Yêu cầu bổ sung hồ sơ") : t("Từ chối chiến dịch")),
         message: (
           <>
             {t("Chiến dịch")} <b>{t(campaign.title)}</b>.{" "}
+            {revoking && t("Chiến dịch đã được duyệt nhưng chưa phát hành; sau thao tác này chủ dự án không phát hành được nữa.")}{" "}
             {asking
               ? t("Chủ dự án sẽ nhận thông báo kèm ghi chú này và có thể chỉnh sửa rồi gửi duyệt lại.")
               : t("Chủ dự án sẽ nhận thông báo kèm lý do từ chối.")}
           </>
         ),
+        select: ruleSelect(!asking),
         label: asking ? t("Ghi chú bổ sung (gửi cho chủ dự án)") : t("Lý do từ chối (gửi cho chủ dự án)"),
         placeholder: asking ? t("VD: Bổ sung báo giá thiết bị và xác nhận của địa phương…") : t("VD: Hồ sơ chưa chứng minh được nguồn lực thực hiện…"),
+        minLength: MIN_MODERATION_REASON,
         maxLength: 1000,
         confirmLabel: asking ? t("Gửi yêu cầu bổ sung") : t("Từ chối chiến dịch"),
         tone: asking ? "default" : "danger",
       });
       if (!result) return;
       reason = result.value;
+      code = result.choice || undefined;
     } else {
       // Duyệt = cho phép chủ dự án phát hành; cho tiếp tục = nhận tiền trở lại: hỏi lại trước khi áp dụng.
       const confirmed = await dialog.confirm(
@@ -733,7 +782,7 @@ export function AdminDashboard() {
           }
           : {
             title: t("Cho chiến dịch tiếp tục"),
-            message: <>{t("Chiến dịch")} <b>{t(campaign.title)}</b> {t("sẽ nhận ủng hộ trở lại ngay sau khi xác nhận.")}</>,
+            message: <>{t("Chiến dịch")} <b>{t(campaign.title)}</b> {t("sẽ nhận ủng hộ trở lại ngay sau khi xác nhận. Hạn gây quỹ được cộng thêm đúng số ngày đã tạm dừng.")}</>,
             confirmLabel: t("Cho tiếp tục"),
           },
       );
@@ -742,7 +791,7 @@ export function AdminDashboard() {
     setBusy(campaign.id);
     setNotice(null);
     try {
-      await moderateCampaign(campaign.id, status, reason);
+      await moderateCampaign(campaign.id, status, reason, code);
       setReviewing(null);
       await Promise.all([
         loadCampaigns(campaignFilter, campaignPaging.page),
@@ -1223,8 +1272,19 @@ export function AdminDashboard() {
       );
     }
     // Phát hành là quyền của chủ dự án (POST /campaigns/:id/publish); admin chỉ duyệt.
+    // Đã duyệt nhưng chưa phát hành: admin vẫn thu hồi được quyết định duyệt nếu phát hiện vấn đề.
     if (campaign.status === "approved") {
-      return <span className="table-muted">{t("Chờ chủ dự án phát hành")}</span>;
+      return (
+        <div className="admin-actions">
+          <span className="table-muted">{t("Chờ chủ dự án phát hành")}</span>
+          <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "needs_info")}>
+            {t("Bổ sung")}
+          </button>
+          <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "rejected")}>
+            {t("Thu hồi duyệt")}
+          </button>
+        </div>
+      );
     }
     // Server chỉ cho needs_info quay lại pending khi chủ dự án sửa và gửi duyệt lại
     // (MODERATE_TRANSITIONS), nên admin không có thao tác ở trạng thái này.
@@ -1237,10 +1297,13 @@ export function AdminDashboard() {
           <button className="approve" type="button" disabled={disabled} onClick={() => handleModerate(campaign, "active")}>
             {t("Cho tiếp tục")}
           </button>
+          <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "cancelled")}>
+            {t("Đình chỉ")}
+          </button>
         </div>
       );
     }
-    // Khớp MODERATE_TRANSITIONS ở server: active → paused | ended; success/failed → ended.
+    // Khớp MODERATE_TRANSITIONS ở server: active → paused | ended | cancelled (đình chỉ); success/failed → ended.
     if (campaign.status === "active") {
       return (
         <div className="admin-actions">
@@ -1249,6 +1312,9 @@ export function AdminDashboard() {
           </button>
           <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "ended")}>
             {t("Kết thúc")}
+          </button>
+          <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "cancelled")}>
+            {t("Đình chỉ")}
           </button>
         </div>
       );
@@ -1632,7 +1698,7 @@ export function AdminDashboard() {
                         {endDateWarning(campaign, t) && <small className="table-cell-note is-urgent">{endDateWarning(campaign, t)}</small>}
                       </td>
                       <td><ScreeningBadge screening={campaign.screening} /></td>
-                      <td><span className={`table-status ${CAMPAIGN_STATUS_TONE[campaign.status]}`}>{t(CAMPAIGN_STATUS_LABEL[campaign.status])}</span></td>
+                      <td><span className={`table-status ${CAMPAIGN_STATUS_TONE[campaign.status]}`}>{t(campaignStatusLabel(campaign))}</span></td>
                       <td>
                         <button
                           className={`review-open ${tableActions(campaign) && !isOwnCampaign(campaign) ? "is-primary" : ""}`}
@@ -1684,7 +1750,7 @@ export function AdminDashboard() {
           {reviewing && (
             <CampaignReviewDialog
               campaign={reviewing}
-              statusLabel={t(CAMPAIGN_STATUS_LABEL[reviewing.status])}
+              statusLabel={t(campaignStatusLabel(reviewing))}
               actions={tableActions(reviewing) ?? <span className="table-muted">{t("Không cần thao tác")}</span>}
               onClose={() => setReviewing(null)}
               onAutoApproved={() => {

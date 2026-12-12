@@ -19,6 +19,7 @@ import { CREATOR_VERIFICATION_REQUIRED } from "@/lib/api/users";
 import { formatVnd, formatVndCompact } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translate";
+import { moderationCodeLabel } from "@/lib/moderation-codes";
 
 const STATUS: Record<ApiCampaignStatus, { label: string; tone: string }> = {
   draft: { label: "Bản nháp", tone: "" },
@@ -237,10 +238,18 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
               </div>
               <h3><Link href={`/du-an/${c.id}`}>{t(c.title)}</Link></h3>
               {c.rejectionReason && ["rejected", "needs_info", "paused"].includes(c.status) && (
-                <p className="own-reason"><b>{t("Lý do từ quản trị viên:")}</b> {c.rejectionReason}</p>
+                <p className="own-reason">
+                  <b>{t("Lý do từ quản trị viên:")}</b>{" "}
+                  {moderationCodeLabel(c.moderationCode) && <>{t(moderationCodeLabel(c.moderationCode) as string)}. </>}
+                  {c.rejectionReason}
+                </p>
               )}
               {c.status === "cancelled" && c.cancelReason && (
-                <p className="own-reason"><b>{t("Lý do hủy:")}</b> {c.cancelReason}</p>
+                <p className="own-reason">
+                  <b>{c.cancelledBy === "admin" ? t("Góp Mầm đình chỉ:") : t("Lý do hủy:")}</b>{" "}
+                  {c.cancelledBy === "admin" && moderationCodeLabel(c.moderationCode) && <>{t(moderationCodeLabel(c.moderationCode) as string)}. </>}
+                  {c.cancelReason}
+                </p>
               )}
               <ProgressBar value={percent} label={t("Đạt {percent}% mục tiêu", { percent })} />
               <div className="own-figures">

@@ -256,7 +256,9 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
         {!live && <p className="notice-sample">{t("Dữ liệu mẫu — không phải chiến dịch thật trên hệ thống.")}</p>}
         {campaign.apiStatus === "cancelled" && (
           <div className="detail-cancelled" role="status">
-            <b>{t("Dự án đã bị chủ dự án hủy")}</b> {t("và không còn nhận ủng hộ. Các khoản cam kết đã được hủy, người ủng hộ không bị trừ tiền.")}
+            {campaign.suspended
+              ? <><b>{t("Dự án đã bị Góp Mầm đình chỉ")}</b> {t("do vi phạm quy định gây quỹ. Các khoản cam kết đã được hủy, khoản đã thanh toán được hoàn cho người ủng hộ.")}</>
+              : <><b>{t("Dự án đã bị chủ dự án hủy")}</b> {t("và không còn nhận ủng hộ. Các khoản cam kết đã được hủy, người ủng hộ không bị trừ tiền.")}</>}
             {campaign.cancelReason && <span className="detail-cancelled-reason">{t("Lý do: {reason}", { reason: campaign.cancelReason })}</span>}
           </div>
         )}

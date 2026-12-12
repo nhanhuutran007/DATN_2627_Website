@@ -35,9 +35,11 @@ export type PromptOptions = ConfirmOptions & {
   maxLength?: number;
   /** Lựa chọn kèm theo (vd. "Tạm dừng chiến dịch"), trả về ở `checked`. */
   checkbox?: { label: string; hint?: string; defaultChecked?: boolean };
+  /** Danh sách chọn kèm theo (vd. quy tắc bị vi phạm), trả về ở `choice`. `required`: phải chọn mới gửi được. */
+  select?: { label: string; options: Array<{ value: string; label: string }>; required?: boolean; placeholder?: string };
 };
 
-export type PromptResult = { value: string; checked: boolean };
+export type PromptResult = { value: string; checked: boolean; choice: string };
 
 type DialogApi = {
   confirm: (options: ConfirmOptions) => Promise<boolean>;
@@ -99,14 +101,15 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
 
   const [value, setValue] = useState(promptOptions?.defaultValue ?? "");
   const [checked, setChecked] = useState(Boolean(promptOptions?.checkbox?.defaultChecked));
+  const [choice, setChoice] = useState("");
   const [error, setError] = useState("");
 
   const finish = useCallback(
-    (result: { ok: false } | { ok: true; value?: string; checked?: boolean }) => {
+    (result: { ok: false } | { ok: true; value?: string; checked?: boolean; choice?: string }) => {
       if (settled.current) return;
       settled.current = true;
       if (pending.kind === "confirm") pending.resolve(result.ok);
-      else pending.resolve(result.ok ? { value: result.value ?? "", checked: Boolean(result.checked) } : null);
+      else pending.resolve(result.ok ? { value: result.value ?? "", checked: Boolean(result.checked), choice: result.choice ?? "" } : null);
       ref.current?.close();
       onDone();
     },
@@ -130,11 +133,15 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
     event.preventDefault();
     if (!isPrompt) return finish({ ok: true });
     const trimmed = value.trim();
+    if (promptOptions?.select?.required && !choice) {
+      setError(t("Vui lòng chọn một mục trong danh sách."));
+      return;
+    }
     if (trimmed.length < minLength) {
       setError(minLength <= 1 ? t("Vui lòng nhập nội dung.") : t("Vui lòng nhập tối thiểu {minLength} ký tự.", { minLength }));
       return;
     }
-    finish({ ok: true, value: trimmed, checked });
+    finish({ ok: true, value: trimmed, checked, choice });
   };
 
   const danger = options.tone === "danger";
@@ -154,6 +161,26 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
         <h2 id={`${id}-title`} className="app-dialog-title">{t(options.title)}</h2>
         {options.message && <div id={`${id}-message`} className="app-dialog-message">{typeof options.message === "string" ? t(options.message) : options.message}</div>}
 
+        {promptOptions?.select && (
+          <label className="field">
+            <span>{t(promptOptions.select.label)}</span>
+            <select
+              value={choice}
+              required={promptOptions.select.required}
+              autoFocus
+              onChange={(event) => {
+                setChoice(event.target.value);
+                if (error) setError("");
+              }}
+            >
+              <option value="">{t(promptOptions.select.placeholder ?? "— Chọn —")}</option>
+              {promptOptions.select.options.map((option) => (
+                <option key={option.value} value={option.value}>{t(option.label)}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
         {promptOptions && (
           <label className="field">
             <span>{t(promptOptions.label)}</span>
@@ -164,7 +191,7 @@ function DialogView({ pending, onDone }: { pending: Pending; onDone: () => void 
               maxLength={promptOptions.maxLength}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? `${id}-error` : undefined}
-              autoFocus
+              autoFocus={!promptOptions.select}
               onChange={(event) => {
                 setValue(event.target.value);
                 if (error) setError("");

@@ -43,8 +43,10 @@ export type Campaign = {
   prelaunch?: boolean;
   /** Tổ chức thụ hưởng đang bị admin tạm ngưng: dự án tạm dừng nhận ủng hộ. */
   organizationSuspended?: boolean;
-  /** Lý do chủ dự án tự hủy (chỉ có khi `apiStatus = cancelled`). */
+  /** Lý do hủy (chỉ có khi `apiStatus = cancelled`). */
   cancelReason?: string | null;
+  /** Bị Góp Mầm đình chỉ do vi phạm (khác chủ dự án tự hủy). */
+  suspended?: boolean;
   image:
     | "mangrove"
     | "beach"

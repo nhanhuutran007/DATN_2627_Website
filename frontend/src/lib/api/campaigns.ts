@@ -86,9 +86,15 @@ export type ApiCampaign = {
   backerCount?: number;
   viewCount?: number;
   rejectionReason?: string | null;
-  /** Lý do chủ dự án tự hủy (công khai). */
+  /** Quy tắc admin dẫn chiếu ở lần xét gần nhất (`MODERATION_CODE_LABEL`). */
+  moderationCode?: string | null;
+  /** Lúc admin tạm dừng (chỉ khi `paused`). */
+  pausedAt?: string | null;
+  /** Lý do hủy: chủ dự án tự hủy hoặc admin đình chỉ (công khai). */
   cancelReason?: string | null;
   cancelledAt?: string | null;
+  /** `admin`: Góp Mầm đình chỉ do vi phạm; `owner`: chủ dự án tự hủy. */
+  cancelledBy?: "owner" | "admin" | null;
   createdAt?: string;
   updatedAt?: string;
   milestones?: ApiMilestone[];
@@ -525,6 +531,7 @@ export function apiCampaignToView(api: ApiCampaign): Campaign {
     featured: Boolean(api.isFeatured),
     prelaunch: api.status === "approved" && Boolean(api.prelaunchAt),
     cancelReason: api.cancelReason ?? null,
+    suspended: api.status === "cancelled" && api.cancelledBy === "admin",
     image: imageForCampaign({ category: api.category, title: api.title, summary: toSummary(api), id: api.id }),
     imageUrl: api.imageUrl ?? null,
     videoUrl: api.videoUrl ?? null,
