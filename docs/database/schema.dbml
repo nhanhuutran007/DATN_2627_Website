@@ -254,6 +254,12 @@ Table campaigns {
   backer_count int [not null, default: 0]
   view_count int [not null, default: 0]
   rejection_reason text
+  moderation_code varchar(40) [note: 'Quy tắc admin dẫn chiếu: incomplete|unclear_budget|unrealistic_goal|prohibited|misleading|duplicate|identity|fraud|other']
+  paused_at datetime [note: 'Lúc admin tạm dừng; cho tiếp tục thì cộng khoảng tạm dừng vào end_date']
+  cancel_reason varchar(500)
+  cancelled_at datetime
+  cancelled_from varchar(20)
+  cancelled_by varchar(10) [note: 'owner: chủ dự án tự hủy | admin: đình chỉ do vi phạm']
   created_at datetime(6) [not null]
   updated_at datetime(6) [not null]
   indexes {

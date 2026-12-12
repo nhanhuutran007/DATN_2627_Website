@@ -991,15 +991,20 @@ paths:
   /campaigns/{id}/moderate:
     patch:
       operationId: moderateCampaign
-      summary: Admin duyệt/từ chối/tạm dừng/kết thúc chiến dịch
+      summary: Admin duyệt/từ chối/thu hồi duyệt/tạm dừng/đình chỉ/kết thúc chiến dịch
       description: >-
         Chỉ admin (kiểm tra vai trò trước khi xác thực body). Ma trận chuyển trạng thái:
-        `pending` → `approved`|`rejected`|`needs_info`; `approved` → `active`;
-        `active` → `paused`|`ended`; `paused` → `active`; `success`|`failed` → `ended`
-        (`failed` → `ended` bị chặn khi còn yêu cầu hoàn tiền chờ xử lý). `needs_info` chỉ quay
-        lại `pending` khi chủ dự án gửi duyệt lại. Chuyển khác trả 409. Bắt buộc `reason` khi
-        chuyển sang `rejected`, `needs_info` hoặc `paused`. Admin không duyệt chiến dịch của
-        chính mình. Ghi audit `campaign.moderate`.
+        `pending` → `approved`|`rejected`|`needs_info`; `approved` → `needs_info`|`rejected`
+        (thu hồi duyệt trước khi phát hành; `approved` → `active` là việc của chủ dự án qua
+        `/publish`); `active` → `paused`|`ended`|`cancelled`; `paused` → `active`|`cancelled`;
+        `success`|`failed` → `ended` (`failed` → `ended` bị chặn khi còn yêu cầu hoàn tiền chờ
+        xử lý). `cancelled` = đình chỉ do vi phạm: cam kết bị hủy, khoản đã thu được mở hồ sơ hoàn,
+        kể cả khi đã đạt mục tiêu (khác `ended`). Cho tiếp tục (`paused` → `active`) cộng thêm
+        khoảng tạm dừng vào `endDate`. Bắt buộc `reason` (≥ 10 ký tự) khi chuyển sang `rejected`,
+        `needs_info`, `paused`, `cancelled`; bắt buộc `code` khi `rejected` hoặc `cancelled`.
+        Không duyệt/cho tiếp tục khi tài khoản người tạo bị khóa (409). Cập nhật có điều kiện theo
+        trạng thái vừa đọc: trạng thái vừa bị đổi bởi người khác trả 409. Admin không duyệt chiến
+        dịch của chính mình. Ghi audit `campaign.moderate` (đình chỉ: `campaign.suspend`).
       security:
         - bearerAuth: []
       parameters:
@@ -4902,10 +4907,15 @@ components:
       properties:
         status:
           type: string
-          enum: [approved, active, paused, rejected, needs_info, ended]
+          enum: [approved, active, paused, rejected, needs_info, ended, cancelled]
         reason:
           type: string
-          description: Bắt buộc khi `status` là `rejected`, `needs_info` hoặc `paused`
+          maxLength: 1000
+          description: Bắt buộc (≥ 10 ký tự) khi `status` là `rejected`, `needs_info`, `paused` hoặc `cancelled`
+        code:
+          type: string
+          enum: [incomplete, unclear_budget, unrealistic_goal, prohibited, misleading, duplicate, identity, fraud, other]
+          description: Quy tắc bị vi phạm; bắt buộc khi `rejected` hoặc `cancelled` (đình chỉ)
     CampaignList:
       allOf:
         - $ref: "#/components/schemas/PageInfo"

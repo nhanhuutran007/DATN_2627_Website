@@ -133,6 +133,10 @@ Quy ước chung cho mọi bảng (không nhắc lại ở từng mục):
 - `backer_count` (INT, NOT NULL): Số người ủng hộ, mặc định 0
 - `view_count` (INT, NOT NULL): Tổng lượt xem tích lũy, mặc định 0 (chi tiết theo ngày ở `campaign_view_daily`)
 - `rejection_reason` (TEXT): Lý do từ chối/yêu cầu bổ sung khi kiểm duyệt
+- `moderation_code` (VARCHAR 40): Quy tắc admin dẫn chiếu khi từ chối/yêu cầu bổ sung/tạm dừng/đình chỉ (bắt buộc khi từ chối, đình chỉ)
+- `paused_at` (DATETIME): Lúc admin tạm dừng; khi cho tiếp tục, `end_date` được cộng thêm đúng khoảng tạm dừng
+- `cancel_reason`, `cancelled_at`, `cancelled_from`: Lý do, thời điểm và trạng thái trước khi chiến dịch bị hủy/đình chỉ
+- `cancelled_by` (VARCHAR 10): `owner` = chủ dự án tự hủy, `admin` = đình chỉ do vi phạm (cam kết bị hủy, khoản đã thu được mở hồ sơ hoàn)
 
 **Ràng buộc**:
 
