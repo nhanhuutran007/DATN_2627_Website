@@ -14,13 +14,15 @@ type OrganizationPickerProps = {
   options: FundableOrganization[] | null;
   failed?: boolean;
   disabled?: boolean;
+  /** Chưa đăng nhập: không tải danh sách, hiện lời mời đăng nhập (kèm đường quay lại) thay cho "Đang tải…". */
+  loginHref?: string;
 };
 
 /**
  * Chọn tổ chức để tạo dự án: chỉ liệt kê tổ chức người dùng là người đại diện hoặc cộng tác viên,
  * người ngoài không lấy được danh nghĩa tổ chức khác để quyên góp.
  */
-export function OrganizationPicker({ value, onChange, options, failed = false, disabled = false }: OrganizationPickerProps) {
+export function OrganizationPicker({ value, onChange, options, failed = false, disabled = false, loginHref }: OrganizationPickerProps) {
   const t = useT();
 
   if (value) {
@@ -38,7 +40,12 @@ export function OrganizationPicker({ value, onChange, options, failed = false, d
 
   return (
     <div className="org-picker">
-      {failed ? (
+      {loginHref ? (
+        <p className="hint">
+          {t("Đăng nhập để chọn tổ chức đã xác minh mà bạn đại diện hoặc cộng tác.")}{" "}
+          <Link href={loginHref}>{t("Đăng nhập")}</Link>
+        </p>
+      ) : failed ? (
         <p className="hint" role="alert">{t("Không tải được danh sách tổ chức. Vui lòng thử lại.")}</p>
       ) : options === null ? (
         <p className="hint">{t("Đang tải…")}</p>

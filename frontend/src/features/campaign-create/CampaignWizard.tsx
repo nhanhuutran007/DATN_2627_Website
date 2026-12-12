@@ -867,6 +867,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                         options={fundable}
                         failed={fundableFailed}
                         disabled={busy}
+                        loginHref={userId ? undefined : loginPath}
                         onChange={(next) => {
                           setOrganization(next);
                           setNotice("");
