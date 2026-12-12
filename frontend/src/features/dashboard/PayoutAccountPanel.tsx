@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { BankFields, bankDraftError, bankPayload, EMPTY_BANK, type BankDraft } from "@/features/finance/BankFields";
@@ -10,9 +11,10 @@ import { useT } from "@/lib/i18n/client";
 
 /**
  * Chủ dự án khai báo tài khoản ngân hàng nhận tiền gây quỹ của chiến dịch; quản trị viên dùng
- * thông tin này để chuyển khoản. Lưu/đổi cần mã OTP gửi email.
+ * thông tin này để chuyển khoản. Lưu/đổi cần mã OTP gửi email. Dự án đã chốt kết quả (`locked`) thì chỉ xem:
+ * backend khóa tài khoản nhận tiền, muốn đổi phải liên hệ Góp Mầm.
  */
-export function PayoutAccountPanel({ campaignId }: { campaignId: string }) {
+export function PayoutAccountPanel({ campaignId, locked = false }: { campaignId: string; locked?: boolean }) {
   const t = useT();
   const [account, setAccount] = useState<PayoutAccount | null | undefined>(undefined);
   const [disbursement, setDisbursement] = useState<PayoutDisbursement | null>(null);
@@ -29,7 +31,7 @@ export function PayoutAccountPanel({ campaignId }: { campaignId: string }) {
         if (!active) return;
         setAccount(loaded.account);
         setDisbursement(loaded.disbursement);
-        setEditing(!loaded.account);
+        setEditing(!loaded.account && !locked);
       })
       .catch((err) => {
         if (!active) return;
@@ -39,7 +41,7 @@ export function PayoutAccountPanel({ campaignId }: { campaignId: string }) {
     return () => {
       active = false;
     };
-  }, [campaignId, t]);
+  }, [campaignId, locked, t]);
 
   const startEdit = () => {
     setBank(account ? { bankName: account.bankName, accountNumber: account.bankAccountNumber, accountName: account.bankAccountName } : EMPTY_BANK);
@@ -92,8 +94,14 @@ export function PayoutAccountPanel({ campaignId }: { campaignId: string }) {
             <div><dt>{t("Chủ tài khoản")}</dt><dd>{account.bankAccountName}</dd></div>
             <div><dt>{t("Cập nhật")}</dt><dd>{formatDateTime(account.updatedAt)}</dd></div>
           </dl>
-          <button className="button button-outline button-sm" type="button" onClick={startEdit}>{t("Đổi tài khoản")}</button>
+          {!locked && <button className="button button-outline button-sm" type="button" onClick={startEdit}>{t("Đổi tài khoản")}</button>}
         </>
+      )}
+      {locked && (
+        <p className="hint">
+          {t("Dự án đã kết thúc nên tài khoản nhận tiền đã được khóa. Nếu cần đổi, vui lòng")}{" "}
+          <Link href="/lien-he">{t("liên hệ Góp Mầm")}</Link> {t("để được xác minh.")}
+        </p>
       )}
 
       {editing && (

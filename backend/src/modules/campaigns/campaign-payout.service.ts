@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 
@@ -11,7 +11,7 @@ import { UserBankAccount } from "../users/entities/user-bank-account.entity";
 import { User, UserRole } from "../users/entities/user.entity";
 import { CampaignDisbursement } from "./entities/campaign-disbursement.entity";
 import { CampaignPayoutAccount } from "./entities/campaign-payout-account.entity";
-import { Campaign } from "./entities/campaign.entity";
+import { Campaign, CampaignStatus } from "./entities/campaign.entity";
 
 export type PayoutAccountInput = { bankName: string; bankAccountNumber: string; bankAccountName: string };
 
@@ -32,6 +32,14 @@ export type PayoutDisbursementView = {
   proofUrl: string | null;
   disbursedAt: Date;
 };
+
+/** Dự án đã chốt kết quả: không cho chủ dự án tự đổi tài khoản nhận tiền nữa. */
+const PAYOUT_LOCKED_STATUSES: CampaignStatus[] = [
+  CampaignStatus.SUCCESS,
+  CampaignStatus.ENDED,
+  CampaignStatus.FAILED,
+  CampaignStatus.CANCELLED,
+];
 
 const maskAccount = (value: string) => `•••• ${value.slice(-4)}`;
 const sameAccount = (
@@ -132,6 +140,13 @@ export class CampaignPayoutService {
     const campaign = await this.getCampaign(campaignId);
     if (campaign.ownerId !== owner.id) {
       throw new ForbiddenException("Chỉ chủ dự án được khai báo tài khoản nhận tiền.");
+    }
+    // Như Kickstarter: dự án đã chốt kết quả thì khóa tài khoản nhận tiền — tiền sắp (hoặc đã) được chuyển vào tài khoản
+    // đã khai báo, đổi lúc này là dấu hiệu chiếm tài khoản. Cần đổi thật thì liên hệ Góp Mầm để admin xác minh.
+    if (PAYOUT_LOCKED_STATUSES.includes(campaign.status)) {
+      throw new ConflictException(
+        "Dự án đã kết thúc nên tài khoản nhận tiền đã được khóa. Nếu cần đổi, vui lòng liên hệ Góp Mầm để được xác minh.",
+      );
     }
     // Dự án gây quỹ cho tổ chức: tiền chỉ được chuyển vào tài khoản đứng tên tổ chức.
     if (campaign.organizationId && this.organizationRepo) {

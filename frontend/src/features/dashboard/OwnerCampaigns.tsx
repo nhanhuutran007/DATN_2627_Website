@@ -366,7 +366,9 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
               {isOpen(c.id, "faq") && (
                 <FaqManager campaignId={c.id} closed={["success", "failed", "cancelled", "ended"].includes(c.status)} />
               )}
-              {isOpen(c.id, "payout") && <PayoutAccountPanel campaignId={c.id} />}
+              {isOpen(c.id, "payout") && (
+                <PayoutAccountPanel campaignId={c.id} locked={["success", "failed", "cancelled", "ended"].includes(c.status)} />
+              )}
             </li>
           );
         })}

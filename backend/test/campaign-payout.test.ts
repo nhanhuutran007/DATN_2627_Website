@@ -1,9 +1,10 @@
 import { deepEqual, equal, ok, rejects } from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 
 import { CampaignPayoutService } from "../src/modules/campaigns/campaign-payout.service";
+import { CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { UserRole } from "../src/modules/users/entities/user.entity";
 import { makeAuditRecorder } from "./helpers/audit";
 
@@ -16,7 +17,7 @@ const INPUT = { bankName: "Vietcombank", bankAccountNumber: "0123456789", bankAc
 const ORG = { id: "org-1", name: "Quỹ Sách", representativeId: "rep-1", bankName: "BIDV", bankAccountNumber: "5555666677", bankAccountName: "QUY SACH" };
 const REP = { id: "rep-1", role: UserRole.USER } as any;
 
-function setup(organizationId: string | null = null) {
+function setup(organizationId: string | null = null, status: CampaignStatus = CampaignStatus.DRAFT) {
   const rows = new Map<string, any>();
   const payoutRepo: any = {
     create: (dto: any) => dto,
@@ -29,7 +30,7 @@ function setup(organizationId: string | null = null) {
     delete: async ({ campaignId }: any) => ({ affected: rows.delete(campaignId) ? 1 : 0 }),
   };
   const campaignRepo: any = {
-    findOne: async ({ where }: any) => (where.id === CAMPAIGN_ID ? { id: CAMPAIGN_ID, ownerId: OWNER.id, title: "Giếng nước", organizationId } : null),
+    findOne: async ({ where }: any) => (where.id === CAMPAIGN_ID ? { id: CAMPAIGN_ID, ownerId: OWNER.id, title: "Giếng nước", organizationId, status } : null),
   };
   const audit = makeAuditRecorder();
   const notified: any[] = [];
@@ -58,6 +59,15 @@ describe("CampaignPayoutService", () => {
     await service.set(CAMPAIGN_ID, { ...INPUT, bankAccountNumber: "9999888877" }, OWNER);
     equal(audit.entries[1].action, "campaign.payout.update");
     deepEqual(audit.entries[1].oldValues, { account: "Vietcombank •••• 6789 (NGUYEN VAN A)" });
+  });
+
+  it("đang gây quỹ vẫn đổi được; dự án đã chốt kết quả thì khóa tài khoản nhận tiền", async () => {
+    await setup(null, CampaignStatus.ACTIVE).service.set(CAMPAIGN_ID, INPUT, OWNER);
+    for (const status of [CampaignStatus.SUCCESS, CampaignStatus.ENDED, CampaignStatus.FAILED, CampaignStatus.CANCELLED]) {
+      const { service, audit } = setup(null, status);
+      await rejects(service.set(CAMPAIGN_ID, INPUT, OWNER), ConflictException);
+      equal(audit.entries.length, 0);
+    }
   });
 
   it("người khác không xem/sửa được; admin không tự đổi tài khoản", async () => {
