@@ -113,18 +113,30 @@ export class Campaign extends BaseEntity {
   viewCount!: number;
 
   @Column({ name: "rejection_reason", type: "text", nullable: true })
-  rejectionReason?: string;
+  rejectionReason?: string | null;
 
-  /** Lý do chủ dự án tự hủy (công khai trên trang dự án). */
+  /** Quy tắc admin dẫn chiếu ở lần xét gần nhất (`MODERATION_CODES`): từ chối, yêu cầu bổ sung, tạm dừng, đình chỉ. */
+  @Column({ name: "moderation_code", type: "varchar", length: 40, nullable: true })
+  moderationCode?: string | null;
+
+  /** Lúc admin tạm dừng gần nhất; khi cho tiếp tục, hạn gây quỹ được cộng thêm đúng khoảng tạm dừng. */
+  @Column({ name: "paused_at", type: "datetime", nullable: true })
+  pausedAt?: Date | null;
+
+  /** Lý do hủy (chủ dự án tự hủy hoặc admin đình chỉ), công khai trên trang dự án. */
   @Column({ name: "cancel_reason", type: "varchar", length: 500, nullable: true })
   cancelReason?: string | null;
 
   @Column({ name: "cancelled_at", type: "datetime", nullable: true })
   cancelledAt?: Date | null;
 
-  /** Trạng thái ngay trước khi chủ dự án hủy; chỉ `active` (đã công khai) mới còn xem công khai. */
+  /** Trạng thái ngay trước khi hủy; chỉ `active`/`paused` (đã công khai) mới còn xem công khai. */
   @Column({ name: "cancelled_from", type: "varchar", length: 20, nullable: true })
   cancelledFrom?: string | null;
+
+  /** `owner`: chủ dự án tự hủy; `admin`: đình chỉ do vi phạm (cam kết bị hủy, khoản đã thu được hoàn). */
+  @Column({ name: "cancelled_by", type: "varchar", length: 10, nullable: true })
+  cancelledBy?: "owner" | "admin" | null;
 
   @OneToMany("Donation", "campaign")
   donations!: Donation[];

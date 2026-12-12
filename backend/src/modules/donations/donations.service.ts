@@ -445,9 +445,15 @@ export class DonationsService {
 
   /**
    * Chiến dịch không đạt mục tiêu/bị hủy: giải phóng cam kết, không trừ tiền. `cancelReason` có
-   * giá trị khi chủ dự án tự hủy (lời nhắn nói rõ "đã bị hủy" kèm lý do thay vì "không đạt mục tiêu").
+   * giá trị khi chiến dịch bị hủy (lời nhắn nói rõ "đã bị hủy" kèm lý do thay vì "không đạt mục tiêu");
+   * `suspended` = Góp Mầm đình chỉ do vi phạm, không phải chủ dự án tự hủy.
    */
-  async releasePledge(donation: Donation, campaignTitle: string, cancelReason?: string | null): Promise<boolean> {
+  async releasePledge(
+    donation: Donation,
+    campaignTitle: string,
+    cancelReason?: string | null,
+    suspended = false,
+  ): Promise<boolean> {
     const released = await this.uncountPledge(donation, DonationStatus.PLEDGED, DonationStatus.RELEASED);
     if (!released) return false;
     await this.auditService.record({
@@ -461,8 +467,10 @@ export class DonationsService {
       .notify({
         userId: donation.userId,
         type: NotificationType.CAMPAIGN_ENDED,
-        title: cancelReason ? "Dự án bạn ủng hộ đã bị hủy" : "Bạn không bị trừ tiền",
-        message: cancelReason
+        title: suspended ? "Dự án bạn ủng hộ đã bị đình chỉ" : cancelReason ? "Dự án bạn ủng hộ đã bị hủy" : "Bạn không bị trừ tiền",
+        message: suspended
+          ? `Góp Mầm đã đình chỉ chiến dịch "${campaignTitle}"${cancelReason ? ` (lý do: ${cancelReason})` : ""} nên khoản cam kết ${money(donation.amount)} của bạn đã được hủy. Không có khoản tiền nào bị trừ.`
+          : cancelReason
           ? `Chủ dự án đã hủy chiến dịch "${campaignTitle}" (lý do: ${cancelReason}) nên khoản cam kết ${money(donation.amount)} của bạn đã được hủy. Không có khoản tiền nào bị trừ.`
           : `Chiến dịch "${campaignTitle}" không đạt mục tiêu nên khoản cam kết ${money(donation.amount)} của bạn đã được hủy. Không có khoản tiền nào bị trừ.`,
         link: `/du-an/${donation.campaignId}`,

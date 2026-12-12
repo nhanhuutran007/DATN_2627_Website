@@ -77,6 +77,7 @@ function createMockRepo() {
   const repo: any = {
     create: (dto: any) => ({ ...mockCampaign, ...dto }),
     save: async (campaign: any) => ({ ...mockCampaign, ...campaign }),
+    update: async () => ({ affected: 1 }),
     find: async () => [mockCampaign],
     createQueryBuilder: () => listQuery.qb,
     findOne: async () => mockCampaign,
@@ -624,6 +625,120 @@ describe("CampaignsService", () => {
         makeUser(UserRole.ADMIN, ADMIN_ID),
       );
       equal(campaign.status, CampaignStatus.ACTIVE);
+    });
+
+    const CAMPAIGN_ID = "123e4567-e89b-12d3-a456-426614174000";
+    const admin = () => makeUser(UserRole.ADMIN, ADMIN_ID);
+
+    it("đình chỉ chiến dịch đang chạy: bắt buộc chọn quy tắc, ghi cancelledBy = admin", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.ACTIVE, isFeatured: true });
+      await rejects(
+        campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.CANCELLED, reason: "Chứng từ giả mạo theo báo cáo" } as any, admin()),
+        (err: { status: number }) => err.status === 400,
+      );
+      const patches: any[] = [];
+      repo.update = async (_where: any, patch: any) => { patches.push(patch); return { affected: 1 }; };
+      const suspended = await campaignsService.moderate(
+        CAMPAIGN_ID,
+        { status: CampaignStatus.CANCELLED, reason: "Chứng từ giả mạo theo báo cáo", code: "fraud" } as any,
+        admin(),
+      );
+      equal(suspended.status, CampaignStatus.CANCELLED);
+      equal(patches[0].cancelledBy, "admin");
+      equal(patches[0].cancelledFrom, CampaignStatus.ACTIVE);
+      equal(patches[0].moderationCode, "fraud");
+      equal(patches[0].isFeatured, false);
+      equal(audit.entries.at(-1)?.action, "campaign.suspend");
+    });
+
+    it("đình chỉ được chiến dịch đang tạm dừng (không phải mở lại trước)", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.PAUSED, pausedAt: new Date() });
+      const suspended = await campaignsService.moderate(
+        CAMPAIGN_ID,
+        { status: CampaignStatus.CANCELLED, reason: "Xác minh xong: dự án không có thật", code: "misleading" } as any,
+        admin(),
+      );
+      equal(suspended.status, CampaignStatus.CANCELLED);
+      equal(suspended.cancelledFrom, CampaignStatus.PAUSED);
+    });
+
+    it("cho tiếp tục: hạn gây quỹ được cộng thêm đúng thời gian tạm dừng", async () => {
+      const DAY = 86_400_000;
+      const endDate = new Date(Date.now() + 5 * DAY);
+      const pausedAt = new Date(Date.now() - 3 * DAY);
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.PAUSED, endDate, pausedAt });
+      const resumed = await campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.ACTIVE } as any, admin());
+      const added = new Date(resumed.endDate).getTime() - endDate.getTime();
+      ok(Math.abs(added - 3 * DAY) < 60_000, `bù ${added} ms`);
+      equal(resumed.pausedAt, null);
+    });
+
+    it("tạm dừng ghi lại thời điểm tạm dừng", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.ACTIVE });
+      const paused = await campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.PAUSED, reason: "Đang rà soát chứng từ" } as any, admin());
+      ok(paused.pausedAt instanceof Date);
+    });
+
+    it("thu hồi quyết định duyệt: approved → needs_info / rejected (từ chối phải có quy tắc)", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.APPROVED });
+      const back = await campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.NEEDS_INFO, reason: "Bổ sung báo giá thiết bị" } as any, admin());
+      equal(back.status, CampaignStatus.NEEDS_INFO);
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.APPROVED });
+      await rejects(
+        campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.REJECTED, reason: "Trùng với dự án đã gây quỹ" } as any, admin()),
+        (err: { status: number }) => err.status === 400,
+      );
+      const rejected = await campaignsService.moderate(
+        CAMPAIGN_ID,
+        { status: CampaignStatus.REJECTED, reason: "Trùng với dự án đã gây quỹ", code: "duplicate" } as any,
+        admin(),
+      );
+      equal(rejected.status, CampaignStatus.REJECTED);
+      equal(rejected.moderationCode, "duplicate");
+    });
+
+    it("lý do quá ngắn (dưới 10 ký tự) bị từ chối", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.PENDING });
+      await rejects(
+        campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.NEEDS_INFO, reason: "thiếu" } as any, admin()),
+        (err: { status: number }) => err.status === 400,
+      );
+    });
+
+    it("không ghi đè khi trạng thái vừa bị người khác đổi (409)", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.PENDING });
+      repo.update = async () => ({ affected: 0 });
+      await rejects(
+        campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.APPROVED } as any, admin()),
+        (err: { status: number }) => err.status === 409,
+      );
+    });
+
+    it("không duyệt / cho tiếp tục khi tài khoản người tạo đang bị khóa", async () => {
+      const owner = { ...makeUser(), status: UserStatus.BANNED };
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.PENDING, owner });
+      await rejects(
+        campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.APPROVED } as any, admin()),
+        (err: { status: number }) => err.status === 409,
+      );
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.PAUSED, owner });
+      await rejects(
+        campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.ACTIVE } as any, admin()),
+        (err: { status: number }) => err.status === 409,
+      );
+    });
+
+    it("khóa tài khoản: tạm dừng các chiến dịch đang gây quỹ của người đó", async () => {
+      const owner = makeUser();
+      repo.find = async () => [
+        { ...createMockRepo().mockCampaign, id: "c1", status: CampaignStatus.ACTIVE, owner },
+        { ...createMockRepo().mockCampaign, id: "c2", status: CampaignStatus.ACTIVE, owner },
+      ];
+      const statuses: string[] = [];
+      repo.update = async (_where: any, patch: any) => { statuses.push(patch.status); return { affected: 1 }; };
+      const paused = await campaignsService.pauseCampaignsOfBannedOwner(owner.id, admin(), "Nghi tài khoản clone");
+      equal(paused, 2);
+      deepEqual(statuses, [CampaignStatus.PAUSED, CampaignStatus.PAUSED]);
     });
   });
 

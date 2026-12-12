@@ -206,6 +206,15 @@ describe("DonationsService.releasePledge — lời nhắn khi chủ dự án h�
     ok(sent.message.includes("Không có khoản tiền nào bị trừ"));
   });
 
+  it("Góp Mầm đình chỉ: nói rõ bị đình chỉ, không đổ cho chủ dự án tự hủy", async () => {
+    const { svc, notifier } = service();
+    await svc.releasePledge(pledge, "Vườn ươm", "Chứng từ giả mạo", true);
+    const sent: any = notifier.notified.at(-1);
+    equal(sent.title, "Dự án bạn ủng hộ đã bị đình chỉ");
+    ok(sent.message.includes("Góp Mầm đã đình chỉ"));
+    ok(!sent.message.includes("Chủ dự án đã hủy"));
+  });
+
   it("không đạt mục tiêu: giữ lời nhắn cũ", async () => {
     const { svc, notifier } = service();
     await svc.releasePledge(pledge, "Vườn ươm");

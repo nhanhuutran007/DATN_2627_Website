@@ -169,6 +169,16 @@ describe("campaignStatusNotifications", () => {
     equal(n.backers, undefined);
   });
 
+  it("thu hồi duyệt và đình chỉ: nội dung riêng, đình chỉ không gửi hàng loạt cho người ủng hộ", () => {
+    const revoked = campaignStatusNotifications(campaign, CampaignStatus.APPROVED, CampaignStatus.NEEDS_INFO, "Bổ sung báo giá");
+    equal(revoked.owner?.title, "Chiến dịch cần bổ sung trước khi phát hành");
+    const suspended = campaignStatusNotifications(campaign, CampaignStatus.ACTIVE, CampaignStatus.CANCELLED, "Chứng từ giả");
+    equal(suspended.owner?.title, "Chiến dịch bị đình chỉ");
+    ok(suspended.owner?.message.includes("Chứng từ giả"));
+    // Người ủng hộ nhận thông báo riêng khi job tất toán hủy cam kết / mở hồ sơ hoàn, tránh báo trùng.
+    equal(suspended.backers, undefined);
+  });
+
   it("tạm dừng: báo cả chủ dự án và người ủng hộ", () => {
     const n = campaignStatusNotifications(campaign, CampaignStatus.ACTIVE, CampaignStatus.PAUSED, "Đang xác minh");
     equal(n.owner?.type, NotificationType.CAMPAIGN_PAUSED);
@@ -193,6 +203,7 @@ describe("CampaignsService.moderate phát thông báo", () => {
     const repo: any = {
       findOne: async () => campaign,
       save: async (c: any) => c,
+      update: async () => ({ affected: 1 }),
     };
     const notifier = makeNotifierRecorder();
     const service = new CampaignsService(repo, makeAuditRecorder().service, notifier.service);

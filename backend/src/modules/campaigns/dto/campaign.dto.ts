@@ -22,6 +22,7 @@ import { PROVINCES } from "../../../common/constants/provinces";
 
 import { IsImageUrl } from "../../../common/validators/is-image-url";
 import { IsCampaignVideoUrl, normalizeVideoUrl } from "../../../common/validators/is-video-url";
+import { MODERATION_CODES, type ModerationCode } from "../campaign-moderation";
 import { CampaignStatus } from "../entities/campaign.entity";
 
 /** Mục tiêu gây quỹ: tối thiểu khớp wizard tạo dự án; tối đa để không tràn cột `decimal(15,2)`. */
@@ -280,12 +281,19 @@ export class ModerateCampaignDto {
     CampaignStatus.REJECTED,
     CampaignStatus.NEEDS_INFO,
     CampaignStatus.ENDED,
+    CampaignStatus.CANCELLED,
   ])
   status!: CampaignStatus;
 
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   reason?: string;
+
+  /** Quy tắc bị vi phạm (bắt buộc khi từ chối hoặc đình chỉ). */
+  @IsOptional()
+  @IsIn(MODERATION_CODES)
+  code?: ModerationCode;
 }
 export class CampaignStatsQueryDto {
   /** Số ngày gần nhất cho chuỗi theo ngày. */

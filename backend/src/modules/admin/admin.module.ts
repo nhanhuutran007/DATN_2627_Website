@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { AiModule } from "../ai/ai.module";
+import { CampaignsModule } from "../campaigns/campaigns.module";
 import { Campaign } from "../campaigns/entities/campaign.entity";
 import { DonationsModule } from "../donations/donations.module";
 import { Donation } from "../donations/entities/donation.entity";
@@ -22,6 +23,7 @@ import { RiskAlertService } from "./risk-alert.service";
   imports: [
     TypeOrmModule.forFeature([User, Campaign, Donation, RiskAlert, CampaignRiskScan, Milestone, MilestoneUpdate]),
     AiModule,
+    CampaignsModule,
     DonationsModule,
   ],
   controllers: [AdminController],

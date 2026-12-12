@@ -42,9 +42,18 @@ export function campaignStatusNotifications(
       }
       return { owner: owner(NotificationType.CAMPAIGN_APPROVED, "Chiến dịch đã được phát hành", `Chiến dịch ${name} đã công khai và bắt đầu nhận ủng hộ.`) };
     case CampaignStatus.REJECTED:
+      if (previous === CampaignStatus.APPROVED) {
+        return { owner: owner(NotificationType.CAMPAIGN_REJECTED, "Quyết định duyệt đã bị thu hồi", `Quản trị viên đã thu hồi quyết định duyệt chiến dịch ${name} nên chiến dịch chưa thể phát hành.${reasonText} Bạn có thể chỉnh sửa và gửi lại.`) };
+      }
       return { owner: owner(NotificationType.CAMPAIGN_REJECTED, "Chiến dịch chưa được duyệt", `Chiến dịch ${name} chưa được duyệt.${reasonText} Bạn có thể chỉnh sửa và gửi lại.`) };
     case CampaignStatus.NEEDS_INFO:
+      if (previous === CampaignStatus.APPROVED) {
+        return { owner: owner(NotificationType.CAMPAIGN_NEEDS_INFO, "Chiến dịch cần bổ sung trước khi phát hành", `Quản trị viên tạm thu hồi quyết định duyệt chiến dịch ${name} và cần bạn bổ sung thông tin rồi gửi duyệt lại.${reasonText}`) };
+      }
       return { owner: owner(NotificationType.CAMPAIGN_NEEDS_INFO, "Chiến dịch cần bổ sung thông tin", `Quản trị viên cần bạn bổ sung thông tin cho chiến dịch ${name}.${reasonText}`) };
+    case CampaignStatus.CANCELLED:
+      // Đình chỉ do vi phạm (admin). Người ủng hộ nhận thông báo riêng khi job tất toán hủy cam kết / mở hồ sơ hoàn.
+      return { owner: owner(NotificationType.CAMPAIGN_ENDED, "Chiến dịch bị đình chỉ", `Chiến dịch ${name} đã bị Góp Mầm đình chỉ do vi phạm quy định.${reasonText} Các khoản cam kết được hủy, khoản đã thu sẽ được hoàn cho người ủng hộ.`) };
     case CampaignStatus.PAUSED:
       return {
         owner: owner(NotificationType.CAMPAIGN_PAUSED, "Chiến dịch bị tạm dừng", `Chiến dịch ${name} đã bị tạm dừng nhận ủng hộ.${reasonText}`),

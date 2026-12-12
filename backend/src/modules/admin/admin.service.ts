@@ -18,6 +18,7 @@ import {
 
 import { AuditService } from "../../common/audit/audit.service";
 import { rangeFilter } from "../../common/query/range";
+import { CampaignsService } from "../campaigns/campaigns.service";
 import { CampaignScreening } from "../campaigns/entities/campaign-screening.entity";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { COUNTED_DONATION_STATUSES, Donation, DonationStatus } from "../donations/entities/donation.entity";
@@ -104,6 +105,9 @@ export class AdminService {
     @InjectRepository(RiskAlert)
     private readonly riskAlertRepo: Repository<RiskAlert>,
     private readonly auditService: AuditService,
+    @Optional()
+    @Inject(CampaignsService)
+    private readonly campaignsService: CampaignsService | null = null,
   ) {}
 
   /** Đếm nhanh bằng SQL (mỗi mục một COUNT) để sidebar làm mới thường xuyên mà không tải danh sách. */
@@ -585,13 +589,23 @@ export class AdminService {
       }
     }
     const saved = await this.userRepo.save(user);
+    // Khóa tài khoản kéo theo tạm dừng chiến dịch đang gây quỹ của người đó (mở khóa không tự mở lại: admin xem từng chiến dịch).
+    const pausedCampaigns =
+      dto.status === UserStatus.BANNED && previousStatus !== UserStatus.BANNED && this.campaignsService
+        ? await this.campaignsService.pauseCampaignsOfBannedOwner(saved.id, currentUser, dto.reason)
+        : 0;
     await this.auditService.record({
       userId: currentUser.id,
       action: "user.status.update",
       entity: "user",
       entityId: saved.id,
       oldValues: { status: previousStatus },
-      newValues: { status: saved.status, reason: dto.reason?.trim() || null, ...(pledgeReset ? { pledgeReset: true } : {}) },
+      newValues: {
+        status: saved.status,
+        reason: dto.reason?.trim() || null,
+        ...(pledgeReset ? { pledgeReset: true } : {}),
+        ...(pausedCampaigns ? { pausedCampaigns } : {}),
+      },
     });
     return saved;
   }

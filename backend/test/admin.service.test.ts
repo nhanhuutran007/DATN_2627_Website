@@ -387,6 +387,34 @@ describe("AdminService", () => {
       ok(user.sessionsRevokedAt instanceof Date, "khóa tài khoản phải thu hồi mọi phiên");
     });
 
+    it("khóa tài khoản kéo theo tạm dừng chiến dịch đang gây quỹ, ghi số chiến dịch vào nhật ký", async () => {
+      const calls: Array<{ ownerId: string; reason?: string | null }> = [];
+      const campaignsService = {
+        pauseCampaignsOfBannedOwner: async (ownerId: string, _admin: unknown, reason?: string | null) => {
+          calls.push({ ownerId, reason });
+          return 2;
+        },
+      };
+      const withCampaigns = new AdminService(
+        repos.userRepo as any,
+        repos.campaignRepo as any,
+        repos.donationRepo as any,
+        repos.riskAlertRepo as any,
+        audit.service,
+        campaignsService as any,
+      );
+      repos.userRepo.findOneBy = async () => makeUser({ id: OTHER_ID, role: UserRole.USER });
+      await withCampaigns.updateUserStatus(OTHER_ID, { status: UserStatus.BANNED, reason: "Nghi lừa đảo" }, makeUser());
+      deepEqual(calls, [{ ownerId: OTHER_ID, reason: "Nghi lừa đảo" }]);
+      equal(audit.entries.at(-1)?.newValues?.pausedCampaigns, 2);
+
+      // Mở khóa không tự mở lại chiến dịch.
+      calls.length = 0;
+      repos.userRepo.findOneBy = async () => makeUser({ id: OTHER_ID, role: UserRole.USER, status: UserStatus.BANNED });
+      await withCampaigns.updateUserStatus(OTHER_ID, { status: UserStatus.ACTIVE }, makeUser());
+      equal(calls.length, 0);
+    });
+
     it("should not touch sessions when unbanning", async () => {
       repos.userRepo.findOneBy = async () => makeUser({ id: OTHER_ID, role: UserRole.USER, status: UserStatus.BANNED, sessionsRevokedAt: null });
       const user = await service.updateUserStatus(OTHER_ID, { status: UserStatus.ACTIVE }, makeUser());
