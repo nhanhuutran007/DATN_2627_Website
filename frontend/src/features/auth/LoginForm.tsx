@@ -21,6 +21,7 @@ import { passwordPolicyError } from "@/lib/password-policy";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { RevealButton } from "./RevealButton";
 import { safeNext } from "./safeNext";
+import { keepWords } from "@/lib/keep-words";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -241,7 +242,7 @@ export function LoginForm({ mode = "login" }: { mode?: "login" | "register" }) {
   return (
     <>
       <h1>{t(heading.title)}</h1>
-      <p className="signin-lead">{t(heading.lead)}</p>
+      <p className="signin-lead">{keepWords(t(heading.lead))}</p>
 
       {step === "email" && (
         <>

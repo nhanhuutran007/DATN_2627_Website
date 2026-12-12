@@ -8719,6 +8719,8 @@ html:has(dialog:modal) .admin-sidebar {
   color: #232323;
   font-size: 1rem;
   line-height: 22px;
+  /* Lời dẫn căn giữa: chia đều hai dòng, không để "của bạn." rơi lẻ */
+  text-wrap: balance;
 }
 
 .signin-error {
@@ -9951,6 +9953,483 @@ html:has(dialog:modal) .admin-sidebar {
 .policy-table code {
   font-size: 0.82rem;
   word-break: break-word;
+}
+
+/* ---------- Đầu trang dạng tài liệu (trợ giúp, chính sách), kiểu Kickstarter ---------- */
+.doc-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+}
+
+.doc-header-inner {
+  padding-block: 40px 44px;
+}
+
+.doc-crumbs {
+  margin-bottom: 22px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.doc-crumbs a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.doc-crumbs [aria-current="page"] {
+  color: var(--text);
+}
+
+.doc-eyebrow {
+  margin: 0 0 8px;
+  color: var(--primary-dark);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.doc-header h1 {
+  max-width: 820px;
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.9rem, 2.6vw + 1rem, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.doc-lead {
+  max-width: 720px;
+  margin: 14px 0 0;
+  color: var(--text-2);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* Mỗi câu của lời dẫn một dòng trên desktop; màn hẹp thì chảy tự nhiên */
+@media (min-width: 761px) {
+  .doc-lead-line {
+    display: block;
+  }
+}
+
+.doc-meta {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* ---------- Trang Liên hệ hỗ trợ ---------- */
+.help-body {
+  padding-block: 44px 72px;
+}
+
+.help-section-title {
+  margin: 0 0 18px;
+  color: var(--text);
+  font-size: 1.35rem;
+}
+
+.help-topics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-topic {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.help-topic-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  color: var(--primary);
+  border-radius: 10px;
+  background: var(--primary-soft);
+}
+
+.help-topic h3 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 1.08rem;
+}
+
+.help-topic > p {
+  margin: 0 0 14px;
+  color: var(--text-2);
+  font-size: 0.93rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.help-topic-links {
+  display: grid;
+  gap: 2px;
+  margin: auto 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.help-topic-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--text);
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.help-topic-links a svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.help-topic-links a:hover {
+  color: var(--primary-dark);
+}
+
+.help-topic-links a:hover svg {
+  color: var(--primary-dark);
+  transform: translateX(2px);
+}
+
+
+.help-faq-section {
+  max-width: 800px;
+  margin-top: 52px;
+}
+
+.help-faq {
+  border-top: 1px solid var(--line);
+}
+
+.help-faq details {
+  border-bottom: 1px solid var(--line);
+}
+
+.help-faq summary {
+  position: relative;
+  padding: 18px 36px 18px 0;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.help-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.help-faq summary::after {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  content: "";
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.help-faq details[open] summary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+
+.help-faq summary:hover {
+  color: var(--primary-dark);
+}
+
+.help-faq details p {
+  margin: 0 0 18px;
+  color: var(--text-2);
+  line-height: 1.7;
+}
+
+.help-faq a {
+  color: var(--primary-dark);
+  text-decoration: underline;
+}
+
+/* Kênh liên hệ: mỗi kênh một thẻ có hành động riêng, như trang hỗ trợ của GoFundMe, Stripe, MoMo */
+.help-contact-section {
+  margin-top: 52px;
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+
+.help-contact-section .help-section-title {
+  margin-bottom: 8px;
+}
+
+.help-contact-lead {
+  text-wrap: pretty;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0 0 24px;
+  color: var(--text-2);
+}
+
+.help-contact-hours {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.help-channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-channel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.help-channel > svg {
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+
+.help-channel-primary > svg {
+  color: var(--primary);
+}
+
+.help-channel-label {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.help-channel-value {
+  margin: 4px 0 20px;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.help-channel-action {
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  margin-top: auto;
+}
+
+.help-channel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-height: 40px;
+  margin-top: auto;
+  color: var(--text);
+  font-weight: 600;
+  transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.help-channel-link svg {
+  color: var(--muted);
+  transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.help-channel-link:hover,
+.help-channel-link:hover svg {
+  color: var(--primary-dark);
+}
+
+.help-channel-link:hover svg {
+  transform: translateX(2px);
+}
+
+.help-contact-note {
+  margin: 20px 0 0;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+/* ---------- Trang chính sách: mục lục dính + nội dung ---------- */
+.legal-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 56px;
+  padding-block: 44px 72px;
+}
+
+.legal-toc {
+  position: sticky;
+  top: calc(var(--header-h) / var(--local-zoom) + 24px);
+}
+
+.legal-toc-title {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.legal-toc ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border-left: 2px solid var(--line);
+  list-style: none;
+  counter-reset: toc;
+}
+
+.legal-toc li {
+  counter-increment: toc;
+}
+
+.legal-toc a {
+  display: block;
+  margin-left: -2px;
+  padding: 6px 0 6px 14px;
+  border-left: 2px solid transparent;
+  color: var(--text-2);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.legal-toc a::before {
+  color: var(--muted);
+  content: counter(toc) ". ";
+}
+
+.legal-toc a:hover {
+  border-left-color: var(--primary);
+  color: var(--text);
+}
+
+.legal-article {
+  max-width: 760px;
+}
+
+.legal-article section {
+  scroll-margin-top: calc(var(--header-h) / var(--local-zoom) + 24px);
+}
+
+.legal-article .doc-num {
+  color: var(--muted);
+}
+
+.legal-intro {
+  margin: 0 0 24px;
+  font-size: 1.05rem;
+}
+
+.legal-summary {
+  margin-bottom: 40px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+
+.legal-summary-title {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.legal-article .legal-summary ul {
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.legal-summary li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.legal-summary li svg {
+  margin-top: 4px;
+  color: var(--primary);
+}
+
+.legal-article section + section {
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 1100px) {
+  .help-topics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .legal-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .legal-toc {
+    position: static;
+  }
+
+  .help-contact-section {
+    padding: 24px 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .help-channels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+
+  .legal-toc ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .help-topics,
+  .legal-toc ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc-header-inner {
+    padding-block: 28px 32px;
+  }
 }
 
 /* ---------- Trang khám phá dự án (DiscoverHub, theo GoFundMe Discover) ---------- */
@@ -12115,9 +12594,15 @@ html:has(dialog:modal) .admin-sidebar {
 }
 
 .donate-result > p {
-  max-width: 460px;
+  max-width: 520px;
   margin: 0 auto;
   color: var(--text-2);
+  /* Chia đều các dòng để không còn một chữ lẻ (ví dụ "email.") rơi xuống dòng cuối */
+  text-wrap: balance;
+}
+
+.donate-result-nowrap {
+  white-space: nowrap;
 }
 
 .donate-result .receipt {
@@ -15160,10 +15645,11 @@ html:has(dialog:modal) .admin-sidebar {
 }
 
 .org-directory-hero p {
-  max-width: 640px;
+  max-width: 720px;
   margin: 0;
   color: var(--text-2);
   font-size: 1.05rem;
+  text-wrap: pretty;
 }
 
 .org-directory-search {

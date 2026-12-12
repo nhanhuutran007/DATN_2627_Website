@@ -112,7 +112,7 @@ export function PledgeStatus({ donation, campaignId, campaignTitle, rewardTitle,
         <h2>{t("Bạn đã cam kết ủng hộ!")}</h2>
         <p>
           {t("Cam kết cho")} “{campaignTitle}{t("” đã được ghi nhận.")} <b>{t("Bạn chưa phải trả tiền.")}</b>{" "}
-          {t("Chi tiết đã gửi qua email.")}
+          <span className="donate-result-nowrap">{t("Chi tiết đã gửi qua email.")}</span>
         </p>
         {details}
         {editing && (

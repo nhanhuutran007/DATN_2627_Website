@@ -10,6 +10,7 @@ import {
   type OrganizationType,
 } from "@/lib/api/organizations";
 import { getT } from "@/lib/i18n/server";
+import { keepWords } from "@/lib/keep-words";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +69,7 @@ export default async function OrganizationDirectoryPage({ searchParams }: Direct
         <div className="container">
           <span className="start-badge"><Icon name="shield" size={14} /> {t("Đã đối chiếu giấy tờ pháp lý")}</span>
           <h1>{t("Tổ chức đã xác minh")}</h1>
-          <p>{t("Ủng hộ trực tiếp hoặc mở chiến dịch gây quỹ cho quỹ, tổ chức xã hội bạn tin tưởng.")}</p>
+          <p>{keepWords(t("Ủng hộ trực tiếp hoặc mở chiến dịch gây quỹ cho quỹ, tổ chức xã hội bạn tin tưởng."))}</p>
           <form className="org-directory-search" action="/to-chuc" role="search">
             <label>
               <Icon name="search" size={18} />
