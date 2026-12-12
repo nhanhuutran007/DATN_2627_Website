@@ -23,7 +23,7 @@ import {
   UpdateMemberDto,
 } from "./dto/organization-member.dto";
 import { MemberStatus, OrganizationMember } from "./entities/organization-member.entity";
-import { Organization, OrganizationStatus } from "./entities/organization.entity";
+import { Organization, OrganizationStatus, isOrganizationHalted } from "./entities/organization.entity";
 
 /** Trần số cộng tác viên (kể cả lời mời đang chờ) mỗi tổ chức. */
 export const MAX_MEMBERS_PER_ORGANIZATION = 20;
@@ -85,8 +85,8 @@ export class OrganizationMembersService {
   async invite(organizationId: string, dto: InviteMemberDto, user: User): Promise<MemberView> {
     const organization = await this.getOrganization(organizationId);
     this.assertRepresentative(organization, user);
-    if (organization.status === OrganizationStatus.REJECTED || organization.status === OrganizationStatus.SUSPENDED) {
-      throw new ConflictException("Tổ chức đang bị từ chối hoặc tạm ngưng nên chưa mời cộng tác viên được.");
+    if (organization.status === OrganizationStatus.REJECTED || isOrganizationHalted(organization.status)) {
+      throw new ConflictException("Tổ chức đang bị từ chối, tạm ngưng hoặc thu hồi xác minh nên chưa mời cộng tác viên được.");
     }
     const invitee = await this.userRepo.findOne({ where: { email: dto.email } });
     if (!invitee || invitee.status !== UserStatus.ACTIVE || invitee.role === UserRole.ADMIN) {
@@ -210,9 +210,9 @@ export class OrganizationMembersService {
     const invitingOrganization = await this.getOrganization(member.organizationId);
     if (
       invitingOrganization.status === OrganizationStatus.REJECTED ||
-      invitingOrganization.status === OrganizationStatus.SUSPENDED
+      isOrganizationHalted(invitingOrganization.status)
     ) {
-      throw new ConflictException("Tổ chức đang bị từ chối hoặc tạm ngưng nên chưa nhận lời mời được. Bạn có thể từ chối lời mời này.");
+      throw new ConflictException("Tổ chức đang bị từ chối, tạm ngưng hoặc thu hồi xác minh nên chưa nhận lời mời được. Bạn có thể từ chối lời mời này.");
     }
     const updated = await this.memberRepo.update(
       { id: member.id, status: MemberStatus.PENDING },
@@ -334,7 +334,7 @@ export class OrganizationMembersService {
           status: member.organization!.status,
         },
         campaigns:
-          member.status === MemberStatus.ACTIVE && member.organization!.status !== OrganizationStatus.SUSPENDED
+          member.status === MemberStatus.ACTIVE && !isOrganizationHalted(member.organization!.status)
             ? (campaignsByOrg.get(member.organizationId) ?? []).map((c) => ({
                 id: c.id,
                 title: c.title,

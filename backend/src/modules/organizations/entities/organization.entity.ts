@@ -19,6 +19,18 @@ export enum OrganizationStatus {
   VERIFIED = "verified",
   REJECTED = "rejected",
   SUSPENDED = "suspended",
+  /** Admin thu hồi xác minh vĩnh viễn (giấy phép giả, gian lận): không sửa, không gửi lại hồ sơ được. */
+  REVOKED = "revoked",
+}
+
+/** Tổ chức không còn được nhận ủng hộ / phát hành dự án / giao quyền cho cộng tác viên. */
+export const HALTED_ORGANIZATION_STATUSES: readonly OrganizationStatus[] = [
+  OrganizationStatus.SUSPENDED,
+  OrganizationStatus.REVOKED,
+];
+
+export function isOrganizationHalted(status: OrganizationStatus | null | undefined): boolean {
+  return !!status && HALTED_ORGANIZATION_STATUSES.includes(status);
 }
 
 /**

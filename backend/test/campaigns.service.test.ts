@@ -679,6 +679,72 @@ describe("CampaignsService", () => {
       ok(paused.pausedAt instanceof Date);
     });
 
+    it("tổ chức thụ hưởng đang tạm ngưng hoặc bị thu hồi: không cho dự án tiếp tục", async () => {
+      for (const orgStatus of ["suspended", "revoked"]) {
+        repo.findOne = async () => ({
+          ...createMockRepo().mockCampaign,
+          status: CampaignStatus.PAUSED,
+          pausedAt: new Date(),
+          organizationId: "org-1",
+          organization: { id: "org-1", representativeId: "rep-x", status: orgStatus },
+        });
+        await rejects(
+          campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.ACTIVE } as any, admin()),
+          (err: { status: number }) => err.status === 409,
+        );
+      }
+    });
+
+    it("tạm ngưng tổ chức: tạm dừng mọi dự án đang gây quỹ của tổ chức", async () => {
+      const org = { id: "org-1", representativeId: "rep-x", status: "suspended" };
+      const rows = [
+        { ...createMockRepo().mockCampaign, id: "c-1", status: CampaignStatus.ACTIVE, organizationId: "org-1", organization: org },
+        { ...createMockRepo().mockCampaign, id: "c-2", status: CampaignStatus.ACTIVE, organizationId: "org-1", organization: org },
+      ];
+      let findWhere: any;
+      repo.find = async ({ where }: any) => {
+        findWhere = where;
+        return rows;
+      };
+      const patches: any[] = [];
+      repo.update = async (where: any, patch: any) => {
+        patches.push({ id: where.id, ...patch });
+        return { affected: 1 };
+      };
+      const paused = await campaignsService.pauseCampaignsOfOrganization("org-1", admin() as any, "Giấy phép đang bị xác minh lại.");
+      equal(paused, 2);
+      equal(findWhere.organizationId, "org-1");
+      equal(findWhere.status, CampaignStatus.ACTIVE);
+      deepEqual(patches.map((p) => p.status), [CampaignStatus.PAUSED, CampaignStatus.PAUSED]);
+      ok(patches.every((p) => p.pausedAt instanceof Date));
+      ok(patches[0].rejectionReason.includes("Tổ chức thụ hưởng đang bị tạm ngưng"));
+    });
+
+    it("thu hồi tổ chức: đình chỉ dự án đang gây quỹ/tạm dừng, từ chối hồ sơ chờ duyệt/đã duyệt", async () => {
+      const org = { id: "org-1", representativeId: "rep-x", status: "revoked" };
+      const base = { ...createMockRepo().mockCampaign, organizationId: "org-1", organization: org };
+      repo.find = async () => [
+        { ...base, id: "c-active", status: CampaignStatus.ACTIVE },
+        { ...base, id: "c-paused", status: CampaignStatus.PAUSED, pausedAt: new Date() },
+        { ...base, id: "c-pending", status: CampaignStatus.PENDING },
+        { ...base, id: "c-approved", status: CampaignStatus.APPROVED },
+      ];
+      const patches: any[] = [];
+      repo.update = async (where: any, patch: any) => {
+        patches.push({ id: where.id, ...patch });
+        return { affected: 1 };
+      };
+      const result = await campaignsService.closeCampaignsOfOrganization("org-1", admin() as any, "Giấy phép giả mạo.");
+      deepEqual(result, { suspended: 2, rejected: 2 });
+      const byId = Object.fromEntries(patches.map((p) => [p.id, p]));
+      equal(byId["c-active"].status, CampaignStatus.CANCELLED);
+      equal(byId["c-active"].cancelledBy, "admin");
+      equal(byId["c-paused"].status, CampaignStatus.CANCELLED);
+      equal(byId["c-pending"].status, CampaignStatus.REJECTED);
+      equal(byId["c-approved"].status, CampaignStatus.REJECTED);
+      ok(patches.every((p) => p.moderationCode === "identity"));
+    });
+
     it("thu hồi quyết định duyệt: approved → needs_info / rejected (từ chối phải có quy tắc)", async () => {
       repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.APPROVED });
       const back = await campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.NEEDS_INFO, reason: "Bổ sung báo giá thiết bị" } as any, admin());

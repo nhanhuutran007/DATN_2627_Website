@@ -29,7 +29,7 @@ import {
   OrganizationQueryDto,
   RequestBankChangeDto,
   ReviewBankChangeDto,
-  ReviewOrganizationDto,
+  TransferRepresentativeDto,
   UpdateOrganizationDto,
 } from "./dto/organization.dto";
 import { BankChangeStatus } from "./entities/organization-bank-change.entity";
@@ -152,12 +152,16 @@ export class AdminOrganizationsController {
     return this.bankChangesService.review(changeId, dto, admin);
   }
 
-  @Patch(":id/review")
-  review(
+  // `PATCH :id/review` nằm ở `AdminOrganizationReviewController` (module chiến dịch) vì tạm ngưng/thu hồi tổ chức
+  // kéo theo tạm dừng/đình chỉ dự án của tổ chức.
+
+  /** Chuyển người đại diện sau khi đối chiếu giấy ủy quyền. */
+  @Patch(":id/representative")
+  transferRepresentative(
     @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: ReviewOrganizationDto,
+    @Body() dto: TransferRepresentativeDto,
     @GetCurrentUser() admin: User,
   ) {
-    return this.organizationsService.review(id, dto, admin);
+    return this.organizationsService.transferRepresentative(id, dto, admin);
   }
 }

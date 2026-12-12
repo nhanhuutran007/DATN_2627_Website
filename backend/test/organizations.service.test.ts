@@ -62,6 +62,16 @@ function makeRepo(rows: any[]) {
     },
     findOneBy: async (where: any) => rows.find((row) => matches(row, where)) ?? null,
     create: (value: any) => ({ ...value }),
+    update: async (where: any, patch: any) => {
+      const hits = rows.filter((row) => matches(row, where));
+      for (const row of hits) Object.assign(row, patch);
+      return { affected: hits.length };
+    },
+    delete: async (where: any) => {
+      const hits = rows.filter((row) => matches(row, where));
+      for (const row of hits) rows.splice(rows.indexOf(row), 1);
+      return { affected: hits.length };
+    },
     save: async (value: any) => {
       if (!value.id) value.id = `org-${rows.length + 1}`;
       if (!rows.includes(value)) rows.push(value);
@@ -245,6 +255,124 @@ describe("OrganizationsService", () => {
     it("should not let an admin review an organization they represent", async () => {
       organization.representativeId = "admin-1";
       await expectStatus(service.review(organization.id, { status: OrganizationStatus.VERIFIED }, ADMIN), 403);
+    });
+
+    it("two admins deciding at once: only the first decision is saved, the second gets 409", async () => {
+      // Mỗi admin đọc bản sao riêng (như hai request thật), cùng thấy trạng thái "chờ xác minh".
+      const findOneBy = repo.findOneBy;
+      (repo as any).findOneBy = async (where: any) => {
+        const row = await findOneBy(where);
+        return row ? { ...row } : null;
+      };
+      const results = await Promise.allSettled([
+        service.review(organization.id, { status: OrganizationStatus.VERIFIED }, ADMIN),
+        service.review(organization.id, { status: OrganizationStatus.REJECTED, notes: "Số giấy phép không khớp cơ quan cấp." }, ADMIN),
+      ]);
+      equal(results[0].status, "fulfilled");
+      equal(results[1].status, "rejected");
+      equal((results[1] as PromiseRejectedResult).reason.status, 409);
+      equal(repo.rows[0].status, OrganizationStatus.VERIFIED);
+    });
+
+    it("a failing notification does not fail a saved decision", async () => {
+      const failing = new OrganizationsService(repo as any, {} as any, {} as any, audit.service, {
+        notify: async () => {
+          throw new Error("smtp down");
+        },
+      } as any);
+      const saved = await failing.review(organization.id, { status: OrganizationStatus.VERIFIED }, ADMIN);
+      equal(saved.status, OrganizationStatus.VERIFIED);
+    });
+
+    it("revokes a verified or suspended organization for good; a revoked profile cannot be edited or resubmitted", async () => {
+      await expectStatus(
+        service.review(organization.id, { status: OrganizationStatus.REVOKED, notes: "Giấy phép giả mạo theo xác minh." }, ADMIN),
+        409,
+      );
+      await service.review(organization.id, { status: OrganizationStatus.VERIFIED }, ADMIN);
+      await service.review(organization.id, { status: OrganizationStatus.SUSPENDED, notes: "Tạm ngưng để kiểm tra giấy phép." }, ADMIN);
+      await expectStatus(service.review(organization.id, { status: OrganizationStatus.REVOKED, notes: "ngắn" }, ADMIN), 400);
+      const revoked = await service.review(
+        organization.id,
+        { status: OrganizationStatus.REVOKED, notes: "Cơ quan cấp xác nhận giấy phép giả mạo." },
+        ADMIN,
+      );
+      equal(revoked.status, OrganizationStatus.REVOKED);
+      equal(notified.at(-1).title.startsWith("Tổ chức đã bị thu hồi xác minh"), true);
+      await expectStatus(service.review(organization.id, { status: OrganizationStatus.VERIFIED }, ADMIN), 409);
+      await expectStatus(service.update(organization.id, { mission: "Sứ mệnh mới đủ dài để qua kiểm tra." } as any, REP), 409);
+      // Số giấy phép được giải phóng: tổ chức thật đăng ký lại được.
+      const again = await service.create({ ...baseDto(), documentUrl: docUrl("khac") }, OTHER);
+      equal(again.status, OrganizationStatus.PENDING);
+    });
+  });
+
+  describe("transferRepresentative", () => {
+    const NEW_REP = {
+      id: "user-9",
+      name: "Trần Thị Mới",
+      email: "moi@quy.vn",
+      role: "user",
+      status: "active",
+      creatorVerifiedAt: new Date("2026-01-01"),
+    };
+    let organization: any;
+    let users: any[];
+    let members: ReturnType<typeof makeRepo>;
+    let bankChanges: ReturnType<typeof makeRepo>;
+    let emails: any[];
+    let svc: OrganizationsService;
+
+    beforeEach(async () => {
+      users = [{ id: "rep-1", name: "Người cũ", email: "cu@quy.vn", role: "user", status: "active" }, { ...NEW_REP }];
+      members = makeRepo([{ id: "m-1", organizationId: "org-1", userId: "user-9", status: "active" }]);
+      bankChanges = makeRepo([{ id: "b-1", organizationId: "org-1", status: "pending" }]);
+      emails = [];
+      const usersRepo = makeRepo(users);
+      const byEntity = (entity: { name: string }) =>
+        entity.name === "User" ? usersRepo : entity.name === "OrganizationMember" ? members : entity.name === "OrganizationBankChange" ? bankChanges : repo;
+      const manager = { getRepository: byEntity, transaction: async (cb: any) => cb(manager) };
+      (repo as any).manager = manager;
+      svc = new OrganizationsService(
+        repo as any,
+        {} as any,
+        { findOne: async () => null, find: async () => [] } as any,
+        audit.service,
+        { notify: async (input: any) => notified.push(input) } as any,
+        null,
+        { sendNotification: async (input: any) => emails.push(input) } as any,
+      );
+      organization = await svc.create(baseDto(), REP);
+      organization.id = "org-1";
+      organization.status = OrganizationStatus.VERIFIED;
+      audit.entries.length = 0;
+    });
+
+    const dto = (email = NEW_REP.email) => ({ email, representativeTitle: "Giám đốc mới", reason: "Giám đốc cũ nghỉ hưu, có quyết định bổ nhiệm mới." });
+
+    it("hands the organization to a verified creator, drops their collaborator row and pending bank change, starts the cooldown", async () => {
+      const saved = await svc.transferRepresentative("org-1", dto(), ADMIN);
+      equal(saved.representativeId, "user-9");
+      equal(saved.representativeTitle, "Giám đốc mới");
+      ok(saved.contactChangedAt instanceof Date);
+      equal(members.rows.length, 0);
+      equal(bankChanges.rows[0].status, "cancelled");
+      equal(audit.entries[0].action, "organization.representative.transfer");
+      equal(audit.entries[0].oldValues?.representativeId, "rep-1");
+      deepEqual(notified.map((n) => n.userId).sort(), ["rep-1", "user-9"]);
+      equal(emails[0].to, "lienhe@quy.vn");
+    });
+
+    it("refuses a non-verified creator, a banned account, the current representative and a revoked organization", async () => {
+      users[1].creatorVerifiedAt = null;
+      await expectStatus(svc.transferRepresentative("org-1", dto(), ADMIN), 400);
+      users[1].creatorVerifiedAt = new Date();
+      users[1].status = "banned";
+      await expectStatus(svc.transferRepresentative("org-1", dto(), ADMIN), 404);
+      await expectStatus(svc.transferRepresentative("org-1", dto("cu@quy.vn"), ADMIN), 400);
+      users[1].status = "active";
+      organization.status = OrganizationStatus.REVOKED;
+      await expectStatus(svc.transferRepresentative("org-1", dto(), ADMIN), 409);
     });
   });
 

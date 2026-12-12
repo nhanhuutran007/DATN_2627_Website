@@ -20,6 +20,8 @@ import { CampaignsController } from "./campaigns.controller";
 import { CampaignsService } from "./campaigns.service";
 import { CreatorProfileController } from "./creator-profile.controller";
 import { CreatorProfileService } from "./creator-profile.service";
+import { AdminOrganizationReviewController } from "./organization-moderation.controller";
+import { OrganizationModerationService } from "./organization-moderation.service";
 import { CampaignDisbursement } from "./entities/campaign-disbursement.entity";
 import { CampaignPayoutAccount } from "./entities/campaign-payout-account.entity";
 import { CampaignScreening } from "./entities/campaign-screening.entity";
@@ -35,8 +37,8 @@ import { Milestone } from "./../progress/entities/milestone.entity";
     OrganizationsModule,
     SupportModule,
   ],
-  controllers: [MyPayoutAccountsController, CampaignPayoutController, CampaignsController, CampaignStatsController, CampaignScreeningController, AdminAutomationSettingsController, CreatorProfileController],
-  providers: [CampaignsService, CampaignPayoutService, CampaignExpiryService, CampaignStatsService, CampaignScreeningService, CreatorProfileService],
-  exports: [CampaignsService, CampaignScreeningService],
+  controllers: [MyPayoutAccountsController, CampaignPayoutController, CampaignsController, CampaignStatsController, CampaignScreeningController, AdminAutomationSettingsController, CreatorProfileController, AdminOrganizationReviewController],
+  providers: [CampaignsService, CampaignPayoutService, CampaignExpiryService, CampaignStatsService, CampaignScreeningService, CreatorProfileService, OrganizationModerationService],
+  exports: [CampaignsService, CampaignScreeningService, OrganizationModerationService],
 })
 export class CampaignsModule {}

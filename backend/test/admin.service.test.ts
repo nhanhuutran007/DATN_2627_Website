@@ -415,6 +415,29 @@ describe("AdminService", () => {
       equal(calls.length, 0);
     });
 
+    it("khóa người đại diện tổ chức: tạm ngưng tổ chức người đó đại diện, ghi số tổ chức vào nhật ký", async () => {
+      const calls: string[] = [];
+      const organizationModeration = {
+        suspendOrganizationsOfBannedRepresentative: async (userId: string) => {
+          calls.push(userId);
+          return 1;
+        },
+      };
+      const withOrgs = new AdminService(
+        repos.userRepo as any,
+        repos.campaignRepo as any,
+        repos.donationRepo as any,
+        repos.riskAlertRepo as any,
+        audit.service,
+        { pauseCampaignsOfBannedOwner: async () => 0 } as any,
+        organizationModeration as any,
+      );
+      repos.userRepo.findOneBy = async () => makeUser({ id: OTHER_ID, role: UserRole.USER });
+      await withOrgs.updateUserStatus(OTHER_ID, { status: UserStatus.BANNED, reason: "Giả mạo giấy tờ" }, makeUser());
+      deepEqual(calls, [OTHER_ID]);
+      equal(audit.entries.at(-1)?.newValues?.suspendedOrganizations, 1);
+    });
+
     it("should not touch sessions when unbanning", async () => {
       repos.userRepo.findOneBy = async () => makeUser({ id: OTHER_ID, role: UserRole.USER, status: UserStatus.BANNED, sessionsRevokedAt: null });
       const user = await service.updateUserStatus(OTHER_ID, { status: UserStatus.ACTIVE }, makeUser());

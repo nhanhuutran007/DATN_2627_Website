@@ -5,7 +5,7 @@ import { Repository } from "typeorm";
 import type { Campaign } from "../campaigns/entities/campaign.entity";
 import { User, UserRole } from "../users/entities/user.entity";
 import { MemberStatus, OrganizationMember, OrgPermission, PERMISSION_COLUMN } from "./entities/organization-member.entity";
-import { Organization, OrganizationStatus } from "./entities/organization.entity";
+import { Organization, isOrganizationHalted } from "./entities/organization.entity";
 
 /**
  * Kiểm tra quyền dùng chung cho mọi module quản lý chiến dịch. Chủ chiến dịch và admin
@@ -37,7 +37,7 @@ export class OrganizationAccessService {
     const organization = await this.organizationRepo.findOneBy({ id: campaign.organizationId });
     if (!organization) return campaign.ownerId === user.id;
     if (organization.representativeId === user.id) return true;
-    if (organization.status === OrganizationStatus.SUSPENDED) return false;
+    if (isOrganizationHalted(organization.status)) return false;
     // Cộng tác viên tạo dự án cho tổ chức: toàn quyền trên dự án của mình khi còn trong đội ngũ.
     if (campaign.ownerId === user.id) return !!(await this.activeMember(organization.id, user.id));
     // Chỉ chiến dịch người đại diện tạo mới là chiến dịch chung của đội ngũ.

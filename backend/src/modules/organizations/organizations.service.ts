@@ -20,14 +20,17 @@ import type { EmailGateway } from "../../integrations/email/email.gateway";
 import { BankChangeStatus, OrganizationBankChange } from "./entities/organization-bank-change.entity";
 import { CONTACT_COOLDOWN_DAYS } from "./organization-contact";
 import { OrganizationAccessService } from "./organization-access.service";
-import type { User } from "../users/entities/user.entity";
+import { isVerifiedCreator } from "../users/creator-verification";
+import { User, UserRole, UserStatus } from "../users/entities/user.entity";
 import {
   AdminOrganizationQueryDto,
   CreateOrganizationDto,
   OrganizationQueryDto,
   ReviewOrganizationDto,
+  TransferRepresentativeDto,
   UpdateOrganizationDto,
 } from "./dto/organization.dto";
+import { OrganizationMember } from "./entities/organization-member.entity";
 import { Organization, OrganizationStatus } from "./entities/organization.entity";
 
 /** Một tài khoản đại diện tối đa chừng này tổ chức (không tính hồ sơ bị từ chối). */
@@ -51,7 +54,10 @@ const BANK_FIELDS = ["bankName", "bankAccountNumber", "bankAccountName"] as cons
  */
 const CONTACT_FIELDS = ["email", "phone"] as const;
 
-/** Hồ sơ còn "sống" (chặn trùng số giấy phép); hồ sơ bị từ chối không giữ chỗ. */
+/**
+ * Hồ sơ còn "sống" (chặn trùng số giấy phép); hồ sơ bị từ chối hoặc bị thu hồi không giữ chỗ — giấy phép bị
+ * kẻ gian dùng trước thì tổ chức thật vẫn đăng ký lại được.
+ */
 const ACTIVE_STATUSES = [
   OrganizationStatus.PENDING,
   OrganizationStatus.NEEDS_INFO,
@@ -71,15 +77,25 @@ const PUBLISHED_CAMPAIGN_STATUSES = [
 
 /**
  * Ma trận quyết định của admin: chờ xác minh → xác minh / yêu cầu bổ sung / từ chối;
- * đang chờ bổ sung vẫn xác minh hoặc từ chối được; đã xác minh ⇄ tạm ngưng.
+ * đang chờ bổ sung vẫn xác minh hoặc từ chối được; đã xác minh ⇄ tạm ngưng; đã xác minh hoặc đang tạm ngưng
+ * thì thu hồi được (vĩnh viễn, không mở lại).
  */
 const REVIEW_TRANSITIONS: Record<OrganizationStatus, OrganizationStatus[]> = {
   [OrganizationStatus.PENDING]: [OrganizationStatus.VERIFIED, OrganizationStatus.NEEDS_INFO, OrganizationStatus.REJECTED],
   [OrganizationStatus.NEEDS_INFO]: [OrganizationStatus.VERIFIED, OrganizationStatus.REJECTED],
-  [OrganizationStatus.VERIFIED]: [OrganizationStatus.SUSPENDED],
-  [OrganizationStatus.SUSPENDED]: [OrganizationStatus.VERIFIED],
+  [OrganizationStatus.VERIFIED]: [OrganizationStatus.SUSPENDED, OrganizationStatus.REVOKED],
+  [OrganizationStatus.SUSPENDED]: [OrganizationStatus.VERIFIED, OrganizationStatus.REVOKED],
   [OrganizationStatus.REJECTED]: [],
+  [OrganizationStatus.REVOKED]: [],
 };
+
+/** Đổi được người đại diện khi hồ sơ còn hiệu lực (không đổi cho hồ sơ bị từ chối/thu hồi). */
+const TRANSFERABLE_STATUSES = [
+  OrganizationStatus.PENDING,
+  OrganizationStatus.NEEDS_INFO,
+  OrganizationStatus.VERIFIED,
+  OrganizationStatus.SUSPENDED,
+];
 
 const REVIEW_MESSAGES: Record<OrganizationStatus, { title: string; message: string } | null> = {
   [OrganizationStatus.VERIFIED]: {
@@ -96,7 +112,13 @@ const REVIEW_MESSAGES: Record<OrganizationStatus, { title: string; message: stri
   },
   [OrganizationStatus.SUSPENDED]: {
     title: "Tổ chức tạm ngưng nhận gây quỹ",
-    message: "Trang tổ chức tạm ẩn và không nhận chiến dịch mới. Xem lý do trong trang tổ chức của bạn.",
+    message:
+      "Trang tổ chức tạm ẩn, không nhận chiến dịch mới và các dự án đang gây quỹ của tổ chức được tạm dừng (thời gian tạm dừng được bù khi mở lại). Xem lý do trong trang tổ chức của bạn.",
+  },
+  [OrganizationStatus.REVOKED]: {
+    title: "Tổ chức đã bị thu hồi xác minh",
+    message:
+      "Góp Mầm đã thu hồi xác minh của tổ chức. Các dự án mang danh tổ chức bị đình chỉ hoặc từ chối, cam kết của người ủng hộ được hủy và không ai bị trừ tiền.",
   },
   [OrganizationStatus.PENDING]: null,
 };
@@ -392,14 +414,22 @@ export class OrganizationsService {
 
     const previousStatus = organization.status;
     const now = new Date();
-    organization.status = dto.status;
-    organization.reviewNotes = notes || null;
-    organization.reviewedBy = admin.id;
-    organization.reviewedAt = now;
+    const patch: Pick<Organization, "status" | "reviewNotes" | "reviewedBy" | "reviewedAt"> & Partial<Pick<Organization, "verifiedAt">> = {
+      status: dto.status,
+      reviewNotes: notes || null,
+      reviewedBy: admin.id,
+      reviewedAt: now,
+    };
     if (dto.status === OrganizationStatus.VERIFIED && !organization.verifiedAt) {
-      organization.verifiedAt = now;
+      patch.verifiedAt = now;
     }
-    const saved = await this.organizationRepo.save(organization);
+    // Cập nhật có điều kiện theo trạng thái vừa đọc: hai admin xử lý cùng lúc (hoặc người đại diện vừa gửi lại hồ sơ)
+    // thì quyết định sau không ghi đè quyết định trước.
+    const result = await this.organizationRepo.update({ id: organization.id, status: previousStatus }, patch);
+    if (!result.affected) {
+      throw new ConflictException("Hồ sơ tổ chức vừa được người khác cập nhật. Vui lòng tải lại trang.");
+    }
+    const saved = Object.assign(organization, patch);
     await this.auditService.record({
       userId: admin.id,
       action: "organization.review",
@@ -411,18 +441,140 @@ export class OrganizationsService {
 
     const content = REVIEW_MESSAGES[saved.status];
     if (content) {
-      await this.notificationsService.notify({
-        userId: saved.representativeId,
-        type: NotificationType.SYSTEM,
-        title: `${content.title}: ${saved.name}`,
-        message: notes ? `${content.message} Ghi chú: ${notes}` : content.message,
-        link: saved.status === OrganizationStatus.VERIFIED ? `/to-chuc/${saved.slug}` : "/to-chuc/cua-toi",
-        relatedId: saved.id,
-        email: true,
-        emailCategory: "organizations",
-      });
+      // Quyết định đã lưu: gửi thông báo lỗi thì không làm hỏng thao tác của admin.
+      await this.notificationsService
+        .notify({
+          userId: saved.representativeId,
+          type: NotificationType.SYSTEM,
+          title: `${content.title}: ${saved.name}`,
+          message: notes ? `${content.message} Ghi chú: ${notes}` : content.message,
+          link: saved.status === OrganizationStatus.VERIFIED ? `/to-chuc/${saved.slug}` : "/to-chuc/cua-toi",
+          relatedId: saved.id,
+          email: true,
+          emailCategory: "organizations",
+        })
+        .catch(() => undefined);
     }
     return saved;
+  }
+
+  /** Tổ chức đã xác minh do người dùng đại diện (dùng khi khóa tài khoản người đại diện). */
+  verifiedOrganizationsOf(userId: string): Promise<Organization[]> {
+    return this.organizationRepo.find({ where: { representativeId: userId, status: OrganizationStatus.VERIFIED } });
+  }
+
+  /**
+   * Admin chuyển người đại diện sau khi đối chiếu giấy ủy quyền (người cũ nghỉ việc, mất tài khoản, bị khóa).
+   * Người mới phải là tài khoản đang hoạt động đã xác minh người tạo. Người cũ mất mọi quyền với tổ chức (dự án họ
+   * tạo cho tổ chức do người mới tiếp quản); yêu cầu đổi tài khoản ngân hàng đang chờ bị hủy, và như khi đổi liên hệ,
+   * 7 ngày tới chưa gửi được yêu cầu đổi tài khoản ngân hàng. Báo người cũ, người mới và email liên hệ của tổ chức.
+   */
+  async transferRepresentative(id: string, dto: TransferRepresentativeDto, admin: User): Promise<Organization> {
+    const organization = await this.organizationRepo.findOneBy({ id });
+    if (!organization) throw new NotFoundException("Organization not found");
+    if (!TRANSFERABLE_STATUSES.includes(organization.status)) {
+      throw new ConflictException("Chỉ đổi được người đại diện của hồ sơ tổ chức còn hiệu lực.");
+    }
+    const userRepo = this.organizationRepo.manager.getRepository(User);
+    const next = await userRepo.findOne({ where: { email: dto.email } });
+    if (!next || next.status !== UserStatus.ACTIVE || next.role === UserRole.ADMIN) {
+      throw new NotFoundException("Không tìm thấy tài khoản Góp Mầm đang hoạt động với email này.");
+    }
+    if (next.id === organization.representativeId) {
+      throw new BadRequestException("Người này đang là người đại diện của tổ chức.");
+    }
+    if (!isVerifiedCreator(next)) {
+      throw new BadRequestException("Người đại diện mới phải xác minh người tạo (họ tên pháp lý, số điện thoại) trước.");
+    }
+    const owned = await this.organizationRepo.count({
+      where: { representativeId: next.id, status: Not(OrganizationStatus.REJECTED) },
+    });
+    if (owned >= MAX_ORGANIZATIONS_PER_USER) {
+      throw new ConflictException(`Người này đã đại diện tối đa ${MAX_ORGANIZATIONS_PER_USER} tổ chức.`);
+    }
+
+    const previousId = organization.representativeId;
+    const previousTitle = organization.representativeTitle;
+    const now = new Date();
+    const locked = organization.status === OrganizationStatus.VERIFIED || organization.status === OrganizationStatus.SUSPENDED;
+    let cancelledBankChanges = 0;
+    await this.organizationRepo.manager.transaction(async (manager) => {
+      const result = await manager.getRepository(Organization).update(
+        { id: organization.id, representativeId: previousId },
+        {
+          representativeId: next.id,
+          representativeTitle: dto.representativeTitle,
+          ...(locked ? { contactChangedAt: now } : {}),
+        },
+      );
+      if (!result.affected) throw new ConflictException("Hồ sơ tổ chức vừa được người khác cập nhật. Vui lòng tải lại trang.");
+      // Người mới đang là cộng tác viên (hoặc có lời mời chờ): nay có mọi quyền nên bỏ bản ghi cộng tác.
+      await manager.getRepository(OrganizationMember).delete({ organizationId: organization.id, userId: next.id });
+      // Yêu cầu đổi tài khoản do người cũ gửi: người mới phải tự gửi lại nếu cần.
+      const cancelled = await manager.getRepository(OrganizationBankChange).update(
+        { organizationId: organization.id, status: BankChangeStatus.PENDING },
+        { status: BankChangeStatus.CANCELLED, reviewedBy: admin.id, reviewedAt: now, reviewNotes: "Hủy do đổi người đại diện." },
+      );
+      cancelledBankChanges = cancelled.affected ?? 0;
+    });
+    Object.assign(organization, {
+      representativeId: next.id,
+      representativeTitle: dto.representativeTitle,
+      ...(locked ? { contactChangedAt: now } : {}),
+    });
+
+    const previous = await userRepo.findOne({ where: { id: previousId } });
+    await this.auditService.record({
+      userId: admin.id,
+      action: "organization.representative.transfer",
+      entity: "organization",
+      entityId: organization.id,
+      oldValues: { representativeId: previousId, representativeTitle: previousTitle },
+      newValues: {
+        representativeId: next.id,
+        representativeTitle: dto.representativeTitle,
+        reason: dto.reason,
+        ...(cancelledBankChanges ? { cancelledBankChanges } : {}),
+      },
+    });
+
+    const summary = `Góp Mầm đã chuyển người đại diện của tổ chức "${organization.name}" từ ${previous?.name ?? "người đại diện cũ"} sang ${next.name} (${dto.representativeTitle}). Lý do: ${dto.reason}`;
+    await this.notificationsService
+      .notify({
+        userId: next.id,
+        type: NotificationType.SYSTEM,
+        title: "Bạn là người đại diện mới của tổ chức",
+        message: `${summary} Bạn quản lý hồ sơ, cộng tác viên và các dự án mang danh tổ chức từ bây giờ.`,
+        link: "/to-chuc/cua-toi",
+        relatedId: organization.id,
+        email: true,
+        emailCategory: "organizations",
+      })
+      .catch(() => undefined);
+    await this.notificationsService
+      .notify({
+        userId: previousId,
+        type: NotificationType.SYSTEM,
+        title: "Bạn không còn là người đại diện của tổ chức",
+        message: `${summary} Nếu có nhầm lẫn, hãy liên hệ Góp Mầm ngay.`,
+        link: "/to-chuc/cua-toi",
+        relatedId: organization.id,
+        email: true,
+        emailCategory: "organizations",
+      })
+      .catch(() => undefined);
+    if (this.emailGateway && organization.email) {
+      await this.emailGateway
+        .sendNotification({
+          to: organization.email,
+          name: organization.name,
+          subject: "Người đại diện của tổ chức trên Góp Mầm vừa thay đổi",
+          paragraphs: [summary, "Nếu tổ chức không yêu cầu thay đổi này, hãy liên hệ Góp Mầm ngay."],
+          category: "organizations",
+        })
+        .catch(() => undefined);
+    }
+    return organization;
   }
 
   /**
@@ -486,6 +638,9 @@ export class OrganizationsService {
     const organization = await this.organizationRepo.findOneBy({ id });
     if (!organization) {
       throw new NotFoundException("Organization not found");
+    }
+    if (organization.status === OrganizationStatus.REVOKED) {
+      throw new ConflictException("Tổ chức đã bị thu hồi xác minh nên không sửa hoặc gửi lại hồ sơ được. Vui lòng liên hệ Góp Mầm.");
     }
     if (organization.representativeId === user.id) return organization;
     if (

@@ -238,7 +238,30 @@ export const REVIEW_DECISIONS = [
   OrganizationStatus.NEEDS_INFO,
   OrganizationStatus.REJECTED,
   OrganizationStatus.SUSPENDED,
+  OrganizationStatus.REVOKED,
 ] as const;
+
+/** Admin chuyển người đại diện (người cũ nghỉ việc, mất tài khoản, bị khóa) sau khi xem giấy ủy quyền. */
+export class TransferRepresentativeDto {
+  @Transform(({ value }: TransformFnParams): unknown => (typeof value === "string" ? value.trim().toLowerCase() : value))
+  @IsEmail({}, { message: "Email người đại diện mới không hợp lệ." })
+  @MaxLength(200)
+  email!: string;
+
+  /** Chức danh của người đại diện mới trong tổ chức. */
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  representativeTitle!: string;
+
+  /** Lý do và giấy tờ đã đối chiếu (lưu nhật ký thao tác, gửi cho tổ chức). */
+  @Transform(trim)
+  @IsString()
+  @MinLength(10, { message: "Cần ghi rõ lý do (ít nhất 10 ký tự)." })
+  @MaxLength(1000)
+  reason!: string;
+}
 
 export class ReviewOrganizationDto {
   @IsIn(REVIEW_DECISIONS)

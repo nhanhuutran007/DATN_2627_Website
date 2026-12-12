@@ -18,7 +18,7 @@ import { Donation, DonationStatus } from "../donations/entities/donation.entity"
 import { RefundRequest, RefundRequestStatus } from "../finance/entities/refund-request.entity";
 import { NotificationType } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
-import { Organization, OrganizationStatus } from "../organizations/entities/organization.entity";
+import { Organization, OrganizationStatus, isOrganizationHalted } from "../organizations/entities/organization.entity";
 import { OrganizationAccessService } from "../organizations/organization-access.service";
 import { AutomationSettingsService } from "../support/automation-settings.service";
 import { User, UserRole, UserStatus } from "../users/entities/user.entity";
@@ -807,9 +807,12 @@ export class CampaignsService {
     // Duyệt hoặc cho tiếp tục = cho phép chiến dịch nhận tiền: người tạo phải còn hợp lệ.
     if (dto.status === CampaignStatus.APPROVED || dto.status === CampaignStatus.ACTIVE) {
       this.assertOwnerInGoodStanding(campaign);
-      if (dto.status === CampaignStatus.APPROVED) {
-        this.assertOrganizationNotSuspended(campaign, "Tổ chức đang bị tạm ngưng nhận gây quỹ nên chưa duyệt được dự án mang danh tổ chức.");
-      }
+      this.assertOrganizationNotSuspended(
+        campaign,
+        dto.status === CampaignStatus.APPROVED
+          ? "Tổ chức đang bị tạm ngưng nhận gây quỹ nên chưa duyệt được dự án mang danh tổ chức."
+          : "Tổ chức thụ hưởng đang bị tạm ngưng nên chưa cho dự án tiếp tục được. Mở lại tổ chức trước.",
+      );
     }
 
     const now = new Date();
@@ -903,6 +906,70 @@ export class CampaignsService {
       }
     }
     return paused;
+  }
+
+  /**
+   * Tổ chức thụ hưởng bị tạm ngưng: tạm dừng mọi dự án đang gây quỹ của tổ chức (dừng đồng hồ, không tự kết thúc
+   * và trừ tiền khi tổ chức đang bị nghi vấn). Mở lại tổ chức không tự cho tiếp tục: admin xem từng dự án,
+   * thời gian tạm dừng được bù khi cho tiếp tục.
+   */
+  async pauseCampaignsOfOrganization(organizationId: string, admin: User, notes?: string | null): Promise<number> {
+    const active = await this.campaignRepo.find({
+      where: { organizationId, status: CampaignStatus.ACTIVE },
+      relations: { owner: true, organization: true },
+    });
+    const note = notes?.trim() ? ` ${notes.trim()}` : "";
+    let paused = 0;
+    for (const campaign of active) {
+      try {
+        await this.moderate(
+          campaign.id,
+          { status: CampaignStatus.PAUSED, reason: `Tổ chức thụ hưởng đang bị tạm ngưng để xem xét.${note}`.slice(0, 1000) },
+          admin,
+          campaign,
+        );
+        paused += 1;
+      } catch (error) {
+        this.logger.warn(`Không tạm dừng được chiến dịch ${campaign.id} khi tạm ngưng tổ chức: ${(error as Error).message}`);
+      }
+    }
+    return paused;
+  }
+
+  /**
+   * Tổ chức bị thu hồi xác minh: đình chỉ dự án đang gây quỹ/tạm dừng (cam kết được hủy, kể cả khi đã đạt mục tiêu)
+   * và từ chối hồ sơ đang chờ duyệt hoặc đã duyệt chưa phát hành. Dự án đã kết thúc giữ nguyên (giải ngân bị giữ).
+   */
+  async closeCampaignsOfOrganization(
+    organizationId: string,
+    admin: User,
+    notes?: string | null,
+  ): Promise<{ suspended: number; rejected: number }> {
+    const open = await this.campaignRepo.find({
+      where: {
+        organizationId,
+        status: In([CampaignStatus.ACTIVE, CampaignStatus.PAUSED, CampaignStatus.PENDING, CampaignStatus.APPROVED]),
+      },
+      relations: { owner: true, organization: true },
+    });
+    const reason = `Tổ chức thụ hưởng đã bị thu hồi xác minh.${notes?.trim() ? ` ${notes.trim()}` : ""}`.slice(0, 1000);
+    const result = { suspended: 0, rejected: 0 };
+    for (const campaign of open) {
+      const live = campaign.status === CampaignStatus.ACTIVE || campaign.status === CampaignStatus.PAUSED;
+      try {
+        await this.moderate(
+          campaign.id,
+          { status: live ? CampaignStatus.CANCELLED : CampaignStatus.REJECTED, reason, code: "identity" },
+          admin,
+          campaign,
+        );
+        if (live) result.suspended += 1;
+        else result.rejected += 1;
+      } catch (error) {
+        this.logger.warn(`Không đóng được chiến dịch ${campaign.id} khi thu hồi tổ chức: ${(error as Error).message}`);
+      }
+    }
+    return result;
   }
 
   /** Người tạo bị khóa hoặc chưa xác minh thì không cho chiến dịch nhận tiền (duyệt, phát hành, cho tiếp tục). */
@@ -1188,7 +1255,7 @@ export class CampaignsService {
     message = "Tổ chức đang bị tạm ngưng nhận gây quỹ nên chưa phát hành được dự án. Vui lòng liên hệ Góp Mầm.",
   ): void {
     const organization = campaign.organization as Organization | null | undefined;
-    if (campaign.organizationId && organization?.status === OrganizationStatus.SUSPENDED) {
+    if (campaign.organizationId && isOrganizationHalted(organization?.status)) {
       throw new ConflictException(message);
     }
   }

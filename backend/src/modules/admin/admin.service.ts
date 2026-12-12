@@ -19,6 +19,7 @@ import {
 import { AuditService } from "../../common/audit/audit.service";
 import { rangeFilter } from "../../common/query/range";
 import { CampaignsService } from "../campaigns/campaigns.service";
+import { OrganizationModerationService } from "../campaigns/organization-moderation.service";
 import { CampaignScreening } from "../campaigns/entities/campaign-screening.entity";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { COUNTED_DONATION_STATUSES, Donation, DonationStatus } from "../donations/entities/donation.entity";
@@ -108,6 +109,9 @@ export class AdminService {
     @Optional()
     @Inject(CampaignsService)
     private readonly campaignsService: CampaignsService | null = null,
+    @Optional()
+    @Inject(OrganizationModerationService)
+    private readonly organizationModeration: OrganizationModerationService | null = null,
   ) {}
 
   /** Đếm nhanh bằng SQL (mỗi mục một COUNT) để sidebar làm mới thường xuyên mà không tải danh sách. */
@@ -590,8 +594,14 @@ export class AdminService {
     }
     const saved = await this.userRepo.save(user);
     // Khóa tài khoản kéo theo tạm dừng chiến dịch đang gây quỹ của người đó (mở khóa không tự mở lại: admin xem từng chiến dịch).
+    const banning = dto.status === UserStatus.BANNED && previousStatus !== UserStatus.BANNED;
+    // Người bị khóa là người đại diện tổ chức: tạm ngưng tổ chức (kéo theo tạm dừng cả dự án cộng tác viên tạo).
+    const suspendedOrganizations =
+      banning && this.organizationModeration
+        ? await this.organizationModeration.suspendOrganizationsOfBannedRepresentative(saved.id, currentUser, dto.reason)
+        : 0;
     const pausedCampaigns =
-      dto.status === UserStatus.BANNED && previousStatus !== UserStatus.BANNED && this.campaignsService
+      banning && this.campaignsService
         ? await this.campaignsService.pauseCampaignsOfBannedOwner(saved.id, currentUser, dto.reason)
         : 0;
     await this.auditService.record({
@@ -605,6 +615,7 @@ export class AdminService {
         reason: dto.reason?.trim() || null,
         ...(pledgeReset ? { pledgeReset: true } : {}),
         ...(pausedCampaigns ? { pausedCampaigns } : {}),
+        ...(suspendedOrganizations ? { suspendedOrganizations } : {}),
       },
     });
     return saved;

@@ -21,7 +21,7 @@ import { MEDIA_URL_PREFIX } from "../media/media.service";
 import { NotificationType } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
 import { BankChangeStatus, OrganizationBankChange } from "../organizations/entities/organization-bank-change.entity";
-import { Organization, OrganizationStatus } from "../organizations/entities/organization.entity";
+import { HALTED_ORGANIZATION_STATUSES, Organization, OrganizationStatus } from "../organizations/entities/organization.entity";
 import type { User } from "../users/entities/user.entity";
 
 /** Chiến dịch đã khép lại có thể có tiền để giải ngân. */
@@ -279,10 +279,15 @@ export class DisbursementsService {
     }
     if (this.organizationRepo) {
       const suspended = await this.organizationRepo.find({
-        where: { id: In(ids), status: OrganizationStatus.SUSPENDED },
-        select: { id: true },
+        where: { id: In(ids), status: In([...HALTED_ORGANIZATION_STATUSES]) },
+        select: { id: true, status: true },
       });
-      for (const row of suspended) holds.set(row.id, "Tổ chức thụ hưởng đang bị tạm ngưng.");
+      for (const row of suspended) {
+        holds.set(
+          row.id,
+          row.status === OrganizationStatus.REVOKED ? "Tổ chức thụ hưởng đã bị thu hồi xác minh." : "Tổ chức thụ hưởng đang bị tạm ngưng.",
+        );
+      }
     }
     return holds;
   }
