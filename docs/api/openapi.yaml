@@ -998,7 +998,8 @@ paths:
         (thu hồi duyệt trước khi phát hành; `approved` → `active` là việc của chủ dự án qua
         `/publish`); `active` → `paused`|`ended`|`cancelled`; `paused` → `active`|`cancelled`;
         `success`|`failed` → `ended` (`failed` → `ended` bị chặn khi còn yêu cầu hoàn tiền chờ
-        xử lý). `cancelled` = đình chỉ do vi phạm: cam kết bị hủy, khoản đã thu được mở hồ sơ hoàn,
+        xử lý); `success` → `cancelled` khi chưa giải ngân (đã giải ngân trả 409; khoản chờ thanh toán
+        chuyển `cancelled`, tiền tới muộn tự mở hồ sơ hoàn). `cancelled` = đình chỉ do vi phạm: cam kết bị hủy, khoản đã thu được mở hồ sơ hoàn,
         kể cả khi đã đạt mục tiêu (khác `ended`). Cho tiếp tục (`paused` → `active`) cộng thêm
         khoảng tạm dừng vào `endDate`. Bắt buộc `reason` (≥ 10 ký tự) khi chuyển sang `rejected`,
         `needs_info`, `paused`, `cancelled`; bắt buộc `code` khi `rejected` hoặc `cancelled`.
@@ -2249,7 +2250,7 @@ paths:
         verified | suspended → revoked (thu hồi vĩnh viễn). Bắt buộc `notes` ≥ 10 ký tự trừ khi xác minh. Admin không tự
         xét tổ chức mình đại diện (403). Cập nhật có điều kiện theo trạng thái vừa đọc (409 nếu admin khác vừa xử lý).
         Tạm ngưng → tạm dừng mọi dự án đang gây quỹ của tổ chức (`campaignsPaused`); thu hồi → đình chỉ dự án đang gây
-        quỹ/tạm dừng (hủy cam kết) và từ chối hồ sơ chờ duyệt/đã duyệt (`campaignsSuspended`, `campaignsRejected`, mã
+        quỹ/tạm dừng/đã thành công chưa giải ngân (hủy cam kết) và từ chối hồ sơ chờ duyệt/đã duyệt (`campaignsSuspended`, `campaignsRejected`, mã
         quy tắc `identity`). Mở lại không tự cho dự án tiếp tục. Audit `organization.review` (+ `organization.review.cascade`),
         thông báo + email cho người đại diện.
       security:
