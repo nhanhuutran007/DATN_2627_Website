@@ -145,8 +145,17 @@ function navBadge(slug: string, counts: AdminNavCounts | null, t: Translator): N
   const numeric = (value: number, title: string): NavBadge | null =>
     value > 0 ? { text: value > 99 ? "99+" : String(value), title: `${value} ${title}` } : null;
   switch (slug) {
-    case "cho-duyet":
-      return numeric(counts.pendingCampaigns, t("chiến dịch chờ duyệt"));
+    case "cho-duyet": {
+      // Chiến dịch tạm dừng quá 7 ngày: cam kết người ủng hộ đang treo, nhắc admin cho tiếp tục hoặc đình chỉ.
+      const stale = counts.stalePausedCampaigns ?? 0;
+      if (stale === 0) return numeric(counts.pendingCampaigns, t("chiến dịch chờ duyệt"));
+      const total = counts.pendingCampaigns + stale;
+      return {
+        text: total > 99 ? "99+" : String(total),
+        title: t("{pending} chiến dịch chờ duyệt, {stale} chiến dịch tạm dừng quá 7 ngày", { pending: counts.pendingCampaigns, stale }),
+        tone: "warn",
+      };
+    }
     case "to-chuc":
       return numeric(counts.pendingOrganizations, t("hồ sơ tổ chức chờ xác minh"));
     case "rui-ro":
@@ -1325,6 +1334,12 @@ export function AdminDashboard() {
           <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "ended")}>
             {t("Đóng chiến dịch")}
           </button>
+          {/* Đã thành công nhưng phát hiện vi phạm khi đang thu tiền: đình chỉ được nếu chưa giải ngân (backend kiểm tra). */}
+          {campaign.status === "success" && (
+            <button type="button" disabled={disabled} onClick={() => handleModerate(campaign, "cancelled")}>
+              {t("Đình chỉ")}
+            </button>
+          )}
         </div>
       );
     }

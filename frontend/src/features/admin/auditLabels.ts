@@ -138,6 +138,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "donation.pledge.charge-expired": "Cam kết hết lượt thử trừ tiền",
   "donation.pledge.rejected": "Từ chối cam kết",
   "donation.pledge.released": "Giải phóng cam kết (không trừ tiền)",
+  "donation.pledge.void-stopped": "Hủy cam kết của dự án đã dừng",
   "donation.sepay.amount-mismatch": "Giao dịch SePay sai số tiền",
   "refund.auto-request": "Tự tạo yêu cầu hoàn tiền",
   "refund.bank-update": "Cập nhật tài khoản nhận hoàn tiền",

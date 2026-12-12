@@ -505,7 +505,9 @@ export function apiCampaignToView(api: ApiCampaign): Campaign {
   const now = new Date();
   const isClosed = api.status === "success" || api.status === "failed" || api.status === "cancelled";
   const endDate = new Date(api.endDate);
-  const daysLeft = isClosed ? 0 : Math.max(0, Math.ceil((endDate.getTime() - now.getTime()) / DAY_MS));
+  // Đang tạm dừng: đồng hồ gây quỹ dừng ở lúc tạm dừng (hạn được bù khi cho tiếp tục).
+  const clock = api.status === "paused" && api.pausedAt ? new Date(api.pausedAt) : now;
+  const daysLeft = isClosed ? 0 : Math.max(0, Math.ceil((endDate.getTime() - clock.getTime()) / DAY_MS));
 
   const milestones = toMilestones(api, now);
   const firstMilestone = milestones[0];

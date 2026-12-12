@@ -334,6 +334,8 @@ export type AdminNavCounts = {
   stalePendingSepay: number;
   pendingRefunds: number;
   pendingOrganizations: number;
+  /** Chiến dịch tạm dừng quá 7 ngày, cần cho tiếp tục hoặc đình chỉ. */
+  stalePausedCampaigns: number;
   ledgerMismatches: number;
   daysSinceBackup: number | null;
 };
