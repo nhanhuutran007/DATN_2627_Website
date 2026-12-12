@@ -933,7 +933,7 @@ export class DonationsService {
     });
     if (sameCampaign > 0) {
       throw new ConflictException(
-        "Bạn đã có một cam kết chưa thanh toán cho dự án này. Muốn đổi số tiền, hãy hủy cam kết cũ rồi cam kết lại.",
+        "Bạn đã có một cam kết chưa thanh toán cho dự án này. Muốn đổi số tiền, hãy dùng nút \"Đổi số tiền\" ở cam kết hiện có (khi dự án còn đang gây quỹ).",
       );
     }
     const standing = await computePledgeStanding(this.donationRepo, user);
