@@ -243,6 +243,9 @@ export type DisbursementRow = {
   paidCount: number;
   outstanding: number;
   outstandingCount: number;
+  /** Tiền thu thêm sau lần giải ngân (người ủng hộ trả muộn): admin cần chuyển bổ sung. */
+  lateCollected: number;
+  lateCount: number;
   payoutAccount: { bankName: string; bankAccountNumber: string; bankAccountName: string; updatedAt: string } | null;
   disbursement: Disbursement | null;
   /** Cảnh báo rủi ro mức Cao chưa xử lý (chiến dịch hoặc chủ dự án): còn thì backend chặn giải ngân. */

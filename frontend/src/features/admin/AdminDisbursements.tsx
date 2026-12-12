@@ -17,6 +17,9 @@ const STATE_LABEL: Record<DisbursementState, { label: string; tone: string }> = 
   disbursed: { label: "Đã giải ngân", tone: "resolved" },
 };
 
+/** Đã giải ngân nhưng có người ủng hộ trả muộn: cần chuyển bổ sung (hiện cả ở bộ lọc "Chờ giải ngân"). */
+const LATE_LABEL = { label: "Cần chuyển bổ sung", tone: "pending" };
+
 const COUNT_LABEL: Record<DisbursementState | "", string> = {
   ready: "chiến dịch chờ giải ngân",
   collecting: "chiến dịch đang chờ người ủng hộ thanh toán",
@@ -138,8 +141,8 @@ export function AdminDisbursements() {
             </article>
           ) : (
             items.map((row) => {
-              const label = STATE_LABEL[row.state];
-              const lateExtra = row.disbursement ? row.collected - row.disbursement.amount : 0;
+              const lateExtra = row.lateCollected;
+              const label = lateExtra > 0 ? LATE_LABEL : STATE_LABEL[row.state];
               return (
                 <article key={row.campaign.id}>
                   <span className={`report-status ${label.tone}`}>{t(label.label)}</span>
@@ -188,7 +191,7 @@ export function AdminDisbursements() {
                     )}
                     {lateExtra > 0 && (
                       <small className="form-error">
-                        {t("Có")} {formatVnd(lateExtra)} {t("thanh toán muộn sau lần giải ngân — cần chuyển bổ sung ngoài hệ thống.")}
+                        {t("Có")} {formatVnd(lateExtra)} ({row.lateCount} {t("khoản)")} {t("thanh toán muộn sau lần giải ngân — cần chuyển bổ sung ngoài hệ thống.")}
                       </small>
                     )}
                   </div>

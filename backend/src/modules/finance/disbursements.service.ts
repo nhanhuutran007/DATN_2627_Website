@@ -44,6 +44,12 @@ export type DisbursementRow = {
   /** Cam kết chưa thu (đang chờ thanh toán…). */
   outstanding: number;
   outstandingCount: number;
+  /**
+   * Tiền thu thêm sau lần giải ngân (người ủng hộ trả muộn): admin cần chuyển bổ sung cho chủ dự án.
+   * 0 khi chưa giải ngân hoặc không có khoản muộn.
+   */
+  lateCollected: number;
+  lateCount: number;
   payoutAccount: { bankName: string; bankAccountNumber: string; bankAccountName: string; updatedAt: Date } | null;
   disbursement: DisbursementView | null;
   /** Cảnh báo rủi ro mức Cao chưa xử lý của chiến dịch hoặc chủ dự án: còn thì chưa được giải ngân. */
@@ -54,6 +60,27 @@ export type DisbursementRow = {
    */
   organizationHold: string | null;
 };
+
+/** Phần đã thu thêm sau lần giải ngân (so với số tiền và số khoản đã chuyển). */
+export function lateCollection(
+  collected: number,
+  paidCount: number,
+  disbursement: Pick<CampaignDisbursement, "amount" | "donationCount"> | null | undefined,
+): { lateCollected: number; lateCount: number } {
+  if (!disbursement) return { lateCollected: 0, lateCount: 0 };
+  return {
+    lateCollected: Math.max(0, collected - Number(disbursement.amount)),
+    lateCount: Math.max(0, paidCount - Number(disbursement.donationCount)),
+  };
+}
+
+/**
+ * Lọc theo trạng thái giải ngân. "Chờ giải ngân" gồm cả chiến dịch đã giải ngân nhưng có tiền trả muộn
+ * cần chuyển bổ sung, để admin không bỏ sót (bộ lọc mặc định của trang Giải ngân).
+ */
+export function matchesDisbursementState(row: Pick<DisbursementRow, "state" | "lateCollected">, state: DisbursementState): boolean {
+  return row.state === state || (state === "ready" && row.lateCollected > 0);
+}
 
 export type DisbursementView = {
   amount: number;
@@ -168,12 +195,15 @@ export class DisbursementsService {
       const account = accountOf.get(row.id);
       const disbursement = disbursementOf.get(row.id);
       const outstandingCount = Number(row.outstandingCount ?? 0);
+      const collected = Number(row.collected ?? 0);
+      const paidCount = Number(row.paidCount ?? 0);
       return {
         campaign: { id: row.id, title: row.title, status: row.status, goalAmount: Number(row.goalAmount), endDate: row.endDate },
         owner: { id: row.ownerId, name: row.ownerName, email: row.ownerEmail },
         state: disbursement ? "disbursed" : outstandingCount > 0 ? "collecting" : "ready",
-        collected: Number(row.collected ?? 0),
-        paidCount: Number(row.paidCount ?? 0),
+        collected,
+        paidCount,
+        ...lateCollection(collected, paidCount, disbursement),
         outstanding: Number(row.outstanding ?? 0),
         outstandingCount,
         payoutAccount: account
@@ -184,7 +214,8 @@ export class DisbursementsService {
         organizationHold: row.organizationId ? (holds.get(row.organizationId) ?? null) : null,
       };
     });
-    return state ? result.filter((row) => row.state === state) : result;
+    // "Chờ giải ngân" gồm cả chiến dịch đã giải ngân nhưng có tiền trả muộn cần chuyển bổ sung, để admin không bỏ sót.
+    return state ? result.filter((row) => matchesDisbursementState(row, state)) : result;
   }
 
   /** Admin đã chuyển khoản tổng tiền đã thu cho chủ dự án: ghi nhận một lần duy nhất. */

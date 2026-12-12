@@ -3823,6 +3823,10 @@ export const EN: Readonly<Record<string, string>> = {
   "Bạn không còn là người đại diện của tổ chức": "You are no longer the organization’s representative",
   // Trang Liên hệ hỗ trợ (thiết kế lại theo trung tâm trợ giúp)
   "Đăng nhập để chọn tổ chức đã xác minh mà bạn đại diện hoặc cộng tác.": "Sign in to choose a verified organization you represent or collaborate with.",
+  "Cần chuyển bổ sung": "Top-up needed",
+  "Dự án đã kết thúc nên tài khoản nhận tiền đã được khóa. Nếu cần đổi, vui lòng": "This project has ended, so its payout account is locked. To change it, please",
+  "liên hệ Góp Mầm": "contact Góp Mầm",
+  "để được xác minh.": "for verification.",
   "Chủ đề hỗ trợ": "Help topics",
   "Trung tâm hỗ trợ": "Help center",
   "Chúng tôi có thể giúp gì cho bạn?": "How can we help you?",

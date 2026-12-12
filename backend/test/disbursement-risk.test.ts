@@ -1,8 +1,13 @@
-import { equal, rejects } from "node:assert/strict";
+import { deepEqual, equal, rejects } from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
-import { DisbursementsService, type DisbursementRow } from "../src/modules/finance/disbursements.service";
+import {
+  DisbursementsService,
+  lateCollection,
+  matchesDisbursementState,
+  type DisbursementRow,
+} from "../src/modules/finance/disbursements.service";
 
 const ADMIN = { id: "admin-1" } as any;
 
@@ -15,6 +20,8 @@ function readyRow(openHighRisks: number, organizationHold: string | null = null)
     paidCount: 3,
     outstanding: 0,
     outstandingCount: 0,
+    lateCollected: 0,
+    lateCount: 0,
     payoutAccount: { bankName: "VCB", bankAccountNumber: "0123456789", bankAccountName: "CHU", updatedAt: new Date() },
     disbursement: null,
     openHighRisks,
@@ -66,5 +73,20 @@ describe("DisbursementsService.disburse with risk alerts", () => {
       return /đổi tài khoản ngân hàng chờ duyệt/.test(error.message);
     });
     equal(saved(), 0);
+  });
+});
+
+describe("Tiền trả muộn sau lần giải ngân", () => {
+  it("tính phần thu thêm so với lần đã chuyển", () => {
+    deepEqual(lateCollection(1_300_000, 4, { amount: 1_000_000, donationCount: 3 }), { lateCollected: 300_000, lateCount: 1 });
+    deepEqual(lateCollection(1_000_000, 3, { amount: 1_000_000, donationCount: 3 }), { lateCollected: 0, lateCount: 0 });
+    deepEqual(lateCollection(1_000_000, 3, null), { lateCollected: 0, lateCount: 0 });
+  });
+
+  it("chiến dịch đã giải ngân nhưng có tiền muộn hiện trong bộ lọc Chờ giải ngân", () => {
+    equal(matchesDisbursementState({ state: "disbursed", lateCollected: 300_000 }, "ready"), true);
+    equal(matchesDisbursementState({ state: "disbursed", lateCollected: 0 }, "ready"), false);
+    equal(matchesDisbursementState({ state: "disbursed", lateCollected: 300_000 }, "disbursed"), true);
+    equal(matchesDisbursementState({ state: "ready", lateCollected: 0 }, "collecting"), false);
   });
 });
