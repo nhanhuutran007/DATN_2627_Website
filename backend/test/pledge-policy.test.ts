@@ -141,9 +141,25 @@ describe("DonationsService.expireUnpaid khóa tài khoản khi bỏ tới lần 
     };
     const audit = makeAuditRecorder();
     const notified: any[] = [];
-    const service = new DonationsService(repo, {} as any, dataSource, {} as any, audit.service, { notify: async (n: any) => notified.push(n) } as any);
+    const cascades: Array<{ userId: string; actor: any }> = [];
+    const organizationModeration: any = {
+      cascadeUserBan: async (userId: string, actor: any) => {
+        cascades.push({ userId, actor });
+        return { suspendedOrganizations: 1, pausedCampaigns: 2 };
+      },
+    };
+    const service = new DonationsService(
+      repo,
+      {} as any,
+      dataSource,
+      {} as any,
+      audit.service,
+      { notify: async (n: any) => notified.push(n) } as any,
+      null,
+      organizationModeration,
+    );
     const donation = { id: "d1", userId: "u1", campaignId: "c0", amount: 200_000, status: DonationStatus.AWAITING_PAYMENT } as any;
-    return { service, donation, transitions, userUpdates, audit, notified };
+    return { service, donation, transitions, userUpdates, audit, notified, cascades };
   }
 
   it("lần bỏ thứ 3: báo email, khóa tài khoản, hủy mọi cam kết còn mở", async () => {
@@ -153,7 +169,25 @@ describe("DonationsService.expireUnpaid khóa tài khoản khi bỏ tới lần 
     equal(userUpdates[0].status, "banned");
     ok(transitions.includes("p1:cancelled"));
     ok(transitions.includes("p2:cancelled"));
-    ok(audit.entries.some((e: any) => e.action === "user.pledge.banned"));
+    const banned = audit.entries.find((e: any) => e.action === "user.pledge.banned");
+    ok(banned);
+    // Như khóa tay: tạm ngưng tổ chức + tạm dừng dự án, thực hiện bởi "hệ thống".
+    equal(banned.newValues?.suspendedOrganizations, 1);
+    equal(banned.newValues?.pausedCampaigns, 2);
+  });
+
+  it("khóa tự động kéo theo tạm ngưng tổ chức và tạm dừng dự án (tác nhân hệ thống)", async () => {
+    const { service, donation, cascades } = setup(3);
+    await service.expireUnpaid(donation, "Giếng nước");
+    equal(cascades.length, 1);
+    equal(cascades[0].userId, "u1");
+    equal(cascades[0].actor.system, true);
+  });
+
+  it("lần bỏ thứ 2: không kéo theo gì", async () => {
+    const { service, donation, cascades } = setup(2);
+    await service.expireUnpaid(donation, "Giếng nước");
+    equal(cascades.length, 0);
   });
 
   it("lần bỏ thứ 2: chỉ giới hạn, không khóa", async () => {

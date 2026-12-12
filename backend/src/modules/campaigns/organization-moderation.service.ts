@@ -4,6 +4,7 @@ import { AuditService } from "../../common/audit/audit.service";
 import { ReviewOrganizationDto } from "../organizations/dto/organization.dto";
 import { Organization, OrganizationStatus } from "../organizations/entities/organization.entity";
 import { OrganizationsService } from "../organizations/organizations.service";
+import { actorUserId, type SystemActor } from "../../common/system-actor";
 import type { User } from "../users/entities/user.entity";
 import { CampaignsService } from "./campaigns.service";
 
@@ -32,7 +33,7 @@ export class OrganizationModerationService {
    * Tạm ngưng → tạm dừng dự án đang gây quỹ của tổ chức (đồng hồ dừng, không tự kết thúc và trừ tiền).
    * Thu hồi xác minh → đình chỉ dự án đang gây quỹ (hủy cam kết) và từ chối hồ sơ chưa phát hành.
    */
-  async review(id: string, dto: ReviewOrganizationDto, admin: User): Promise<OrganizationReviewResult> {
+  async review(id: string, dto: ReviewOrganizationDto, admin: User | SystemActor): Promise<OrganizationReviewResult> {
     const saved: OrganizationReviewResult = await this.organizationsService.review(id, dto, admin);
     if (saved.status === OrganizationStatus.SUSPENDED) {
       const paused = await this.campaignsService.pauseCampaignsOfOrganization(saved.id, admin, dto.notes);
@@ -53,7 +54,11 @@ export class OrganizationModerationService {
    * Khóa tài khoản người đại diện: tạm ngưng các tổ chức người đó đại diện (kéo theo tạm dừng dự án của tổ chức,
    * kể cả dự án do cộng tác viên tạo). Mở khóa không tự mở lại tổ chức — admin xem rồi mở lại hoặc đổi người đại diện.
    */
-  async suspendOrganizationsOfBannedRepresentative(userId: string, admin: User, banReason?: string | null): Promise<number> {
+  async suspendOrganizationsOfBannedRepresentative(
+    userId: string,
+    admin: User | SystemActor,
+    banReason?: string | null,
+  ): Promise<number> {
     const organizations = await this.organizationsService.verifiedOrganizationsOf(userId);
     const notes = `Tài khoản người đại diện đang bị khóa để xem xét.${banReason?.trim() ? ` ${banReason.trim()}` : ""}`.slice(0, 1000);
     let suspended = 0;
@@ -68,9 +73,23 @@ export class OrganizationModerationService {
     return suspended;
   }
 
-  private recordCascade(admin: User, organization: Organization, newValues: Record<string, number>): Promise<unknown> {
+  /**
+   * Tài khoản bị khóa (admin khóa tay hoặc hệ thống tự khóa vì bỏ cam kết): tạm ngưng tổ chức người đó đại diện
+   * (kéo theo tạm dừng dự án của tổ chức) rồi tạm dừng dự án đang gây quỹ của chính người đó, gỡ trang sắp ra mắt.
+   */
+  async cascadeUserBan(
+    userId: string,
+    actor: User | SystemActor,
+    reason?: string | null,
+  ): Promise<{ suspendedOrganizations: number; pausedCampaigns: number }> {
+    const suspendedOrganizations = await this.suspendOrganizationsOfBannedRepresentative(userId, actor, reason);
+    const pausedCampaigns = await this.campaignsService.pauseCampaignsOfBannedOwner(userId, actor, reason);
+    return { suspendedOrganizations, pausedCampaigns };
+  }
+
+  private recordCascade(admin: User | SystemActor, organization: Organization, newValues: Record<string, number>): Promise<unknown> {
     return this.auditService.record({
-      userId: admin.id,
+      userId: actorUserId(admin),
       action: "organization.review.cascade",
       entity: "organization",
       entityId: organization.id,

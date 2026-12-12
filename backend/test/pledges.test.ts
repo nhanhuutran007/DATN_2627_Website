@@ -106,9 +106,16 @@ function makeWorld(opts: { campaign?: Partial<Campaign>; donations?: Array<Parti
       rows.filter((r) => where.status.value.includes(r.status)).reduce((total, r) => total + Number(r.amount), 0),
     // Bộ lọc của job tất toán: trạng thái + (tuỳ chọn) trạng thái chiến dịch.
     // Hiểu thêm các toán tử TypeORM job dùng cho cam kết chờ thanh toán (LessThan/Between/IsNull).
-    find: async ({ where }: { where: { status: DonationStatus } & Record<string, unknown> }) =>
+    find: async ({ where }: { where: { status: DonationStatus | { value: DonationStatus[] } } & Record<string, unknown> }) =>
       rows
-        .filter((r) => r.status === where.status)
+        .filter((r) =>
+          typeof where.status === "object" ? where.status.value.includes(r.status) : r.status === where.status,
+        )
+        // Lọc theo trạng thái chiến dịch (`campaign: { status: In(...) }`).
+        .filter(() => {
+          const filter = (where.campaign as { status?: { value: CampaignStatus[] } } | undefined)?.status;
+          return !filter || filter.value.includes(campaign.status);
+        })
         .filter((r) =>
           Object.entries(where).every(([key, op]) => {
             if (key === "status" || key === "campaign" || !op || typeof op !== "object" || !("type" in op)) return true;
@@ -239,6 +246,24 @@ describe("Gây quỹ tất cả hoặc không — cam kết", () => {
       const world = makeWorld({ campaign: { endDate: new Date(Date.now() + 10 * 3_600_000) }, donations: [{}] });
       await rejects(makeService(world).service.cancel(world.rows[0].id, donor), /24 giờ cuối/);
       equal(world.rows[0].status, DonationStatus.PLEDGED);
+    });
+
+    it("tạm dừng kéo qua hạn gốc: đồng hồ dừng nên vẫn rút được, không áp khóa 24 giờ cuối", async () => {
+      const world = makeWorld({
+        campaign: { status: CampaignStatus.PAUSED, pausedAt: new Date(Date.now() - 5 * DAY), endDate: new Date(Date.now() - DAY) },
+        donations: [{}],
+      });
+      const result = await makeService(world).service.cancel(world.rows[0].id, donor);
+      equal(result.status, DonationStatus.CANCELLED);
+    });
+
+    it("tạm dừng còn vài giờ trước hạn gốc: không áp khóa 24 giờ cuối", async () => {
+      const world = makeWorld({
+        campaign: { status: CampaignStatus.PAUSED, pausedAt: new Date(), endDate: new Date(Date.now() + 10 * 3_600_000) },
+        donations: [{}],
+      });
+      const result = await makeService(world).service.cancel(world.rows[0].id, donor);
+      equal(result.status, DonationStatus.CANCELLED);
     });
 
     it("24 giờ cuối: vẫn rút được nếu dự án vẫn đạt mục tiêu sau khi rút", async () => {
@@ -404,6 +429,33 @@ describe("Gây quỹ tất cả hoặc không — cam kết", () => {
         donations: [{ paymentMethod: "sepay", status: DonationStatus.AWAITING_PAYMENT, paymentRequestedAt: new Date() }],
       });
       await rejects(makeService(world).service.cancel(world.rows[0].id, donor), (err: { status?: number }) => err.status === 409);
+    });
+
+    it("thành công rồi bị đình chỉ: khoản chờ thanh toán → hủy (vẫn nhận tiền muộn), trừ thẻ lỗi → thất bại", async () => {
+      world = makeWorld({
+        campaign: { status: CampaignStatus.CANCELLED, cancelledBy: "admin", cancelledFrom: CampaignStatus.SUCCESS, cancelReason: "Chứng từ giả" },
+        donations: [
+          { paymentMethod: "sepay", status: DonationStatus.AWAITING_PAYMENT, paymentRequestedAt: new Date() },
+          { status: DonationStatus.CHARGE_FAILED },
+        ],
+      });
+      const { job, notifier } = settlement(world);
+      const result = await job.settle();
+      equal(result.voided, 2);
+      equal(world.rows[0].status, DonationStatus.CANCELLED);
+      equal(world.rows[1].status, DonationStatus.FAILED);
+      equal(world.uncounted.length, 2);
+      ok(notifier.notified.some((n) => n.message.includes("không cần thanh toán nữa") && n.message.includes("Chứng từ giả")));
+    });
+
+    it("chiến dịch thành công còn thu tiền: không hủy khoản chờ thanh toán", async () => {
+      world = makeWorld({
+        campaign: { status: CampaignStatus.SUCCESS },
+        donations: [{ paymentMethod: "sepay", status: DonationStatus.AWAITING_PAYMENT, paymentRequestedAt: new Date() }],
+      });
+      const result = await settlement(world).job.settle();
+      equal(result.voided, 0);
+      equal(world.rows[0].status, DonationStatus.AWAITING_PAYMENT);
     });
 
     it("chiến dịch đạt mục tiêu → trừ tiền mọi cam kết", async () => {

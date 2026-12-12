@@ -85,6 +85,8 @@ export type AdminNavCounts = {
   pendingRefunds: number;
   /** Hồ sơ tổ chức đang chờ admin xác minh. */
   pendingOrganizations: number;
+  /** Chiến dịch tạm dừng quá `STALE_PAUSE_DAYS` ngày: cam kết của người ủng hộ đang treo, cần cho tiếp tục hoặc đình chỉ. */
+  stalePausedCampaigns: number;
   /** Chiến dịch có số ghi trên chiến dịch lệch với tổng giao dịch thành công (lũy kế). */
   ledgerMismatches: number;
   /** Ngày từ lần sao lưu gần nhất; null nếu chưa từng sao lưu. */
@@ -93,6 +95,8 @@ export type AdminNavCounts = {
 
 /** Giao dịch SePay "chờ" quá mốc này thì đáng để admin đối soát tay. */
 const STALE_SEPAY_MINUTES = 30;
+/** Chiến dịch tạm dừng quá chừng này ngày thì nhắc admin xử lý (cho tiếp tục hoặc đình chỉ). */
+export const STALE_PAUSE_DAYS = 7;
 
 @Injectable()
 export class AdminService {
@@ -128,6 +132,7 @@ export class AdminService {
       stalePendingSepay,
       pendingRefunds,
       pendingOrganizations,
+      stalePausedCampaigns,
       ledgerMismatches,
       lastBackupRows,
     ] = await Promise.all([
@@ -145,6 +150,9 @@ export class AdminService {
       ),
       count("SELECT COUNT(*) AS n FROM `refund_requests` WHERE `status` = 'pending'"),
       count("SELECT COUNT(*) AS n FROM `organizations` WHERE `status` = 'pending' AND `deleted_at` IS NULL"),
+      count("SELECT COUNT(*) AS n FROM `campaigns` WHERE `status` = 'paused' AND `paused_at` < ?", [
+        new Date(now.getTime() - STALE_PAUSE_DAYS * 86_400_000),
+      ]),
       // Cùng tiêu chí "lệch" với trang Đối soát (chênh > 0,5đ hoặc khác số lượt), nhưng xét mọi chiến dịch.
       count(
         "SELECT COUNT(*) AS n FROM `campaigns` c LEFT JOIN (" +
@@ -168,6 +176,7 @@ export class AdminService {
       stalePendingSepay,
       pendingRefunds,
       pendingOrganizations,
+      stalePausedCampaigns,
       ledgerMismatches,
       daysSinceBackup: lastBackup ? Math.floor((now.getTime() - new Date(lastBackup).getTime()) / 86_400_000) : null,
     };
@@ -595,15 +604,14 @@ export class AdminService {
     const saved = await this.userRepo.save(user);
     // Khóa tài khoản kéo theo tạm dừng chiến dịch đang gây quỹ của người đó (mở khóa không tự mở lại: admin xem từng chiến dịch).
     const banning = dto.status === UserStatus.BANNED && previousStatus !== UserStatus.BANNED;
-    // Người bị khóa là người đại diện tổ chức: tạm ngưng tổ chức (kéo theo tạm dừng cả dự án cộng tác viên tạo).
-    const suspendedOrganizations =
-      banning && this.organizationModeration
-        ? await this.organizationModeration.suspendOrganizationsOfBannedRepresentative(saved.id, currentUser, dto.reason)
-        : 0;
-    const pausedCampaigns =
-      banning && this.campaignsService
-        ? await this.campaignsService.pauseCampaignsOfBannedOwner(saved.id, currentUser, dto.reason)
-        : 0;
+    // Khóa kéo theo: tạm ngưng tổ chức người đó đại diện (và dự án của tổ chức), tạm dừng dự án của chính người đó.
+    let suspendedOrganizations = 0;
+    let pausedCampaigns = 0;
+    if (banning && this.organizationModeration) {
+      ({ suspendedOrganizations, pausedCampaigns } = await this.organizationModeration.cascadeUserBan(saved.id, currentUser, dto.reason));
+    } else if (banning && this.campaignsService) {
+      pausedCampaigns = await this.campaignsService.pauseCampaignsOfBannedOwner(saved.id, currentUser, dto.reason);
+    }
     await this.auditService.record({
       userId: currentUser.id,
       action: "user.status.update",

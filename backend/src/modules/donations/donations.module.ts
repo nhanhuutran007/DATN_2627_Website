@@ -3,6 +3,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { DemoWalletGateway } from "../../integrations/payment/payment.gateway";
 import { SepayGateway, sepayConfigFromEnv } from "../../integrations/payment/sepay";
+import { CampaignsModule } from "../campaigns/campaigns.module";
 import { Campaign } from "../campaigns/entities/campaign.entity";
 import { RefundRequest } from "../finance/entities/refund-request.entity";
 import { RewardTier } from "../rewards/entities/reward-tier.entity";
@@ -16,7 +17,8 @@ import { RewardRecipient } from "./entities/reward-recipient.entity";
 import { PledgeSettlementService } from "./pledge-settlement.service";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Donation, Campaign, RewardTier, RewardRecipient, RefundRequest])],
+  // CampaignsModule: khóa tài khoản tự động vì bỏ cam kết kéo theo tạm ngưng tổ chức / tạm dừng dự án.
+  imports: [TypeOrmModule.forFeature([Donation, Campaign, RewardTier, RewardRecipient, RefundRequest]), CampaignsModule],
   controllers: [DonationsController, CampaignLedgerController, SepayIpnController],
   providers: [
     DonationsService,

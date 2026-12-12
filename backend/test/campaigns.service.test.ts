@@ -6,6 +6,7 @@ import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { Brackets } from "typeorm";
 
+import { SYSTEM_ACTOR } from "../src/common/system-actor";
 import { CampaignsService } from "../src/modules/campaigns/campaigns.service";
 import { CampaignQueryDto } from "../src/modules/campaigns/dto/campaign.dto";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
@@ -662,6 +663,26 @@ describe("CampaignsService", () => {
       equal(suspended.cancelledFrom, CampaignStatus.PAUSED);
     });
 
+    it("đình chỉ dự án đã thành công: được khi chưa giải ngân, 409 khi đã giải ngân", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.SUCCESS });
+      let disbursed = false;
+      repo.manager = { getRepository: () => ({ exists: async () => disbursed }) };
+      const dto = { status: CampaignStatus.CANCELLED, reason: "Chứng từ giả mạo theo báo cáo", code: "fraud" } as any;
+      const suspended = await campaignsService.moderate(CAMPAIGN_ID, dto, admin());
+      equal(suspended.status, CampaignStatus.CANCELLED);
+      equal(suspended.cancelledFrom, CampaignStatus.SUCCESS);
+      disbursed = true;
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.SUCCESS });
+      await rejects(campaignsService.moderate(CAMPAIGN_ID, dto, admin()), (err: { status: number }) => err.status === 409);
+    });
+
+    it("hệ thống (khóa tự động) tạm dừng được dự án, nhật ký không ghi người thực hiện", async () => {
+      repo.findOne = async () => ({ ...createMockRepo().mockCampaign, status: CampaignStatus.ACTIVE });
+      const paused = await campaignsService.moderate(CAMPAIGN_ID, { status: CampaignStatus.PAUSED, reason: "Tài khoản bị khóa tự động" } as any, SYSTEM_ACTOR);
+      equal(paused.status, CampaignStatus.PAUSED);
+      equal(audit.entries.at(-1)?.userId, undefined);
+    });
+
     it("cho tiếp tục: hạn gây quỹ được cộng thêm đúng thời gian tạm dừng", async () => {
       const DAY = 86_400_000;
       const endDate = new Date(Date.now() + 5 * DAY);
@@ -715,9 +736,13 @@ describe("CampaignsService", () => {
       equal(paused, 2);
       equal(findWhere.organizationId, "org-1");
       equal(findWhere.status, CampaignStatus.ACTIVE);
-      deepEqual(patches.map((p) => p.status), [CampaignStatus.PAUSED, CampaignStatus.PAUSED]);
-      ok(patches.every((p) => p.pausedAt instanceof Date));
-      ok(patches[0].rejectionReason.includes("Tổ chức thụ hưởng đang bị tạm ngưng"));
+      // Gỡ trang "Sắp ra mắt" của hồ sơ đã duyệt chưa phát hành trước khi tạm dừng.
+      equal(patches[0].id, undefined);
+      equal(patches[0].prelaunchAt, null);
+      const moderated = patches.filter((p) => p.id);
+      deepEqual(moderated.map((p) => p.status), [CampaignStatus.PAUSED, CampaignStatus.PAUSED]);
+      ok(moderated.every((p) => p.pausedAt instanceof Date));
+      ok(moderated[0].rejectionReason.includes("Tổ chức thụ hưởng đang bị tạm ngưng"));
     });
 
     it("thu hồi tổ chức: đình chỉ dự án đang gây quỹ/tạm dừng, từ chối hồ sơ chờ duyệt/đã duyệt", async () => {
@@ -728,20 +753,29 @@ describe("CampaignsService", () => {
         { ...base, id: "c-paused", status: CampaignStatus.PAUSED, pausedAt: new Date() },
         { ...base, id: "c-pending", status: CampaignStatus.PENDING },
         { ...base, id: "c-approved", status: CampaignStatus.APPROVED },
+        { ...base, id: "c-success", status: CampaignStatus.SUCCESS },
+        { ...base, id: "c-disbursed", status: CampaignStatus.SUCCESS },
       ];
+      repo.manager = {
+        getRepository: () => ({ exists: async ({ where }: any) => where.campaignId === "c-disbursed" }),
+      };
       const patches: any[] = [];
       repo.update = async (where: any, patch: any) => {
         patches.push({ id: where.id, ...patch });
         return { affected: 1 };
       };
       const result = await campaignsService.closeCampaignsOfOrganization("org-1", admin() as any, "Giấy phép giả mạo.");
-      deepEqual(result, { suspended: 2, rejected: 2 });
+      // Thành công chưa giải ngân cũng bị đình chỉ; đã giải ngân thì bỏ qua (moderate trả 409).
+      deepEqual(result, { suspended: 3, rejected: 2 });
       const byId = Object.fromEntries(patches.map((p) => [p.id, p]));
       equal(byId["c-active"].status, CampaignStatus.CANCELLED);
       equal(byId["c-active"].cancelledBy, "admin");
       equal(byId["c-paused"].status, CampaignStatus.CANCELLED);
       equal(byId["c-pending"].status, CampaignStatus.REJECTED);
       equal(byId["c-approved"].status, CampaignStatus.REJECTED);
+      equal(byId["c-success"].status, CampaignStatus.CANCELLED);
+      equal(byId["c-success"].cancelledFrom, CampaignStatus.SUCCESS);
+      equal(byId["c-disbursed"], undefined);
       ok(patches.every((p) => p.moderationCode === "identity"));
     });
 
@@ -801,10 +835,19 @@ describe("CampaignsService", () => {
         { ...createMockRepo().mockCampaign, id: "c2", status: CampaignStatus.ACTIVE, owner },
       ];
       const statuses: string[] = [];
-      repo.update = async (_where: any, patch: any) => { statuses.push(patch.status); return { affected: 1 }; };
+      const prelaunchHidden: any[] = [];
+      repo.update = async (where: any, patch: any) => {
+        if ("prelaunchAt" in patch && !("status" in patch)) prelaunchHidden.push(where);
+        else statuses.push(patch.status);
+        return { affected: 1 };
+      };
       const paused = await campaignsService.pauseCampaignsOfBannedOwner(owner.id, admin(), "Nghi tài khoản clone");
       equal(paused, 2);
       deepEqual(statuses, [CampaignStatus.PAUSED, CampaignStatus.PAUSED]);
+      // Hồ sơ đã duyệt đang mở trang "Sắp ra mắt" của người bị khóa: gỡ về riêng tư.
+      equal(prelaunchHidden.length, 1);
+      equal(prelaunchHidden[0].ownerId, owner.id);
+      equal(prelaunchHidden[0].status, CampaignStatus.APPROVED);
     });
   });
 

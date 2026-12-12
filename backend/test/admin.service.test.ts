@@ -343,6 +343,7 @@ describe("AdminService", () => {
           if (sql.includes("LEFT JOIN")) return [{ n: 1 }];
           if (sql.includes("`payment_method` = 'sepay'")) return [{ n: 3 }];
           if (sql.includes("`reports`")) return [{ n: 1 }];
+          if (sql.includes("`paused_at`")) return [{ n: 9 }];
           return [{ n: 5 }];
         },
       };
@@ -354,12 +355,16 @@ describe("AdminService", () => {
         stalePendingSepay: 3,
         pendingRefunds: 4,
         pendingOrganizations: 7,
+        stalePausedCampaigns: 9,
         ledgerMismatches: 1,
         daysSinceBackup: 6,
       });
       // SePay "chờ" chỉ tính khi tạo trước mốc 30 phút
       const cutoff = params.find((args) => args.length === 1)?.[0] as Date;
       equal(cutoff.toISOString(), "2026-10-22T14:30:00.000Z");
+      // Tạm dừng "lâu" tính từ mốc 7 ngày trước
+      const pausedCutoff = params.filter((args) => args.length === 1)[1]?.[0] as Date;
+      equal(pausedCutoff.toISOString(), "2026-10-15T15:00:00.000Z");
     });
 
     it("returns null days when the system was never backed up", async () => {
@@ -418,9 +423,9 @@ describe("AdminService", () => {
     it("khóa người đại diện tổ chức: tạm ngưng tổ chức người đó đại diện, ghi số tổ chức vào nhật ký", async () => {
       const calls: string[] = [];
       const organizationModeration = {
-        suspendOrganizationsOfBannedRepresentative: async (userId: string) => {
+        cascadeUserBan: async (userId: string) => {
           calls.push(userId);
-          return 1;
+          return { suspendedOrganizations: 1, pausedCampaigns: 3 };
         },
       };
       const withOrgs = new AdminService(
@@ -436,6 +441,7 @@ describe("AdminService", () => {
       await withOrgs.updateUserStatus(OTHER_ID, { status: UserStatus.BANNED, reason: "Giả mạo giấy tờ" }, makeUser());
       deepEqual(calls, [OTHER_ID]);
       equal(audit.entries.at(-1)?.newValues?.suspendedOrganizations, 1);
+      equal(audit.entries.at(-1)?.newValues?.pausedCampaigns, 3);
     });
 
     it("should not touch sessions when unbanning", async () => {

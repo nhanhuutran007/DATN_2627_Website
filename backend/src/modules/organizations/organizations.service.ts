@@ -20,6 +20,7 @@ import type { EmailGateway } from "../../integrations/email/email.gateway";
 import { BankChangeStatus, OrganizationBankChange } from "./entities/organization-bank-change.entity";
 import { CONTACT_COOLDOWN_DAYS } from "./organization-contact";
 import { OrganizationAccessService } from "./organization-access.service";
+import { actorUserId, type SystemActor } from "../../common/system-actor";
 import { isVerifiedCreator } from "../users/creator-verification";
 import { User, UserRole, UserStatus } from "../users/entities/user.entity";
 import {
@@ -395,13 +396,14 @@ export class OrganizationsService {
     return { items: await this.withStats(items), total, limit, offset };
   }
 
-  async review(id: string, dto: ReviewOrganizationDto, admin: User): Promise<Organization> {
+  async review(id: string, dto: ReviewOrganizationDto, admin: User | SystemActor): Promise<Organization> {
     const organization = await this.organizationRepo.findOneBy({ id });
     if (!organization) {
       throw new NotFoundException("Organization not found");
     }
     // Xung đột lợi ích: admin không tự xác minh tổ chức mình đại diện.
-    if (organization.representativeId === admin.id) {
+    const adminId = actorUserId(admin);
+    if (adminId && organization.representativeId === adminId) {
       throw new ForbiddenException("Admins cannot review their own organizations");
     }
     if (!REVIEW_TRANSITIONS[organization.status].includes(dto.status)) {
@@ -417,7 +419,7 @@ export class OrganizationsService {
     const patch: Pick<Organization, "status" | "reviewNotes" | "reviewedBy" | "reviewedAt"> & Partial<Pick<Organization, "verifiedAt">> = {
       status: dto.status,
       reviewNotes: notes || null,
-      reviewedBy: admin.id,
+      reviewedBy: adminId ?? null,
       reviewedAt: now,
     };
     if (dto.status === OrganizationStatus.VERIFIED && !organization.verifiedAt) {
@@ -431,7 +433,7 @@ export class OrganizationsService {
     }
     const saved = Object.assign(organization, patch);
     await this.auditService.record({
-      userId: admin.id,
+      userId: adminId,
       action: "organization.review",
       entity: "organization",
       entityId: saved.id,

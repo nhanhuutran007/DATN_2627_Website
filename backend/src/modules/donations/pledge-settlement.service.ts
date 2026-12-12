@@ -37,6 +37,8 @@ export type SettlementResult = {
   /** Quá hạn thanh toán → hủy cam kết. */
   paymentExpired: number;
   released: number;
+  /** Khoản chờ thanh toán / trừ thẻ thất bại của chiến dịch bị đình chỉ/hủy sau khi thành công → hủy. */
+  voided: number;
   expiredFailures: number;
   refundRequests: number;
 };
@@ -90,10 +92,12 @@ export class PledgeSettlementService {
       paymentReminded: 0,
       paymentExpired: 0,
       released: 0,
+      voided: 0,
       expiredFailures: 0,
       refundRequests: 0,
     };
     await this.settlePledges(result, now);
+    await this.voidUnpaidOfStoppedCampaigns(result);
     await this.followUpUnpaid(result, now);
     await this.expireChargeFailures(result, now);
     await this.createAutoRefundRequests(result);
@@ -148,6 +152,28 @@ export class PledgeSettlementService {
         // Lỗi mạng tới cổng thẻ: để nguyên `pledged`, lần chạy sau thử lại cùng khóa idempotency.
         this.logger.error(`Không tất toán được cam kết ${pledge.id}: ${(error as Error).message}`);
       }
+    }
+  }
+
+  /**
+   * Chiến dịch đã thành công (đang thu tiền cam kết) rồi bị đình chỉ/hủy trước khi giải ngân: khoản còn chờ thanh
+   * toán hoặc trừ thẻ thất bại được hủy ngay, không đợi hết hạn thanh toán (người ủng hộ không phải trả nữa).
+   */
+  private async voidUnpaidOfStoppedCampaigns(result: SettlementResult): Promise<void> {
+    const unpaid = await this.donationRepo.find({
+      where: {
+        status: In([DonationStatus.AWAITING_PAYMENT, DonationStatus.CHARGE_FAILED]),
+        campaign: { status: In(FAILED_STATUSES) },
+      },
+      relations: { campaign: true },
+      order: { createdAt: "ASC" },
+      take: BATCH_SIZE,
+    });
+    for (const donation of unpaid) {
+      const campaign = donation.campaign;
+      const cancelReason = campaign.status === CampaignStatus.CANCELLED ? (campaign.cancelReason ?? "") || null : null;
+      const suspended = campaign.status === CampaignStatus.CANCELLED && campaign.cancelledBy === "admin";
+      if (await this.donationsService.voidUnpaidPledge(donation, campaign.title, cancelReason, suspended)) result.voided += 1;
     }
   }
 

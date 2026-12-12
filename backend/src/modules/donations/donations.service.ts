@@ -27,7 +27,9 @@ import { AuditService } from "../../common/audit/audit.service";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { CampaignFollow } from "../follows/entities/campaign-follow.entity";
 import { NotificationType } from "../notifications/entities/notification.entity";
-import { type Organization, OrganizationStatus, isOrganizationHalted } from "../organizations/entities/organization.entity";
+import { type Organization, isOrganizationHalted } from "../organizations/entities/organization.entity";
+import { OrganizationModerationService } from "../campaigns/organization-moderation.service";
+import { SYSTEM_ACTOR } from "../../common/system-actor";
 import { donationGroupText, NotificationsService } from "../notifications/notifications.service";
 import { RewardTier } from "../rewards/entities/reward-tier.entity";
 import { RewardRecipient } from "./entities/reward-recipient.entity";
@@ -82,13 +84,14 @@ export function isPledgeMethod(paymentMethod?: string | null): boolean {
   return paymentMethod !== "sepay";
 }
 
-/** Chiến dịch còn nhận/giữ cam kết: đang chạy (hoặc tạm dừng) và chưa tới hạn. */
+/**
+ * Chiến dịch còn nhận/giữ cam kết: đang chạy và chưa tới hạn, hoặc đang tạm dừng. Tạm dừng dừng đồng hồ gây quỹ
+ * (hạn được bù khi cho tiếp tục) nên không xét hạn gốc: tạm dừng kéo qua hạn gốc, người ủng hộ vẫn rút/đổi được cam kết.
+ */
 function campaignOpenForPledges(campaign: Campaign | null, now = new Date()): boolean {
-  return (
-    !!campaign &&
-    (campaign.status === CampaignStatus.ACTIVE || campaign.status === CampaignStatus.PAUSED) &&
-    new Date(campaign.endDate).getTime() > now.getTime()
-  );
+  if (!campaign) return false;
+  if (campaign.status === CampaignStatus.PAUSED) return true;
+  return campaign.status === CampaignStatus.ACTIVE && new Date(campaign.endDate).getTime() > now.getTime();
 }
 
 /** Lỗi trùng khóa unique của MySQL/MariaDB. */
@@ -211,6 +214,10 @@ export class DonationsService {
     @Optional()
     @Inject("SepayGateway")
     private readonly sepay: SepayGateway | null = null,
+    @Optional()
+    // Kiểu `X | null` làm metadata thành Object: phải chỉ rõ token, nếu không Nest âm thầm inject null.
+    @Inject(OrganizationModerationService)
+    private readonly organizationModeration: OrganizationModerationService | null = null,
   ) {}
 
   /**
@@ -419,12 +426,25 @@ export class DonationsService {
     for (const pledge of open) {
       if (await this.uncountPledge(pledge, pledge.status, DonationStatus.CANCELLED)) cancelled += 1;
     }
+    // Như khi admin khóa tay: tạm ngưng tổ chức người này đại diện và tạm dừng dự án đang gây quỹ của họ
+    // (người tạo không đăng nhập được thì không quản lý, báo cáo được). Lỗi ở đây không hoàn tác việc khóa.
+    const cascade = this.organizationModeration
+      ? await this.organizationModeration
+          .cascadeUserBan(owner.id, SYSTEM_ACTOR, `Tài khoản bị khóa tự động vì bỏ ${abandoned} cam kết không thanh toán.`)
+          .catch(() => null)
+      : null;
     await this.auditService.record({
       action: "user.pledge.banned",
       entity: "user",
       entityId: owner.id,
       oldValues: { status: owner.status },
-      newValues: { status: UserStatus.BANNED, abandoned, cancelledPledges: cancelled },
+      newValues: {
+        status: UserStatus.BANNED,
+        abandoned,
+        cancelledPledges: cancelled,
+        ...(cascade?.suspendedOrganizations ? { suspendedOrganizations: cascade.suspendedOrganizations } : {}),
+        ...(cascade?.pausedCampaigns ? { pausedCampaigns: cascade.pausedCampaigns } : {}),
+      },
     });
   }
 
@@ -473,6 +493,47 @@ export class DonationsService {
           : cancelReason
           ? `Chủ dự án đã hủy chiến dịch "${campaignTitle}" (lý do: ${cancelReason}) nên khoản cam kết ${money(donation.amount)} của bạn đã được hủy. Không có khoản tiền nào bị trừ.`
           : `Chiến dịch "${campaignTitle}" không đạt mục tiêu nên khoản cam kết ${money(donation.amount)} của bạn đã được hủy. Không có khoản tiền nào bị trừ.`,
+        link: `/du-an/${donation.campaignId}`,
+        relatedId: donation.id,
+        email: true,
+        emailCategory: "pledge_settlement",
+      })
+      .catch(() => undefined);
+    return true;
+  }
+
+  /**
+   * Chiến dịch đã thành công rồi bị đình chỉ/hủy trong lúc đang thu tiền: khoản đang chờ thanh toán chuyển sang
+   * `cancelled` (vẫn nhận nếu tiền tới muộn, khi đó hệ thống tự mở hồ sơ hoàn), khoản trừ thẻ thất bại sang `failed`.
+   * Không tính là bỏ cam kết. Báo người ủng hộ không cần thanh toán nữa.
+   */
+  async voidUnpaidPledge(
+    donation: Donation,
+    campaignTitle: string,
+    cancelReason?: string | null,
+    suspended = false,
+  ): Promise<boolean> {
+    const from = donation.status;
+    if (from !== DonationStatus.AWAITING_PAYMENT && from !== DonationStatus.CHARGE_FAILED) return false;
+    const to = from === DonationStatus.AWAITING_PAYMENT ? DonationStatus.CANCELLED : DonationStatus.FAILED;
+    if (!(await this.uncountPledge(donation, from, to))) return false;
+    await this.auditService.record({
+      action: "donation.pledge.void-stopped",
+      entity: "donation",
+      entityId: donation.id,
+      oldValues: { status: from },
+      newValues: { status: to, amount: Number(donation.amount), campaignId: donation.campaignId },
+    });
+    const amount = money(donation.amount);
+    const tail = `nên khoản cam kết ${amount} của bạn đã được hủy, bạn không cần thanh toán nữa. Nếu đã chuyển khoản, bạn sẽ được hoàn tiền.`;
+    await this.notificationsService
+      .notify({
+        userId: donation.userId,
+        type: NotificationType.CAMPAIGN_ENDED,
+        title: suspended ? "Dự án bạn ủng hộ đã bị đình chỉ" : "Dự án bạn ủng hộ đã bị hủy",
+        message: suspended
+          ? `Góp Mầm đã đình chỉ chiến dịch "${campaignTitle}" (lý do: ${cancelReason ?? "vi phạm quy tắc"}) ${tail}`
+          : `Chiến dịch "${campaignTitle}" đã bị hủy ${tail}`,
         link: `/du-an/${donation.campaignId}`,
         relatedId: donation.id,
         email: true,

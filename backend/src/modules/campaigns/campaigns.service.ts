@@ -9,13 +9,15 @@ import {
   Optional,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Brackets, In, MoreThanOrEqual, Repository, SelectQueryBuilder } from "typeorm";
+import { Brackets, In, IsNull, MoreThanOrEqual, Not, Repository, SelectQueryBuilder } from "typeorm";
 
 import { AuditService, truncateForAudit } from "../../common/audit/audit.service";
 import { sanitizeRichText } from "../../common/html/rich-text";
 import { RiskAlert, RiskAlertLevel, RiskAlertStatus, RiskEntityType, RiskMethod } from "../admin/entities/risk-alert.entity";
 import { Donation, DonationStatus } from "../donations/entities/donation.entity";
 import { RefundRequest, RefundRequestStatus } from "../finance/entities/refund-request.entity";
+import { CampaignDisbursement } from "./entities/campaign-disbursement.entity";
+import { actorUserId, isSystemActor, type SystemActor } from "../../common/system-actor";
 import { NotificationType } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
 import { Organization, OrganizationStatus, isOrganizationHalted } from "../organizations/entities/organization.entity";
@@ -126,7 +128,8 @@ const MODERATE_TRANSITIONS: Record<CampaignStatus, CampaignStatus[]> = {
   [CampaignStatus.NEEDS_INFO]: [],
   [CampaignStatus.ACTIVE]: [CampaignStatus.PAUSED, CampaignStatus.ENDED, CampaignStatus.CANCELLED],
   [CampaignStatus.PAUSED]: [CampaignStatus.ACTIVE, CampaignStatus.CANCELLED],
-  [CampaignStatus.SUCCESS]: [CampaignStatus.ENDED],
+  // Đình chỉ được cả dự án đã thành công khi chưa giải ngân (phát hiện gian lận lúc đang thu tiền cam kết).
+  [CampaignStatus.SUCCESS]: [CampaignStatus.ENDED, CampaignStatus.CANCELLED],
   [CampaignStatus.FAILED]: [CampaignStatus.ENDED],
   [CampaignStatus.CANCELLED]: [],
   [CampaignStatus.ENDED]: [],
@@ -393,7 +396,10 @@ export class CampaignsService {
       throw new NotFoundException("Campaign not found");
     }
     // Hồ sơ bị hủy khi chưa từng công khai (chờ duyệt/đã duyệt) vẫn là hồ sơ riêng; hủy/đình chỉ lúc đang chạy hay tạm dừng thì công khai.
-    const wasPublic = campaign.cancelledFrom === CampaignStatus.ACTIVE || campaign.cancelledFrom === CampaignStatus.PAUSED;
+    const wasPublic =
+      campaign.cancelledFrom === CampaignStatus.ACTIVE ||
+      campaign.cancelledFrom === CampaignStatus.PAUSED ||
+      campaign.cancelledFrom === CampaignStatus.SUCCESS;
     if (campaign.status === CampaignStatus.CANCELLED && !wasPublic && !privileged) {
       throw new NotFoundException("Campaign not found");
     }
@@ -729,7 +735,11 @@ export class CampaignsService {
     if (campaign.status !== CampaignStatus.APPROVED) {
       throw new ConflictException("Chỉ bật trang sắp ra mắt cho chiến dịch đã được duyệt và chưa phát hành");
     }
-    if (enabled) this.assertOrganizationNotSuspended(campaign);
+    if (enabled) {
+      this.assertOrganizationNotSuspended(campaign);
+      // Người đại diện bật giúp dự án của cộng tác viên đang bị khóa: không quảng bá.
+      this.assertOwnerInGoodStanding(campaign);
+    }
     const prelaunchAt = enabled ? (campaign.prelaunchAt ?? new Date()) : null;
     const result = await this.campaignRepo.update({ id: campaign.id, status: CampaignStatus.APPROVED }, { prelaunchAt });
     if (!result.affected) throw new ConflictException("Chiến dịch vừa đổi trạng thái, vui lòng tải lại trang");
@@ -747,17 +757,18 @@ export class CampaignsService {
   async moderate(
     id: string,
     dto: ModerateCampaignDto,
-    currentUser: User,
+    currentUser: User | SystemActor,
     loaded?: Campaign,
   ): Promise<Campaign> {
-    if (currentUser.role !== UserRole.ADMIN) {
+    const system = isSystemActor(currentUser);
+    if (!system && currentUser.role !== UserRole.ADMIN) {
       throw new ForbiddenException("Only admins can moderate campaigns");
     }
 
     const campaign = loaded ?? (await this.findById(id));
 
     // Xung đột lợi ích: admin không được tự duyệt/điều chỉnh chiến dịch của chính mình.
-    if (campaign.ownerId === currentUser.id) {
+    if (!system && campaign.ownerId === currentUser.id) {
       throw new ForbiddenException("Admins cannot moderate their own campaigns");
     }
 
@@ -785,6 +796,15 @@ export class CampaignsService {
     }
 
     const suspending = dto.status === CampaignStatus.CANCELLED;
+    // Đình chỉ dự án đã thành công: cam kết chưa trả được hủy, khoản đã thu tự mở hồ sơ hoàn. Đã giải ngân thì quá muộn.
+    if (suspending && campaign.status === CampaignStatus.SUCCESS) {
+      const disbursed = await this.campaignRepo.manager
+        .getRepository(CampaignDisbursement)
+        .exists({ where: { campaignId: campaign.id } });
+      if (disbursed) {
+        throw new ConflictException("Chiến dịch đã được giải ngân nên không đình chỉ được. Hãy xử lý qua báo cáo tiến độ và hoàn tiền thủ công.");
+      }
+    }
     const needsReason = [
       CampaignStatus.REJECTED,
       CampaignStatus.NEEDS_INFO,
@@ -853,7 +873,7 @@ export class CampaignsService {
     }
     const saved = Object.assign(campaign, patch);
     await this.auditService.record({
-      userId: currentUser.id,
+      userId: actorUserId(currentUser),
       action: suspending ? "campaign.suspend" : "campaign.moderate",
       entity: "campaign",
       entityId: saved.id,
@@ -885,7 +905,8 @@ export class CampaignsService {
    * tài khoản bị đình chỉ). Tạm dừng hoàn tác được — admin xem xét rồi cho tiếp tục hoặc đình chỉ hẳn. Hồ sơ chờ
    * duyệt/đã duyệt giữ nguyên nhưng không duyệt, phát hành hay cho tiếp tục được khi tài khoản còn bị khóa.
    */
-  async pauseCampaignsOfBannedOwner(ownerId: string, admin: User, banReason?: string | null): Promise<number> {
+  async pauseCampaignsOfBannedOwner(ownerId: string, admin: User | SystemActor, banReason?: string | null): Promise<number> {
+    await this.hidePrelaunch({ ownerId });
     const active = await this.campaignRepo.find({
       where: { ownerId, status: CampaignStatus.ACTIVE },
       relations: { owner: true, organization: true },
@@ -913,7 +934,8 @@ export class CampaignsService {
    * và trừ tiền khi tổ chức đang bị nghi vấn). Mở lại tổ chức không tự cho tiếp tục: admin xem từng dự án,
    * thời gian tạm dừng được bù khi cho tiếp tục.
    */
-  async pauseCampaignsOfOrganization(organizationId: string, admin: User, notes?: string | null): Promise<number> {
+  async pauseCampaignsOfOrganization(organizationId: string, admin: User | SystemActor, notes?: string | null): Promise<number> {
+    await this.hidePrelaunch({ organizationId });
     const active = await this.campaignRepo.find({
       where: { organizationId, status: CampaignStatus.ACTIVE },
       relations: { owner: true, organization: true },
@@ -937,25 +959,36 @@ export class CampaignsService {
   }
 
   /**
-   * Tổ chức bị thu hồi xác minh: đình chỉ dự án đang gây quỹ/tạm dừng (cam kết được hủy, kể cả khi đã đạt mục tiêu)
-   * và từ chối hồ sơ đang chờ duyệt hoặc đã duyệt chưa phát hành. Dự án đã kết thúc giữ nguyên (giải ngân bị giữ).
+   * Tổ chức bị thu hồi xác minh: đình chỉ dự án đang gây quỹ/tạm dừng/đã thành công mà chưa giải ngân (cam kết
+   * được hủy, khoản đã thu tự mở hồ sơ hoàn) và từ chối hồ sơ chờ duyệt hoặc đã duyệt chưa phát hành. Dự án đã giải
+   * ngân giữ nguyên.
    */
   async closeCampaignsOfOrganization(
     organizationId: string,
-    admin: User,
+    admin: User | SystemActor,
     notes?: string | null,
   ): Promise<{ suspended: number; rejected: number }> {
     const open = await this.campaignRepo.find({
       where: {
         organizationId,
-        status: In([CampaignStatus.ACTIVE, CampaignStatus.PAUSED, CampaignStatus.PENDING, CampaignStatus.APPROVED]),
+        status: In([
+          CampaignStatus.ACTIVE,
+          CampaignStatus.PAUSED,
+          CampaignStatus.SUCCESS,
+          CampaignStatus.PENDING,
+          CampaignStatus.APPROVED,
+        ]),
       },
       relations: { owner: true, organization: true },
     });
     const reason = `Tổ chức thụ hưởng đã bị thu hồi xác minh.${notes?.trim() ? ` ${notes.trim()}` : ""}`.slice(0, 1000);
     const result = { suspended: 0, rejected: 0 };
     for (const campaign of open) {
-      const live = campaign.status === CampaignStatus.ACTIVE || campaign.status === CampaignStatus.PAUSED;
+      // Đã thành công nhưng chưa giải ngân cũng đình chỉ (moderate từ chối nếu đã giải ngân).
+      const live =
+        campaign.status === CampaignStatus.ACTIVE ||
+        campaign.status === CampaignStatus.PAUSED ||
+        campaign.status === CampaignStatus.SUCCESS;
       try {
         await this.moderate(
           campaign.id,
@@ -970,6 +1003,14 @@ export class CampaignsService {
       }
     }
     return result;
+  }
+
+  /**
+   * Gỡ trang "Sắp ra mắt" (về riêng tư) của hồ sơ đã duyệt chưa phát hành khi người tạo bị khóa hoặc tổ chức bị tạm
+   * ngưng: không quảng bá dự án đang bị xem xét. Người đã bấm "Báo tôi khi mở" vẫn được báo nếu sau này phát hành.
+   */
+  private async hidePrelaunch(where: { ownerId: string } | { organizationId: string }): Promise<void> {
+    await this.campaignRepo.update({ ...where, status: CampaignStatus.APPROVED, prelaunchAt: Not(IsNull()) }, { prelaunchAt: null });
   }
 
   /** Người tạo bị khóa hoặc chưa xác minh thì không cho chiến dịch nhận tiền (duyệt, phát hành, cho tiếp tục). */
