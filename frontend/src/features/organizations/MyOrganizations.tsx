@@ -28,7 +28,8 @@ const STATUS_HINT: Record<Organization["status"], string> = {
   needs_info: "Quản trị viên cần bạn bổ sung thông tin. Sửa hồ sơ theo ghi chú bên dưới rồi lưu để gửi xét lại.",
   verified: "Tổ chức đã hiển thị công khai và mọi người có thể gây quỹ cho tổ chức.",
   rejected: "Hồ sơ chưa được chấp nhận. Bạn có thể sửa theo ghi chú và gửi xét lại.",
-  suspended: "Trang tổ chức đang tạm ẩn và không nhận chiến dịch mới. Liên hệ quản trị viên nếu cần giải trình.",
+  suspended: "Trang tổ chức đang tạm ẩn, không nhận chiến dịch mới và các dự án đang gây quỹ được tạm dừng. Liên hệ quản trị viên nếu cần giải trình.",
+  revoked: "Góp Mầm đã thu hồi xác minh của tổ chức. Hồ sơ không sửa hoặc gửi lại được; liên hệ quản trị viên nếu cần giải trình.",
 };
 
 /** Hồ sơ tổ chức mà người dùng đang đại diện: trạng thái xác minh, ghi chú của admin và sửa hồ sơ. */
@@ -127,7 +128,8 @@ export function MyOrganizations() {
             const status = ORGANIZATION_STATUS_LABEL[organization.status];
             const editing = editingId === organization.id;
             const teamOpen = teamId === organization.id;
-            const canInvite = organization.status !== "rejected" && organization.status !== "suspended";
+            const revoked = organization.status === "revoked";
+            const canInvite = organization.status !== "rejected" && organization.status !== "suspended" && !revoked;
             return (
               <li className="org-mine-item" key={organization.id}>
                 <div className="org-mine-head">
@@ -152,14 +154,16 @@ export function MyOrganizations() {
                   {organization.status === "verified" && (
                     <Link className="button button-outline button-sm" href={`/to-chuc/${organization.slug}`}>{t("Xem trang công khai")}</Link>
                   )}
-                  <button
-                    className="button button-ghost button-sm"
-                    type="button"
-                    aria-expanded={editing}
-                    onClick={() => setEditingId(editing ? null : organization.id)}
-                  >
-                    {editing ? t("Đóng") : ["needs_info", "rejected"].includes(organization.status) ? t("Sửa và gửi lại") : t("Sửa hồ sơ")}
-                  </button>
+                  {!revoked && (
+                    <button
+                      className="button button-ghost button-sm"
+                      type="button"
+                      aria-expanded={editing}
+                      onClick={() => setEditingId(editing ? null : organization.id)}
+                    >
+                      {editing ? t("Đóng") : ["needs_info", "rejected"].includes(organization.status) ? t("Sửa và gửi lại") : t("Sửa hồ sơ")}
+                    </button>
+                  )}
                   {canInvite && (
                     <button
                       className="button button-ghost button-sm"
@@ -176,7 +180,7 @@ export function MyOrganizations() {
                 )}
                 <OrganizationPublishQueue
                   campaigns={awaiting.filter((campaign) => campaign.organizationId === organization.id)}
-                  suspended={organization.status === "suspended"}
+                  suspended={organization.status === "suspended" || revoked}
                   onPublished={async (campaign) => {
                     setNotice(t("Đã phát hành “{title}”. Dự án đã hiện công khai và bắt đầu nhận ủng hộ.", { title: campaign.title }));
                     await loadAwaiting();

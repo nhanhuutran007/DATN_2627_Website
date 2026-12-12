@@ -14813,6 +14813,35 @@ html:has(dialog:modal) .admin-sidebar {
   white-space: pre-line;
 }
 
+.org-transfer {
+  margin-top: 14px;
+  border-top: 1px solid var(--line, #e5e7eb);
+  padding-top: 10px;
+}
+
+.org-transfer summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.org-transfer form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin-top: 10px;
+  max-width: 640px;
+}
+
+.org-transfer form .field:last-of-type,
+.org-transfer form .form-error {
+  grid-column: 1 / -1;
+}
+
+.org-transfer form button {
+  justify-self: start;
+}
+
 .org-review-doc {
   display: flex;
   flex-direction: column;

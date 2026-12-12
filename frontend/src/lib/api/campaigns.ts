@@ -546,7 +546,7 @@ export function apiCampaignToView(api: ApiCampaign): Campaign {
       api.organization && api.organization.status === "verified"
         ? { slug: api.organization.slug, name: api.organization.name, logoUrl: api.organization.logoUrl ?? null }
         : null,
-    organizationSuspended: api.organization?.status === "suspended",
+    organizationSuspended: api.organization?.status === "suspended" || api.organization?.status === "revoked",
     latestUpdate: {
       date: formatDate(latestDate),
       title: firstMilestone?.title ?? "Chiến dịch vừa được tạo",

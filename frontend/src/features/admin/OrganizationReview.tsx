@@ -11,6 +11,7 @@ import {
   ORGANIZATION_TYPE_LABEL,
   fetchAdminOrganizations,
   reviewOrganization,
+  transferOrganizationRepresentative,
   type Organization,
   type OrganizationStatus,
   type ReviewDecision,
@@ -28,15 +29,17 @@ const STATUS_TONE: Record<OrganizationStatus, string> = {
   verified: "success",
   rejected: "failed",
   suspended: "failed",
+  revoked: "failed",
 };
 
 /** Hành động được phép theo trạng thái (khớp ma trận ở backend). */
 const ACTIONS: Record<OrganizationStatus, ReviewDecision[]> = {
   pending: ["verified", "needs_info", "rejected"],
   needs_info: ["verified", "rejected"],
-  verified: ["suspended"],
-  suspended: ["verified"],
+  verified: ["suspended", "revoked"],
+  suspended: ["verified", "revoked"],
   rejected: [],
+  revoked: [],
 };
 
 const ACTION_LABEL: Record<ReviewDecision, string> = {
@@ -44,9 +47,13 @@ const ACTION_LABEL: Record<ReviewDecision, string> = {
   needs_info: "Yêu cầu bổ sung",
   rejected: "Từ chối",
   suspended: "Tạm ngưng",
+  revoked: "Thu hồi xác minh",
 };
 
 const MIN_NOTES = 10;
+
+/** Hồ sơ còn hiệu lực thì admin đổi được người đại diện (khớp backend). */
+const TRANSFERABLE: OrganizationStatus[] = ["pending", "needs_info", "verified", "suspended"];
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
@@ -109,8 +116,10 @@ export function OrganizationReview() {
           decision === "needs_info"
             ? t("Ghi rõ người đại diện cần bổ sung gì; họ sẽ nhận ghi chú này qua thông báo và email.")
             : decision === "suspended"
-              ? t("Trang tổ chức sẽ tạm ẩn và không nhận chiến dịch mới; chiến dịch đang chạy giữ nguyên.")
-              : t("Người đại diện sẽ thấy lý do; hồ sơ bị từ chối không còn giữ số giấy phép."),
+              ? t("Trang tổ chức sẽ tạm ẩn, không nhận chiến dịch mới và các dự án đang gây quỹ của tổ chức được tạm dừng. Mở lại tổ chức không tự cho dự án tiếp tục.")
+              : decision === "revoked"
+                ? t("Thu hồi vĩnh viễn, không mở lại được. Dự án đang gây quỹ của tổ chức bị đình chỉ (hủy cam kết), hồ sơ chờ duyệt bị từ chối.")
+                : t("Người đại diện sẽ thấy lý do; hồ sơ bị từ chối không còn giữ số giấy phép."),
         label: t("Lý do (lưu nhật ký thao tác)"),
         placeholder: decision === "needs_info" ? t("VD: Ảnh giấy phép bị mờ, vui lòng chụp lại rõ số quyết định…") : t("VD: Số giấy phép không khớp với cơ quan cấp…"),
         minLength: MIN_NOTES,
@@ -124,8 +133,18 @@ export function OrganizationReview() {
     setBusy(organization.id);
     setNotice(null);
     try {
-      await reviewOrganization(organization.id, decision, notes);
-      setNotice({ tone: "ok", text: t("Đã cập nhật “{name}”: {v2}.", { name: organization.name, v2: t(ORGANIZATION_STATUS_LABEL[decision].label).toLowerCase() }) });
+      const result = await reviewOrganization(organization.id, decision, notes);
+      const cascade = [
+        result.campaignsPaused ? t("tạm dừng {n} dự án", { n: result.campaignsPaused }) : null,
+        result.campaignsSuspended ? t("đình chỉ {n} dự án", { n: result.campaignsSuspended }) : null,
+        result.campaignsRejected ? t("từ chối {n} hồ sơ dự án", { n: result.campaignsRejected }) : null,
+      ].filter(Boolean);
+      setNotice({
+        tone: "ok",
+        text:
+          t("Đã cập nhật “{name}”: {v2}.", { name: organization.name, v2: t(ORGANIZATION_STATUS_LABEL[decision].label).toLowerCase() }) +
+          (cascade.length ? ` ${t("Kèm theo:")} ${cascade.join(", ")}.` : ""),
+      });
       setRequestKey((key) => key + 1);
     } catch (err) {
       setNotice({ tone: "error", text: errorText(err, t("Không lưu được quyết định.")) });
@@ -179,6 +198,7 @@ export function OrganizationReview() {
           <option value="verified">{t("Đã xác minh")}</option>
           <option value="suspended">{t("Tạm ngưng")}</option>
           <option value="rejected">{t("Đã từ chối")}</option>
+          <option value="revoked">{t("Đã thu hồi xác minh")}</option>
           <option value="">{t("Tất cả trạng thái")}</option>
         </select>
         <button className="button button-primary admin-filter-submit" type="submit">{t("Lọc")}</button>
@@ -229,7 +249,7 @@ export function OrganizationReview() {
                           {ACTIONS[organization.status].map((decision) => (
                             <button
                               key={decision}
-                              className={decision === "rejected" || decision === "suspended" ? "table-danger-action" : undefined}
+                              className={decision === "rejected" || decision === "suspended" || decision === "revoked" ? "table-danger-action" : undefined}
                               type="button"
                               disabled={busy === organization.id}
                               onClick={() => void decide(organization, decision)}
@@ -268,6 +288,15 @@ export function OrganizationReview() {
                                 )}
                               </dl>
                               {organization.reviewNotes && <p className="own-reason"><b>{t("Ghi chú lần xét trước:")}</b> {organization.reviewNotes}</p>}
+                              {TRANSFERABLE.includes(organization.status) && (
+                                <TransferRepresentativeForm
+                                  organization={organization}
+                                  onDone={(text) => {
+                                    setNotice({ tone: "ok", text });
+                                    setRequestKey((key) => key + 1);
+                                  }}
+                                />
+                              )}
                             </div>
                             {organization.documentUrl && (
                               <a className="org-review-doc" href={resolveMediaUrl(organization.documentUrl)} target="_blank" rel="noopener noreferrer">
@@ -289,5 +318,75 @@ export function OrganizationReview() {
       </div>
       <Pagination page={page} total={total} onChange={setPage} />
     </section>
+  );
+}
+
+/**
+ * Đổi người đại diện (người cũ nghỉ việc, mất tài khoản, bị khóa): admin nhập email tài khoản người mới sau khi đối
+ * chiếu giấy ủy quyền. Người mới phải đã xác minh người tạo; tổ chức nhận email báo thay đổi.
+ */
+function TransferRepresentativeForm({ organization, onDone }: { organization: Organization; onDone: (text: string) => void }) {
+  const t = useT();
+  const dialog = useDialog();
+  const [email, setEmail] = useState("");
+  const [title, setTitle] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setError(null);
+    if (reason.trim().length < MIN_NOTES) {
+      setError(t("Cần ghi rõ lý do (ít nhất 10 ký tự)."));
+      return;
+    }
+    const ok = await dialog.confirm({
+      title: t("Đổi người đại diện"),
+      message: t("Chuyển “{name}” sang tài khoản {email}? Người đại diện hiện tại mất mọi quyền với tổ chức.", { name: organization.name, email: email.trim() }),
+      confirmLabel: t("Đổi người đại diện"),
+      tone: "danger",
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await transferOrganizationRepresentative(organization.id, { email: email.trim(), representativeTitle: title.trim(), reason: reason.trim() });
+      setEmail("");
+      setTitle("");
+      setReason("");
+      onDone(t("Đã chuyển người đại diện của “{name}”.", { name: organization.name }));
+    } catch (err) {
+      setError(errorText(err, t("Không đổi được người đại diện.")));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <details className="org-transfer">
+      <summary>{t("Đổi người đại diện")}</summary>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <label className="field">
+          <span>{t("Email tài khoản người đại diện mới")}</span>
+          <input type="email" required maxLength={200} value={email} onChange={(event) => setEmail(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>{t("Chức danh")}</span>
+          <input required minLength={2} maxLength={100} placeholder={t("VD: Giám đốc quỹ")} value={title} onChange={(event) => setTitle(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>{t("Lý do và giấy tờ đã đối chiếu")}</span>
+          <textarea required minLength={MIN_NOTES} maxLength={1000} rows={2} placeholder={t("VD: Quyết định bổ nhiệm số 12/QĐ ngày 01/12…")} value={reason} onChange={(event) => setReason(event.target.value)} />
+        </label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="button button-outline button-sm" type="submit" disabled={busy}>
+          {busy ? t("Đang lưu…") : t("Đổi người đại diện")}
+        </button>
+      </form>
+    </details>
   );
 }

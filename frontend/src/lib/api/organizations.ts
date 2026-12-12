@@ -1,7 +1,7 @@
 import { api } from "../api";
 
 export type OrganizationType = "charity_fund" | "ngo" | "social_enterprise" | "education" | "health" | "other";
-export type OrganizationStatus = "pending" | "needs_info" | "verified" | "rejected" | "suspended";
+export type OrganizationStatus = "pending" | "needs_info" | "verified" | "rejected" | "suspended" | "revoked";
 
 export const ORGANIZATION_TYPE_LABEL: Record<OrganizationType, string> = {
   charity_fund: "Quỹ xã hội, quỹ từ thiện",
@@ -18,6 +18,7 @@ export const ORGANIZATION_STATUS_LABEL: Record<OrganizationStatus, { label: stri
   verified: { label: "Đã xác minh", tone: "tag-green" },
   rejected: { label: "Không được chấp nhận", tone: "tag-red" },
   suspended: { label: "Tạm ngưng", tone: "tag-red" },
+  revoked: { label: "Đã thu hồi xác minh", tone: "tag-red" },
 };
 
 export type Organization = {
@@ -104,7 +105,7 @@ export function fetchFundableOrganizations(): Promise<FundableOrganization[]> {
   return api.get<FundableOrganization[]>("/organizations/fundable");
 }
 
-export type ReviewDecision = "verified" | "needs_info" | "rejected" | "suspended";
+export type ReviewDecision = "verified" | "needs_info" | "rejected" | "suspended" | "revoked";
 
 export function fetchOrganizations(query: { q?: string; type?: OrganizationType; limit?: number; offset?: number } = {}): Promise<OrganizationPage> {
   const params = new URLSearchParams();
@@ -141,8 +142,23 @@ export function fetchAdminOrganizations(query: { status?: OrganizationStatus | "
   return api.get<OrganizationPage>(`/admin/organizations?${params.toString()}`);
 }
 
-export function reviewOrganization(id: string, status: ReviewDecision, notes?: string): Promise<Organization> {
-  return api.patch<Organization>(`/admin/organizations/${encodeURIComponent(id)}/review`, { status, notes });
+/** Kết quả quyết định: kèm số dự án của tổ chức bị tạm dừng (tạm ngưng) hoặc đình chỉ/từ chối (thu hồi). */
+export type OrganizationReviewResult = Organization & {
+  campaignsPaused?: number;
+  campaignsSuspended?: number;
+  campaignsRejected?: number;
+};
+
+export function reviewOrganization(id: string, status: ReviewDecision, notes?: string): Promise<OrganizationReviewResult> {
+  return api.patch<OrganizationReviewResult>(`/admin/organizations/${encodeURIComponent(id)}/review`, { status, notes });
+}
+
+/** Admin chuyển người đại diện sau khi đối chiếu giấy ủy quyền. */
+export function transferOrganizationRepresentative(
+  id: string,
+  payload: { email: string; representativeTitle: string; reason: string },
+): Promise<Organization> {
+  return api.patch<Organization>(`/admin/organizations/${encodeURIComponent(id)}/representative`, payload);
 }
 
 export type BankChangeStatus = "pending" | "approved" | "rejected" | "cancelled";
