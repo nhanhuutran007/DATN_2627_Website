@@ -2245,9 +2245,13 @@ paths:
       operationId: adminReviewOrganization
       summary: Admin quyết định hồ sơ tổ chức (human-in-the-loop)
       description: >-
-        Ma trận: pending → verified | needs_info | rejected; needs_info → verified | rejected; verified ⇄ suspended.
-        Bắt buộc `notes` ≥ 10 ký tự trừ khi xác minh. Admin không tự xét tổ chức mình đại diện (403). Audit
-        `organization.review`, thông báo + email cho người đại diện.
+        Ma trận: pending → verified | needs_info | rejected; needs_info → verified | rejected; verified ⇄ suspended;
+        verified | suspended → revoked (thu hồi vĩnh viễn). Bắt buộc `notes` ≥ 10 ký tự trừ khi xác minh. Admin không tự
+        xét tổ chức mình đại diện (403). Cập nhật có điều kiện theo trạng thái vừa đọc (409 nếu admin khác vừa xử lý).
+        Tạm ngưng → tạm dừng mọi dự án đang gây quỹ của tổ chức (`campaignsPaused`); thu hồi → đình chỉ dự án đang gây
+        quỹ/tạm dừng (hủy cam kết) và từ chối hồ sơ chờ duyệt/đã duyệt (`campaignsSuspended`, `campaignsRejected`, mã
+        quy tắc `identity`). Mở lại không tự cho dự án tiếp tục. Audit `organization.review` (+ `organization.review.cascade`),
+        thông báo + email cho người đại diện.
       security:
         - bearerAuth: []
       parameters:
@@ -2260,7 +2264,7 @@ paths:
               type: object
               required: [status]
               properties:
-                status: { type: string, enum: [verified, needs_info, rejected, suspended] }
+                status: { type: string, enum: [verified, needs_info, rejected, suspended, revoked] }
                 notes: { type: string, maxLength: 1000 }
       responses:
         "200":
@@ -2272,7 +2276,45 @@ paths:
         "400":
           description: Thiếu lý do
         "409":
-          description: Chuyển trạng thái không hợp lệ
+          description: Chuyển trạng thái không hợp lệ hoặc admin khác vừa xử lý
+  /admin/organizations/{id}/representative:
+    patch:
+      operationId: adminTransferOrganizationRepresentative
+      summary: Admin chuyển người đại diện tổ chức sau khi đối chiếu giấy ủy quyền
+      description: >-
+        Hồ sơ phải còn hiệu lực (pending, needs_info, verified, suspended). Người mới là tài khoản đang hoạt động, không
+        phải admin, đã xác minh người tạo, đại diện chưa quá 3 tổ chức. Người cũ mất mọi quyền (dự án họ tạo cho tổ chức
+        do người mới tiếp quản); bản ghi cộng tác viên của người mới bị bỏ; yêu cầu đổi tài khoản ngân hàng đang chờ bị
+        hủy; tổ chức đã xác minh bắt đầu 7 ngày chưa gửi được yêu cầu đổi tài khoản ngân hàng. Audit
+        `organization.representative.transfer`; báo người cũ, người mới và email liên hệ của tổ chức.
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, representativeTitle, reason]
+              properties:
+                email: { type: string, format: email, maxLength: 200 }
+                representativeTitle: { type: string, minLength: 2, maxLength: 100 }
+                reason: { type: string, minLength: 10, maxLength: 1000 }
+      responses:
+        "200":
+          description: Đã chuyển
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "400":
+          description: Người mới chưa xác minh người tạo hoặc đang là người đại diện
+        "404":
+          description: Không có tài khoản đang hoạt động với email này
+        "409":
+          description: Hồ sơ đã bị từ chối/thu hồi, người mới đã đại diện tối đa, hoặc vừa có thay đổi khác
   /organizations/{id}/bank-change:
     get:
       operationId: getLatestOrganizationBankChange
@@ -4750,7 +4792,7 @@ components:
           properties:
             id: { type: string, format: uuid }
             slug: { type: string }
-            status: { type: string, enum: [pending, needs_info, verified, rejected, suspended] }
+            status: { type: string, enum: [pending, needs_info, verified, rejected, suspended, revoked] }
             reviewNotes: { type: string, nullable: true, description: Chỉ ở API người đại diện/admin }
             verifiedAt: { type: string, format: date-time, nullable: true }
             submittedAt: { type: string, format: date-time }

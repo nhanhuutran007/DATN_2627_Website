@@ -511,7 +511,7 @@ Quy ước chung cho mọi bảng (không nhắc lại ở từng mục):
 - `document_url` (VARCHAR(500), NOT NULL): Ảnh giấy phép — chỉ người đại diện và quản trị viên xem, không trả ở API công khai
 - `representative_id` (CHAR(36), NOT NULL, FK): Người đại diện
 - `representative_title` (VARCHAR(100), NOT NULL): Chức danh người đại diện
-- `status` (ENUM: pending / needs_info / verified / rejected / suspended, NOT NULL): Mặc định `pending`
+- `status` (ENUM: pending / needs_info / verified / rejected / suspended / revoked, NOT NULL): Mặc định `pending`
 - `review_notes` (TEXT): Ghi chú/lý do của quản trị viên (bắt buộc từ 10 ký tự với mọi quyết định khác `verified`)
 - `reviewed_by` (CHAR(36), FK): Quản trị viên xét duyệt lần gần nhất
 - `reviewed_at` (DATETIME): Thời điểm xét duyệt gần nhất
@@ -524,8 +524,8 @@ Quy ước chung cho mọi bảng (không nhắc lại ở từng mục):
 - UNIQUE trên `slug`
 - INDEX (`status`, `submitted_at`), INDEX `registration_number`
 - FK `representative_id` → `users(id)`, FK `reviewed_by` → `users(id)`
-- Ở tầng dịch vụ: `registration_number` không được trùng với hồ sơ khác đang ở `pending`/`needs_info`/`verified`/`suspended` (hồ sơ bị từ chối không giữ chỗ); mỗi tài khoản đại diện tối đa 3 tổ chức; sau khi xác minh, các trường pháp lý (`name`, `org_type`, `registration_number`, `issued_by`, `document_url`, `representative_title`) bị khóa
-- Ma trận xét duyệt: `pending` → `verified`/`needs_info`/`rejected`; `needs_info` → `verified`/`rejected`; `verified` ⇄ `suspended`; `rejected` là trạng thái cuối. Quản trị viên không được xét tổ chức mình đại diện
+- Ở tầng dịch vụ: `registration_number` không được trùng với hồ sơ khác đang ở `pending`/`needs_info`/`verified`/`suspended` (hồ sơ bị từ chối hoặc bị thu hồi không giữ chỗ); mỗi tài khoản đại diện tối đa 3 tổ chức; sau khi xác minh, các trường pháp lý (`name`, `org_type`, `registration_number`, `issued_by`, `document_url`, `representative_title`) bị khóa
+- Ma trận xét duyệt: `pending` → `verified`/`needs_info`/`rejected`; `needs_info` → `verified`/`rejected`; `verified` ⇄ `suspended`; `verified`/`suspended` → `revoked` (thu hồi vĩnh viễn, kéo theo đình chỉ dự án đang gây quỹ và từ chối hồ sơ chưa phát hành); `rejected` (người đại diện sửa rồi gửi lại được) và `revoked` (không sửa/gửi lại được) là trạng thái cuối của admin. Tạm ngưng kéo theo tạm dừng dự án đang gây quỹ của tổ chức; khóa tài khoản người đại diện kéo theo tạm ngưng tổ chức. Admin đổi được `representative_id` sau khi đối chiếu giấy ủy quyền. Quản trị viên không được xét tổ chức mình đại diện
 
 ### 2.24. STEP_UP_CODES (Mã xác minh bổ sung)
 
