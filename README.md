@@ -2,9 +2,9 @@
 
 # GÓP MẦM
 
-### Xây dựng nền tảng gây quỹ cộng đồng cho các dự án xã hội và khởi nghiệp
+### Xây dựng nền tảng gây quỹ cộng đồng Góp Mầm ứng dụng Gradient Boosting dự đoán kết quả chiến dịch, phát hiện giao dịch bất thường và gợi ý dự án theo phương pháp lai
 
-_Tích hợp trí tuệ nhân tạo trong gợi ý dự án, dự đoán khả năng thành công và phát hiện gian lận_
+_Nền tảng gây quỹ cộng đồng cho các dự án xã hội và khởi nghiệp, tích hợp AI hỗ trợ ra quyết định_
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs)
@@ -22,7 +22,7 @@ _Tích hợp trí tuệ nhân tạo trong gợi ý dự án, dự đoán khả n
 
 | Mục                      | Nội dung                                                                |
 | ------------------------ | ----------------------------------------------------------------------- |
-| **Tên đề tài**           | Xây dựng nền tảng gây quỹ cộng đồng cho các dự án xã hội và khởi nghiệp |
+| **Tên đề tài**           | Xây dựng nền tảng gây quỹ cộng đồng Góp Mầm ứng dụng Gradient Boosting dự đoán kết quả chiến dịch, phát hiện giao dịch bất thường và gợi ý dự án theo phương pháp lai |
 | **Mã đề tài**            | DATN_2627                                                               |
 | **Loại đồ án**           | Đồ án tốt nghiệp                                                        |
 | **Sinh viên thực hiện**  | Trần Hữu Nhân, Nguyễn Nhật Hào                                          |
