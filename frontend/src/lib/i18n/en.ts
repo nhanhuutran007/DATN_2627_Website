@@ -53,6 +53,16 @@ export const EN: Readonly<Record<string, string>> = {
   "Mở trình đơn": "Open menu",
   "Đóng trình đơn": "Close menu",
   "Ngôn ngữ": "Language",
+  "Ngôn ngữ: {name}": "Language: {name}",
+  "Tham gia": "Joined",
+  "Cảnh báo đang mở": "Open alerts",
+  "Liên hệ và xác minh": "Contact and verification",
+  "Bỏ cam kết": "Abandoned pledges",
+  "lần": "times",
+  "Trả sau khi quá hạn": "Paid after expiry",
+  "Bị tính": "Counted",
+  "Chưa cấp được quyền quản trị": "Admin access cannot be granted yet",
+  "Tài khoản quản trị không làm chủ dự án hay đại diện tổ chức được.": "Admin accounts cannot own campaigns or represent organizations.",
 
   // --- Đăng nhập / đăng ký ---
   "Đăng ký tài khoản": "Sign up",

@@ -40,6 +40,15 @@ type UserDetailDialogProps = {
   onChanged?: (change: "role" | "deleted") => void;
 };
 
+type DetailTab = "profile" | "campaigns" | "risks";
+
+const PLEDGE_TIER_TONE: Record<NonNullable<AdminUserDetail["pledgeStanding"]>["tier"], string> = {
+  good: "success",
+  warned: "changes",
+  limited: "changes",
+  blocked: "failed",
+};
+
 const PLEDGE_TIER_LABEL: Record<NonNullable<AdminUserDetail["pledgeStanding"]>["tier"], string> = {
   good: "Bình thường",
   warned: "Đã nhắc nhở",
@@ -57,6 +66,7 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
   const [role, setRole] = useState<AdminUserRole | "">("");
   const [busy, setBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [tab, setTab] = useState<DetailTab>("profile");
   useAutoDismiss(actionMessage, () => setActionMessage(null));
 
   useEffect(() => {
@@ -181,6 +191,25 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
     }
   }
 
+  const tabs: Array<{ key: DetailTab; label: string; count?: number; alert?: boolean }> = detail
+    ? [
+        { key: "profile", label: "Hồ sơ" },
+        { key: "campaigns", label: "Chiến dịch", count: detail.campaigns.total },
+        ...(detail.openRisks.length > 0
+          ? [{ key: "risks" as const, label: "Cảnh báo rủi ro", count: detail.openRisks.length, alert: true }]
+          : []),
+      ]
+    : [];
+  const deleteBlocked = user
+    ? user.deletedAt
+      ? t("Tài khoản đã bị xóa")
+      : user.role === "admin"
+        ? t("Thu quyền quản trị trước khi xóa")
+        : hasHistory && user.status !== "banned"
+          ? t("Tài khoản đã có chiến dịch hoặc giao dịch: hãy khóa trước, tài khoản đã khóa sẽ được xóa kiểu ẩn danh hóa")
+          : ""
+    : "";
+
   return (
     <dialog
       ref={ref}
@@ -191,143 +220,222 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
         onClose();
       }}
     >
-      <header className="review-head">
-        <div>
-          <p className="eyebrow">{t("Thông tin tài khoản")}</p>
-          <h2 id="user-detail-title">{user?.name ?? t("Đang tải…")}</h2>
+      <header className="review-head ud-head">
+        <div className="ud-identity">
+          {user && (
+            <span className="user-detail-avatar" aria-hidden="true">
+              {user.avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element -- ảnh đại diện do người dùng tải lên
+                <img src={resolveMediaUrl(user.avatar)} alt="" />
+              ) : (
+                user.name.trim().charAt(0).toUpperCase()
+              )}
+            </span>
+          )}
+          <div className="ud-identity-text">
+            <h2 id="user-detail-title">{user?.name ?? t("Đang tải…")}</h2>
+            {user && (
+              <p className="ud-meta">
+                {user.email} · {t("Tham gia")} {date(user.createdAt)}
+              </p>
+            )}
+            {user && (
+              <div className="user-detail-tags">
+                <AccountKind user={user} className="tag" />
+                <span className={`table-status ${user.status === "active" ? "success" : user.status === "banned" ? "failed" : "changes"}`}>
+                  {user.deletedAt ? t("Đã xóa") : t(USER_STATUS_LABEL[user.status])}
+                </span>
+                {user.emailVerified ? (
+                  <span className="tag tag-green">{t("Email đã xác minh")}</span>
+                ) : (
+                  <span className="tag tag-amber">{t("Email chưa xác minh")}</span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
         <button className="review-close" type="button" aria-label={t("Đóng")} onClick={onClose}>
           <Icon name="x" size={20} />
         </button>
       </header>
 
-      <div className="review-body">
+      <div className="review-body ud-body">
         {error && <p className="form-error" role="alert">{error}</p>}
         {!detail && !error && <p className="hint">{t("Đang tải thông tin…")}</p>}
 
         {detail && user && (
           <>
-            <div className="user-detail-profile">
-              <span className="user-detail-avatar" aria-hidden="true">
-                {user.avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- ảnh đại diện do người dùng tải lên
-                  <img src={resolveMediaUrl(user.avatar)} alt="" />
-                ) : (
-                  user.name.trim().charAt(0).toUpperCase()
-                )}
-              </span>
-              <div>
-                <div className="user-detail-tags">
-                  <AccountKind user={user} className="tag" />
-                  <span className={`table-status ${user.status === "active" ? "success" : user.status === "banned" ? "failed" : "changes"}`}>
-                    {user.deletedAt ? t("Đã xóa") : t(USER_STATUS_LABEL[user.status])}
-                  </span>
-                  {user.emailVerified ? (
-                    <span className="tag tag-green">{t("Email đã xác minh")}</span>
-                  ) : (
-                    <span className="tag tag-amber">{t("Email chưa xác minh")}</span>
-                  )}
-                </div>
-                {user.bio && <p>{user.bio}</p>}
-              </div>
-            </div>
-
-            <dl className="review-facts">
-              <div><dt>Email</dt><dd>{user.email}</dd></div>
-              <div><dt>{t("Số điện thoại")}</dt><dd>{user.phone || "—"}</dd></div>
-              <div>
-                <dt>{t("Xác minh người tạo")}</dt>
-                <dd>
-                  {user.creatorVerifiedAt ? t("Đã xác minh ngày {date}", { date: date(user.creatorVerifiedAt) }) : t("Chưa xác minh")}
-                  {user.legalName && <small>{t("Họ tên pháp lý:")} {user.legalName}</small>}
-                </dd>
-              </div>
-              <div><dt>{t("Tổ chức")}</dt><dd>{user.organization || "—"}</dd></div>
-              <div><dt>{t("Ngày tham gia")}</dt><dd>{date(user.createdAt)}</dd></div>
+            <dl className="ud-stats">
               <div>
                 <dt>{t("Chiến dịch đã tạo")}</dt>
-                <dd>
-                  {detail.campaigns.total}
-                  {byStatus.length > 0 && (
-                    <small>{byStatus.map(([status, count]) => `${count} ${t(CAMPAIGN_STATUS_LABEL[status]).toLowerCase()}`).join(" · ")}</small>
-                  )}
-                </dd>
+                <dd>{detail.campaigns.total}</dd>
               </div>
-              <div><dt>{t("Tổng đã huy động")}</dt><dd>{money(detail.campaigns.raisedAmount)}</dd></div>
+              <div>
+                <dt>{t("Tổng đã huy động")}</dt>
+                <dd>{money(detail.campaigns.raisedAmount)}</dd>
+              </div>
               <div>
                 <dt>{t("Đã ủng hộ")}</dt>
-                <dd>{money(detail.donations.amount)}<small>{detail.donations.count} {t("giao dịch thành công")}</small></dd>
+                <dd>
+                  {money(detail.donations.amount)}
+                  <small>{detail.donations.count} {t("giao dịch")}</small>
+                </dd>
+              </div>
+              <div className={detail.openRisks.length > 0 ? "is-alert" : undefined}>
+                <dt>{t("Cảnh báo đang mở")}</dt>
+                <dd>{detail.openRisks.length}</dd>
               </div>
             </dl>
 
-            {detail.pledgeStanding && detail.user.role !== "admin" && (
-              <section>
-                <h3>{t("Cam kết trả sau")}</h3>
-                <p>
-                  {t(PLEDGE_TIER_LABEL[detail.pledgeStanding.tier])} {t("· bỏ")} {detail.pledgeStanding.expiredCount} {t("lần, đã trả")}{" "}
-                  {detail.pledgeStanding.paidCount} {t("lần (tính")} {detail.pledgeStanding.abandoned}{t(") · đang cam kết")}{" "}
-                  {detail.pledgeStanding.openCampaigns}/{detail.pledgeStanding.maxOpenCampaigns} {t("dự án")}
-                  {detail.pledgeStanding.newAccount ? t(" (tài khoản mới)") : ""}
-                </p>
-                {detail.pledgeStanding.abandoned > 0 && (
-                  <button className="button button-outline button-sm" type="button" disabled={busy} onClick={() => void handlePledgeReset()}>
-                    {t("Mở lại quyền cam kết")}
-                  </button>
+            <div className="recon-presets recon-tabs ud-tabs" role="tablist" aria-label={t("Thông tin tài khoản")}>
+              {tabs.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.key}
+                  className={tab === item.key ? "is-active" : undefined}
+                  onClick={() => setTab(item.key)}
+                >
+                  {t(item.label)}
+                  {item.count !== undefined && (
+                    <span className={item.alert ? "recon-tab-badge" : "ud-tab-count"}>{item.count}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {tab === "profile" && (
+              <div className="ud-panels" role="tabpanel">
+                <section className="ud-panel">
+                  <h3>{t("Liên hệ và xác minh")}</h3>
+                  <dl className="ud-rows">
+                    <div><dt>Email</dt><dd>{user.email}</dd></div>
+                    <div><dt>{t("Số điện thoại")}</dt><dd>{user.phone || "—"}</dd></div>
+                    <div><dt>{t("Tổ chức")}</dt><dd>{user.organization || "—"}</dd></div>
+                    <div>
+                      <dt>{t("Xác minh người tạo")}</dt>
+                      <dd>
+                        {user.creatorVerifiedAt ? date(user.creatorVerifiedAt) : t("Chưa xác minh")}
+                        {user.legalName && <small>{user.legalName}</small>}
+                      </dd>
+                    </div>
+                    {user.bio && <div className="ud-row-wide"><dt>{t("Giới thiệu")}</dt><dd>{user.bio}</dd></div>}
+                  </dl>
+                </section>
+
+                {detail.pledgeStanding && user.role !== "admin" && (
+                  <section className="ud-panel">
+                    <h3>{t("Cam kết trả sau")}</h3>
+                    <dl className="ud-rows">
+                      <div>
+                        <dt>{t("Mức")}</dt>
+                        <dd>
+                          <span className={`table-status ${PLEDGE_TIER_TONE[detail.pledgeStanding.tier]}`}>
+                            {t(PLEDGE_TIER_LABEL[detail.pledgeStanding.tier])}
+                          </span>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t("Đang cam kết")}</dt>
+                        <dd>
+                          {detail.pledgeStanding.openCampaigns}/{detail.pledgeStanding.maxOpenCampaigns} {t("dự án")}
+                          {detail.pledgeStanding.newAccount && <small>{t("Tài khoản mới")}</small>}
+                        </dd>
+                      </div>
+                      <div><dt>{t("Bỏ cam kết")}</dt><dd>{detail.pledgeStanding.expiredCount} {t("lần")}</dd></div>
+                      <div><dt>{t("Trả sau khi quá hạn")}</dt><dd>{detail.pledgeStanding.paidCount} {t("lần")}</dd></div>
+                      <div><dt>{t("Bị tính")}</dt><dd>{detail.pledgeStanding.abandoned} {t("lần")}</dd></div>
+                    </dl>
+                    {detail.pledgeStanding.abandoned > 0 && (
+                      <button className="button button-outline button-sm" type="button" disabled={busy} onClick={() => void handlePledgeReset()}>
+                        {t("Mở lại quyền cam kết")}
+                      </button>
+                    )}
+                  </section>
+                )}
+              </div>
+            )}
+
+            {tab === "campaigns" && (
+              <section role="tabpanel">
+                {byStatus.length > 0 && (
+                  <ul className="ud-status-chips">
+                    {byStatus.map(([status, count]) => (
+                      <li key={status}>
+                        <span className={`table-status ${CAMPAIGN_STATUS_TONE[status]}`}>{t(CAMPAIGN_STATUS_LABEL[status])}</span>
+                        <b>{count}</b>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {detail.campaigns.recent.length === 0 ? (
+                  <p className="table-muted">{t("Chưa tạo chiến dịch nào.")}</p>
+                ) : (
+                  <div className="table-wrap">
+                    <table className="data-table ud-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">{t("Chiến dịch")}</th>
+                          <th scope="col" className="num">{t("Đã huy động / mục tiêu")}</th>
+                          <th scope="col">{t("Kết thúc")}</th>
+                          <th scope="col">{t("Trạng thái")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {detail.campaigns.recent.map((campaign) => (
+                          <tr key={campaign.id}>
+                            <td>
+                              <a href={`/du-an/${campaign.id}`} target="_blank" rel="noreferrer">{t(campaign.title)}</a>
+                              <small className="table-muted">{t(campaign.category)}</small>
+                            </td>
+                            <td className="num">
+                              {money(campaign.currentAmount)}
+                              <small className="table-muted">/ {money(campaign.goalAmount)}</small>
+                            </td>
+                            <td className="nowrap">{date(campaign.endDate)}</td>
+                            <td>
+                              <span className={`table-status ${CAMPAIGN_STATUS_TONE[campaign.status]}`}>{t(CAMPAIGN_STATUS_LABEL[campaign.status])}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {detail.campaigns.total > detail.campaigns.recent.length && (
+                  <p className="table-muted ud-footnote">{t("Hiển thị")} {detail.campaigns.recent.length}/{detail.campaigns.total} {t("chiến dịch mới nhất.")}</p>
                 )}
               </section>
             )}
 
-            {detail.openRisks.length > 0 && (
-              <section>
-                <h3>{t("Cảnh báo rủi ro đang mở (")}{detail.openRisks.length})</h3>
-                <ul className="review-tiers">
-                  {detail.openRisks.map((alert) => (
-                    <li key={alert.id}>
-                      <span className={`risk-level ${alert.level}`}>{t(RISK_LEVEL_LABEL[alert.level])}</span>{" "}
-                      <b>{alert.entityType === "user" ? t("Tài khoản") : t("Chiến dịch")}:</b> {alert.entityName}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <section>
-              <h3>{t("Chiến dịch gần đây")}</h3>
-              {detail.campaigns.recent.length === 0 ? (
-                <p className="table-muted">{t("Chưa tạo chiến dịch nào.")}</p>
-              ) : (
+            {tab === "risks" && (
+              <section role="tabpanel">
                 <div className="table-wrap">
-                  <table className="data-table">
+                  <table className="data-table ud-table">
                     <thead>
                       <tr>
-                        <th scope="col">{t("Chiến dịch")}</th>
-                        <th scope="col" className="num">{t("Đã huy động / mục tiêu")}</th>
-                        <th scope="col">{t("Kết thúc")}</th>
-                        <th scope="col">{t("Trạng thái")}</th>
+                        <th scope="col">{t("Mức")}</th>
+                        <th scope="col">{t("Đối tượng")}</th>
+                        <th scope="col" className="num">{t("Điểm")}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {detail.campaigns.recent.map((campaign) => (
-                        <tr key={campaign.id}>
+                      {detail.openRisks.map((alert) => (
+                        <tr key={alert.id}>
+                          <td><span className={`risk-level ${alert.level}`}>{t(RISK_LEVEL_LABEL[alert.level])}</span></td>
                           <td>
-                            <a href={`/du-an/${campaign.id}`} target="_blank" rel="noreferrer">{t(campaign.title)}</a>
-                            <small className="table-muted"> · {t(campaign.category)}</small>
+                            {alert.entityName}
+                            <small className="table-muted">{alert.entityType === "user" ? t("Tài khoản") : t("Chiến dịch")}</small>
                           </td>
-                          <td className="num">{money(campaign.currentAmount)} / {money(campaign.goalAmount)}</td>
-                          <td className="nowrap">{date(campaign.endDate)}</td>
-                          <td>
-                            <span className={`table-status ${CAMPAIGN_STATUS_TONE[campaign.status]}`}>{t(CAMPAIGN_STATUS_LABEL[campaign.status])}</span>
-                          </td>
+                          <td className="num">{Math.round(Number(alert.score) * 100)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              )}
-              {detail.campaigns.total > detail.campaigns.recent.length && (
-                <p className="table-muted">{t("Hiển thị")} {detail.campaigns.recent.length}/{detail.campaigns.total} {t("chiến dịch mới nhất.")}</p>
-              )}
-            </section>
+              </section>
+            )}
           </>
         )}
       </div>
@@ -361,24 +469,12 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
                   {t("Lưu vai trò")}
                 </button>
               </div>
-              <div className="admin-actions">
-                <button
-                  type="button"
-                  disabled={busy || Boolean(user.deletedAt) || (hasHistory && user.status !== "banned") || user.role === "admin"}
-                  title={
-                    user.deletedAt
-                      ? t("Tài khoản đã bị xóa")
-                      : user.role === "admin"
-                        ? t("Thu quyền quản trị trước khi xóa")
-                        : hasHistory && user.status !== "banned"
-                          ? t("Tài khoản đã có chiến dịch hoặc giao dịch: hãy khóa trước, tài khoản đã khóa sẽ được xóa kiểu ẩn danh hóa")
-                          : undefined
-                  }
-                  onClick={handleDelete}
-                >
+              {/* Nút bị khóa không hiện tooltip: lý do đặt ở phần tử bọc ngoài */}
+              <span className="admin-actions" title={deleteBlocked || undefined}>
+                <button type="button" disabled={busy || Boolean(deleteBlocked)} onClick={handleDelete}>
                   {t("Xóa tài khoản")}
                 </button>
-              </div>
+              </span>
             </>
           )}
           {actionMessage && (
@@ -390,15 +486,15 @@ export function UserDetailDialog({ userId, onClose, currentUserId, onChanged }: 
             </p>
           )}
           {!isSelf && grantBlockers.length > 0 && (
-            <p className="table-muted user-manage-message">
-              {t("Chưa cấp quyền quản trị được: tài khoản này")} {grantBlockers.join("; ")}.{" "}
-              {t("Tài khoản quản trị không làm chủ dự án hay đại diện tổ chức được — chờ các việc trên hoàn tất hoặc dùng một tài khoản riêng cho việc quản trị.")}
-            </p>
-          )}
-          {!isSelf && hasHistory && user.role !== "admin" && (
-            <p className="table-muted user-manage-message">
-              {t("Tài khoản đã có chiến dịch hoặc giao dịch nên không xóa được — dùng “Khóa tài khoản” để giữ lịch sử.")}
-            </p>
+            <details className="ud-blockers user-manage-message">
+              <summary>{t("Chưa cấp được quyền quản trị")}</summary>
+              <ul>
+                {grantBlockers.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+              <p>{t("Tài khoản quản trị không làm chủ dự án hay đại diện tổ chức được.")}</p>
+            </details>
           )}
         </footer>
       )}

@@ -2850,36 +2850,125 @@ input::-ms-clear {
   font-size: 1.05rem;
 }
 
+/* Chọn ngôn ngữ ở footer: nút viên thuốc + danh sách mở lên trên (cùng kiểu menu header) */
 .footer-locale {
   position: relative;
+}
+
+.footer-locale-button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 0 0 14px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
+  background: var(--white);
   color: var(--navy);
-  font-size: 0.85rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.footer-locale-button:hover,
+.footer-locale-button[aria-expanded="true"] {
+  border-color: #cfd3dd;
+  background: var(--soft);
+}
+
+.footer-locale-button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.footer-locale-button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.footer-locale-button .gh-caret {
+  color: var(--muted);
+}
+
+.footer-locale-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 60;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 18px 40px rgba(21, 29, 54, 0.14);
+  animation: footer-locale-in 140ms ease-out;
+}
+
+.footer-locale-title {
+  margin: 0;
+  padding: 8px 10px 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
-.footer-locale:focus-within {
-  border-color: var(--navy);
+.footer-locale-menu ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Ô chọn ngôn ngữ trong viên thuốc ở footer */
-.footer-locale-select {
-  appearance: none;
-  padding: 6px 30px 6px 0;
+.footer-locale-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
   border: 0;
-  color: inherit;
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23141c33' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
   font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
+  transition: background-color 120ms ease;
 }
 
-.footer-locale-select:focus {
+.footer-locale-option:hover,
+.footer-locale-option:focus-visible {
   outline: none;
+  background: var(--soft);
+}
+
+.footer-locale-option.is-selected {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.footer-locale-option svg {
+  flex: none;
+  color: var(--primary);
+}
+
+@keyframes footer-locale-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-locale-menu {
+    animation: none;
+  }
 }
 
 .footer-copy {
@@ -4642,7 +4731,8 @@ button {
   display: flex;
   align-items: center;
   min-height: 84px;
-  padding: 0 20px;
+  /* 18px: logo 36px nằm giữa dải icon 72px, không xê dịch khi sidebar mở */
+  padding: 0 18px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -4733,6 +4823,8 @@ button {
   font-size: 0.76rem;
   font-style: normal;
   font-weight: 700;
+  /* Không cao hơn dòng chữ: hàng giữ nguyên chiều cao dù số đếm nằm trong dòng (mở) hay đè góc (dải icon) */
+  line-height: 1.4;
 }
 
 /* Ghi chú chính sách ở đầu trang Cảnh báo rủi ro */
@@ -4892,10 +4984,24 @@ button.admin-account {
     box-shadow: 8px 0 32px rgba(21, 29, 54, 0.18);
   }
 
-  /* nowrap ở trên chỉ để chữ không nhảy dòng lúc trượt ra; khi đã mở rộng, nhãn dài
-     (vd. "Hoàn tiền & giải ngân") phải xuống dòng, nếu không sẽ tràn xuống dưới số đếm. */
-  .admin-shell:not(.is-rail) .admin-sidebar nav a > span {
+  /* Mỗi mục luôn rộng bằng lúc mở (272 − 2×12): khi sidebar nở ra, chữ đã nằm sẵn đúng chỗ và chỉ
+     được lộ dần, không bị dàn lại từng khung hình. Nhãn dài vẫn xuống dòng theo bề rộng cố định này. */
+  .admin-sidebar nav a {
+    width: 248px;
+  }
+
+  .admin-sidebar nav a > span {
     white-space: normal;
+  }
+
+  /* Dải icon: ô nền của mục rộng 48px, nằm giữa dải 72px; chữ (đã trong suốt) không xuống dòng
+     để hàng không đổi chiều cao lúc thu/mở */
+  .is-rail .admin-sidebar nav a {
+    width: 48px;
+  }
+
+  .is-rail .admin-sidebar nav a > span {
+    white-space: nowrap;
   }
 }
 
@@ -4904,33 +5010,58 @@ button.admin-account {
   grid-column: 2;
 }
 
-/* Dải icon: ẩn chữ, nhãn hiện qua tooltip (title) */
-.is-rail .admin-sidebar nav {
-  padding: 0 10px;
+/* Dải icon ↔ mở rộng: biểu tượng, logo và tiêu đề nhóm giữ nguyên vị trí ở cả hai trạng thái
+   (padding trái 14px đặt biểu tượng 19px giữa dải 72px), chỉ chữ mờ dần hiện/ẩn. Nhãn hiện qua tooltip (title). */
+.admin-sidebar nav a {
+  position: relative;
 }
 
-.is-rail .admin-brand {
-  justify-content: center;
-  padding: 0;
-}
-
-/* Dải icon: thay tiêu đề nhóm bằng một vạch ngăn mảnh */
-.is-rail .admin-nav-group + .admin-nav-group {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+.admin-brand .logo-text,
+.admin-nav-label,
+.admin-sidebar nav a > span {
+  transition: opacity 0.16s ease 0.06s, color 0.16s ease 0.06s;
 }
 
 .is-rail .admin-brand .logo-text,
-.is-rail .admin-nav-label,
-.is-rail .admin-sidebar nav a span {
-  display: none;
+.is-rail .admin-sidebar nav a > span {
+  opacity: 0;
+  transition-duration: 0.08s;
+  transition-delay: 0s;
 }
 
-.is-rail .admin-sidebar nav a {
+/* Tiêu đề nhóm giữ chỗ; ở dải icon chữ trong suốt và hiện một vạch ngăn mảnh thay vào */
+.admin-nav-label {
   position: relative;
-  justify-content: center;
-  padding: 12px 0;
+}
+
+.admin-nav-label::before {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  left: 4px;
+  border-top: 1px solid var(--line);
+  content: "";
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.is-rail .admin-nav-label {
+  color: transparent;
+  transition-duration: 0.08s;
+  transition-delay: 0s;
+}
+
+.is-rail .admin-nav-label::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar,
+  .admin-brand .logo-text,
+  .admin-nav-label,
+  .admin-sidebar nav a > span {
+    transition: none;
+  }
 }
 
 /* Nhắc nhở (vd. lâu chưa sao lưu): vàng, khác badge đỏ "có việc cần xử lý" */
@@ -4939,10 +5070,11 @@ button.admin-account {
   background: #fec84b;
 }
 
+/* Dải icon: số đếm thu nhỏ, đè góc trên phải của biểu tượng (biểu tượng ở 14–33px) */
 .is-rail .admin-sidebar nav a i {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 3px;
+  left: 26px;
   padding: 0 5px;
   /* huy hiệu nằm đè góc biểu tượng: giữ nhỏ để không che biểu tượng */
   font-size: 0.68rem;
@@ -6356,6 +6488,24 @@ button.admin-account {
 
   .is-rail .admin-sidebar nav {
     padding: 0 8px;
+  }
+
+  /* Màn hẹp không có hiệu ứng nở: dải icon ẩn hẳn chữ để mục không bị kéo cao */
+  .is-rail .admin-brand .logo-text,
+  .is-rail .admin-nav-label,
+  .is-rail .admin-sidebar nav a > span {
+    display: none;
+  }
+
+  .is-rail .admin-nav-group + .admin-nav-group {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .is-rail .admin-brand {
+    justify-content: center;
+    padding: 0;
   }
 
   /* Màn hẹp: nút trình đơn nằm trong luồng sidebar thay vì tròn trên mép */
@@ -9285,13 +9435,30 @@ html:has(dialog:modal) .admin-sidebar {
 }
 
 .user-detail-dialog {
-  width: min(760px, calc(calc(100 * var(--vw-unit)) - 32px));
+  width: min(880px, calc(calc(100 * var(--vw-unit)) - 32px));
 }
 
-.user-detail-profile {
+/* Hộp thông tin tài khoản: đầu hộp là danh tính, rồi 4 số liệu chính, rồi các tab Hồ sơ/Chiến dịch/Rủi ro */
+.ud-identity {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ud-identity-text {
+  min-width: 0;
+}
+
+.ud-identity-text h2 {
+  margin: 0;
+}
+
+.ud-meta {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .user-detail-avatar {
@@ -9314,16 +9481,203 @@ html:has(dialog:modal) .admin-sidebar {
   object-fit: cover;
 }
 
-.user-detail-profile p {
-  margin: 4px 0 0;
-  color: var(--muted);
-}
-
 .user-detail-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
+}
+
+/* Hàng lưới theo nội dung: thanh tab (overflow: hidden) không bị co về 0 khi bảng dài làm phần thân phải cuộn */
+.ud-body {
+  grid-auto-rows: max-content;
+  gap: 16px;
+}
+
+.ud-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.ud-stats > div {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.ud-stats dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.ud-stats dd {
+  margin: 4px 0 0;
+  color: var(--navy);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.ud-stats dd small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.ud-stats > .is-alert {
+  border-color: #fecdca;
+  background: #fef3f2;
+}
+
+.ud-stats > .is-alert dd {
+  color: #b42318;
+}
+
+.ud-tabs {
+  margin-bottom: 0;
+}
+
+.ud-tab-count {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.ud-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.ud-panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.ud-panel h3 {
+  margin: 0;
+}
+
+.ud-panel > .button {
+  justify-self: start;
+}
+
+/* Hàng nhãn – giá trị: nhãn trái cố định, giá trị phải, mỗi mục một dòng cho dễ dò */
+.ud-rows {
+  display: grid;
+  margin: 0;
+}
+
+.ud-rows > div {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.ud-rows > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ud-rows dt {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.ud-rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--navy);
+  font-weight: 500;
+}
+
+.ud-rows dd small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.ud-rows > .ud-row-wide dd {
+  font-weight: 400;
+}
+
+.ud-status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.ud-status-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ud-status-chips b {
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.ud-table td small {
+  display: block;
+}
+
+.ud-table td a {
+  color: var(--navy);
+  font-weight: 500;
+}
+
+.ud-table td a:hover {
+  color: var(--primary);
+}
+
+.ud-footnote {
+  margin: 8px 0 0;
+}
+
+/* Lý do chưa cấp quyền quản trị: gọn trong một dòng, mở ra khi cần */
+.ud-blockers {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.ud-blockers summary {
+  cursor: pointer;
+  color: #b54708;
+  font-weight: 500;
+}
+
+.ud-blockers ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.ud-blockers p {
+  margin: 6px 0 0;
+}
+
+@media (max-width: 640px) {
+  .ud-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ud-rows > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }
 
 .review-note {
