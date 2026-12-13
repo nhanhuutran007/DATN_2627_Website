@@ -1,6 +1,6 @@
 # KỊCH BẢN GIỚI THIỆU WEBSITE GÓP MẦM
 
-> Đề tài: **Xây dựng nền tảng gây quỹ cộng đồng cho các dự án xã hội và khởi nghiệp** (DATN_2627)
+> Đề tài: **Xây dựng nền tảng gây quỹ cộng đồng Góp Mầm ứng dụng Gradient Boosting dự đoán kết quả chiến dịch, phát hiện giao dịch bất thường và gợi ý dự án theo phương pháp lai** (DATN_2627)
 > SV: Trần Hữu Nhân, Nguyễn Nhật Hào · GVHD: ThS. Dương Hữu Phước
 > Thời lượng dự kiến: **20–25 phút** (nói + demo) + phần hỏi đáp
 
@@ -32,7 +32,7 @@
 
 ## 1. Mở đầu (≈ 1 phút)
 
-> *"Em chào thầy. Hôm nay nhóm em xin giới thiệu đồ án tốt nghiệp **Góp Mầm** — nền tảng gây quỹ cộng đồng cho các dự án xã hội và khởi nghiệp, có tích hợp trí tuệ nhân tạo."*
+> *"Em chào thầy. Hôm nay nhóm em xin giới thiệu đồ án tốt nghiệp với đề tài **Xây dựng nền tảng gây quỹ cộng đồng Góp Mầm ứng dụng Gradient Boosting dự đoán kết quả chiến dịch, phát hiện giao dịch bất thường và gợi ý dự án theo phương pháp lai**. Góp Mầm là nền tảng gây quỹ cộng đồng cho các dự án xã hội và khởi nghiệp, có ba mô-đun trí tuệ nhân tạo hỗ trợ ra quyết định."*
 >
 > *"Phần trình bày gồm 6 nội dung: bài toán đặt ra, các tác nhân và vai trò trong hệ thống, kiến trúc và công nghệ, sau đó là demo trực tiếp theo từng vai trò, phần AI, và cuối cùng là kiểm thử, hạn chế, hướng phát triển."*
 

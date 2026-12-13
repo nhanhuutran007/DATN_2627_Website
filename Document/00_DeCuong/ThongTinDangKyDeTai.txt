@@ -1,5 +1,5 @@
 TÊN ĐỀ TÀI
-Xây dựng nền tảng gây quỹ cộng đồng cho các dự án xã hội và khởi nghiệp – tích hợp trí tuệ nhân tạo trong gợi ý dự án, dự đoán khả năng thành công và phát hiện gian lận (Góp Mầm)
+Xây dựng nền tảng gây quỹ cộng đồng Góp Mầm ứng dụng Gradient Boosting dự đoán kết quả chiến dịch, phát hiện giao dịch bất thường và gợi ý dự án theo phương pháp lai
 
 
 ==================================================

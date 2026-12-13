@@ -49,7 +49,12 @@ def clean(img):
     rows = np.where(dark.mean(axis=1) > 0.6)[0]
     out = Image.fromarray(a.astype("uint8"))
     if len(cols) >= 2 and len(rows) >= 2:
-        out = out.crop((cols[0], rows[0], cols[-1] + 1, rows[-1] + 1))
+        h, w = dark.shape  # chỉ gọt viền thừa; viền bị đường nối đè thì giữ nguyên mép
+        x0 = cols[0] if cols[0] <= 14 else 0
+        y0 = rows[0] if rows[0] <= 14 else 0
+        x1 = cols[-1] + 1 if cols[-1] >= w - 15 else w
+        y1 = rows[-1] + 1 if rows[-1] >= h - 15 else h
+        out = out.crop((x0, y0, x1, y1))
     return out
 
 
@@ -86,7 +91,11 @@ def erd_groups():
         while y < a.shape[0] - 1 and a[y, x0][2] - a[y, x0][0] > 40 and a[y, x0][0] < 120:
             y += 1
         boxes.append((x0, y0, x1, y))
-    cols = {359: 0, 1259: 0, 2159: 1, 3059: 2, 3959: 2, 4859: 3, 5759: 4, 6659: 5}
+    xs = sorted({bx[0] for bx in boxes})
+    lefts = [x for i, x in enumerate(xs) if i == 0 or x - xs[i - 1] > 50]
+    order = [0, 0, 1, 2, 2, 3, 4, 5]  # 8 cột bảng -> 6 nhóm
+    assert len(lefts) == len(order), lefts
+    cols = {x: order[max(i for i, l in enumerate(lefts) if x >= l - 50)] for x in xs}
     names = ["Định danh và bảo mật", "Tổ chức thụ hưởng", "Chiến dịch", "Tài chính",
              "Cộng đồng", "Vận hành, AI và hệ thống"]
     groups = [[] for _ in names]
@@ -98,6 +107,13 @@ def erd_groups():
 def drawio_boxes(drawio, png, minw):
     vs = [v for v in vertices(drawio) if v["parent"] == "1"]
     im = Image.open(png).convert("RGB")
+    side = os.path.join(REPORT, "..", ".playwright-mcp", "boxes_" + os.path.basename(png)[:-4] + ".json")
+    if os.path.exists(side):  # hộp điểm ảnh ghi lúc render (render.html: boxes())
+        import json
+        bx = json.load(open(side))
+        box = lambda v: tuple(int(round(c)) for c in (bx[v["id"]][0], bx[v["id"]][1], bx[v["id"]][0] + bx[v["id"]][2],
+                                                       bx[v["id"]][1] + bx[v["id"]][3]))
+        return vs, im, box
     off = (im.width - 2 * max(v["x"] + v["w"] for v in vs)) / 2
     box = lambda v: tuple(int(round(2 * c + off)) for c in (v["x"], v["y"], v["x"] + v["w"], v["y"] + v["h"]))
     return vs, im, box

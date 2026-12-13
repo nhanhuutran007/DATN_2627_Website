@@ -300,7 +300,7 @@
 %% 13. ẢNH MINH HỌA
 % \hinh[tùy chọn includegraphics]{file trong image/}{chú thích}{nhãn}: sơ đồ, ảnh đã có.
 \newcommand{\hinh}[4][width=\textwidth,height=0.62\textheight,keepaspectratio]{%
-  \begin{figure}[!htbp]
+  \begin{figure}[H]
     \centering
     \includegraphics[#1]{image/#2}
     \caption{#3}
@@ -336,7 +336,7 @@
 % \hinhchup[độ rộng]{file trong image/}{chú thích}{nhãn}: ảnh chụp màn hình giao diện.
 % Khi file chưa có, in khung ghi tên file cần chụp; chép ảnh đúng tên vào image/ rồi biên dịch lại.
 \newcommand{\hinhchup}[4][0.92\textwidth]{%
-  \begin{figure}[!htbp]
+  \begin{figure}[H]
     \centering
     \IfFileExists{image/#2}{%
       \includegraphics[width=#1,height=0.5\textheight,keepaspectratio]{image/#2}%

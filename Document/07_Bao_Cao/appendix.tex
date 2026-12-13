@@ -137,13 +137,15 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
     \hline
     POST & \path{/auth/step-up/request}, \path{/auth/step-up/verify} & Gửi, xác minh OTP cho thao tác nhạy cảm \\
     \hline
+    GET\newline POST & \path{/users/me/creator-verification} & Xem trạng thái và hoàn tất xác minh người tạo (họ tên pháp lý, số điện thoại, điều khoản) \\
+    \hline
     GET & \path{/campaigns}, \path{/campaigns/:id} & Danh sách có lọc, sắp xếp, phân trang; chi tiết (hồ sơ chưa phát hành chỉ chủ dự án và quản trị viên) \\
     \hline
     POST\newline PATCH & \path{/campaigns}, \path{/campaigns/:id} & Tạo, sửa chiến dịch (chủ dự án) \\
     \hline
     POST & \path{/campaigns/:id/submit}, \path{/campaigns/:id/publish}, \path{/campaigns/:id/cancel} & Gửi duyệt, phát hành, tự hủy (chủ dự án) \\
     \hline
-    PATCH & \path{/campaigns/:id/moderate} & Duyệt, yêu cầu bổ sung, từ chối, tạm dừng, kết thúc (quản trị viên) \\
+    PATCH & \path{/campaigns/:id/moderate} & Duyệt, yêu cầu bổ sung, từ chối, thu hồi duyệt, tạm dừng, tiếp tục, kết thúc, đình chỉ kèm mã quy tắc (quản trị viên) \\
     \hline
     GET\newline PUT & \path{/campaigns/:id/payout-account} & Tài khoản nhận giải ngân (chủ dự án; đổi tài khoản cần OTP) \\
     \hline
@@ -152,6 +154,8 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
     GET & \path{/campaigns/:id/progress}, \path{/campaigns/:id/stats} & Tiến độ và điểm minh bạch (công khai); số liệu (chủ dự án, quản trị viên) \\
     \hline
     POST & \path{/donations} & Tạo cam kết ủng hộ với khóa idempotency \\
+    \hline
+    PATCH\newline POST & \path{/donations/:id}, \path{/donations/:id/cancel} & Đổi số tiền hoặc rút cam kết khi chiến dịch còn gây quỹ, trừ khóa 24 giờ cuối \\
     \hline
     POST & \path{/donations/:id/sepay-checkout}, \path{/donations/:id/sepay-sync} & Tạo phiên thanh toán QR; đối soát với SePay khi lỡ IPN \\
     \hline
@@ -167,11 +171,19 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
     \hline
     GET & \path{/admin/overview}, \path{/admin/risks}, \path{/admin/audit-logs} & Tổng quan, cảnh báo rủi ro, nhật ký kiểm toán (quản trị viên) \\
     \hline
+    PATCH & \path{/admin/users/:id/status} & Khóa hoặc mở tài khoản; khóa thì tạm dừng các chiến dịch đang gây quỹ của người đó (quản trị viên) \\
+    \hline
+    POST\newline PATCH & \path{/organizations/:id/bank-change}, \path{/admin/organizations/bank-changes/:changeId} & Người đại diện gửi yêu cầu đổi tài khoản nhận tiền (cần OTP); quản trị viên duyệt (cần OTP) hoặc từ chối \\
+    \hline
+    PATCH & \path{/admin/organizations/:id/representative} & Đổi người đại diện tổ chức (quản trị viên) \\
+    \hline
     GET\newline POST & \path{/admin/backup/export}, \path{/admin/backup/restore} & Sao lưu và khôi phục dữ liệu (quản trị viên, cần OTP) \\
     \hline
     POST & \path{/ai/recommend}, \path{/ai/estimate}, \path{/ai/events} & Gợi ý dự án; ước lượng khi soạn hồ sơ; ghi hành vi khi đã đồng ý \\
     \hline
     GET & \path{/campaigns/:id/prediction} & Dự đoán khả năng thành công (chủ dự án, quản trị viên) \\
+    \hline
+    POST & \path{/support/chat} & Trợ lý hỏi đáp, backend chuyển câu hỏi tới Gemini API (giới hạn tần suất) \\
     \hline
 \end{longtable}
 \endgroup
@@ -193,7 +205,7 @@ docker compose -f infra/compose.yaml exec backend npm run seed
 # Truy cap: http://localhost:8080  (API: http://localhost:8080/api/v1)
 \end{lstlisting}
 
-Các biến môi trường quan trọng: \path{JWT_ACCESS_SECRET}, \path{JWT_REFRESH_SECRET} (khóa ký token); \path{SEPAY_ENV}, \path{SEPAY_MERCHANT_ID}, \path{SEPAY_SECRET_KEY} (cổng thanh toán, để trống thì tắt); \path{SMTP_HOST} (để trống thì email chỉ ghi log); \path{GOOGLE_CLIENT_ID} (để trống thì ẩn đăng nhập Google); \path{STORAGE_DRIVER} (\texttt{local} hoặc \texttt{s3}); \path{AI_SERVICE_URL}, \path{AI_API_KEY}. Khai báo URL IPN \path{https://<tên miền>/api/v1/payments/sepay/ipn} trên trang quản lý của SePay.
+Các biến môi trường quan trọng: \path{JWT_ACCESS_SECRET}, \path{JWT_REFRESH_SECRET} (khóa ký token); \path{SEPAY_ENV}, \path{SEPAY_MERCHANT_ID}, \path{SEPAY_SECRET_KEY} (cổng thanh toán, để trống thì tắt); \path{SMTP_HOST} (để trống thì email chỉ ghi log); \path{GOOGLE_CLIENT_ID} (để trống thì ẩn đăng nhập Google); \path{STORAGE_DRIVER} (\texttt{local} hoặc \texttt{s3}); \path{AI_SERVICE_URL}, \path{AI_API_KEY}; \path{CHATBOT_API_KEY} (khóa Gemini API, để trống thì tắt trợ lý hỏi đáp). Khai báo URL IPN \path{https://<tên miền>/api/v1/payments/sepay/ipn} trên trang quản lý của SePay.
 
 \begin{lstlisting}[style=customcode, language=bash, caption={Chạy kiểm thử}, label={lst:test}]
 npm run check                              # typecheck + lint + unit test backend, frontend

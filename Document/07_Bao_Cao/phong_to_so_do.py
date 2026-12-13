@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 
 # Khổ hiển thị trong báo cáo (pt): doc = \hinh (rộng \textwidth, cao 0.8\textheight);
 # ngang = \hinhngang (rộng \textheight, cao 0.86\textwidth)
-KHUNG = {"doc": (440.0, 590.0), "ngang": (658.0, 405.0)}
+KHUNG = {"doc": (439.0, 592.0), "ngang": (658.0, 395.0)}
 DEFAULT_FONT = 11.0
 MARGIN = 6.0  # khoảng hở tối thiểu giữa hai hình (đơn vị draw.io)
 CHAR_W = 0.46  # bề rộng trung bình một ký tự Times New Roman, theo em

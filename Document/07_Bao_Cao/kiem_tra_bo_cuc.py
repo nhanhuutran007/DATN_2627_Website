@@ -78,7 +78,7 @@ def main() -> None:
         body_lines = [l for l in lines if abs(l["size"] - BODY_SIZE) < 0.6]
 
         # 1) Trang ít nội dung
-        if fill < 0.35:
+        if fill < 0.5:  # mọi trang phải lấp ít nhất 50% vùng chữ
             kind = "cuối chương" if chapter_end else "GIỮA chương"
             issues.append((i, label, f"trang chỉ lấp {fill:.0%} ({len(body_lines)} dòng thân bài, {kind})"))
 

@@ -8,7 +8,7 @@ Chương này trình bày kết quả hiện thực hệ thống theo thiết k�
 
 Hệ thống được phát triển trên Windows 11, mã nguồn quản lý bằng Git và GitHub trên một nhánh chính, mỗi commit theo quy ước \texttt{type(scope): mô tả}. Môi trường chạy thống nhất bằng Docker Compose gồm bảy dịch vụ (Bảng~\ref{tab:compose}). Mô hình AI được huấn luyện trên Google Colab bằng một notebook duy nhất, tải dữ liệu từ Kaggle và các nguồn công khai.
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Các dịch vụ trong Docker Compose}
@@ -36,9 +36,9 @@ Hệ thống được phát triển trên Windows 11, mã nguồn quản lý b�
 
 \subsubsection{Quy mô sản phẩm}
 
-Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 03/12/2026.
+Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 13/12/2026.
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Quy mô sản phẩm}
@@ -49,13 +49,13 @@ Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 03/1
         \hline
         Module nghiệp vụ của backend & 20 \\
         \hline
-        Endpoint REST (khai báo trong controller) & khoảng 185 \\
+        Endpoint REST (khai báo trong controller) & khoảng 197 \\
         \hline
-        Trang giao diện (route Next.js) & 29 \\
+        Trang giao diện (route Next.js) & 30 \\
         \hline
-        Bảng cơ sở dữ liệu / khóa ngoại & 36 / 55 \\
+        Bảng cơ sở dữ liệu / khóa ngoại & 38 / 59 \\
         \hline
-        Tệp migration (có hàm hoàn tác) & 58 \\
+        Tệp migration (có hàm hoàn tác) & 68 \\
         \hline
         Tác vụ định kỳ & 8 \\
         \hline
@@ -79,31 +79,31 @@ Các ảnh giao diện trong mục này được chụp trên bản chạy bằn
 
 \hinhchup{ui-chi-tiet-du-an.jpg}{Giao diện trang chi tiết dự án}{fig:ui_chi_tiet}
 
-\textbf{Trang ủng hộ} là trang riêng toàn màn hình: người ủng hộ chọn số tiền, mức quà (khai thông tin người nhận nếu quà cần giao), lời động viên và tùy chọn ẩn danh (mặc định bật). Lúc này hệ thống chỉ ghi nhận cam kết. Khi chiến dịch đạt mục tiêu, người ủng hộ nhận email và thông báo kèm mã QR SePay để chuyển khoản; trang biên nhận hiển thị trạng thái cam kết, thanh toán và mã giao dịch (Hình~\ref{fig:ui_ung_ho}, Hình~\ref{fig:ui_thanh_toan}). \textbf{Trang của tôi} tổng hợp số tiền đã ủng hộ, các dự án đã ủng hộ, đang theo dõi và các chiến dịch của chính người dùng.
+\textbf{Trang ủng hộ} là trang riêng toàn màn hình: người ủng hộ chọn số tiền, mức quà (khai thông tin người nhận nếu quà cần giao), lời động viên và tùy chọn ẩn danh (mặc định bật), còn khung tóm tắt bên phải hiển thị tiến độ dự án, tổng cam kết và lời nhắc rằng chưa có khoản nào bị trừ. Lúc này hệ thống chỉ ghi nhận cam kết. Khi chiến dịch đạt mục tiêu, người ủng hộ nhận email và thông báo kèm mã QR SePay để chuyển khoản; trang biên nhận hiển thị trạng thái cam kết, thanh toán và mã giao dịch (Hình~\ref{fig:ui_ung_ho}, Hình~\ref{fig:ui_thanh_toan}). \textbf{Trang của tôi} tổng hợp số tiền đã ủng hộ, các dự án đã ủng hộ, đang theo dõi và các chiến dịch của chính người dùng.
 
 \hinhchup{ui-ung-ho.jpg}{Giao diện trang cam kết ủng hộ}{fig:ui_ung_ho}
 \hinhchup{ui-thanh-toan-qr.png}{Giao diện thanh toán cam kết bằng mã QR SePay}{fig:ui_thanh_toan}
 
 \subsubsection{Phân hệ chủ dự án}
 
-\textbf{Trình tạo chiến dịch} toàn màn hình gồm 8 bước, lưu nháp tự động, cho phép chọn gây quỹ cho dự án của mình hoặc cho một tổ chức đã xác minh. Ở bước mục tiêu, panel gợi ý của AI ước lượng khả năng thành công và đề xuất mức mục tiêu, thời hạn hợp lý; ô ngày kết thúc nhắc dự trù thời gian chờ duyệt (Hình~\ref{fig:ui_tao_chien_dich}).
+\textbf{Trình tạo chiến dịch} toàn màn hình gồm 8 bước, lưu nháp tự động, cho phép chọn gây quỹ cho dự án của mình hoặc cho một tổ chức đã xác minh. Ở bước mục tiêu, panel gợi ý của AI ước lượng khả năng thành công và đề xuất mức mục tiêu, thời hạn hợp lý; thời hạn gây quỹ 7--60 ngày được tính từ lúc phát hành nên không cần dự trù thời gian chờ duyệt. Lần gửi duyệt đầu tiên, người tạo phải hoàn tất bước xác minh gồm họ tên pháp lý, số điện thoại và đồng ý điều khoản (Hình~\ref{fig:ui_tao_chien_dich}).
 
 \hinhchup{ui-tao-chien-dich.png}{Giao diện trình tạo chiến dịch}{fig:ui_tao_chien_dich}
 
-Sau khi được duyệt, chủ dự án bấm \textbf{Phát hành} để chiến dịch bắt đầu gây quỹ, có thể chọn lại ngày kết thúc. Bảng điều khiển hiển thị lượt xem thật (chống đếm trùng trong 30 phút), tỷ lệ chuyển đổi, số người theo dõi, biểu đồ số tiền và lượt xem theo ngày, cùng thẻ dự đoán khả năng thành công kèm các yếu tố cộng/trừ điểm (Hình~\ref{fig:ui_so_lieu}). Chủ dự án quản lý mức quà, đăng bài cập nhật và báo cáo chi tiêu theo mốc kèm ảnh chứng từ (Hình~\ref{fig:ui_tien_do}).
+Sau khi được duyệt, chủ dự án bấm \textbf{Phát hành} để chiến dịch bắt đầu gây quỹ, có thể chọn lại ngày kết thúc nếu ngày cũ không còn nằm trong khoảng 7--60 ngày. Mỗi người tạo có trang hồ sơ công khai liệt kê các dự án đã phát hành, số dự án thành công và các huy hiệu được tự tính theo ngưỡng rõ ràng, chẳng hạn người tạo nhiều dự án (từ hai dự án), người tạo đã gây quỹ thành công, cập nhật đều đặn, người ủng hộ tích cực (từ mười dự án) và đại diện tổ chức đã xác minh. Bảng điều khiển hiển thị lượt xem thật (chống đếm trùng trong 30 phút), tỷ lệ chuyển đổi, số người theo dõi, biểu đồ số tiền và lượt xem theo ngày, cùng thẻ dự đoán khả năng thành công kèm các yếu tố cộng/trừ điểm (Hình~\ref{fig:ui_so_lieu}). Chủ dự án quản lý mức quà, đăng bài cập nhật và báo cáo chi tiêu theo mốc kèm ảnh chứng từ (Hình~\ref{fig:ui_tien_do}).
 
 \hinhchup{ui-so-lieu-du-doan.png}{Bảng số liệu và thẻ dự đoán khả năng thành công của chủ dự án}{fig:ui_so_lieu}
 \hinhchup{ui-quan-ly-tien-do.png}{Giao diện báo cáo tiến độ và chi tiêu kèm chứng từ}{fig:ui_tien_do}
 
 \subsubsection{Phân hệ tổ chức thụ hưởng}
 
-Tổ chức đăng ký hồ sơ (tên, loại hình, số giấy phép, ảnh giấy phép, sứ mệnh, liên hệ) và theo dõi trạng thái xét duyệt. Tổ chức đã xác minh có trang công khai với sứ mệnh, thông tin pháp lý, số tiền đã huy động tính từ giao dịch đã xác nhận, các chiến dịch gây quỹ cho tổ chức và đội ngũ cộng tác viên. Người đại diện mời cộng tác viên bằng email và gán từng quyền: sửa hồ sơ, đăng cập nhật, báo cáo tiến độ, quản lý mức quà (Hình~\ref{fig:ui_to_chuc}).
+Tổ chức đăng ký hồ sơ (tên, loại hình, số giấy phép, ảnh giấy phép, sứ mệnh, liên hệ) và theo dõi trạng thái xét duyệt. Tổ chức đã xác minh có trang công khai với sứ mệnh, thông tin pháp lý, số tiền đã huy động tính từ giao dịch đã xác nhận, các chiến dịch gây quỹ cho tổ chức và đội ngũ cộng tác viên. Người đại diện mời cộng tác viên bằng email và gán từng quyền: sửa hồ sơ, đăng cập nhật, báo cáo tiến độ, quản lý mức quà, tạo chiến dịch cho tổ chức (Hình~\ref{fig:ui_to_chuc}). Khi cần đổi tài khoản nhận tiền, người đại diện gửi yêu cầu kèm OTP và văn bản đề nghị; trang quản lý tổ chức hiển thị trạng thái yêu cầu và cho phép hủy khi nhập nhầm.
 
 \hinhchup{ui-trang-to-chuc.jpg}{Giao diện trang tổ chức thụ hưởng}{fig:ui_to_chuc}
 
 \subsubsection{Phân hệ quản trị}
 
-Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia ba nhóm trên thanh điều hướng, kèm số việc đang chờ ở từng mục: tổng quan; nhóm kiểm duyệt (duyệt chiến dịch, xác minh tổ chức, cảnh báo rủi ro, báo cáo và bình luận); nhóm tài chính (giao dịch, hoàn tiền và giải ngân, đối soát); nhóm hệ thống (người dùng, cài đặt gồm lĩnh vực, email, liên hệ hỗ trợ, sao lưu; nhật ký thao tác). Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động theo từng bước, điểm rủi ro, nhãn ``Quá 48 giờ'' khi quá hạn cam kết phản hồi, và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}). Cảnh báo rủi ro được xếp theo điểm, kèm lý do và nguồn chấm là kết hợp luật với mô hình hoặc chỉ luật (Hình~\ref{fig:ui_admin_rui_ro}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền, đổi vai trò, sao lưu và khôi phục đều yêu cầu OTP và được ghi nhật ký kiểm toán; nhật ký chỉ được ghi thêm, không thể sửa hay xóa (Hình~\ref{fig:ui_admin_nhat_ky}).
+Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia ba nhóm trên thanh điều hướng, kèm số việc đang chờ ở từng mục: tổng quan; nhóm kiểm duyệt (duyệt chiến dịch, xác minh tổ chức, cảnh báo rủi ro, báo cáo và bình luận); nhóm tài chính (giao dịch, hoàn tiền và giải ngân, đối soát); nhóm hệ thống (người dùng, cài đặt gồm lĩnh vực, email, liên hệ hỗ trợ, sao lưu; nhật ký thao tác). Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động theo từng bước, điểm rủi ro, nhãn ``Quá 48 giờ'' khi quá hạn cam kết phản hồi, và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}). Hộp quyết định buộc chọn mã quy tắc khi từ chối hoặc đình chỉ và ghi chú từ 10 ký tự; với chiến dịch đang gây quỹ, quản trị viên có thêm các thao tác tạm dừng, kết thúc sớm và đình chỉ, còn chiến dịch đã duyệt chưa phát hành có thao tác thu hồi duyệt. Khóa một tài khoản từ mục người dùng sẽ tạm dừng ngay các chiến dịch đang gây quỹ của người đó, và nếu người đó đại diện tổ chức thì tổ chức cũng bị tạm ngưng. Cảnh báo rủi ro được xếp theo điểm, kèm lý do và nguồn chấm là kết hợp luật với mô hình hoặc chỉ luật (Hình~\ref{fig:ui_admin_rui_ro}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền, đổi vai trò, sao lưu và khôi phục đều yêu cầu OTP và được ghi nhật ký kiểm toán; nhật ký chỉ được ghi thêm, không thể sửa hay xóa (Hình~\ref{fig:ui_admin_nhat_ky}).
 
 \hinhchup{ui-admin-tong-quan.png}{Giao diện tổng quan quản trị}{fig:ui_admin_tong_quan}
 \hinhchup{ui-admin-xet-duyet.png}{Giao diện xét duyệt chiến dịch kèm kết quả sàng lọc tự động}{fig:ui_admin_duyet}
@@ -123,7 +123,7 @@ Bên cạnh đó, việc chuyển một khoản ủng hộ sang trạng thái th
 
 Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình được huấn luyện trên dữ liệu công khai có nhãn thật (Bảng~\ref{tab:du_lieu_ai}). Ngoài ra, nhóm thu thập thêm số liệu chiến dịch từ hai nền tảng gây quỹ Việt Nam là GiveNow và Comicola; bộ dữ liệu này không dùng để huấn luyện mà chỉ để kiểm tra mô hình trong bối cảnh Việt Nam. Bản sao các bộ dữ liệu gốc (khoảng 7,5 GB) cùng nguồn, giấy phép và mã băm SHA-256 được lưu kèm mã nguồn để phục vụ kiểm chứng, nhưng không đưa lên kho Git.
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Các bộ dữ liệu dùng để huấn luyện}
@@ -151,7 +151,7 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
 
 \textbf{So sánh cấu hình.} Năm cấu hình được so trên \emph{cùng một tập kiểm tra} (Bảng~\ref{tab:so_sanh_cau_hinh}). Cấu hình được chọn theo ROC-AUC trên tập kiểm định, không nhìn vào tập kiểm tra, nên số liệu kiểm tra không bị lạc quan hóa.
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{So sánh các cấu hình mô hình dự đoán thành công}
@@ -183,7 +183,7 @@ Hình~\ref{fig:ai_success_diag} gồm ba biểu đồ chẩn đoán của mô h�
 
 \textbf{Mức quan trọng của đặc trưng.} Theo mức giảm ROC-AUC khi hoán vị (Bảng~\ref{tab:hoan_vi}), số dự án chủ dự án từng phát hành là yếu tố quan trọng nhất, tiếp theo là lĩnh vực, mục tiêu và thời hạn; tháng phát hành gần như không ảnh hưởng. Chiều ảnh hưởng phù hợp với các nghiên cứu trước \citep{mollick2014dynamics}: mục tiêu càng cao và thời hạn càng dài thì khả năng thành công càng giảm.
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Mức quan trọng hoán vị của các đặc trưng}
@@ -219,7 +219,7 @@ Hình~\ref{fig:ai_success_diag} gồm ba biểu đồ chẩn đoán của mô h�
 
 Mỗi chiến dịch đã kết thúc được chấm bằng đúng mô hình đang chạy trong hệ thống, với đặc trưng được dựng như backend gửi sang dịch vụ AI: lĩnh vực của nguồn được đổi sang tên lĩnh vực tương ứng trên Góp Mầm, thứ tự chiến dịch của chủ dự án được đếm theo ngày đăng của cùng đơn vị tổ chức. Nhãn ``đạt'' là số đã nhận không nhỏ hơn mục tiêu. API của cả hai nền tảng không trả ngày kết thúc của chiến dịch đã đóng, nên thời hạn gây quỹ được giả định là 30 ngày, rồi thử lại với 45 và 60 ngày để xem kết luận có phụ thuộc vào giả định này hay không. Bảng~\ref{tab:kiem_tra_vn} tóm tắt kết quả với giả định 30 ngày.
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Đánh giá mô hình dự đoán trên dữ liệu hai nền tảng Việt Nam}
@@ -267,7 +267,7 @@ Số liệu ở Bảng~\ref{tab:kiem_tra_vn} được đo trước khi có mô h
 
 Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.432 giao dịch đầu và kiểm tra trên 118.108 giao dịch cuối của IEEE-CIS, với năm đặc trưng có thể tính được trên nền tảng: số giao dịch của tài khoản trong một giờ, số lần thanh toán thất bại, tổng số giao dịch, độ lệch số tiền (z-score) và số ngày tuổi của tài khoản. Kết quả ở Bảng~\ref{tab:ket_qua_gian_lan}.
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Kết quả mô hình phát hiện gian lận trên tập kiểm tra}
@@ -297,7 +297,7 @@ Mô hình phát hiện gian lận chỉ có tác dụng khi chiến dịch đã 
 
 Cách dùng mô hình được quy định trước khi huấn luyện. Chiến dịch nằm trong nhóm rủi ro nhất sẽ được nâng lên mức cảnh báo Vừa để quản trị viên xem kỹ, nhưng mô hình không bao giờ tự đưa lên mức Cao. Dữ liệu được chia theo thời gian thành tập huấn luyện, tập kiểm định và tập kiểm tra. Ngưỡng gắn cờ được chọn trên tập kiểm định, trong hai mức 1\% và 2\% chiến dịch rủi ro nhất. Mô hình chỉ được đưa vào hệ thống khi nhóm bị gắn cờ trên tập kiểm tra có tỷ lệ bị đình chỉ cao gấp ít nhất ba lần mặt bằng chung. Mức ba lần được chọn vì với nhãn hiếm như vậy, thấp hơn mức này thì gần như mọi cảnh báo đều là báo nhầm và quản trị viên sẽ mất lòng tin vào danh sách cảnh báo. Kết quả ở Bảng~\ref{tab:ket_qua_rui_ro_duyet}.
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Kết quả thử nghiệm mô hình rủi ro lúc duyệt}
@@ -327,7 +327,7 @@ Phân tích mức quan trọng cho thấy tín hiệu gần như chỉ đến t�
 
 Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 người quyên góp trên DonorsChoose, dự đoán lĩnh vực của lượt quyên góp kế tiếp trong sáu lĩnh vực, dữ liệu chia theo thời gian 80/20 (Bảng~\ref{tab:ket_qua_goi_y}).
 
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Kết quả đánh giá gợi ý theo lĩnh vực}
@@ -351,7 +351,7 @@ Kết quả cho thấy cá nhân hóa theo lĩnh vực chỉ ngang với mốc `
 
 \subsection{Kiểm thử phân quyền và bảo mật}
 
-Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn vai trò (khách, người dùng, chủ dự án, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Qua đợt kiểm thử, API thay đổi trạng thái chiến dịch được bổ sung kiểm tra vai trò quản trị viên để người dùng thường nhận 403 thay vì lỗi kiểm tra dữ liệu. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD nhúng vào trang được thoát ký tự \texttt{<} để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối với mã 401; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm sau 5 lần đăng nhập sai.
+Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn nhóm người dùng (khách, người dùng thường, chủ dự án đã xác minh người tạo, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Qua đợt kiểm thử, API thay đổi trạng thái chiến dịch được bổ sung kiểm tra vai trò quản trị viên để người dùng thường nhận 403 thay vì lỗi kiểm tra dữ liệu. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD nhúng vào trang được thoát ký tự \texttt{<} để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối với mã 401; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm sau 5 lần đăng nhập sai.
 
 \subsection{Triển khai}
 
@@ -363,9 +363,7 @@ Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up}; m
 
 Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~\ref{fig:kt03}, Bảng~\ref{tab:aws}). Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task theo CPU trung bình (60\%) và số yêu cầu mỗi task; bộ cân bằng tải chọn task đang xử lý ít yêu cầu nhất; khi triển khai bản mới, task lỗi được tự động quay về bản cũ.
 
-\hinhngang{KT03_TrienKhai.png}{Mô hình triển khai bằng Docker Compose và trên AWS}{fig:kt03}
-
-\begin{table}[!htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Tài nguyên AWS được tạo bằng Terraform}
@@ -391,7 +389,10 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
     \end{tabularx}
 \end{table}
 
-Hệ thống đã được triển khai thử thành công: hai task frontend và hai task backend ở trạng thái khỏe trên hai vùng sẵn sàng, tên miền chạy qua HTTPS, các luồng đăng nhập, dự đoán AI, gợi ý, chấm điểm gian lận, tổ chức và thanh toán SePay hoạt động. Để tiết kiệm chi phí, hạ tầng được hủy sau khi kiểm thử (giữ lại kho image) và có thể dựng lại bằng Terraform khi cần trình diễn.
+\hinhngang{KT03_TrienKhai.png}{Mô hình triển khai bằng Docker Compose và trên AWS}{fig:kt03}
+\clearpage
+
+Hệ thống đã được triển khai thử thành công: hai task frontend và hai task backend khỏe trên hai vùng sẵn sàng, tên miền chạy qua HTTPS, các luồng đăng nhập, dự đoán AI, gợi ý, chấm điểm gian lận, tổ chức và thanh toán SePay hoạt động. Hạ tầng được hủy sau kiểm thử để tiết kiệm chi phí và dựng lại được bằng Terraform.
 
 \subsection{Đánh giá mức độ đáp ứng mục tiêu}
 
@@ -414,11 +415,11 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \endfoot
     1 & Cổng khám phá, tìm kiếm, theo dõi, ủng hộ & Trang chủ, khám phá, tìm kiếm có lọc ở máy chủ, chi tiết dự án, theo dõi, chia sẻ, bình luận, lời động viên & Hoàn thành \\
     \hline
-    2 & Không gian chủ dự án và tổ chức & Trình tạo 8 bước, phát hành, số liệu, mức quà, bài cập nhật, tiến độ kèm chứng từ; xác minh tổ chức, cộng tác viên & Hoàn thành \\
+    2 & Không gian chủ dự án và tổ chức & Xác minh người tạo, trình tạo 8 bước, phát hành, hồ sơ người tạo, số liệu, mức quà, bài cập nhật, tiến độ kèm chứng từ; xác minh tổ chức, cộng tác viên, đổi tài khoản nhận tiền có duyệt & Hoàn thành \\
     \hline
     3 & Ủng hộ tất cả hoặc không với cổng thật & Cam kết, tất toán, QR SePay, IPN xác thực, đối soát, hoàn tiền, giải ngân một lần; đã thử với tiền thật & Hoàn thành \\
     \hline
-    4 & Trang quản trị nền tảng & 11 mục, sàng lọc tự động, cảnh báo rủi ro, nhật ký thao tác, sao lưu và khôi phục, cấu hình email & Hoàn thành \\
+    4 & Trang quản trị nền tảng & 11 mục, sàng lọc tự động, thu hồi duyệt, tạm dừng và đình chỉ kèm mã quy tắc, cảnh báo rủi ro, nhật ký thao tác, sao lưu và khôi phục, cấu hình email & Hoàn thành \\
     \hline
     5 & Ba mô-đun AI có giải thích, dự phòng & Dự đoán ROC-AUC 0,856; gian lận 0,718; gợi ý Hit@2 0,722; đều có giải thích, phiên bản, dự phòng & Hoàn thành \\
     \hline
@@ -427,4 +428,4 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
 \end{longtable}
 \endgroup
 
-Nhìn chung, các chức năng đề ra đều đã hiện thực và chạy được trên Docker lẫn AWS. Hạn chế chính là mô-đun gợi ý mới ngang mốc ``phổ biến nhất'' vì dữ liệu huấn luyện chỉ phản ánh lĩnh vực, chưa có hành vi người dùng thật; đây là cơ sở cho hướng phát triển ở Chương~5.
+Nhìn chung, các chức năng đề ra đều chạy được trên Docker lẫn AWS. Hạn chế chính là mô-đun gợi ý mới ngang mốc ``phổ biến nhất'' vì dữ liệu huấn luyện chưa có hành vi người dùng thật, là cơ sở cho hướng phát triển ở Chương~5.

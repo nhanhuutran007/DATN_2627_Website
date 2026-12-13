@@ -36,16 +36,20 @@ Về trí tuệ nhân tạo, đề tài phát triển ba mô-đun gồm gợi ý
 
 Phạm vi của đề tài được xác định như Bảng~\ref{tab:pham_vi}.
 
-\begin{table}[!htbp]
-    \centering
-    \small
+\begingroup
+\small
+\begin{longtable}{|L{7.0cm}|L{7.0cm}|}
     \caption{Phạm vi của đề tài}
-    \label{tab:pham_vi}
-    \begin{tabularx}{\textwidth}{|Y|Y|}
-        \hline
-        \multicolumn{1}{|c|}{\textbf{Trong phạm vi}} & \multicolumn{1}{c|}{\textbf{Ngoài phạm vi}} \\
-        \hline
-        Website responsive trên máy tính và điện thoại, giao diện tiếng Việt, tiền tệ VND & Ứng dụng di động native, đa ngôn ngữ, đa tiền tệ \\
+    \label{tab:pham_vi} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Trong phạm vi}} & \multicolumn{1}{c|}{\textbf{Ngoài phạm vi}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Trong phạm vi}} & \multicolumn{1}{c|}{\textbf{Ngoài phạm vi}} \\
+    \hline
+    \endhead
+    Website responsive trên máy tính và điện thoại, giao diện tiếng Việt và tiếng Anh, tiền tệ VND & Ứng dụng di động native, đa tiền tệ, dịch tự động nội dung do người dùng viết \\
         \hline
         Toàn bộ vòng đời chiến dịch, từ bản nháp đến kết thúc & Đầu tư cổ phần (equity crowdfunding), cho vay ngang hàng \\
         \hline
@@ -53,14 +57,14 @@ Phạm vi của đề tài được xác định như Bảng~\ref{tab:pham_vi}.
         \hline
         Giải ngân một lần và hoàn tiền do quản trị viên thực hiện, ghi mã chuyển khoản thật & Ký quỹ, giải ngân tự động theo từng mốc \\
         \hline
-        Xác minh tổ chức bằng giấy phép do quản trị viên đối chiếu & eKYC, tra cứu tự động cơ sở dữ liệu đăng ký của cơ quan nhà nước \\
+        Xác minh người tạo bằng email, họ tên pháp lý và số điện thoại; xác minh tổ chức bằng giấy phép do quản trị viên đối chiếu & eKYC, tra cứu tự động cơ sở dữ liệu đăng ký của cơ quan nhà nước \\
         \hline
         Ba mô-đun AI hỗ trợ ra quyết định, kiểm duyệt có con người tham gia & AI tự động khóa tài khoản, từ chối hồ sơ hoặc xóa nội dung \\
         \hline
-    \end{tabularx}
-\end{table}
+\end{longtable}
+\endgroup
 
-Hệ thống phục vụ bốn nhóm người dùng: khách truy cập, người ủng hộ, chủ dự án (cá nhân hoặc người đại diện tổ chức) và quản trị viên. Một tài khoản có thể đồng thời ủng hộ dự án khác và làm chủ dự án của mình.
+Hệ thống phục vụ bốn nhóm người dùng: khách truy cập, người ủng hộ, chủ dự án (cá nhân hoặc người đại diện tổ chức) và quản trị viên. Về phân quyền, hệ thống chỉ có hai vai trò là người dùng và quản trị viên: một tài khoản người dùng có thể đồng thời ủng hộ dự án khác và làm chủ dự án của mình, với điều kiện đã hoàn tất bước xác minh người tạo trước lần gửi duyệt đầu tiên.
 
 \subsection{Phương pháp nghiên cứu}
 
@@ -89,3 +93,5 @@ Về đóng góp cụ thể, đề tài có ba điểm đáng chú ý. Thứ nh�
 \subsubsection{Bố cục báo cáo}
 
 Ngoài phần mở đầu, tài liệu tham khảo và phụ lục, báo cáo gồm năm chương. Chương 1 giới thiệu đề tài, gồm lý do chọn đề tài, mục tiêu, đối tượng, phạm vi và phương pháp nghiên cứu. Chương 2 trình bày cơ sở lý thuyết về mô hình gây quỹ cộng đồng, công nghệ xây dựng hệ thống web, bảo mật ứng dụng, các phương pháp học máy và thước đo đánh giá, cùng các nghiên cứu và nền tảng liên quan. Chương 3 phân tích và thiết kế hệ thống, bao gồm tác nhân, yêu cầu, use case, quy trình nghiệp vụ, kiến trúc, cơ sở dữ liệu, thiết kế các mô-đun AI, bảo mật và giao diện người dùng cho từng nhóm tác nhân. Chương 4 trình bày kết quả triển khai, kiểm thử và đánh giá, gồm các chức năng và giao diện đã xây dựng, kết quả huấn luyện mô hình AI, kiểm thử và triển khai. Chương 5 kết luận, nêu các kết quả đạt được, hạn chế và hướng phát triển của đề tài.
+
+Phần phụ lục bổ sung những chi tiết kỹ thuật không đưa vào thân bài để giữ mạch trình bày. Phụ lục trích ba đoạn mã tiêu biểu: xử lý thông báo thanh toán IPN của SePay, khóa tác vụ định kỳ khi chạy nhiều bản backend, và cách tính các yếu tố ảnh hưởng tới dự đoán của từng chiến dịch. Tiếp theo là danh sách các API chính của backend, hướng dẫn cài đặt, chạy kiểm thử và triển khai hệ thống, danh mục các bộ dữ liệu dùng để huấn luyện mô hình, và danh mục tài liệu cùng mã nguồn nộp kèm báo cáo. Các chương được viết theo thứ tự từ vấn đề tới giải pháp: Chương 1 và Chương 2 xác định bài toán và nền tảng lý thuyết, Chương 3 chuyển các yêu cầu thành thiết kế cụ thể, Chương 4 đối chiếu hệ thống đã xây dựng với chính các mục tiêu đặt ra ở Chương 1, còn Chương 5 tổng kết kết quả và hướng làm tiếp.
