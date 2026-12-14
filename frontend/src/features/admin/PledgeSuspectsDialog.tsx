@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type PledgeSuspectSignal } from "@/lib/api/admin";
 import { formatDateTime, formatDay, formatVnd } from "@/lib/format";
 import { riskReasonText } from "@/features/admin/riskReasons";
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
 import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 const SIGNAL_LABEL: Record<PledgeSuspectSignal, string> = {
@@ -38,6 +38,7 @@ type Props = {
  */
 export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onViewUser, onChanged }: Props) {
   const t = useT();
+  const locale = useLocale();
   const ref = useRef<HTMLDialogElement>(null);
   const dialog = useDialog();
   const [data, setData] = useState<PledgeIntegrity | null>(null);
@@ -154,7 +155,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
                 <h3>{t("Dấu hiệu của chiến dịch")}</h3>
                 <ul className="suspect-reasons">
                   {data.reasons.map((reason) => (
-                    <li key={reason.group}>{riskReasonText(reason, t)}</li>
+                    <li key={reason.group}>{riskReasonText(reason, t, locale)}</li>
                   ))}
                 </ul>
               </section>

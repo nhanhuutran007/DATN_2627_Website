@@ -1163,10 +1163,13 @@ export class CampaignsService {
     if (cancelled.length < CANCEL_RISK_MIN_COUNT) return;
     const level = cancelled.length > CANCEL_RISK_MIN_COUNT ? RiskAlertLevel.HIGH : RiskAlertLevel.MEDIUM;
     const score = Math.min(1, cancelled.length / 4);
-    const reasons = cancelled.slice(0, 5).map((c) => ({
+    const listed = cancelled.slice(0, 5);
+    const reasons = listed.map((c) => ({
       group: "owner_cancel",
       label: `Tự hủy "${c.title}"${c.cancelReason ? ` — ${c.cancelReason}` : ""}`,
       weight: 1,
+      // Điểm tăng theo số lần hủy nên các lần hủy được nêu góp phần bằng nhau.
+      contribution: Math.round((score / listed.length) * 10_000) / 10_000,
     }));
     const evidences = { cancelled_campaigns_180d: cancelled.length };
     const existing = await this.riskAlertRepo.findOne({

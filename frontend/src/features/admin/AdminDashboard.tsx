@@ -1893,7 +1893,7 @@ export function AdminDashboard() {
                         <span title={alert.entityId}>
                           {alert.entityType === "campaign" ? t("Mã chiến dịch") : t("Mã tài khoản")} {alert.entityId.slice(0, 8).toUpperCase()}
                         </span>{" "}
-                        {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(RISK_METHOD_TEXT[alert.method])}</p>
+                        {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(RISK_METHOD_TEXT[alert.method])}</p>
                       {renderRiskFindings(alert)}
                       {alert.reasons.map((reason) => reason.images && (
                         <div className="risk-receipts" key={reason.images.current}>

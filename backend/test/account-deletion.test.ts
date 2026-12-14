@@ -225,4 +225,22 @@ describe("Chống lách lệnh cấm khi đăng ký lại", () => {
     equal(await clean.service.flagBannedBankReuse({ id: "new", name: "Bình", email: "b@x.com" }, "123456789"), false);
     equal(clean.alerts.length, 0);
   });
+
+  it("gộp vào cảnh báo đang mở: điểm lên mức Cao và dấu hiệu lách lệnh cấm nhận toàn bộ điểm", async () => {
+    const tomb = { emailHash: "x", wasBanned: true, userId: "old", bankHashes: [hashIdentity("bank", "0071000123")!] };
+    const deps = makeDeps({ tombstones: [tomb] });
+    const open = {
+      score: 0.5,
+      level: RiskAlertLevel.MEDIUM,
+      reasons: [{ group: "owner_cancel", label: "Tự hủy \"A\"", weight: 1, contribution: 0.5 }],
+      evidences: { cancelled_campaigns_180d: 2 },
+    };
+    (deps.service as any).riskAlertRepo.findOne = async () => open;
+    await deps.service.flagBannedBankReuse({ id: "new", name: "Bình", email: "b@x.com" }, "0071000123");
+    const saved = deps.alerts.at(-1);
+    equal(saved.score, 0.9);
+    equal(saved.level, RiskAlertLevel.HIGH);
+    equal(saved.reasons.find((r: any) => r.group === "ban_evasion").contribution, 0.9);
+    equal(saved.reasons.find((r: any) => r.group === "owner_cancel").contribution, 0);
+  });
 });

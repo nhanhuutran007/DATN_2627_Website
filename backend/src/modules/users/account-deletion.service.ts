@@ -19,6 +19,8 @@ export const DELETED_USER_NAME = "Người dùng đã xóa";
 
 /** Chiến dịch còn nghĩa vụ với người ủng hộ: phải kết thúc/hủy trước khi xóa tài khoản. */
 const OPEN_CAMPAIGN_STATUSES = ["pending", "approved", "active", "paused", "success"];
+/** Điểm cảnh báo khi tài khoản dùng số tài khoản ngân hàng của tài khoản đã bị khóa (mức Cao). */
+const BAN_EVASION_SCORE = 0.9;
 /** Khoản ủng hộ chưa tất toán. */
 const OPEN_DONATION_STATUSES = ["pending", "pledged", "awaiting_payment", "charge_failed"];
 /** Hồ sơ tổ chức còn hiệu lực do người này đại diện. */
@@ -261,6 +263,7 @@ export class AccountDeletionService {
         group: "ban_evasion",
         label: `Số tài khoản ngân hàng trùng với tài khoản đã bị khóa vì vi phạm${tombstone ? " (đã xóa)" : ""}`,
         weight: 1,
+        contribution: BAN_EVASION_SCORE,
       },
     ];
     const existing = await this.riskAlertRepo.findOne({
@@ -268,6 +271,16 @@ export class AccountDeletionService {
     });
     if (existing) {
       if (!existing.reasons.some((r) => r.group === "ban_evasion")) existing.reasons = [...existing.reasons, ...reasons];
+      // Mức Cao thì điểm cũng phải ở mức Cao; khi dấu hiệu lách lệnh cấm quyết định điểm thì nó nhận toàn bộ.
+      if (existing.score <= BAN_EVASION_SCORE) {
+        existing.score = BAN_EVASION_SCORE;
+        existing.reasons = existing.reasons.map((r) => ({
+          ...r,
+          contribution: r.group === "ban_evasion" ? BAN_EVASION_SCORE : 0,
+        }));
+      } else {
+        existing.reasons = existing.reasons.map((r) => (r.group === "ban_evasion" ? { ...r, contribution: 0 } : r));
+      }
       existing.level = RiskAlertLevel.HIGH;
       existing.evidences = { ...existing.evidences, banned_bank_match: 1 };
       await this.riskAlertRepo.save(existing);
@@ -278,7 +291,7 @@ export class AccountDeletionService {
           entityId: user.id,
           entityName: user.name || user.email,
           level: RiskAlertLevel.HIGH,
-          score: 0.9,
+          score: BAN_EVASION_SCORE,
           method: RiskMethod.RULE,
           reasons,
           evidences: { banned_bank_match: 1 },
