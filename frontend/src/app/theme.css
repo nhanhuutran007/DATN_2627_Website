@@ -6064,6 +6064,85 @@ button.admin-account {
 .report-status.resolved { color: var(--success); background: var(--success-soft); }
 .report-status.neutral { color: var(--navy); background: var(--soft); }
 
+/* Công thức tính điểm: hiện khi di chuột hoặc tab tới nhãn mức / tên nguyên nhân */
+.risk-tip {
+  position: relative;
+  justify-self: start;
+  outline: none;
+  cursor: help;
+}
+
+.risk-findings .risk-tip > b {
+  text-decoration: underline dotted #98a2b3;
+  text-underline-offset: 3px;
+}
+
+.risk-tip-level .risk-level {
+  min-width: 56px;
+}
+
+.risk-tip:focus-visible > b,
+.risk-tip:focus-visible > .risk-level {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.risk-tip-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  display: none;
+  gap: 4px;
+  width: max-content;
+  max-width: min(460px, 80vw);
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  box-shadow: 0 8px 24px rgb(16 24 40 / 14%);
+  color: var(--text-2);
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  cursor: auto;
+}
+
+.risk-tip:hover > .risk-tip-pop,
+.risk-tip:focus-within > .risk-tip-pop {
+  display: grid;
+}
+
+.risk-tip-pop strong {
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.risk-tip-pop code {
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.risk-tip-calc {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--soft);
+}
+
+.risk-tip-pop em {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-style: normal;
+}
+
 /* Nhãn ngữ cảnh cạnh tên chiến dịch ở trang kiểm duyệt bình luận */
 .comment-flag {
   display: inline-block;

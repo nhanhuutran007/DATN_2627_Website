@@ -105,6 +105,9 @@ export type RiskFinding = {
   strength: "strong" | "medium" | "weak" | "secondary";
   /** Tài khoản cần xem (vd. người có cam kết bị mô hình chấm rủi ro nhất). */
   subject?: { userId: string; name: string };
+  /** Mã luật và điểm của luật, để dựng công thức (`riskFormulas.ts`). */
+  group: string;
+  weight: number;
 };
 
 export const RISK_STRENGTH_LABEL: Record<RiskFinding["strength"], string> = {
@@ -388,6 +391,8 @@ export function riskFindings(
       contribution,
       strength: strengthOf(contribution, alert.score),
       ...(reason.subject ? { subject: reason.subject } : {}),
+      group: reason.group,
+      weight: reason.weight,
     }));
 
   const context: string[] = [];

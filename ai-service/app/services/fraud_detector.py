@@ -57,6 +57,14 @@ TX_FEATURE_PREFIX = "ml_tx_"
 # Phần điểm không gắn được vào nguyên nhân nào đã nêu (xem ``_attach_contributions``).
 RULE_UNLISTED_KEY = "rule_unlisted_contribution"
 MODEL_UNLISTED_KEY = "ml_unlisted_contribution"
+# Các số đi vào công thức điểm cuối, để trang admin thay số vào công thức cho người xem:
+# L = điểm luật nặng nhất, m = điểm mô hình (lớn hơn giữa mô hình giao dịch và mô hình lúc duyệt),
+# m_giao_dịch = p_max ** n, và cờ "đã nâng lên mức Vừa" do mô hình lúc duyệt gắn cờ.
+SCORE_RULE_KEY = "score_rule"
+SCORE_MODEL_KEY = "score_model"
+SCORE_TX_MODEL_KEY = "score_model_transactions"
+SCORE_TX_TOP_KEY = "score_model_top_percentile"
+SCORE_FLOOR_KEY = "score_medium_floor"
 
 
 @dataclass(frozen=True)
@@ -486,6 +494,15 @@ class FraudDetectorService:
         for key, value in unattributed.items():
             if value > 0:
                 evidences[key] = round(value, 6)
+        evidences[SCORE_RULE_KEY] = round(rule_score, 6)
+        if ml_risk is not None:
+            evidences[SCORE_MODEL_KEY] = round(ml_risk, 6)
+        if transaction_risk is not None:
+            evidences[SCORE_TX_MODEL_KEY] = round(transaction_risk, 6)
+        if assessment is not None and assessment.scored is not None:
+            evidences[SCORE_TX_TOP_KEY] = round(assessment.top_percentile, 6)
+        if suspension_flagged and risk_score > before_floor:
+            evidences[SCORE_FLOOR_KEY] = 1.0
         top_ref: str | None = None
         if assessment is not None and assessment.scored is not None:
             evidences[TX_SCORED_KEY] = float(assessment.scored)

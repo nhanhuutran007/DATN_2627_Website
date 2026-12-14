@@ -25,7 +25,8 @@ import { CopyableCode, DonationDetailDialog } from "@/features/admin/DonationDet
 import { AuditLogViewer } from "@/features/admin/AuditLogViewer";
 import { PledgeSuspectsDialog } from "@/features/admin/PledgeSuspectsDialog";
 import { AdminAccountMenu } from "@/features/admin/AdminAccountMenu";
-import { hasPledgeIntegrityReason, RISK_STRENGTH_LABEL, riskFindings } from "@/features/admin/riskReasons";
+import { riskRuleFormula, riskScoreFormula } from "@/features/admin/riskFormulas";
+import { hasPledgeIntegrityReason, RISK_STRENGTH_LABEL, riskFindings, riskReasonText, type RiskFinding } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
 import { AccountKind } from "@/features/admin/AccountKind";
 import {
@@ -1189,6 +1190,58 @@ export function AdminDashboard() {
     );
   };
 
+  /** Khung công thức hiện khi di chuột hoặc tab tới nhãn (`.risk-tip`). */
+  const renderFormulaPopover = (title: string, formula: string, where: string[], lines: string[], footer?: string) => (
+    <span className="risk-tip-pop" role="tooltip">
+      <strong>{title}</strong>
+      <code>{formula}</code>
+      {where.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+      {lines.length > 0 && (
+        <span className="risk-tip-calc">
+          {lines.map((line) => (
+            <code key={line}>{line}</code>
+          ))}
+        </span>
+      )}
+      {footer && <em>{footer}</em>}
+    </span>
+  );
+
+  /** Tên nguyên nhân; di chuột vào thì hiện công thức của luật với số liệu thật. */
+  const renderRuleTitle = (finding: RiskFinding, alert: AdminRiskAlert) => {
+    const formula = riskRuleFormula(finding, alert.evidences, t, locale);
+    if (!formula) return <b>{finding.title}</b>;
+    return (
+      <span className="risk-tip" tabIndex={0}>
+        <b>{finding.title}</b>
+        {renderFormulaPopover(
+          t("Cách tính điểm luật"),
+          formula.formula,
+          [...formula.where, formula.condition],
+          formula.calc ? [formula.calc] : [],
+        )}
+      </span>
+    );
+  };
+
+  /** Nhãn mức rủi ro; di chuột vào thì hiện công thức điểm cuối với số liệu thật. */
+  const renderRiskLevel = (alert: AdminRiskAlert) => {
+    const topRule = alert.reasons
+      .filter((reason) => !reason.group.startsWith("ML_") && reason.weight > 0)
+      .sort((a, b) => b.weight - a.weight)[0];
+    const L = alert.evidences.score_rule;
+    const topTitle = topRule && (typeof L !== "number" || Math.abs(topRule.weight - L) < 1e-4) ? riskReasonText(topRule, t, locale) : null;
+    const formula = riskScoreFormula(alert, topTitle, t, locale);
+    return (
+      <span className="risk-tip risk-tip-level" tabIndex={0}>
+        <span className={`risk-level ${alert.level}`}>{t(RISK_LEVEL_LABEL[alert.level])}</span>
+        {renderFormulaPopover(t("Cách tính điểm rủi ro"), formula.formula, formula.where, formula.calc, formula.thresholds)}
+      </span>
+    );
+  };
+
   // Cảnh báo cũ còn lưu cả luật điểm 0: chỉ hiện luật thực sự kích hoạt, nặng nhất trước
   /** Từng nguyên nhân kèm số liệu chứng minh, xếp theo mức ảnh hưởng tới điểm. */
   const renderRiskFindings = (alert: AdminRiskAlert) => {
@@ -1210,7 +1263,7 @@ export function AdminDashboard() {
                     <small>{t("góp {v1}", { v1: finding.contribution.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}</small>
                   )}
                 </span>
-                <b>{finding.title}</b>
+                {renderRuleTitle(finding, alert)}
                 {finding.detail && <span className="risk-finding-detail">{finding.detail}</span>}
                 {finding.subject && (
                   <span className="risk-finding-detail">
@@ -1880,7 +1933,7 @@ export function AdminDashboard() {
               ) : (
                 risks.map((alert) => (
                   <article key={alert.id}>
-                    <span className={`risk-level ${alert.level}`}>{t(RISK_LEVEL_LABEL[alert.level])}</span>
+                    {renderRiskLevel(alert)}
                     <div>
                       <h3>
                         {alert.entityType === "campaign" ? (

@@ -244,6 +244,26 @@ def test_contributions_add_up_to_the_final_score(tmp_path) -> None:
     assert abs(_total_contribution(response) - response.risk_score) < 1e-5
 
 
+def test_score_inputs_are_stored_for_the_admin_formula(tmp_path) -> None:
+    service = _classifier_service(tmp_path)
+    response = service.score(
+        "CAMPAIGN",
+        "c-formula",
+        {"integrity_backer_count": 8, "new_account_backer_ratio": 1.0},
+        transactions=[
+            ("donor-a", {"new_account_days": 300, "total_payment_count": 5}),
+            ("donor-b", {"new_account_days": 1, "total_payment_count": 1}),
+        ],
+    )
+
+    e = response.evidences
+    # L, m và pₘₐₓ thay vào công thức thì ra đúng điểm cuối
+    assert abs(e["score_rule"] - 0.6) < 1e-6
+    assert abs(e["score_model_transactions"] - e["score_model_top_percentile"] ** 2) < 1e-5
+    expected = max(0.75 * e["score_rule"] + 0.25 * e["score_model"], e["score_rule"])
+    assert abs(expected - response.risk_score) < 1e-5
+
+
 def test_rule_only_score_goes_entirely_to_the_strongest_rule() -> None:
     service = FraudDetectorService(classifier_path="missing.pkl", reference_path="missing.json")
     response = service.score("USER", "u-1", {"contribution_count_1h": 12.0, "amount_z_score": 2.0})
