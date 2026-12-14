@@ -191,6 +191,8 @@ export type AiFraudReason = {
   group: string;
   label: string;
   weight: number;
+  /** Phần điểm rủi ro cuối do nguyên nhân này đóng góp (0 = không cộng vào điểm). */
+  contribution?: number | null;
   /** Tài khoản đứng sau nguyên nhân (vd. người có cam kết bị mô hình chấm rủi ro nhất). */
   subject?: { userId: string; name: string };
 };

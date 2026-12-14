@@ -54,6 +54,9 @@ MODEL_DRIVER_LIMIT = 3
 TX_SCORED_KEY = "ml_transactions_scored"
 TX_FLAGGED_KEY = "ml_transactions_flagged"
 TX_FEATURE_PREFIX = "ml_tx_"
+# Phần điểm không gắn được vào nguyên nhân nào đã nêu (xem ``_attach_contributions``).
+RULE_UNLISTED_KEY = "rule_unlisted_contribution"
+MODEL_UNLISTED_KEY = "ml_unlisted_contribution"
 
 
 @dataclass(frozen=True)
@@ -67,6 +70,42 @@ class _ModelAssessment:
     # Chỉ có khi chấm từng cam kết.
     scored: int | None = None
     flagged: int = 0
+
+
+def _attach_contributions(
+    reasons: list[FraudReason],
+    rule_group: str | None,
+    rule_part: float,
+    model_group: str,
+    model_part: float,
+) -> tuple[list[FraudReason], dict[str, float]]:
+    """Gắn phần điểm đóng góp vào từng nguyên nhân; phần không gắn được trả riêng làm bằng chứng.
+
+    Điểm luật chỉ lấy luật nặng nhất nên các luật khác góp 0. Luật nặng nhất có thể chưa đủ ngưỡng
+    để được nêu, mô hình có thể chưa vào nhóm 10% rủi ro nhất: khi đó phần của chúng nằm trong
+    ``RULE_UNLISTED_KEY`` / ``MODEL_UNLISTED_KEY`` để tổng các phần vẫn bằng điểm cuối.
+    """
+    groups = {reason.group for reason in reasons}
+    updated = [
+        reason.model_copy(
+            update={
+                "contribution": round(
+                    rule_part
+                    if reason.group == rule_group
+                    else model_part
+                    if reason.group == model_group
+                    else 0.0,
+                    6,
+                )
+            }
+        )
+        for reason in reasons
+    ]
+    unattributed = {
+        RULE_UNLISTED_KEY: rule_part if rule_group not in groups else 0.0,
+        MODEL_UNLISTED_KEY: model_part if model_group not in groups else 0.0,
+    }
+    return updated, unattributed
 
 
 def _top_percent_text(percentile: float) -> str:
@@ -366,10 +405,25 @@ class FraudDetectorService:
             and suspension_risk is not None
             and suspension_risk >= alert_percentile
         )
+        before_floor = risk_score
         if suspension_flagged:
             risk_score = max(risk_score, MEDIUM_MIN_SCORE)
 
         risk_score = max(0.0, min(1.0, float(risk_score)))
+        # Chia điểm cuối cho luật và mô hình, đúng theo cách điểm vừa được tính.
+        if ml_risk is None or 0.75 * rule_score + 0.25 * ml_risk < rule_score:
+            rule_part = rule_score
+        else:
+            rule_part = 0.75 * rule_score
+        rule_part = min(rule_part, risk_score)
+        model_part = max(0.0, risk_score - rule_part)
+        if suspension_flagged and risk_score > before_floor:
+            model_group = "ML_SUSPENSION_PATTERN"
+        elif transaction_risk is not None and transaction_risk == ml_risk:
+            model_group = "ML_CLASSIFIER"
+        else:
+            model_group = "ML_SUSPENSION_PATTERN"
+        top_rule = max(rule_results, key=lambda result: result.score, default=None)
         if risk_score >= HIGH_MIN_SCORE:
             level = "HIGH"
         elif risk_score >= MEDIUM_MIN_SCORE:
@@ -415,6 +469,13 @@ class FraudDetectorService:
                 )
             )
         reasons.sort(key=lambda reason: reason.weight, reverse=True)
+        reasons, unattributed = _attach_contributions(
+            reasons,
+            top_rule.group if top_rule is not None and rule_part > 0 else None,
+            rule_part,
+            model_group,
+            model_part,
+        )
         evidences = {
             name: value
             for name, value in features.items()
@@ -422,6 +483,9 @@ class FraudDetectorService:
         }
         if suspension_risk is not None:
             evidences["suspension_risk_percentile"] = round(suspension_risk, 4)
+        for key, value in unattributed.items():
+            if value > 0:
+                evidences[key] = round(value, 6)
         top_ref: str | None = None
         if assessment is not None and assessment.scored is not None:
             evidences[TX_SCORED_KEY] = float(assessment.scored)

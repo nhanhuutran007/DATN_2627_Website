@@ -2,7 +2,7 @@ import { deepEqual, equal, ok } from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
 import { AiService } from "../src/modules/ai/ai.service";
-import { RiskAlertService } from "../src/modules/admin/risk-alert.service";
+import { attributeWholeScore, RiskAlertService } from "../src/modules/admin/risk-alert.service";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { Donation, DonationStatus } from "../src/modules/donations/entities/donation.entity";
 import {
@@ -210,6 +210,23 @@ describe("RiskAlertService", () => {
 
       await service.generateWarnings(user);
       deepEqual(created[0].reasons[0].subject, subject);
+    });
+
+    it("should give the whole score to the strongest clone rule when it outranks the AI score", () => {
+      const result = attributeWholeScore(
+        [
+          { group: "ML_CLASSIFIER", label: "m", weight: 0.95, contribution: 0.24 },
+          { group: "RULE_SAME_BANK_AS_OWNER", label: "b", weight: 1, contribution: 0 },
+        ],
+        { ml_unlisted_contribution: 0.1, total_payment_count: 3 },
+        [{ group: "RULE_SAME_BANK_AS_OWNER", weight: 1 }],
+        1,
+      );
+      deepEqual(
+        result.reasons.map((reason) => reason.contribution),
+        [0, 1],
+      );
+      deepEqual(result.evidences, { total_payment_count: 3 });
     });
 
     it("should use the rule fallback when the AI service is down", async () => {

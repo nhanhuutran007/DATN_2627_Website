@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { riskContributions, riskFindings } from "./riskReasons.ts";
+import { riskContributions, riskFindings, riskReasonText } from "./riskReasons.ts";
 
 const t = (text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? ""));
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.005, `${actual} ≠ ${expected}`);
@@ -35,6 +35,39 @@ test("luật dự phòng của backend: điểm là tổng trọng số", () => 
   const { contributions } = riskContributions([{ group: "frequency", weight: 0.4 }, { group: "payment", weight: 0.35 }], 0.75, "rule");
   near(contributions[0], 0.4);
   near(contributions[1], 0.35);
+});
+
+test("bản tiếng Anh đổi dấu phẩy thập phân trong câu lưu từ server", () => {
+  const en = (text, vars = {}) =>
+    t(text === "Cam kết bất thường nhất thuộc nhóm {n}% giao dịch rủi ro cao nhất" ? "The most unusual pledge is in the riskiest {n}% of transactions" : text, vars);
+  const reason = { group: "ML_CLASSIFIER", label: "Cam kết bất thường nhất thuộc nhóm 0,4% giao dịch rủi ro cao nhất" };
+  assert.equal(riskReasonText(reason, en, "en"), "The most unusual pledge is in the riskiest 0.4% of transactions");
+  assert.equal(riskReasonText(reason, t, "vi"), "Cam kết bất thường nhất thuộc nhóm 0,4% giao dịch rủi ro cao nhất");
+});
+
+test("có phần đóng góp do server ghi sẵn thì dùng luôn, không tính lại", () => {
+  const { findings, context } = riskFindings(
+    {
+      reasons: [
+        { group: "RULE_PLEDGE_BURST", label: "Cam kết dồn dập trong một khoảng thời gian ngắn", weight: 0.47, contribution: 0.35 },
+        { group: "RULE_NEW_ACCOUNT_BACKERS", label: "Phần lớn người cam kết là tài khoản mới tạo", weight: 0.4, contribution: 0 },
+      ],
+      evidences: { ml_unlisted_contribution: 0.2 },
+      entityType: "campaign",
+      score: 0.55,
+      method: "ai",
+    },
+    t,
+    "vi",
+  );
+  assert.deepEqual(
+    findings.map((finding) => [finding.contribution, finding.strength]),
+    [
+      [0.35, "strong"],
+      [0, "secondary"],
+    ],
+  );
+  assert.ok(context.includes("Mô hình học máy góp thêm 0,20 điểm"));
 });
 
 test("mô hình chấm từng cam kết: nêu người ủng hộ, số liệu của chính cam kết đó và mức thường gặp", () => {

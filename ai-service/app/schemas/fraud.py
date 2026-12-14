@@ -29,6 +29,8 @@ class FraudReason(BaseModel):
     group: str
     label: str
     weight: float
+    # Phần điểm rủi ro cuối do nguyên nhân này đóng góp (0 = có tín hiệu nhưng không cộng vào điểm).
+    contribution: float | None = None
 
 
 class FraudResponse(BaseModel):

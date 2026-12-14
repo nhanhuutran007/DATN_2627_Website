@@ -274,6 +274,8 @@ export type RiskReason = {
   images?: { current: string; matched: string };
   /** Tài khoản đứng sau nguyên nhân (vd. cam kết bị mô hình chấm rủi ro nhất). */
   subject?: { userId: string; name: string };
+  /** Phần điểm rủi ro cuối do nguyên nhân này đóng góp (0 = không cộng vào điểm). */
+  contribution?: number;
 };
 
 export type AdminRiskAlert = {

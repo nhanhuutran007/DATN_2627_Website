@@ -213,6 +213,46 @@ def test_many_pledges_lower_the_campaign_model_risk(tmp_path) -> None:
     assert abs(many.risk - many.top_percentile**31) < 1e-9
 
 
+def _total_contribution(response) -> float:
+    listed = sum(reason.contribution or 0.0 for reason in response.reasons)
+    unlisted = response.evidences.get("rule_unlisted_contribution", 0.0) + response.evidences.get(
+        "ml_unlisted_contribution", 0.0
+    )
+    return listed + unlisted
+
+
+def test_contributions_add_up_to_the_final_score(tmp_path) -> None:
+    service = _classifier_service(tmp_path)
+    features = {
+        "integrity_backer_count": 8,
+        "new_account_backer_ratio": 1.0,
+        "amount_z_score": 1.6,
+        "amount_max_median_ratio": 6.0,
+    }
+    response = service.score(
+        "CAMPAIGN",
+        "c-sum",
+        features,
+        transactions=[("donor-b", {"new_account_days": 1, "total_payment_count": 1})],
+    )
+
+    by_group = {reason.group: reason.contribution for reason in response.reasons}
+    # Luật nặng nhất góp 75% điểm của nó, luật số tiền không cộng vào điểm
+    assert abs(by_group["RULE_NEW_ACCOUNT_BACKERS"] - 0.75 * 0.6) < 1e-6
+    assert by_group["RULE_BIG_JUMP"] == 0
+    assert by_group["ML_CLASSIFIER"] > 0
+    assert abs(_total_contribution(response) - response.risk_score) < 1e-5
+
+
+def test_rule_only_score_goes_entirely_to_the_strongest_rule() -> None:
+    service = FraudDetectorService(classifier_path="missing.pkl", reference_path="missing.json")
+    response = service.score("USER", "u-1", {"contribution_count_1h": 12.0, "amount_z_score": 2.0})
+
+    by_group = {reason.group: reason.contribution for reason in response.reasons}
+    assert by_group["RULE_HIGH_VOLUME"] == response.risk_score
+    assert by_group["RULE_BIG_JUMP"] == 0
+
+
 def test_campaign_without_pledges_has_no_transaction_model(tmp_path) -> None:
     service = _classifier_service(tmp_path)
 

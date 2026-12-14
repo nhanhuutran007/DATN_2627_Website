@@ -55,14 +55,22 @@ const OWNER_CANCEL = /^Tự hủy "([\s\S]*?)"(?: — ([\s\S]*))?$/;
 const BAN_EVASION = "Số tài khoản ngân hàng trùng với tài khoản đã bị khóa vì vi phạm";
 
 /** Câu nguyên nhân theo ngôn ngữ đang chọn. Tên chiến dịch / lý do hủy do người dùng nhập giữ nguyên. */
-export function riskReasonText(reason: { group: string; label: string }, t: Translator): string {
+export function riskReasonText(
+  reason: { group: string; label: string },
+  t: Translator,
+  locale: "vi" | "en" = "vi",
+): string {
   const { group, label } = reason;
   if (RISK_REASON_TEXT[group] === label) return t(RISK_REASON_TEXT[group]);
 
   const ml = group === "ML_CLASSIFIER" ? ML_CLASSIFIER.exec(label) : null;
   if (ml) return t("Mô hình học máy xếp vào nhóm {n}% rủi ro cao nhất", { n: ml[1] });
   const pledge = group === "ML_CLASSIFIER" ? ML_PLEDGE.exec(label) : null;
-  if (pledge) return t("Cam kết bất thường nhất thuộc nhóm {n}% giao dịch rủi ro cao nhất", { n: pledge[1] });
+  if (pledge) {
+    // Số trong câu lưu theo kiểu Việt ("0,4"); bản tiếng Anh dùng dấu chấm thập phân.
+    const share = locale === "en" ? pledge[1].replace(",", ".") : pledge[1];
+    return t("Cam kết bất thường nhất thuộc nhóm {n}% giao dịch rủi ro cao nhất", { n: share });
+  }
 
   const suspension = group === "ML_SUSPENSION_PATTERN" ? ML_SUSPENSION.exec(label) : null;
   if (suspension) {
@@ -181,6 +189,9 @@ const MODEL_DRIVER_PREFIX = "ml_driver_";
 const TX_FEATURE_PREFIX = "ml_tx_";
 const TX_SCORED = "ml_transactions_scored";
 const TX_FLAGGED = "ml_transactions_flagged";
+/** Phần điểm chưa gắn vào nguyên nhân nào đã nêu (ai-service `_attach_contributions`). */
+const RULE_UNLISTED = "rule_unlisted_contribution";
+const MODEL_UNLISTED = "ml_unlisted_contribution";
 /** Mô hình chỉ được nêu là nguyên nhân khi xếp vào nhóm 10% rủi ro cao nhất. */
 const MODEL_TOP_SHARE = 0.1;
 
@@ -191,7 +202,13 @@ const MODEL_TOP_SHARE = 0.1;
  */
 export function riskFindings(
   alert: {
-    reasons: Array<{ group: string; label: string; weight: number; subject?: { userId: string; name: string } }>;
+    reasons: Array<{
+      group: string;
+      label: string;
+      weight: number;
+      contribution?: number;
+      subject?: { userId: string; name: string };
+    }>;
     evidences: Record<string, number>;
     entityType: "campaign" | "user";
     score: number;
@@ -236,7 +253,10 @@ export function riskFindings(
         if (perPledge) {
           const value = e[`${TX_FEATURE_PREFIX}${feature}`];
           if (typeof value !== "number") return label;
-          return feature === "new_account_days" ? `${label} (${t("{v1} ngày", { v1: num(value) })})` : `${label} (${num(value)})`;
+          if (feature === "new_account_days") {
+            return `${label} (${value === 1 ? t("1 ngày") : t("{v1} ngày", { v1: num(value) })})`;
+          }
+          return `${label} (${num(value)})`;
         }
         const value = feature === "new_account_days" ? null : e[feature];
         return typeof value === "number" ? `${label} (${num(value)})` : label;
@@ -349,13 +369,21 @@ export function riskFindings(
     }
   };
 
-  const { contributions, modelOnly } = riskContributions(alert.reasons, alert.score, alert.method);
+  // Cảnh báo mới: server ghi sẵn phần đóng góp; cảnh báo cũ: tính lại theo công thức.
+  const stored = alert.reasons.filter((reason) => reason.weight > 0).every((reason) => typeof reason.contribution === "number");
+  const { contributions, modelOnly } = stored
+    ? {
+        contributions: alert.reasons.map((reason) => reason.contribution ?? 0),
+        modelOnly: has(MODEL_UNLISTED) ? take(MODEL_UNLISTED) : 0,
+      }
+    : riskContributions(alert.reasons, alert.score, alert.method);
+  const ruleOnly = stored && has(RULE_UNLISTED) ? take(RULE_UNLISTED) : 0;
   const findings = alert.reasons
     .map((reason, index) => ({ reason, contribution: contributions[index] }))
     .filter(({ reason }) => reason.weight > 0)
     .sort((a, b) => b.contribution - a.contribution || b.reason.weight - a.reason.weight)
     .map(({ reason, contribution }) => ({
-      title: riskReasonText(reason, t),
+      title: riskReasonText(reason, t, locale),
       detail: detailOf(reason.group),
       contribution,
       strength: strengthOf(contribution, alert.score),
@@ -365,6 +393,9 @@ export function riskFindings(
   const context: string[] = [];
   if (modelOnly > ROUNDING) {
     context.push(t("Mô hình học máy góp thêm {v1} điểm", { v1: score2(modelOnly) }));
+  }
+  if (ruleOnly > ROUNDING) {
+    context.push(t("Luật chưa tới ngưỡng nêu lý do góp thêm {v1} điểm", { v1: score2(ruleOnly) }));
   }
   if (has("total_payment_count") && !used.has("total_payment_count")) {
     // Tổng giao dịch gồm cả đơn thất bại / hết hạn / hủy nên thường nhiều hơn số người cam kết.

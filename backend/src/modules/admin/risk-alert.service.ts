@@ -47,6 +47,28 @@ const LEVEL_RANK: Record<RiskAlertLevel, number> = {
   [RiskAlertLevel.HIGH]: 2,
 };
 
+/** Bằng chứng ghi phần điểm chưa gắn vào nguyên nhân nào (ai-service `_attach_contributions`). */
+const UNLISTED_CONTRIBUTION_KEYS = ["rule_unlisted_contribution", "ml_unlisted_contribution"];
+
+/**
+ * Điểm cuối do một nhóm luật quyết định (vd. luật tài khoản clone cao hơn điểm của dịch vụ AI): luật
+ * nặng nhất của nhóm nhận toàn bộ điểm, mọi nguyên nhân khác góp 0.
+ */
+export function attributeWholeScore(
+  reasons: RiskReason[],
+  evidences: Record<string, number>,
+  deciding: ReadonlyArray<{ group: string; weight: number }>,
+  score: number,
+): { reasons: RiskReason[]; evidences: Record<string, number> } {
+  const top = [...deciding].sort((a, b) => b.weight - a.weight)[0]?.group;
+  const cleaned = { ...evidences };
+  for (const key of UNLISTED_CONTRIBUTION_KEYS) delete cleaned[key];
+  return {
+    reasons: reasons.map((reason) => ({ ...reason, contribution: reason.group === top ? score : 0 })),
+    evidences: cleaned,
+  };
+}
+
 const HOUR_MS = 3_600_000;
 /** Quét nhanh giữa các lần quét định kỳ: chiến dịch có từ chừng này cam kết mới trong 1 giờ. */
 const BURST_MIN_PLEDGES = 5;
@@ -230,6 +252,7 @@ export class RiskAlertService {
           label: reason.label,
           weight: reason.weight,
           ...(reason.subject ? { subject: reason.subject } : {}),
+          ...(typeof reason.contribution === "number" ? { contribution: reason.contribution } : {}),
         }));
         evidences = data.evidences;
       } else {
@@ -245,11 +268,19 @@ export class RiskAlertService {
       // Dấu hiệu tài khoản clone luôn được tính ở backend: vẫn có khi AI chưa chạy hoặc bản AI cũ chưa có luật.
       if (integrity && integrity.reasons.length > 0) {
         const known = new Set(reasons.map((reason) => reason.group));
-        reasons = [...reasons, ...integrity.reasons.filter((reason) => !known.has(reason.group))].sort((a, b) => b.weight - a.weight);
-        score = Math.max(score, Math.round(integrity.score * 100) / 100);
+        const added = integrity.reasons
+          .filter((reason) => !known.has(reason.group))
+          .map((reason) => ({ ...reason, contribution: 0 }));
+        reasons = [...reasons, ...added].sort((a, b) => b.weight - a.weight);
+        const integrityScore = Math.round(integrity.score * 100) / 100;
+        evidences = { ...evidences, ...integrity.features };
+        if (integrityScore > score) {
+          // Điểm lấy từ luật tài khoản clone: luật nặng nhất của nó quyết định toàn bộ điểm.
+          score = integrityScore;
+          ({ reasons, evidences } = attributeWholeScore(reasons, evidences, integrity.reasons, score));
+        }
         const fromIntegrity = integrityLevel(integrity.score);
         if (LEVEL_RANK[fromIntegrity] > LEVEL_RANK[level]) level = fromIntegrity;
-        evidences = { ...evidences, ...integrity.features };
       }
 
       if (level === RiskAlertLevel.LOW) continue;
@@ -475,10 +506,12 @@ export class RiskAlertService {
       return { level: RiskAlertLevel.LOW, score: 0, reasons: [], evidences };
     }
 
-    const score =
-      Math.round(
-        Math.min(1, reasons.reduce((sum, reason) => sum + reason.weight, 0)) * 100,
-      ) / 100;
+    const weightSum = reasons.reduce((sum, reason) => sum + reason.weight, 0);
+    const score = Math.round(Math.min(1, weightSum) * 100) / 100;
+    // Điểm dự phòng là tổng trọng số (tối đa 1): mỗi luật góp đúng phần của nó.
+    for (const reason of reasons) {
+      reason.contribution = Math.round(((reason.weight * score) / weightSum) * 10_000) / 10_000;
+    }
     const level =
       score >= 0.6
         ? RiskAlertLevel.HIGH
