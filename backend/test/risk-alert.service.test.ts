@@ -229,6 +229,69 @@ describe("RiskAlertService", () => {
       deepEqual(result.evidences, { total_payment_count: 3 });
     });
 
+    it("should mark the evidences when the backend clone rules override the AI score", async () => {
+      const { service, created } = makeService({
+        aiResult: () => ({
+          available: true,
+          entityType: "CAMPAIGN",
+          entityId: CAMPAIGN_ID,
+          data: {
+            riskScore: 0.5,
+            level: "MEDIUM",
+            method: "ENSEMBLE",
+            reasons: [],
+            evidences: { score_rule: 0.4, score_model: 0.9 },
+            fallback: false,
+          },
+        }),
+      });
+      (service as any).integrity = {
+        disbursedIds: async () => new Set<string>(),
+        analyze: async () => ({
+          features: {},
+          reasons: [{ group: "RULE_CLONE_PATTERN", label: "c", weight: 0.8 }],
+          score: 0.8,
+          suspects: [],
+        }),
+      };
+
+      await service.generateWarnings(user);
+      equal(created[0].score, 0.8);
+      equal(created[0].evidences.score_rule, 0.8);
+      equal(created[0].evidences.score_integrity_override, 1);
+    });
+
+    it("should not mark the evidences when the AI score already covers the clone rules", async () => {
+      const { service, created } = makeService({
+        aiResult: () => ({
+          available: true,
+          entityType: "CAMPAIGN",
+          entityId: CAMPAIGN_ID,
+          data: {
+            riskScore: 0.83,
+            level: "HIGH",
+            method: "ENSEMBLE",
+            reasons: [{ group: "RULE_CLONE_PATTERN", label: "c", weight: 0.8 }],
+            evidences: { score_rule: 0.8, score_model: 0.9 },
+            fallback: false,
+          },
+        }),
+      });
+      (service as any).integrity = {
+        disbursedIds: async () => new Set<string>(),
+        analyze: async () => ({
+          features: {},
+          reasons: [{ group: "RULE_CLONE_PATTERN", label: "c", weight: 0.8 }],
+          score: 0.8,
+          suspects: [],
+        }),
+      };
+
+      await service.generateWarnings(user);
+      equal(created[0].score, 0.83);
+      equal(created[0].evidences.score_integrity_override, undefined);
+    });
+
     it("should use the rule fallback when the AI service is down", async () => {
       const { service, created } = makeService({
         aiResult: () => ({ available: false, entityType: "CAMPAIGN", entityId: CAMPAIGN_ID }),

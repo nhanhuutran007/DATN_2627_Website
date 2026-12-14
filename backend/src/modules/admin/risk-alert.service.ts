@@ -280,6 +280,8 @@ export class RiskAlertService {
           ({ reasons, evidences } = attributeWholeScore(reasons, evidences, integrity.reasons, score));
           // L của công thức điểm (trang admin thay số vào công thức) là luật clone nặng nhất.
           evidences.score_rule = Math.max(evidences.score_rule ?? 0, Math.round(integrity.score * 1e6) / 1e6);
+          // Điểm cuối là thẳng L, không qua công thức gộp với mô hình: trang admin không được tính lại.
+          evidences.score_integrity_override = 1;
         }
         const fromIntegrity = integrityLevel(integrity.score);
         if (LEVEL_RANK[fromIntegrity] > LEVEL_RANK[level]) level = fromIntegrity;

@@ -76,3 +76,54 @@ test("cảnh báo cũ chưa lưu L, m: chỉ nêu công thức", () => {
   );
   assert.match(formula.calc[0], /quét lại/);
 });
+
+test("lách lệnh cấm ghép vào cảnh báo tự hủy điểm 1,0: giữ công thức tự hủy", () => {
+  const formula = riskScoreFormula(
+    {
+      reasons: [{ group: "owner_cancel", weight: 1 }, { group: "ban_evasion", weight: 1 }],
+      evidences: { cancelled_campaigns_180d: 4, banned_bank_match: 1 },
+      score: 1,
+      method: "rule",
+      level: "high",
+    },
+    null,
+    t,
+    "vi",
+  );
+  assert.equal(formula.formula, "Điểm = min(1; n / 4)");
+  assert.equal(formula.calc[0], "n = 4 → min(1; 4 / 4) = 1,00");
+  assert.equal(formula.calc.at(-1), "1,00 → mức Cao");
+});
+
+test("lách lệnh cấm quyết định điểm: 0,9 cố định", () => {
+  const formula = riskScoreFormula(
+    {
+      reasons: [{ group: "owner_cancel", weight: 1 }, { group: "ban_evasion", weight: 1 }],
+      evidences: { cancelled_campaigns_180d: 2, banned_bank_match: 1 },
+      score: 0.9,
+      method: "rule",
+      level: "high",
+    },
+    null,
+    t,
+    "vi",
+  );
+  assert.equal(formula.formula, "Điểm = 0,9 (cố định)");
+});
+
+test("backend ghi đè bằng luật tài khoản clone: lấy thẳng L, không tính lại công thức gộp", () => {
+  const formula = riskScoreFormula(
+    {
+      reasons: [{ group: "RULE_CLONE_PATTERN", weight: 0.8 }],
+      evidences: { score_rule: 0.8, score_model: 0.9, score_integrity_override: 1 },
+      score: 0.8,
+      method: "ai",
+      level: "high",
+    },
+    null,
+    t,
+    "vi",
+  );
+  assert.equal(formula.formula, "Điểm = L");
+  assert.deepEqual(formula.calc, ["Điểm = 0,80", "0,80 → mức Cao"]);
+});

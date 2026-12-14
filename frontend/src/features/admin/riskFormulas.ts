@@ -34,6 +34,8 @@ type Reason = { group: string; weight: number };
 /** Luật dự phòng của backend: điểm = tổng trọng số (khác dịch vụ AI lấy luật nặng nhất). */
 const FALLBACK_GROUPS = new Set(["frequency", "payment", "amount", "RULE_SUDDEN_PROFILE_CHANGE"]);
 const ROUNDING = 0.011;
+/** Điểm cố định của dấu hiệu lách lệnh cấm (`account-deletion.service.ts`). */
+const BAN_EVASION_SCORE = 0.9;
 
 const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 /** Số mũ viết dạng chữ số nhỏ phía trên: 12 → ¹². */
@@ -345,7 +347,10 @@ export function riskScoreFormula(
       thresholds: aiThresholds,
     };
   }
-  if (groups.has("ban_evasion")) {
+  // Lách lệnh cấm ghép vào cảnh báo đã có điểm cao hơn 0,9 (vd. tự hủy từ 4 lần = 1,0) thì giữ điểm cũ:
+  // khi đó điểm do nhóm khác quyết định, rơi xuống nhánh của nhóm đó.
+  const banDecides = groups.has("ban_evasion") && alert.score <= BAN_EVASION_SCORE + 1e-9;
+  if (banDecides) {
     return {
       formula: `${score} = ${c(0.9)} ${t("(cố định)")}`,
       where: [t("Trùng số tài khoản ngân hàng với tài khoản đã bị khóa vì vi phạm: luôn ở mức Cao.")],
@@ -358,7 +363,13 @@ export function riskScoreFormula(
     return {
       formula: `${score} = min(1${sep}n / 4)`,
       where: [t("n = số chiến dịch chủ dự án tự hủy trong 180 ngày")],
-      calc: [...(n === null ? [] : [`n = ${c(n)} → min(1${sep}${c(n)} / 4) = ${s(Math.min(1, n / 4))}`]), result],
+      calc: [
+        ...(n === null ? [] : [`n = ${c(n)} → min(1${sep}${c(n)} / 4) = ${s(Math.min(1, n / 4))}`]),
+        ...(groups.has("ban_evasion")
+          ? [t("Lách lệnh cấm chỉ cho 0,9, thấp hơn nên giữ điểm này")]
+          : []),
+        result,
+      ],
       thresholds: t("2 lần hủy → Vừa · từ 3 lần → Cao"),
     };
   }
@@ -369,6 +380,16 @@ export function riskScoreFormula(
     topRuleTitle !== null
       ? t("L = điểm của luật nặng nhất ({rule}); các luật khác không cộng thêm", { rule: topRuleTitle })
       : t("L = điểm của luật nặng nhất; các luật khác không cộng thêm");
+
+  // Backend lấy thẳng điểm luật tài khoản clone (cao hơn điểm của dịch vụ AI): không tính lại công thức gộp.
+  if (L !== null && num("score_integrity_override") === 1) {
+    return {
+      formula: `${score} = L`,
+      where: [lWhere, t("Luật tài khoản clone ở backend cho điểm cao hơn điểm của dịch vụ AI nên lấy thẳng L.")],
+      calc: [`${score} = ${s(L)}`, result],
+      thresholds: aiThresholds,
+    };
+  }
 
   if (L !== null) {
     const where = [lWhere];
