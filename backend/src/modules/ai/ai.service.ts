@@ -23,7 +23,7 @@ import type {
 } from "../../integrations/ai/ai.types";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { CampaignViewDaily } from "../campaigns/entities/campaign-view-daily.entity";
-import { Donation, DonationStatus } from "../donations/entities/donation.entity";
+import { COUNTED_DONATION_STATUSES, Donation, DonationStatus } from "../donations/entities/donation.entity";
 import { User, UserRole } from "../users/entities/user.entity";
 import {
   CreateBehaviorEventDto,
@@ -667,7 +667,9 @@ export class AiService {
         select: { id: true, userId: true },
       }),
       this.donationRepo.find({
-        where: { campaignId, status: DonationStatus.COMPLETED },
+        // Cùng tập trạng thái với luật dự phòng (risk-alert.service): với gây quỹ tất cả hoặc không,
+        // cam kết chưa trừ tiền mới là dòng ủng hộ chính; đơn thất bại / hết hạn / hủy không tính.
+        where: { campaignId, status: In([...COUNTED_DONATION_STATUSES]) },
         select: { id: true, amount: true },
       }),
     ]);
@@ -691,6 +693,8 @@ export class AiService {
       amount_z_score: logAmountZScore(amounts),
       // Bằng chứng cho admin (không phải đặc trưng của mô hình): khoản lớn nhất gấp mấy lần trung vị.
       amount_max_median_ratio: amountMaxToMedianRatio(amounts),
+      // Bằng chứng: số khoản hợp lệ dùng để tính độ lệch số tiền (tổng giao dịch gồm cả đơn thất bại / hủy).
+      counted_payment_count: amounts.length,
       ...(ownerCreatedAt
         ? {
             new_account_days: Math.max(

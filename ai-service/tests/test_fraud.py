@@ -163,6 +163,30 @@ def test_classifier_is_named_as_reason_when_it_ranks_risk_top(tmp_path) -> None:
     assert "ML_CLASSIFIER" in groups
 
 
+def test_classifier_reason_comes_with_the_features_it_relied_on(tmp_path) -> None:
+    service = _classifier_service(tmp_path)
+
+    response = service.score("TRANSACTION", None, {"new_account_days": 2, "total_payment_count": 5})
+
+    drivers = {
+        key: value for key, value in response.evidences.items() if key.startswith("ml_driver_")
+    }
+    # Mô hình huấn luyện chỉ dựa vào tuổi tài khoản nên đó phải là dấu hiệu nặng nhất được nêu
+    assert max(drivers, key=drivers.__getitem__) == "ml_driver_new_account_days"
+    assert all(value >= 0.02 for value in drivers.values())
+    assert len(drivers) <= 3
+
+
+def test_no_model_drivers_when_classifier_is_not_a_reason(tmp_path) -> None:
+    service = _classifier_service(tmp_path)
+
+    features = {"new_account_days": 300, "total_payment_count": 5}
+    response = service.score("TRANSACTION", None, features)
+
+    assert "ML_CLASSIFIER" not in {reason.group for reason in response.reasons}
+    assert not [key for key in response.evidences if key.startswith("ml_driver_")]
+
+
 def test_clone_pledges_sharing_owner_ip_or_bank_are_high_risk() -> None:
     service = FraudDetectorService()
     response = service.score(

@@ -466,6 +466,7 @@ export class RiskAlertService {
       total_payment_count: total,
       amount_z_score: Number(zScore.toFixed(6)),
       amount_max_median_ratio: amountMaxToMedianRatio(amounts),
+      counted_payment_count: amounts.length,
       ...(profileChanges !== null ? { profile_change_frequency: profileChanges } : {}),
     };
 

@@ -43,6 +43,12 @@ CAMPAIGN_PROFILE_FEATURES = frozenset(
 MIN_AMOUNT_OUTLIER_RATIO = 2.0
 # Bằng chứng giữ lại cả khi bằng 0: tài khoản tạo trong ngày (0 ngày) là tín hiệu đáng xem nhất.
 KEEP_ZERO_EVIDENCE = frozenset({"new_account_days"})
+# Giải thích mô hình giao dịch: đặc trưng nào bị coi là "không biết" (NaN, mô hình cây xử lý được)
+# thì phân vị rủi ro tụt ít nhất chừng này mới được nêu là dấu hiệu mô hình dựa vào (tối đa 3).
+# Lưu vào bằng chứng dưới khóa ``ml_driver_<đặc trưng>`` = số phân vị tụt đi.
+MODEL_DRIVER_PREFIX = "ml_driver_"
+MODEL_DRIVER_MIN_DROP = 0.02
+MODEL_DRIVER_LIMIT = 3
 
 
 @dataclass(frozen=True)
@@ -374,6 +380,10 @@ class FraudDetectorService:
         }
         if suspension_risk is not None:
             evidences["suspension_risk_percentile"] = round(suspension_risk, 4)
+        # Mô hình được nêu là nguyên nhân thì kèm dấu hiệu nó dựa vào, để admin biết cần xem gì.
+        if transaction_risk is not None and transaction_risk >= MODEL_REASON_MIN_RISK:
+            for name, drop in self._classifier_drivers(features, transaction_risk):
+                evidences[f"{MODEL_DRIVER_PREFIX}{name}"] = round(drop, 4)
 
         return FraudResponse(
             risk_score=round(risk_score, 6),
@@ -385,21 +395,23 @@ class FraudDetectorService:
         )
 
     def _classifier_risk(self, features: dict[str, float]) -> float | None:
+        # Mô hình cây xử lý được giá trị thiếu (NaN) nên không cần điền trung bình
+        vector = [
+            value if (value := _as_finite(features.get(name))) is not None else np.nan
+            for name in FRAUD_FEATURES
+        ]
+        return self._percentile(vector)
+
+    def _percentile(self, vector: list[float]) -> float | None:
         model, reference = _load_classifier_artifacts(
             str(self._classifier_path), str(self._reference_path)
         )
         if model is None or reference is None:
             return None
         try:
-            # Mô hình cây xử lý được giá trị thiếu (NaN) nên không cần điền trung bình
-            vector = np.asarray(
-                [[
-                    value if (value := _as_finite(features.get(name))) is not None else np.nan
-                    for name in FRAUD_FEATURES
-                ]],
-                dtype=float,
+            probability = float(
+                np.asarray(model.predict_proba(np.asarray([vector], dtype=float)))[0][1]
             )
-            probability = float(np.asarray(model.predict_proba(vector))[0][1])
             if not math.isfinite(probability):
                 return None
             # Phân vị rủi ro: giao dịch này rủi ro hơn bao nhiêu phần giao dịch lúc huấn luyện
@@ -407,6 +419,30 @@ class FraudDetectorService:
             return max(0.0, min(1.0, rank / reference.size))
         except Exception:
             return None
+
+    def _classifier_drivers(
+        self, features: dict[str, float], base_risk: float
+    ) -> list[tuple[str, float]]:
+        """Đặc trưng nào đẩy phân vị rủi ro lên nhiều nhất (giải thích cục bộ, không cần SHAP).
+
+        Lần lượt coi từng đặc trưng là "không biết" (NaN) rồi chấm lại: phân vị tụt càng nhiều thì
+        mô hình càng dựa vào đặc trưng đó. Chỉ 5 đặc trưng nên chỉ tốn thêm 5 lần dự đoán.
+        """
+        values = [_as_finite(features.get(name)) for name in FRAUD_FEATURES]
+        drivers: list[tuple[str, float]] = []
+        for index, name in enumerate(FRAUD_FEATURES):
+            if values[index] is None:
+                continue
+            vector = [np.nan if value is None else value for value in values]
+            vector[index] = np.nan
+            without = self._percentile(vector)
+            if without is None:
+                continue
+            drop = base_risk - without
+            if drop >= MODEL_DRIVER_MIN_DROP:
+                drivers.append((name, drop))
+        drivers.sort(key=lambda item: item[1], reverse=True)
+        return drivers[:MODEL_DRIVER_LIMIT]
 
     def _nonzero(self, name: str, value: object) -> bool:
         finite = _as_finite(value)
