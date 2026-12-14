@@ -291,11 +291,15 @@ Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.
 
 Isolation Forest, phương án ban đầu, cho kết quả xấp xỉ đoán ngẫu nhiên: các giao dịch bất thường về mặt thống kê không trùng với giao dịch gian lận thật. Phương án này đã bị loại. Mô hình có giám sát tuy có ROC-AUC ở mức trung bình nhưng tập trung được gian lận vào nhóm rủi ro cao nhất gấp khoảng 2,6 lần ngẫu nhiên, đủ để giúp quản trị viên ưu tiên kiểm tra. Vì dữ liệu IEEE-CIS là giao dịch thẻ thương mại điện tử, khác hành vi ủng hộ, điểm mô hình chỉ chiếm 25\% điểm cuối và không bao giờ làm giảm điểm của luật nghiệp vụ.
 
+Lựa chọn dữ liệu giao dịch thẻ thay vì dữ liệu gian lận gây quỹ xuất phát từ việc hiện chưa có bộ dữ liệu gian lận gây quỹ cộng đồng nào được công bố rộng rãi. Bài tổng quan hệ thống của \citet{machado2024review} xác định việc thiếu dữ liệu có nhãn là rào cản chính khi áp dụng AI vào bài toán này. Các nghiên cứu hiện có đều tự thu thập mẫu nhỏ bằng tay. \citet{cumming2023fraudfunding} đối chiếu 197 chiến dịch bị tố gian lận, phần lớn trên Kickstarter, với 197 chiến dịch đối chứng và nêu rõ không có cơ sở dữ liệu nào về gian lận gây quỹ. \citet{perez2022callbs} gán nhãn khoảng 700 chiến dịch về y tế trên GoFundMe và một số nền tảng khác, trong đó các ca gian lận lấy từ một trang chuyên điều tra lừa đảo trên GoFundMe. \citet{lee2022backers} dùng 100 chiến dịch lừa đảo và 150 chiến dịch bình thường, và tự lưu ý rằng không có bằng chứng pháp lý cho thấy mọi chiến dịch trong nhóm lừa đảo đều là gian lận thật. Nhãn của các bộ này đến từ báo chí, trang tố cáo của cộng đồng hoặc người gán nhãn chứ không phải phán quyết. Các bộ này cũng chỉ có thông tin ở cấp chiến dịch như nội dung, mục tiêu và số người ủng hộ, không có địa chỉ IP, thiết bị hay tuổi tài khoản của người ủng hộ, là những tín hiệu mà các luật cảnh báo của Góp Mầm dựa vào. Vì vậy các bộ này không thay được IEEE-CIS cho mô hình chấm từng cam kết. Bộ của \citet{perez2022callbs} phù hợp hơn với hướng chấm nội dung chiến dịch, được nêu ở Chương~\ref{sec:chuong5}.
+
+Với dữ liệu huấn luyện khác miền như vậy, vai trò của mô hình trong công thức điểm rủi ro được giới hạn có chủ đích: mô hình chỉ cộng thêm điểm khi $m > r$, và cộng tối đa 0,25. Mô hình làm thay đổi kết quả ở vùng mà luật thấy dấu hiệu nhưng chưa đủ ngưỡng. Chẳng hạn, một chiến dịch có điểm luật $r = 0{,}2$ thuộc mức Thấp và không sinh cảnh báo; nếu mô hình chấm $m = 0{,}95$ thì điểm cuối là $0{,}75 \times 0{,}2 + 0{,}25 \times 0{,}95 \approx 0{,}39$, đủ để lên mức Vừa và được quản trị viên xem xét. Ngược lại, khi luật đã có bằng chứng rõ ràng ($r = 1$), như trường hợp nhiều tài khoản dùng chung địa chỉ IP với chủ dự án trong dữ liệu mẫu, phần đóng góp của mô hình bằng 0. Mức Cao kéo theo việc chặn giải ngân, nên chỉ được quyết định bởi các luật có bằng chứng giải thích được, vì báo nhầm ở mức này gây thiệt hại trực tiếp cho dự án thật.
+
 Cách đưa mô hình vào hệ thống cũng phải khớp với cách nó được huấn luyện. Phiên bản đầu chấm cả chiến dịch bằng số liệu gộp, khiến ba trong năm đặc trưng mang nghĩa khác lúc huấn luyện: tổng số giao dịch của cả chiến dịch được hiểu như số giao dịch của một thẻ, và tuổi tài khoản chủ dự án được hiểu như tuổi của thẻ đang thanh toán. Khi giao diện bắt đầu hiển thị đặc trưng mà mô hình dựa vào, lỗi này lộ ra rõ: chiến dịch có nhiều lượt ủng hộ bị xếp vào nhóm rủi ro cao chủ yếu vì có nhiều giao dịch, tức chiến dịch càng thành công càng dễ bị nghi. Hệ thống vì vậy chuyển sang chấm từng cam kết theo chính người ủng hộ và hiệu chỉnh theo số cam kết như mô tả ở Chương~3, không cần huấn luyện lại. Trên dữ liệu mẫu, chiến dịch từng bị mô hình đẩy lên vì có 23 giao dịch không còn lý do từ mô hình; các cam kết bị nêu tên là của những tài khoản mẫu mới tạo một ngày nhưng đã có hàng trăm lượt ủng hộ, một kiểu hành vi thật sự bất thường mà mô hình học được từ dữ liệu thẻ.
 
 \subsubsection{Thử nghiệm mô hình rủi ro lúc duyệt chiến dịch}
 
-Mô hình phát hiện gian lận chỉ có tác dụng khi chiến dịch đã có giao dịch. Lúc quản trị viên duyệt hồ sơ, chưa có giao dịch nào nên điểm luật bằng 0, và phần 25\% của mô hình giao dịch không thể đưa hồ sơ lên mức cần xem. Để AI hỗ trợ được ở bước này, đề tài thử thêm một mô hình chấm bản thân chiến dịch, học từ nhãn ``bị đình chỉ'' (\emph{suspended}) trong bộ dữ liệu Kickstarter trên Kaggle \citep{kaggle_kickstarter}: đây là các dự án bị Kickstarter dừng vì vi phạm quy định, trong đó có lừa đảo và dự án không có thật. Bộ dữ liệu có 372.293 dự án, trong đó 1.845 dự án bị đình chỉ, tức khoảng 0,5\%. Mô hình dùng sáu thông tin có ngay lúc tạo chiến dịch giống mô hình dự đoán thành công, và hậu tố ``(Suspended)'' trong tên dự án được xóa trước khi đếm số từ để mô hình không đoán nhãn từ chính hậu tố này.
+Mô hình phát hiện gian lận chỉ có tác dụng khi chiến dịch đã có giao dịch. Lúc quản trị viên duyệt hồ sơ, chưa có giao dịch nào nên điểm luật bằng 0, và phần 25\% của mô hình giao dịch không thể đưa hồ sơ lên mức cần xem. Để AI hỗ trợ được ở bước này, đề tài thử thêm một mô hình chấm bản thân chiến dịch, học từ nhãn ``bị đình chỉ'' (\emph{suspended}) trong bộ dữ liệu Kickstarter trên Kaggle \citep{kaggle_kickstarter}: đây là các dự án bị Kickstarter dừng vì vi phạm quy định, trong đó có lừa đảo và dự án không có thật. Bộ dữ liệu có 372.293 dự án, trong đó 1.845 dự án bị đình chỉ, tức khoảng 0,5\%. Mô hình dùng sáu thông tin có ngay lúc tạo chiến dịch giống mô hình dự đoán thành công, và hậu tố ``(Suspended)'' trong tên dự án được xóa trước khi đếm số từ để mô hình không đoán nhãn từ chính hậu tố này. Hậu tố này có thể lặp hai, ba lần trong cùng một tên; một lần chạy trước chỉ xóa lần cuối nên vẫn lọt một phần nhãn và cho kết quả lạc quan hơn thực tế. Kết quả dưới đây là sau khi đã xóa mọi lần xuất hiện.
 
 Cách dùng mô hình được quy định trước khi huấn luyện. Chiến dịch nằm trong nhóm rủi ro nhất sẽ được nâng lên mức cảnh báo Vừa để quản trị viên xem kỹ, nhưng mô hình không bao giờ tự đưa lên mức Cao. Dữ liệu được chia theo thời gian thành tập huấn luyện, tập kiểm định và tập kiểm tra. Ngưỡng gắn cờ được chọn trên tập kiểm định, trong hai mức 1\% và 2\% chiến dịch rủi ro nhất. Mô hình chỉ được đưa vào hệ thống khi nhóm bị gắn cờ trên tập kiểm tra có tỷ lệ bị đình chỉ cao gấp ít nhất ba lần mặt bằng chung. Mức ba lần được chọn vì với nhãn hiếm như vậy, thấp hơn mức này thì gần như mọi cảnh báo đều là báo nhầm và quản trị viên sẽ mất lòng tin vào danh sách cảnh báo. Kết quả ở Bảng~\ref{tab:ket_qua_rui_ro_duyet}.
 
@@ -308,22 +312,46 @@ Cách dùng mô hình được quy định trước khi huấn luyện. Chiến 
         \hline
         \textbf{Chỉ số} & \textbf{Tập kiểm định} & \textbf{Tập kiểm tra} \\
         \hline
-        ROC-AUC của mô hình & 0,628 & 0,638 \\
+        ROC-AUC của mô hình & 0,627 & 0,633 \\
         \hline
         ROC-AUC khi chỉ nhìn số tiền mục tiêu & -- & 0,516 \\
         \hline
-        Gắn cờ 2\% rủi ro nhất: gấp bao nhiêu lần mặt bằng & 3,16 lần & \textbf{2,86 lần} \\
+        Gắn cờ 2\% rủi ro nhất: gấp bao nhiêu lần mặt bằng & \textbf{2,74 lần} & 2,44 lần \\
         \hline
-        Gắn cờ 1\% rủi ro nhất: gấp bao nhiêu lần mặt bằng & 3,79 lần & 3,26 lần \\
+        Gắn cờ 1\% rủi ro nhất: gấp bao nhiêu lần mặt bằng & \textbf{2,53 lần} & 3,06 lần \\
         \hline
-        Tỷ lệ dự án bị đình chỉ trong nhóm bị gắn cờ 2\% & 2,0\% & 1,9\% \\
+        Tỷ lệ dự án bị đình chỉ trong nhóm bị gắn cờ 2\% & 1,7\% & 1,6\% \\
         \hline
     \end{tabularx}
 \end{table}
 
-Trên tập kiểm định, mức 2\% đạt điều kiện nên được chọn. Sang tập kiểm tra, nhóm này chỉ còn cao gấp 2,86 lần mặt bằng: trong khoảng 50 chiến dịch bị nâng lên mức Vừa thì chỉ một chiến dịch thật sự bị đình chỉ. Mô hình vẫn tốt hơn cách chỉ nhìn số tiền mục tiêu, nhưng không đạt điều kiện đã đặt ra, nên \textbf{không được đưa vào hệ thống}. Phần cảnh báo lúc duyệt tiếp tục dựa trên các bước sàng lọc theo luật (Mục~\ref{sec:sang_loc}) và quyết định của quản trị viên. Mức 1\% trên tập kiểm tra có vượt ngưỡng, nhưng đề tài không đổi sang mức này vì đó là chọn ngưỡng theo kết quả của chính tập dùng để đánh giá, khiến con số báo cáo không còn khách quan.
+Trên tập kiểm định, cả hai mức 1\% và 2\% đều chưa đạt ba lần nên không có ngưỡng nào được chọn. Ở mức 2\%, trong khoảng 60 chiến dịch bị nâng lên mức Vừa thì chỉ một chiến dịch thật sự bị đình chỉ. Mô hình vẫn tốt hơn cách chỉ nhìn số tiền mục tiêu, nhưng không đạt điều kiện đã đặt ra, nên \textbf{không được đưa vào hệ thống}. Phần cảnh báo lúc duyệt tiếp tục dựa trên các bước sàng lọc theo luật (Mục~\ref{sec:sang_loc}) và quyết định của quản trị viên. Mức 1\% trên tập kiểm tra có vượt ngưỡng, nhưng đề tài không dựa vào con số này vì đó là chọn ngưỡng theo kết quả của chính tập dùng để đánh giá, khiến con số báo cáo không còn khách quan.
 
-Phân tích mức quan trọng cho thấy tín hiệu gần như chỉ đến từ lĩnh vực của dự án, sau đó là số tiền mục tiêu; số từ của tên, tháng và thứ ra mắt không giúp ích. Điều này cho thấy giới hạn nằm ở dữ liệu đầu vào hơn là ở thuật toán: nhiều dự án bị đình chỉ vì hành vi trong lúc gây quỹ hoặc vì nội dung mô tả, những thông tin mà bộ dữ liệu không có. Hướng cải thiện là bổ sung đặc trưng từ nội dung chiến dịch và tích lũy các hồ sơ bị từ chối hoặc bị tạm dừng trên chính Góp Mầm để có nhãn phù hợp hơn với bối cảnh Việt Nam.
+Phân tích mức quan trọng cho thấy tín hiệu gần như chỉ đến từ lĩnh vực của dự án, sau đó là số tiền mục tiêu; số từ của tên, tháng và thứ ra mắt không giúp ích. Điều này cho thấy giới hạn nằm ở dữ liệu đầu vào hơn là ở thuật toán: nhiều dự án bị đình chỉ vì hành vi trong lúc gây quỹ hoặc vì nội dung mô tả, những thông tin mà bộ dữ liệu không có. Vì vậy đề tài thử thêm một nguồn thông tin có sẵn trong bộ dữ liệu nhưng chưa được dùng là chính tên dự án.
+
+Tên dự án Kickstarter là tiếng Anh, còn tên dự án trên Góp Mầm là tiếng Việt, nên mô hình không học trực tiếp trên từ ngữ mà trên vector ngữ nghĩa của câu. Mỗi tên được mã hóa bằng mô hình \texttt{paraphrase-multilingual-MiniLM-L12-v2} thuộc họ Sentence-BERT \citep{reimers2019sbert}; mô hình này được huấn luyện để hai câu cùng nghĩa ở các ngôn ngữ khác nhau có vector gần nhau \citep{reimers2020multilingual}. Một mô hình hồi quy logistic học trên các vector này, và điểm của nó được ghép làm đặc trưng thứ bảy cho mô hình sáu đặc trưng ở trên. Cách chia dữ liệu, cách chọn ngưỡng trên tập kiểm định và điều kiện gấp ba lần mặt bằng được giữ nguyên. Đề tài đặt thêm hai điều kiện riêng cho mô hình dùng văn bản. Điều kiện thứ nhất là 16 cặp tên cùng nghĩa viết bằng tiếng Anh và tiếng Việt phải được xếp hạng gần giống nhau, với hệ số tương quan Spearman từ 0,7 trở lên. Điều kiện thứ hai là tỷ lệ dự án mang tính từ thiện trong nhóm bị gắn cờ không được vượt quá hai lần tỷ lệ chung, vì phần lớn dự án trên Góp Mầm thuộc loại này. Kết quả ở Bảng~\ref{tab:ket_qua_rui_ro_ten}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án (tập kiểm tra)}
+    \label{tab:ket_qua_rui_ro_ten}
+    \begin{tabularx}{\textwidth}{|Y|P{3.2cm}|P{3.6cm}|}
+        \hline
+        \textbf{Mô hình} & \textbf{ROC-AUC} & \textbf{Nhóm bị gắn cờ 2\%: gấp bao nhiêu lần mặt bằng} \\
+        \hline
+        Sáu đặc trưng (Bảng~\ref{tab:ket_qua_rui_ro_duyet}) & 0,633 & 2,44 lần \\
+        \hline
+        Chỉ vector ngữ nghĩa của tên & 0,687 & 4,89 lần \\
+        \hline
+        Sáu đặc trưng và vector của tên & 0,676 & \textbf{4,87 lần} \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Thêm tên dự án làm tăng rõ khả năng phân biệt: nhóm 2\% bị gắn cờ trên tập kiểm tra có tỷ lệ bị đình chỉ gần gấp năm lần mặt bằng, lần đầu vượt điều kiện ba lần. Hai điều kiện riêng cũng đạt. Hệ số Spearman giữa điểm của tên tiếng Anh và tên tiếng Việt cùng nghĩa là 0,96. Tỷ lệ dự án từ thiện trong nhóm bị gắn cờ chỉ bằng khoảng một nửa tỷ lệ chung. Những tên được chấm rủi ro cao nhất là các dự án gây quỹ cho nhu cầu cá nhân như mua xe, trả nợ hay tổ chức đám cưới. Đây là loại dự án Kickstarter không cho phép, nên nhãn ``bị đình chỉ'' ở đây phản ánh việc vi phạm quy định của Kickstarter nhiều hơn là hành vi lừa đảo.
+
+Dù đạt các điều kiện đặt trước, mô hình này \textbf{không được tích hợp vào hệ thống}. Khi chấm thử tên của 217 chiến dịch trong cơ sở dữ liệu Góp Mầm, chỉ một chiến dịch vượt ngưỡng gắn cờ, và đó là một lớp tin học miễn phí cho thiếu nhi, tức một lần báo nhầm. Các dự án thuộc lĩnh vực công nghệ cũng bị chấm cao hơn hẳn các lĩnh vực khác, do nhóm công nghệ trên Kickstarter có tỷ lệ bị đình chỉ cao chứ không phải do bản thân các dự án đó đáng ngờ. Bên cạnh đó, để chạy được mô hình mã hóa câu, dịch vụ AI phải cài thêm thư viện học sâu và một mô hình khoảng 470 MB, làm tăng đáng kể dung lượng và bộ nhớ của dịch vụ trong khi lợi ích trên dữ liệu thật của nền tảng chưa được chứng minh. Thử nghiệm này cho thấy nội dung chiến dịch là nguồn tín hiệu đáng giá hơn các thông tin số; bước tiếp theo hợp lý là tích lũy các hồ sơ bị từ chối hoặc bị tạm dừng trên chính Góp Mầm để huấn luyện lại với nhãn phù hợp với bối cảnh Việt Nam.
 
 \subsubsection{Mô hình gợi ý}
 
