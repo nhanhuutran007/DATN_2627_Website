@@ -1212,6 +1212,14 @@ export function AdminDashboard() {
                 </span>
                 <b>{finding.title}</b>
                 {finding.detail && <span className="risk-finding-detail">{finding.detail}</span>}
+                {finding.subject && (
+                  <span className="risk-finding-detail">
+                    {t("Cam kết của")}{" "}
+                    <button className="link-inline" type="button" title={t("Xem thông tin tài khoản")} onClick={() => setViewingUserId(finding.subject!.userId)}>
+                      {finding.subject.name}
+                    </button>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

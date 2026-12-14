@@ -49,6 +49,32 @@ KEEP_ZERO_EVIDENCE = frozenset({"new_account_days"})
 MODEL_DRIVER_PREFIX = "ml_driver_"
 MODEL_DRIVER_MIN_DROP = 0.02
 MODEL_DRIVER_LIMIT = 3
+# Bằng chứng khi chấm từng cam kết: số cam kết đã chấm, số cam kết thuộc nhóm 10% rủi ro cao nhất
+# và đặc trưng của cam kết đáng ngờ nhất (``ml_tx_<đặc trưng>``).
+TX_SCORED_KEY = "ml_transactions_scored"
+TX_FLAGGED_KEY = "ml_transactions_flagged"
+TX_FEATURE_PREFIX = "ml_tx_"
+
+
+@dataclass(frozen=True)
+class _ModelAssessment:
+    """Kết quả mô hình giao dịch: ``risk`` là phân vị dùng để tính điểm."""
+
+    risk: float
+    top_percentile: float
+    top_features: dict[str, float]
+    top_ref: str | None
+    # Chỉ có khi chấm từng cam kết.
+    scored: int | None = None
+    flagged: int = 0
+
+
+def _top_percent_text(percentile: float) -> str:
+    """"Nhóm X% cao nhất" theo kiểu Việt Nam: số nguyên từ 1% trở lên, dưới 1% lấy một chữ số lẻ."""
+    share = max(0.0, 1.0 - percentile) * 100
+    if share >= 1:
+        return str(round(share))
+    return f"{max(share, 0.1):.1f}".replace(".", ",")
 
 
 @dataclass(frozen=True)
@@ -297,10 +323,16 @@ class FraudDetectorService:
         entity_id: str | None,
         features: dict[str, float],
         category_name: str | None = None,
+        transactions: list[tuple[str, dict[str, float]]] | None = None,
     ) -> FraudResponse:
         rule_results = _apply_rules(features)
         rule_score = max((result.score for result in rule_results), default=0.0)
-        transaction_risk = self._classifier_risk(features)
+        assessment = (
+            self._assess_transactions(transactions)
+            if transactions is not None
+            else self._assess_single(features)
+        )
+        transaction_risk = assessment.risk if assessment is not None else None
         # Mô hình lúc duyệt chỉ chấm chiến dịch (cần mục tiêu, thời hạn…); yêu cầu khác trả None.
         suspension_risk = (
             self._campaign_risk.percentile(features, category_name)
@@ -351,13 +383,23 @@ class FraudDetectorService:
             for result in rule_results
             if result.score >= REASON_MIN_SCORE
         ]
-        if transaction_risk is not None and transaction_risk >= MODEL_REASON_MIN_RISK:
-            top_percent = max(1, round((1.0 - transaction_risk) * 100))
+        model_is_reason = (
+            assessment is not None and assessment.risk >= MODEL_REASON_MIN_RISK
+        )
+        if assessment is not None and model_is_reason:
+            if assessment.scored is None:
+                top_percent = max(1, round((1.0 - assessment.risk) * 100))
+                label = f"Mô hình học máy xếp vào nhóm {top_percent}% rủi ro cao nhất"
+            else:
+                label = (
+                    "Cam kết bất thường nhất thuộc nhóm "
+                    f"{_top_percent_text(assessment.top_percentile)}% giao dịch rủi ro cao nhất"
+                )
             reasons.append(
                 FraudReason(
                     group="ML_CLASSIFIER",
-                    label=f"Mô hình học máy xếp vào nhóm {top_percent}% rủi ro cao nhất",
-                    weight=round(transaction_risk, 6),
+                    label=label,
+                    weight=round(assessment.risk, 6),
                 )
             )
         if suspension_flagged and suspension_risk is not None:
@@ -380,10 +422,22 @@ class FraudDetectorService:
         }
         if suspension_risk is not None:
             evidences["suspension_risk_percentile"] = round(suspension_risk, 4)
+        top_ref: str | None = None
+        if assessment is not None and assessment.scored is not None:
+            evidences[TX_SCORED_KEY] = float(assessment.scored)
+            evidences[TX_FLAGGED_KEY] = float(assessment.flagged)
         # Mô hình được nêu là nguyên nhân thì kèm dấu hiệu nó dựa vào, để admin biết cần xem gì.
-        if transaction_risk is not None and transaction_risk >= MODEL_REASON_MIN_RISK:
-            for name, drop in self._classifier_drivers(features, transaction_risk):
+        if assessment is not None and model_is_reason:
+            drivers = self._classifier_drivers(assessment.top_features, assessment.top_percentile)
+            for name, drop in drivers:
                 evidences[f"{MODEL_DRIVER_PREFIX}{name}"] = round(drop, 4)
+            if assessment.scored is not None:
+                top_ref = assessment.top_ref
+                # Số liệu của chính cam kết đó (khác số liệu gộp của chiến dịch ở trên).
+                for name in FRAUD_FEATURES:
+                    value = _as_finite(assessment.top_features.get(name))
+                    if value is not None:
+                        evidences[f"{TX_FEATURE_PREFIX}{name}"] = round(value, 4)
 
         return FraudResponse(
             risk_score=round(risk_score, 6),
@@ -392,31 +446,78 @@ class FraudDetectorService:
             reasons=reasons,
             evidences=evidences,
             fallback=fallback,
+            top_transaction_ref=top_ref,
         )
 
-    def _classifier_risk(self, features: dict[str, float]) -> float | None:
+    def _assess_single(self, features: dict[str, float]) -> _ModelAssessment | None:
+        """Chấm một bộ đặc trưng (yêu cầu cấp người dùng / giao dịch đơn lẻ)."""
+        risk = self._classifier_risk(features)
+        if risk is None:
+            return None
+        return _ModelAssessment(
+            risk=risk, top_percentile=risk, top_features=features, top_ref=None
+        )
+
+    def _assess_transactions(
+        self, transactions: list[tuple[str, dict[str, float]]]
+    ) -> _ModelAssessment | None:
+        """Chấm từng cam kết như một giao dịch rồi lấy cam kết đáng ngờ nhất.
+
+        Chiến dịch càng nhiều cam kết thì cam kết đáng ngờ nhất càng dễ rơi vào nhóm rủi ro cao chỉ
+        do ngẫu nhiên (23 cam kết bình thường đã có khoảng 90% khả năng có một cam kết lọt nhóm 10%
+        cao nhất). Vì vậy điểm của chiến dịch là xác suất để ``n`` giao dịch bình thường đều thấp
+        hơn cam kết đó: ``phân_vị_cao_nhất ** n``.
+        """
+        if not transactions:
+            return None
+        percentiles = self._percentiles([self._vector(tx) for _, tx in transactions])
+        if percentiles is None:
+            return None
+        scored = [
+            (percentile, ref, tx_features)
+            for percentile, (ref, tx_features) in zip(percentiles, transactions, strict=True)
+        ]
+        top_percentile, top_ref, top_features = max(scored, key=lambda item: item[0])
+        count = len(scored)
+        return _ModelAssessment(
+            risk=float(top_percentile**count),
+            top_percentile=top_percentile,
+            top_features=top_features,
+            top_ref=top_ref,
+            scored=count,
+            flagged=sum(1 for item in scored if item[0] >= MODEL_REASON_MIN_RISK),
+        )
+
+    @staticmethod
+    def _vector(features: dict[str, float]) -> list[float]:
         # Mô hình cây xử lý được giá trị thiếu (NaN) nên không cần điền trung bình
-        vector = [
+        return [
             value if (value := _as_finite(features.get(name))) is not None else np.nan
             for name in FRAUD_FEATURES
         ]
-        return self._percentile(vector)
+
+    def _classifier_risk(self, features: dict[str, float]) -> float | None:
+        return self._percentile(self._vector(features))
 
     def _percentile(self, vector: list[float]) -> float | None:
+        result = self._percentiles([vector])
+        return result[0] if result is not None else None
+
+    def _percentiles(self, vectors: list[list[float]]) -> list[float] | None:
         model, reference = _load_classifier_artifacts(
             str(self._classifier_path), str(self._reference_path)
         )
         if model is None or reference is None:
             return None
         try:
-            probability = float(
-                np.asarray(model.predict_proba(np.asarray([vector], dtype=float)))[0][1]
-            )
-            if not math.isfinite(probability):
+            probabilities = np.asarray(
+                model.predict_proba(np.asarray(vectors, dtype=float)), dtype=float
+            )[:, 1]
+            if not np.all(np.isfinite(probabilities)):
                 return None
             # Phân vị rủi ro: giao dịch này rủi ro hơn bao nhiêu phần giao dịch lúc huấn luyện
-            rank = float(np.searchsorted(reference, probability, side="right"))
-            return max(0.0, min(1.0, rank / reference.size))
+            ranks = np.searchsorted(reference, probabilities, side="right") / reference.size
+            return [max(0.0, min(1.0, float(rank))) for rank in ranks]
         except Exception:
             return None
 

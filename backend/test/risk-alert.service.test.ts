@@ -1,4 +1,4 @@
-import { equal, ok } from "node:assert/strict";
+import { deepEqual, equal, ok } from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
 import { AiService } from "../src/modules/ai/ai.service";
@@ -188,6 +188,28 @@ describe("RiskAlertService", () => {
       equal(created.length, 1);
       equal(created[0].level, RiskAlertLevel.HIGH);
       equal(created[0].method, RiskMethod.RULE);
+    });
+
+    it("should keep the backer named by the transaction model on the stored reason", async () => {
+      const subject = { userId: "backer-1", name: "Người ủng hộ A" };
+      const { service, created } = makeService({
+        aiResult: () => ({
+          available: true,
+          entityType: "CAMPAIGN",
+          entityId: CAMPAIGN_ID,
+          data: {
+            riskScore: 0.5,
+            level: "MEDIUM",
+            method: "ENSEMBLE",
+            reasons: [{ group: "ML_CLASSIFIER", label: "x", weight: 0.95, subject }],
+            evidences: {},
+            fallback: false,
+          },
+        }),
+      });
+
+      await service.generateWarnings(user);
+      deepEqual(created[0].reasons[0].subject, subject);
     });
 
     it("should use the rule fallback when the AI service is down", async () => {

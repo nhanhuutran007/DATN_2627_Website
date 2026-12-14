@@ -172,6 +172,7 @@ type WireFraudRequest = {
   entity_id: string | null;
   features: Record<string, number>;
   category_name?: string | null;
+  transactions?: Array<{ ref: string; features: Record<string, number> }>;
 };
 
 type WireFraudResponse = {
@@ -181,6 +182,7 @@ type WireFraudResponse = {
   reasons: AiFraudReason[];
   evidences: Record<string, number>;
   fallback: boolean;
+  top_transaction_ref?: string | null;
 };
 
 @Injectable()
@@ -261,6 +263,7 @@ export class HttpAiGateway implements AiGateway {
       entity_id: payload.entityId,
       features: payload.features,
       ...(payload.categoryName ? { category_name: payload.categoryName } : {}),
+      ...(payload.transactions ? { transactions: payload.transactions } : {}),
     };
     const response = await this.request<WireFraudResponse>("/api/v1/fraud/score", {
       payload: wire,
@@ -272,6 +275,7 @@ export class HttpAiGateway implements AiGateway {
       reasons: response.reasons,
       evidences: response.evidences,
       fallback: response.fallback,
+      topTransactionRef: response.top_transaction_ref ?? null,
     };
   }
 

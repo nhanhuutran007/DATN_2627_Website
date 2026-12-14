@@ -183,12 +183,16 @@ export type AiFraudRequest = {
   features: Record<string, number>;
   /** Lĩnh vực của chiến dịch (chữ) cho mô hình rủi ro lúc duyệt; bỏ trống với yêu cầu cấp người dùng. */
   categoryName?: string | null;
+  /** Từng cam kết của chiến dịch (đặc trưng theo người ủng hộ) để mô hình giao dịch chấm riêng. */
+  transactions?: Array<{ ref: string; features: Record<string, number> }>;
 };
 
 export type AiFraudReason = {
   group: string;
   label: string;
   weight: number;
+  /** Tài khoản đứng sau nguyên nhân (vd. người có cam kết bị mô hình chấm rủi ro nhất). */
+  subject?: { userId: string; name: string };
 };
 
 export type AiFraudResponse = {
@@ -198,4 +202,6 @@ export type AiFraudResponse = {
   reasons: AiFraudReason[];
   evidences: Record<string, number>;
   fallback: boolean;
+  /** `ref` của cam kết bị mô hình chấm rủi ro nhất (khi mô hình được nêu là nguyên nhân). */
+  topTransactionRef?: string | null;
 };

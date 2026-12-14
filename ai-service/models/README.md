@@ -250,8 +250,27 @@ cũ vượt 60 ngày được trả kèm `caveats` vì ít có trong dữ liệu
 
 ## Dữ liệu chấm rủi ro ở cấp chiến dịch
 
-Mô hình gian lận học trên đặc trưng của **một khách hàng** (IEEE-CIS). Khi quét một chiến dịch,
-backend (`buildCampaignFraudFeatures`) giữ đúng nghĩa đó ở những chỗ quan trọng:
+Mô hình gian lận học trên giao dịch của **một khách hàng** (IEEE-CIS). Từ 14/12/2026 mô hình
+**chấm từng cam kết** của chiến dịch, không chấm số liệu gộp (bản cũ làm `total_payment_count`
+thành tổng giao dịch cả chiến dịch và `new_account_days` thành tuổi tài khoản chủ dự án, nên
+chiến dịch đông người ủng hộ bị nghi chỉ vì có nhiều giao dịch):
+
+- Backend (`buildPledgeFraudTransactions`, hàm thuần `pledge-transactions.ts`) lấy tối đa 500 cam
+  kết gần nhất, tính 5 đặc trưng **theo người ủng hộ** đúng như `build_fraud_features` trong
+  notebook: số lần ủng hộ trong 1 giờ / tích lũy (mọi chiến dịch), z so với các lần trước của chính
+  họ (≥ 2 lần, chưa đủ thì so với phân phối `log(1 + số tiền)` của nền tảng, kẹp ±10), tuổi tài
+  khoản lúc cam kết. Cam kết ghi ngày trước khi có tài khoản (dữ liệu seed lùi ngày) thì bỏ tuổi
+  tài khoản thay vì ép về 0. Gửi trong trường `transactions` (`ref` = id người ủng hộ).
+- ai-service (`_assess_transactions`) chấm cả lô một lần, lấy cam kết có phân vị cao nhất
+  `p_max`; điểm mô hình của chiến dịch là `p_max ** n` (xác suất `n` giao dịch bình thường đều thấp
+  hơn nó), vì 23 cam kết bình thường đã có ~90% khả năng có một cam kết lọt nhóm 10% cao nhất.
+- Khi mô hình là nguyên nhân, phản hồi có `top_transaction_ref`; backend gắn tên người đó vào lý do
+  (`subject`), bằng chứng có `ml_transactions_scored`, `ml_transactions_flagged`, `ml_tx_<đặc
+  trưng>` (số liệu của chính cam kết đó) và `ml_driver_<đặc trưng>` (phân vị tụt bao nhiêu khi coi
+  đặc trưng đó là thiếu).
+
+Các đặc trưng cấp chiến dịch dưới đây vẫn được gửi trong `features`, nhưng chỉ cho **luật**
+nghiệp vụ và bằng chứng (mô hình không đọc chúng khi có `transactions`):
 
 - `contribution_count_1h` = số giao dịch nhiều nhất của **cùng một tài khoản** vào chiến dịch
   trong 1 giờ. Đếm cả chiến dịch thì chiến dịch được chia sẻ rộng (6 người ủng hộ trong một giờ)
@@ -265,11 +284,10 @@ backend (`buildCampaignFraudFeatures`) giữ đúng nghĩa đó ở những ch�
   `amount_max_median_ratio` < 2.
 - `amount_max_median_ratio` = khoản lớn nhất gấp mấy lần trung vị. Không phải đặc trưng của mô
   hình (mô hình chỉ đọc `FRAUD_FEATURES`), chỉ dùng cho luật và làm bằng chứng cho admin.
-- `new_account_days` = tuổi tài khoản chủ dự án (ngày). Đây là đặc trưng mô hình dựa vào nhiều
-  nhất (trên IEEE-CIS tài khoản/thẻ mới là tín hiệu gian lận mạnh), nên giao diện admin hiện nó
-  trong dòng "Bằng chứng"; giá trị 0 (tạo trong ngày) vẫn được giữ trong `evidences`.
+- `new_account_days` = tuổi tài khoản chủ dự án (ngày), cho luật tài khoản mới và dòng bối cảnh
+  trên giao diện admin; giá trị 0 (tạo trong ngày) vẫn được giữ trong `evidences`.
 - `total_payment_count`, `failed_payment_count` là tổng của chiến dịch (phục vụ luật tỷ lệ thất
-  bại); đây là điểm còn lệch so với lúc huấn luyện, nên mô hình chỉ chiếm 25% điểm.
+  bại); `counted_payment_count` là số cam kết hợp lệ dùng để tính độ lệch số tiền.
 
 ## Rủi ro lúc duyệt (dự án giống dự án bị Kickstarter đình chỉ)
 

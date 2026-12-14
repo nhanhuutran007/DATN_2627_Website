@@ -20,4 +20,9 @@ def fraud_score(payload: FraudRequest) -> FraudResponse:
         payload.entity_id,
         payload.features,
         category_name=payload.category_name,
+        transactions=(
+            [(item.ref, item.features) for item in payload.transactions]
+            if payload.transactions is not None
+            else None
+        ),
     )

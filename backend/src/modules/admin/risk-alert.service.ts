@@ -229,6 +229,7 @@ export class RiskAlertService {
           group: reason.group,
           label: reason.label,
           weight: reason.weight,
+          ...(reason.subject ? { subject: reason.subject } : {}),
         }));
         evidences = data.evidences;
       } else {

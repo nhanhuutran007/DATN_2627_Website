@@ -616,6 +616,49 @@ describe("AiService", () => {
       ok(request.features.launch_month >= 1 && request.features.launch_month <= 12);
     });
 
+    it("should send each pledge as a transaction and name the riskiest backer", async () => {
+      const pledgeAt = new Date("2026-12-10T08:00:00Z");
+      const pledgeRow = { id: "p1", userId: "backer-1", amount: "200000", createdAt: pledgeAt };
+      repos.donationRepo.find = async () => [pledgeRow];
+      repos.donationRepo.createQueryBuilder = () => {
+        const builder: any = {
+          select: () => builder,
+          addSelect: () => builder,
+          where: () => builder,
+          getRawOne: async () => ({ mean: "11", std: "1" }),
+        };
+        return builder;
+      };
+      repos.userRepo.find = async () => [
+        { id: "backer-1", name: "Người ủng hộ A", createdAt: new Date(pledgeAt.getTime() - 3 * 86_400_000) },
+      ];
+      gateway.getFraudScore = async (request: AiFraudRequest) => {
+        gateway.lastFraudRequest = request;
+        return {
+          riskScore: 0.5,
+          level: "MEDIUM",
+          method: "ENSEMBLE",
+          reasons: [{ group: "ML_CLASSIFIER", label: "x", weight: 0.95 }],
+          evidences: {},
+          fallback: false,
+          topTransactionRef: "backer-1",
+        };
+      };
+
+      const result = await service.getFraudScore({ campaignId: CAMPAIGN_ID });
+
+      const transactions = gateway.lastFraudRequest?.transactions;
+      ok(transactions);
+      equal(transactions.length, 1);
+      equal(transactions[0].ref, "backer-1");
+      equal(transactions[0].features.new_account_days, 3);
+      equal(transactions[0].features.total_payment_count, 1);
+      ok(result.available);
+      if (result.available) {
+        deepEqual(result.data.reasons[0].subject, { userId: "backer-1", name: "Người ủng hộ A" });
+      }
+    });
+
     it("should score a user entity", async () => {
       const result = await service.getFraudScore({ userId: USER_ID });
       equal(result.available, true);

@@ -32,6 +32,8 @@ export type RiskReason = {
   weight: number;
   /** Cặp ảnh để admin đối chiếu; chỉ có ở cảnh báo chứng từ. */
   images?: { current: string; matched: string };
+  /** Tài khoản đứng sau nguyên nhân (vd. cam kết bị mô hình chấm rủi ro nhất). */
+  subject?: { userId: string; name: string };
 };
 
 @Entity("risk_alerts")

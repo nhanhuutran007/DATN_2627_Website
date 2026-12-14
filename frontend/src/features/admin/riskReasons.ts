@@ -48,6 +48,7 @@ export function hasPledgeIntegrityReason(reasons: ReadonlyArray<{ group: string 
 }
 
 const ML_CLASSIFIER = /^Mô hình học máy xếp vào nhóm (\d+)% rủi ro cao nhất$/;
+const ML_PLEDGE = /^Cam kết bất thường nhất thuộc nhóm ([\d,]+)% giao dịch rủi ro cao nhất$/;
 const ML_SUSPENSION = /^Đặc điểm chiến dịch giống các dự án từng bị Kickstarter đình chỉ \(nhóm (\d+)% rủi ro cao nhất\)$/;
 const RECEIPT = /^Ảnh chứng từ gần giống ảnh đã dùng ở chiến dịch "([\s\S]*)"$/;
 const OWNER_CANCEL = /^Tự hủy "([\s\S]*?)"(?: — ([\s\S]*))?$/;
@@ -60,6 +61,8 @@ export function riskReasonText(reason: { group: string; label: string }, t: Tran
 
   const ml = group === "ML_CLASSIFIER" ? ML_CLASSIFIER.exec(label) : null;
   if (ml) return t("Mô hình học máy xếp vào nhóm {n}% rủi ro cao nhất", { n: ml[1] });
+  const pledge = group === "ML_CLASSIFIER" ? ML_PLEDGE.exec(label) : null;
+  if (pledge) return t("Cam kết bất thường nhất thuộc nhóm {n}% giao dịch rủi ro cao nhất", { n: pledge[1] });
 
   const suspension = group === "ML_SUSPENSION_PATTERN" ? ML_SUSPENSION.exec(label) : null;
   if (suspension) {
@@ -92,6 +95,8 @@ export type RiskFinding = {
   contribution: number;
   /** Mức ảnh hưởng tới điểm, theo tỷ lệ phần đóng góp trên tổng điểm. */
   strength: "strong" | "medium" | "weak" | "secondary";
+  /** Tài khoản cần xem (vd. người có cam kết bị mô hình chấm rủi ro nhất). */
+  subject?: { userId: string; name: string };
 };
 
 export const RISK_STRENGTH_LABEL: Record<RiskFinding["strength"], string> = {
@@ -163,7 +168,21 @@ const MODEL_FEATURE_TEXT: Record<string, string> = {
   amount_z_score: "độ lệch số tiền",
   new_account_days: "tuổi tài khoản",
 };
+/** Cùng đặc trưng khi mô hình chấm từng cam kết: số liệu là của người ủng hộ đó. */
+const PLEDGE_FEATURE_TEXT: Record<string, string> = {
+  contribution_count_1h: "số lần người này ủng hộ trong 1 giờ",
+  failed_payment_count: "số thanh toán thất bại",
+  total_payment_count: "số lần người này đã ủng hộ",
+  amount_z_score: "số tiền lệch so với các lần trước của người này",
+  new_account_days: "tuổi tài khoản người ủng hộ",
+};
 const MODEL_DRIVER_PREFIX = "ml_driver_";
+/** Bằng chứng khi chấm từng cam kết (ai-service `TX_*`). */
+const TX_FEATURE_PREFIX = "ml_tx_";
+const TX_SCORED = "ml_transactions_scored";
+const TX_FLAGGED = "ml_transactions_flagged";
+/** Mô hình chỉ được nêu là nguyên nhân khi xếp vào nhóm 10% rủi ro cao nhất. */
+const MODEL_TOP_SHARE = 0.1;
 
 /**
  * Ghép nguyên nhân (`reasons`) với bằng chứng (`evidences`) thành từng dòng dễ đọc: mỗi nguyên nhân nói
@@ -172,7 +191,7 @@ const MODEL_DRIVER_PREFIX = "ml_driver_";
  */
 export function riskFindings(
   alert: {
-    reasons: Array<{ group: string; label: string; weight: number }>;
+    reasons: Array<{ group: string; label: string; weight: number; subject?: { userId: string; name: string } }>;
     evidences: Record<string, number>;
     entityType: "campaign" | "user";
     score: number;
@@ -201,26 +220,50 @@ export function riskFindings(
     return days < 1 ? t("Tài khoản mới tạo hôm nay.") : t("Tài khoản đã tạo được {v1} ngày.", { v1: num(days) });
   };
 
+  // Cảnh báo mới: mô hình chấm từng cam kết; cảnh báo cũ: chấm số liệu gộp của chiến dịch.
+  const perPledge = has(TX_SCORED);
+
   /** Dấu hiệu mô hình dựa vào nhiều nhất (ai-service `_classifier_drivers`), nặng nhất trước. */
   const modelDrivers = (): string | null => {
+    const texts = perPledge ? PLEDGE_FEATURE_TEXT : MODEL_FEATURE_TEXT;
     const names = Object.keys(e)
-      .filter((key) => key.startsWith(MODEL_DRIVER_PREFIX) && MODEL_FEATURE_TEXT[key.slice(MODEL_DRIVER_PREFIX.length)])
+      .filter((key) => key.startsWith(MODEL_DRIVER_PREFIX) && texts[key.slice(MODEL_DRIVER_PREFIX.length)])
       .sort((a, b) => e[b] - e[a])
       .map((key) => {
         used.add(key);
         const feature = key.slice(MODEL_DRIVER_PREFIX.length);
+        const label = t(texts[feature]);
+        if (perPledge) {
+          const value = e[`${TX_FEATURE_PREFIX}${feature}`];
+          if (typeof value !== "number") return label;
+          return feature === "new_account_days" ? `${label} (${t("{v1} ngày", { v1: num(value) })})` : `${label} (${num(value)})`;
+        }
         const value = feature === "new_account_days" ? null : e[feature];
-        const label = t(MODEL_FEATURE_TEXT[feature]);
         return typeof value === "number" ? `${label} (${num(value)})` : label;
       });
     return names.length > 0 ? t("Mô hình dựa nhiều nhất vào: {list}.", { list: names.join(", ") }) : null;
+  };
+
+  /** Bao nhiêu cam kết lọt nhóm 10% rủi ro cao nhất, so với mức thường gặp do ngẫu nhiên. */
+  const pledgeSummary = (): string | null => {
+    if (!perPledge) return null;
+    const scored = take(TX_SCORED);
+    const flagged = has(TX_FLAGGED) ? take(TX_FLAGGED) : 0;
+    return t("Đã chấm {v1} cam kết, {v2} cam kết thuộc nhóm 10% rủi ro cao nhất (ngẫu nhiên thường khoảng {v3}).", {
+      v1: scored,
+      v2: flagged,
+      v3: num(scored * MODEL_TOP_SHARE),
+    });
   };
 
   const detailOf = (group: string): string | null => {
     switch (group) {
       case "ML_CLASSIFIER":
         return [
-          t("Mô hình học từ giao dịch thật đã biết có gian lận hay không; đây là mức đáng ngờ, chưa phải bằng chứng gian lận."),
+          perPledge
+            ? t("Mô hình học từ giao dịch thẻ thật có nhãn gian lận và chấm riêng từng cam kết như một giao dịch; đây là mức đáng ngờ, chưa phải bằng chứng gian lận.")
+            : t("Mô hình học từ giao dịch thật đã biết có gian lận hay không; đây là mức đáng ngờ, chưa phải bằng chứng gian lận."),
+          pledgeSummary(),
           modelDrivers(),
         ]
           .filter(Boolean)
@@ -316,6 +359,7 @@ export function riskFindings(
       detail: detailOf(reason.group),
       contribution,
       strength: strengthOf(contribution, alert.score),
+      ...(reason.subject ? { subject: reason.subject } : {}),
     }));
 
   const context: string[] = [];

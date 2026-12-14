@@ -177,6 +177,51 @@ def test_classifier_reason_comes_with_the_features_it_relied_on(tmp_path) -> Non
     assert len(drivers) <= 3
 
 
+def test_campaign_pledges_are_scored_one_by_one(tmp_path) -> None:
+    service = _classifier_service(tmp_path)
+    normal = {"new_account_days": 300, "total_payment_count": 5}
+    suspicious = {"new_account_days": 1, "total_payment_count": 1}
+
+    response = service.score(
+        "CAMPAIGN",
+        "c-tx",
+        {},
+        transactions=[("donor-a", normal), ("donor-b", suspicious), ("donor-c", normal)],
+    )
+
+    reason = next(r for r in response.reasons if r.group == "ML_CLASSIFIER")
+    assert reason.label.startswith("Cam kết bất thường nhất thuộc nhóm")
+    assert response.top_transaction_ref == "donor-b"
+    assert response.evidences["ml_transactions_scored"] == 3
+    assert response.evidences["ml_transactions_flagged"] == 1
+    # Bằng chứng là số liệu của chính cam kết đáng ngờ, không phải của chiến dịch
+    assert response.evidences["ml_tx_new_account_days"] == 1
+
+
+def test_many_pledges_lower_the_campaign_model_risk(tmp_path) -> None:
+    service = _classifier_service(tmp_path)
+    worst = {"new_account_days": 15, "total_payment_count": 5}
+    normal = {"new_account_days": 300, "total_payment_count": 5}
+
+    few = service._assess_transactions([("a", worst)])
+    many = service._assess_transactions([("a", worst)] + [(f"n{i}", normal) for i in range(30)])
+
+    assert few is not None and many is not None
+    assert few.top_percentile == many.top_percentile
+    # Cùng một cam kết, nhưng trong 31 cam kết thì việc có một cam kết như vậy ít bất thường hơn
+    assert many.risk < few.risk
+    assert abs(many.risk - many.top_percentile**31) < 1e-9
+
+
+def test_campaign_without_pledges_has_no_transaction_model(tmp_path) -> None:
+    service = _classifier_service(tmp_path)
+
+    response = service.score("CAMPAIGN", "c-empty", {}, transactions=[])
+
+    assert "ML_CLASSIFIER" not in {reason.group for reason in response.reasons}
+    assert response.top_transaction_ref is None
+
+
 def test_no_model_drivers_when_classifier_is_not_a_reason(tmp_path) -> None:
     service = _classifier_service(tmp_path)
 

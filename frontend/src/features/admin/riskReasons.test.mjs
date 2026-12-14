@@ -37,6 +37,40 @@ test("luật dự phòng của backend: điểm là tổng trọng số", () => 
   near(contributions[1], 0.35);
 });
 
+test("mô hình chấm từng cam kết: nêu người ủng hộ, số liệu của chính cam kết đó và mức thường gặp", () => {
+  const { findings } = riskFindings(
+    {
+      reasons: [
+        {
+          group: "ML_CLASSIFIER",
+          label: "Cam kết bất thường nhất thuộc nhóm 0,4% giao dịch rủi ro cao nhất",
+          weight: 0.91,
+          subject: { userId: "u-1", name: "Người ủng hộ A" },
+        },
+      ],
+      evidences: {
+        ml_transactions_scored: 20,
+        ml_transactions_flagged: 5,
+        ml_driver_new_account_days: 0.3,
+        ml_driver_total_payment_count: 0.05,
+        ml_tx_new_account_days: 2,
+        ml_tx_total_payment_count: 1,
+        total_payment_count: 20,
+      },
+      entityType: "campaign",
+      score: 0.23,
+      method: "ai",
+    },
+    t,
+    "vi",
+  );
+  const [finding] = findings;
+  assert.equal(finding.title, "Cam kết bất thường nhất thuộc nhóm 0,4% giao dịch rủi ro cao nhất");
+  assert.deepEqual(finding.subject, { userId: "u-1", name: "Người ủng hộ A" });
+  assert.match(finding.detail, /Đã chấm 20 cam kết, 5 cam kết thuộc nhóm 10% rủi ro cao nhất \(ngẫu nhiên thường khoảng 2\)/);
+  assert.match(finding.detail, /tuổi tài khoản người ủng hộ \(2 ngày\), số lần người này đã ủng hộ \(1\)/);
+});
+
 test("nhãn ảnh hưởng theo phần đóng góp; tuổi tài khoản và dấu hiệu mô hình đặt đúng chỗ", () => {
   const { findings, context } = riskFindings(
     {

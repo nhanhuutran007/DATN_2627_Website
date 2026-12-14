@@ -33,6 +33,7 @@ import {
   RecommendAiDto,
 } from "./dto/ai.dto";
 import { BehaviorEvent, BehaviorEventType } from "./entities/behavior-event.entity";
+import { buildPledgeTransactions, type PledgeRecord, type PledgeTransaction } from "./pledge-transactions";
 
 /**
  * Số chiến dịch đưa cho bộ gợi ý xếp hạng. Lấy rộng hơn số cần hiển thị: nếu chỉ lấy vài chiến
@@ -172,6 +173,8 @@ const EVENT_TYPE_MAP: Record<BehaviorEventType, AiUserEvent["eventType"]> = {
 };
 
 const DAY_MS = 86_400_000;
+/** Mô hình giao dịch chấm tối đa chừng này cam kết gần nhất của một chiến dịch. */
+const MAX_SCORED_PLEDGES = 500;
 
 /** Trạng thái đã có kết quả cuối cùng — mẫu để AI tự học (ENDED: hết hạn, xét đạt theo số tiền). */
 const FINISHED_STATUSES = [CampaignStatus.SUCCESS, CampaignStatus.FAILED, CampaignStatus.ENDED];
@@ -494,13 +497,23 @@ export class AiService {
       const entityId = dto.campaignId;
       const built = await this.buildCampaignFraudFeatures(entityId);
       const features = { ...built.features, ...extraFeatures };
+      const pledges = await this.buildPledgeFraudTransactions(entityId);
       try {
         const data = await this.aiGateway.getFraudScore({
           entityType: "CAMPAIGN",
           entityId,
           features,
           categoryName: built.categoryName,
+          transactions: pledges.transactions,
         });
+        // Gắn tên người có cam kết bị mô hình chấm rủi ro nhất để admin biết cần xem ai.
+        const subjectId = data.topTransactionRef ?? null;
+        const subjectName = subjectId ? pledges.names.get(subjectId) : undefined;
+        if (subjectId && subjectName !== undefined) {
+          data.reasons = data.reasons.map((reason) =>
+            reason.group === "ML_CLASSIFIER" ? { ...reason, subject: { userId: subjectId, name: subjectName } } : reason,
+          );
+        }
         return { available: true, entityType: "CAMPAIGN", entityId, data };
       } catch {
         return { available: false, entityType: "CAMPAIGN", entityId };
@@ -742,6 +755,70 @@ export class AiService {
       return countSensitiveProfileChanges(logs);
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * Các cam kết gần nhất của chiến dịch, mỗi cam kết tính đặc trưng theo người ủng hộ (xem
+   * `pledge-transactions.ts`). Lỗi đọc dữ liệu thì gửi danh sách rỗng: mô hình giao dịch bỏ qua chiến
+   * dịch này, không quay về chấm bằng số liệu gộp (sai nghĩa so với lúc huấn luyện).
+   */
+  private async buildPledgeFraudTransactions(
+    campaignId: string,
+  ): Promise<{ transactions: PledgeTransaction[]; names: Map<string, string> }> {
+    const names = new Map<string, string>();
+    try {
+      const statuses = [...COUNTED_DONATION_STATUSES];
+      const pledges = await this.donationRepo.find({
+        where: { campaignId, status: In(statuses) },
+        select: { id: true, userId: true, amount: true, createdAt: true },
+        order: { createdAt: "DESC" },
+        take: MAX_SCORED_PLEDGES,
+      });
+      const donorIds = [...new Set(pledges.map((pledge) => pledge.userId).filter(Boolean))];
+      if (donorIds.length === 0) return { transactions: [], names };
+
+      const [history, donors, stats] = await Promise.all([
+        this.donationRepo.find({
+          where: { userId: In(donorIds), status: In(statuses) },
+          select: { id: true, userId: true, amount: true, createdAt: true },
+        }),
+        this.userRepo.find({ where: { id: In(donorIds) }, select: { id: true, name: true, createdAt: true } }),
+        this.donationRepo
+          .createQueryBuilder("donation")
+          .select("AVG(LN(1 + donation.amount))", "mean")
+          .addSelect("STDDEV_POP(LN(1 + donation.amount))", "std")
+          .where("donation.status IN (:...statuses)", { statuses })
+          .getRawOne<{ mean: string | null; std: string | null }>(),
+      ]);
+
+      const toRecord = (donation: Donation): PledgeRecord => ({
+        id: donation.id,
+        userId: donation.userId,
+        amount: Number(donation.amount) || 0,
+        createdAt: new Date(donation.createdAt),
+      });
+      const historyByDonor = new Map<string, PledgeRecord[]>();
+      for (const donation of history) {
+        const list = historyByDonor.get(donation.userId) ?? [];
+        list.push(toRecord(donation));
+        historyByDonor.set(donation.userId, list);
+      }
+      const createdAt = new Map<string, Date>();
+      for (const donor of donors) {
+        createdAt.set(donor.id, new Date(donor.createdAt));
+        names.set(donor.id, donor.name);
+      }
+      const mean = Number(stats?.mean);
+      const std = Number(stats?.std);
+      const globalLog = Number.isFinite(mean) && Number.isFinite(std) && std > 0 ? { mean, std } : null;
+
+      return {
+        transactions: buildPledgeTransactions(pledges.map(toRecord), historyByDonor, createdAt, globalLog),
+        names,
+      };
+    } catch {
+      return { transactions: [], names };
     }
   }
 
