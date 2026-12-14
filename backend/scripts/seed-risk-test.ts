@@ -29,7 +29,11 @@ const email = (name: string) => `${name}@${EMAIL_DOMAIN}`;
 
 async function clean(ds: DataSource): Promise<void> {
   const users: Array<{ id: string }> = await ds.query(`SELECT id FROM users WHERE email LIKE ?`, [`%@${EMAIL_DOMAIN}`]);
-  const campaigns: Array<{ id: string }> = await ds.query(`SELECT id FROM campaigns WHERE title LIKE ?`, [`${PREFIX}%`]);
+  // Kịch bản tổng hợp mang tên thường (không có tiền tố) nên nhận ra theo chủ dự án test.
+  const campaigns: Array<{ id: string }> = await ds.query(
+    `SELECT id FROM campaigns WHERE title LIKE ? OR owner_id IN (SELECT id FROM users WHERE email LIKE ?)`,
+    [`${PREFIX}%`, `%@${EMAIL_DOMAIN}`],
+  );
   const userIds = users.map((u) => u.id);
   const campaignIds = campaigns.map((c) => c.id);
   const ids = [...userIds, ...campaignIds];
@@ -178,9 +182,56 @@ async function seed(ds: DataSource): Promise<void> {
   }
   await ds.query(`UPDATE users SET name = ?, phone = ? WHERE id = ?`, ["Trần Thị Bê", "0902000002", ownerB.id]);
 
-  for (const campaign of [rapid, clone, amount, failed, bank, profile]) await syncTotals(campaign);
+  // 7. Kịch bản tổng hợp để phân tích (tên như chiến dịch thật): chủ dự án mới 12 ngày dựng 8 tài khoản clone.
+  //    4 người ủng hộ cũ cam kết rải rác; 8 tài khoản tạo 2–3 giờ trước khi cam kết, chỉ cam kết dự án này,
+  //    mỗi khoản 5 triệu dồn trong 50 phút. 3 tài khoản đăng nhập từ IP của chủ dự án, 5 tài khoản còn lại
+  //    dùng chung một IP khác. Kỳ vọng mức Cao với nhiều lý do cùng lúc.
+  const ownerC = await makeUser("Lâm Thị Thu Hằng", "owner-c", new Date(now - 12 * DAY_MS));
+  const kitchen = await campaignRepo.save(
+    campaignRepo.create({
+      title: "Bếp cơm 0 đồng cho bệnh nhân chạy thận",
+      description:
+        "Nấu 200 suất cơm trưa miễn phí mỗi ngày trong 3 tháng cho bệnh nhân chạy thận nhân tạo và người nhà. " +
+        `(Kịch bản tổng hợp tạo bởi scripts/seed-risk-test.ts để phân tích cảnh báo rủi ro.)`,
+      category: "Y tế",
+      location: "Cần Thơ",
+      ownerId: ownerC.id,
+      goalAmount: 80_000_000,
+      currentAmount: 0,
+      startDate: new Date(now - 6 * DAY_MS),
+      endDate: new Date(now + 24 * DAY_MS),
+      status: CampaignStatus.ACTIVE,
+      backerCount: 0,
+    }),
+  );
+  const ownerIp = "203.0.113.45";
+  const farmIp = "198.51.100.77";
+  const login = async (user: User, ip: string, at: Date) =>
+    ds.query(
+      `INSERT INTO audit_logs (id, user_id, action, entity, entity_id, ip_address, created_at, updated_at)
+       VALUES (?, ?, 'auth.login', 'user', ?, ?, ?, ?)`,
+      [randomUUID(), user.id, user.id, ip, at, at],
+    );
+  await login(ownerC, ownerIp, new Date(now - 5 * DAY_MS));
+  await login(ownerC, ownerIp, new Date(now - 26 * HOUR_MS));
+  for (let i = 0; i < 4; i += 1) {
+    await donate(kitchen, pool[i], 300_000 + i * 100_000, DonationStatus.PLEDGED, new Date(now - (5 - i) * DAY_MS - 3 * HOUR_MS));
+  }
+  const burstStart = now - 25 * HOUR_MS;
+  for (let i = 0; i < 8; i += 1) {
+    const pledgeAt = new Date(burstStart + i * 7 * 60_000);
+    const fresh = await makeUser(
+      ["Trần Minh Khoa", "Lê Thị Ngọc", "Phan Văn Tài", "Võ Thị Mỹ", "Huỳnh Gia Bảo", "Đinh Thị Lan", "Mai Quốc Việt", "Tô Thị Hồng"][i],
+      `kitchen-${i + 1}`,
+      new Date(pledgeAt.getTime() - (2 + (i % 2)) * HOUR_MS),
+    );
+    await login(fresh, i < 3 ? ownerIp : farmIp, new Date(pledgeAt.getTime() - 10 * 60_000));
+    await donate(kitchen, fresh, 5_000_000, DonationStatus.PLEDGED, pledgeAt);
+  }
 
-  console.log(`[risk-test] Đã tạo 6 chiến dịch "${PREFIX} …" và 18 tài khoản test (mật khẩu ${PASSWORD}).`);
+  for (const campaign of [rapid, clone, amount, failed, bank, profile, kitchen]) await syncTotals(campaign);
+
+  console.log(`[risk-test] Đã tạo 7 chiến dịch (6 "${PREFIX} …" + 1 kịch bản tổng hợp) và 27 tài khoản test (mật khẩu ${PASSWORD}).`);
   console.log("[risk-test] Kỳ vọng sau khi Quét lại:");
   console.log("  - Ủng hộ dồn dập ............ Cao  · Tần suất ủng hộ quá cao trong 1 giờ");
   console.log("  - Tài khoản clone ........... Cao  · Nhiều tài khoản mới chỉ cam kết cho riêng dự án này (+ dồn dập)");
@@ -188,6 +239,7 @@ async function seed(ds: DataSource): Promise<void> {
   console.log("  - Thanh toán thất bại ....... Cao  · Tỷ lệ thanh toán thất bại cao");
   console.log("  - Trùng tài khoản ngân hàng . Cao  · Người cam kết trùng tài khoản ngân hàng với chủ dự án");
   console.log("  - Đổi hồ sơ liên tục ........ Cao  · Thay đổi hồ sơ đột ngột");
+  console.log("  - Bếp cơm 0 đồng ............ Cao  · chung IP với chủ dự án + nhóm chung IP + mẫu clone + dồn dập + tài khoản mới");
 }
 
 if (require.main === module) {

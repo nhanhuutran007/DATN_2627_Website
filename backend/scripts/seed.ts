@@ -186,15 +186,18 @@ async function seed() {
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
   const makeUser = (data: Partial<User>) => userRepo.create({ passwordHash, emailVerified: true, ...data });
 
-  const admin = makeUser({ name: "Administrator", email: "admin@gopmam.com", role: UserRole.ADMIN });
+  // Tài khoản mẫu tạo trước mọi dự án và khoản ủng hộ mẫu (dự án mô phỏng của seed:ai-history lùi tới ~710
+  // ngày). Để mặc định "hôm nay" thì mọi cam kết cũ đều trước ngày tạo tài khoản, và luật/mô hình gian lận
+  // coi người ủng hộ lâu năm là tài khoản vừa tạo.
+  const admin = makeUser({ name: "Administrator", email: "admin@gopmam.com", role: UserRole.ADMIN, createdAt: at(800) });
   const owners = [
-    makeUser({ name: "Nguyễn Văn An", email: "owner1@gopmam.com", role: UserRole.USER, phone: "0901 000 001", bio: "Điều phối dự án cộng đồng vùng cao", organization: "Trung tâm Phát triển Cộng đồng" }),
-    makeUser({ name: "Trần Thị Bích", email: "owner2@gopmam.com", role: UserRole.USER, phone: "0901 000 002", bio: "Nhà sáng lập khởi nghiệp nông nghiệp – công nghệ", organization: "GreenTech Startup" }),
-    makeUser({ name: "Phạm Minh Đức", email: "owner3@gopmam.com", role: UserRole.USER, phone: "0901 000 003", bio: "Kỹ sư môi trường, tình nguyện viên lâu năm", organization: "Nhóm Xanh Miền Trung" }),
+    makeUser({ name: "Nguyễn Văn An", email: "owner1@gopmam.com", role: UserRole.USER, phone: "0901 000 001", bio: "Điều phối dự án cộng đồng vùng cao", organization: "Trung tâm Phát triển Cộng đồng", createdAt: at(790) }),
+    makeUser({ name: "Trần Thị Bích", email: "owner2@gopmam.com", role: UserRole.USER, phone: "0901 000 002", bio: "Nhà sáng lập khởi nghiệp nông nghiệp – công nghệ", organization: "GreenTech Startup", createdAt: at(780) }),
+    makeUser({ name: "Phạm Minh Đức", email: "owner3@gopmam.com", role: UserRole.USER, phone: "0901 000 003", bio: "Kỹ sư môi trường, tình nguyện viên lâu năm", organization: "Nhóm Xanh Miền Trung", createdAt: at(770) }),
   ];
   const donorNames = ["Lê Văn Cường", "Hoàng Thu Hà", "Vũ Quốc Huy", "Đặng Mai Giang", "Bùi Anh Hào", "Đỗ Khánh Linh", "Ngô Lan Khuê", "Trịnh Bảo Long"];
   const donors = donorNames.map((name, index) =>
-    makeUser({ name, email: `user${index + 1}@gopmam.com`, role: UserRole.USER }),
+    makeUser({ name, email: `user${index + 1}@gopmam.com`, role: UserRole.USER, createdAt: at(760 - index * 5) }),
   );
   await userRepo.save([admin, ...owners, ...donors]);
 
