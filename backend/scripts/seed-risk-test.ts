@@ -15,6 +15,7 @@ import { User, UserRole, UserStatus } from "../src/modules/users/entities/user.e
  *
  *   npm run seed:risk-test            tạo (chạy lại sẽ xóa bản cũ rồi tạo lại)
  *   npm run seed:risk-test -- --clean xóa toàn bộ dữ liệu test
+ *   npm run seed:risk-test -- --tong-hop chỉ tạo 2 kịch bản tổng hợp mang tên thường (mức Cao và mức Vừa)
  *
  * Sau khi tạo: Admin → Cảnh báo rủi ro → "Quét lại". Mật khẩu mọi tài khoản test: Test@123.
  */
@@ -59,7 +60,7 @@ async function clean(ds: DataSource): Promise<void> {
   console.log(`[risk-test] Đã xóa ${campaignIds.length} chiến dịch, ${userIds.length} tài khoản test.`);
 }
 
-async function seed(ds: DataSource): Promise<void> {
+async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   const userRepo = ds.getRepository(User);
   const campaignRepo = ds.getRepository(Campaign);
   const donationRepo = ds.getRepository(Donation);
@@ -127,11 +128,15 @@ async function seed(ds: DataSource): Promise<void> {
   };
 
   const old = new Date(now - 400 * DAY_MS);
-  const ownerA = await makeUser("Chủ dự án Test A", "owner-a", old);
-  const ownerB = await makeUser("Chủ dự án Test B", "owner-b", old);
   // 10 người ủng hộ "cũ", dùng chung cho các kịch bản cần lịch sử bình thường.
   const pool: User[] = [];
   for (let i = 1; i <= 10; i += 1) pool.push(await makeUser(`Người ủng hộ cũ ${i}`, `donor-${i}`, new Date(now - 200 * DAY_MS)));
+
+  // Kịch bản 1–6 ("[RISK TEST] …", mỗi kịch bản một luật); `--tong-hop` bỏ qua để chỉ tạo kịch bản 7–8.
+  const ruleScenarios: Campaign[] = [];
+  if (!compositeOnly) {
+  const ownerA = await makeUser("Chủ dự án Test A", "owner-a", old);
+  const ownerB = await makeUser("Chủ dự án Test B", "owner-b", old);
 
   // 1. Một tài khoản ủng hộ 6 lần trong 1 giờ (đơn chờ thanh toán).
   const rapid = await makeCampaign(ownerA, "Ủng hộ dồn dập từ một tài khoản", 50_000_000);
@@ -181,6 +186,8 @@ async function seed(ds: DataSource): Promise<void> {
     );
   }
   await ds.query(`UPDATE users SET name = ?, phone = ? WHERE id = ?`, ["Trần Thị Bê", "0902000002", ownerB.id]);
+  ruleScenarios.push(rapid, clone, amount, failed, bank, profile);
+  }
 
   // 7. Kịch bản tổng hợp để phân tích (tên như chiến dịch thật): chủ dự án mới 12 ngày dựng 8 tài khoản clone.
   //    4 người ủng hộ cũ cam kết rải rác; 8 tài khoản tạo 2–3 giờ trước khi cam kết, chỉ cam kết dự án này,
@@ -229,17 +236,54 @@ async function seed(ds: DataSource): Promise<void> {
     await donate(kitchen, fresh, 5_000_000, DonationStatus.PLEDGED, pledgeAt);
   }
 
-  for (const campaign of [rapid, clone, amount, failed, bank, profile, kitchen]) await syncTotals(campaign);
+  // 8. Kịch bản tổng hợp mức Vừa: chiến dịch bình thường, chỉ đúng MỘT dấu hiệu yếu. Chủ dự án lâu năm,
+  //    8 người ủng hộ cũ cam kết rải rác 8 ngày với số tiền gần nhau; thêm 1 người ủng hộ (tài khoản cũ)
+  //    đăng nhập từ cùng IP với chủ dự án (người nhà, chung wifi...). Luật chung IP = 0,5 → Vừa, không chặn giải ngân.
+  const ownerD = await makeUser("Hà Văn Phúc", "owner-d", new Date(now - 300 * DAY_MS));
+  const roof = await campaignRepo.save(
+    campaignRepo.create({
+      title: "Thay mái lớp học mầm non điểm bản Phiêng Cà",
+      description:
+        "Thay mái tôn đã thủng cho 2 lớp học mầm non trước mùa mưa, kèm máng thoát nước và trần cách nhiệt. " +
+        `(Kịch bản tổng hợp tạo bởi scripts/seed-risk-test.ts để phân tích cảnh báo mức Vừa.)`,
+      category: "Giáo dục",
+      location: "Điện Biên",
+      ownerId: ownerD.id,
+      goalAmount: 60_000_000,
+      currentAmount: 0,
+      startDate: new Date(now - 10 * DAY_MS),
+      endDate: new Date(now + 20 * DAY_MS),
+      status: CampaignStatus.ACTIVE,
+      backerCount: 0,
+    }),
+  );
+  const homeIp = "203.0.113.88";
+  await login(ownerD, homeIp, new Date(now - 9 * DAY_MS));
+  await login(ownerD, homeIp, new Date(now - 2 * DAY_MS));
+  for (let i = 0; i < 8; i += 1) {
+    await donate(roof, pool[i], [300_000, 500_000, 400_000, 600_000, 350_000, 450_000, 500_000, 400_000][i], DonationStatus.PLEDGED,
+      new Date(now - (8 - i) * DAY_MS - (2 + i) * HOUR_MS));
+  }
+  const relative = await makeUser("Hà Thị Mai", "roof-relative", new Date(now - 250 * DAY_MS));
+  await login(relative, homeIp, new Date(now - 3 * DAY_MS - HOUR_MS));
+  await donate(roof, relative, 500_000, DonationStatus.PLEDGED, new Date(now - 3 * DAY_MS));
 
-  console.log(`[risk-test] Đã tạo 7 chiến dịch (6 "${PREFIX} …" + 1 kịch bản tổng hợp) và 27 tài khoản test (mật khẩu ${PASSWORD}).`);
+  for (const campaign of [...ruleScenarios, kitchen, roof]) await syncTotals(campaign);
+
+  console.log(
+    `[risk-test] Đã tạo ${ruleScenarios.length + 2} chiến dịch (${ruleScenarios.length} "${PREFIX} …" + 2 kịch bản tổng hợp), mật khẩu ${PASSWORD}.`,
+  );
   console.log("[risk-test] Kỳ vọng sau khi Quét lại:");
-  console.log("  - Ủng hộ dồn dập ............ Cao  · Tần suất ủng hộ quá cao trong 1 giờ");
-  console.log("  - Tài khoản clone ........... Cao  · Nhiều tài khoản mới chỉ cam kết cho riêng dự án này (+ dồn dập)");
-  console.log("  - Số tiền bất thường ........ Trung bình · Số tiền biến động bất thường");
-  console.log("  - Thanh toán thất bại ....... Cao  · Tỷ lệ thanh toán thất bại cao");
-  console.log("  - Trùng tài khoản ngân hàng . Cao  · Người cam kết trùng tài khoản ngân hàng với chủ dự án");
-  console.log("  - Đổi hồ sơ liên tục ........ Cao  · Thay đổi hồ sơ đột ngột");
+  if (!compositeOnly) {
+    console.log("  - Ủng hộ dồn dập ............ Cao  · Tần suất ủng hộ quá cao trong 1 giờ");
+    console.log("  - Tài khoản clone ........... Cao  · Nhiều tài khoản mới chỉ cam kết cho riêng dự án này (+ dồn dập)");
+    console.log("  - Số tiền bất thường ........ Trung bình · Số tiền biến động bất thường");
+    console.log("  - Thanh toán thất bại ....... Cao  · Tỷ lệ thanh toán thất bại cao");
+    console.log("  - Trùng tài khoản ngân hàng . Cao  · Người cam kết trùng tài khoản ngân hàng với chủ dự án");
+    console.log("  - Đổi hồ sơ liên tục ........ Cao  · Thay đổi hồ sơ đột ngột");
+  }
   console.log("  - Bếp cơm 0 đồng ............ Cao  · chung IP với chủ dự án + nhóm chung IP + mẫu clone + dồn dập + tài khoản mới");
+  console.log("  - Thay mái lớp học .......... Vừa  · 1 người cam kết chung IP với chủ dự án (0,5)");
 }
 
 if (require.main === module) {
@@ -248,7 +292,7 @@ if (require.main === module) {
   ds.initialize()
     .then(async () => {
       await clean(ds);
-      if (!cleanOnly) await seed(ds);
+      if (!cleanOnly) await seed(ds, process.argv.includes("--tong-hop"));
     })
     .then(() => ds.destroy())
     .catch((error: unknown) => {
