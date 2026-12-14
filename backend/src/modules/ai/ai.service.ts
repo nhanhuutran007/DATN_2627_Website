@@ -779,8 +779,13 @@ export class AiService {
       if (donorIds.length === 0) return { transactions: [], names };
 
       const [history, donors, stats] = await Promise.all([
+        // Lịch sử người ủng hộ bỏ khoản vào dự án mô phỏng (dữ liệu sinh ra cho mô hình dự đoán, không phải
+        // hành vi thật), như hồ sơ người tạo; khoản của chính chiến dịch đang chấm vẫn được tính.
         this.donationRepo.find({
-          where: { userId: In(donorIds), status: In(statuses) },
+          where: [
+            { userId: In(donorIds), status: In(statuses), campaign: { isSimulated: false } },
+            { userId: In(donorIds), status: In(statuses), campaignId },
+          ],
           select: { id: true, userId: true, amount: true, createdAt: true },
         }),
         this.userRepo.find({ where: { id: In(donorIds) }, select: { id: true, name: true, createdAt: true } }),

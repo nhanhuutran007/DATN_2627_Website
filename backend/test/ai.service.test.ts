@@ -619,7 +619,11 @@ describe("AiService", () => {
     it("should send each pledge as a transaction and name the riskiest backer", async () => {
       const pledgeAt = new Date("2026-12-10T08:00:00Z");
       const pledgeRow = { id: "p1", userId: "backer-1", amount: "200000", createdAt: pledgeAt };
-      repos.donationRepo.find = async () => [pledgeRow];
+      const historyWheres: any[] = [];
+      repos.donationRepo.find = async (opts: any) => {
+        if (Array.isArray(opts?.where)) historyWheres.push(opts.where);
+        return [pledgeRow];
+      };
       repos.donationRepo.createQueryBuilder = () => {
         const builder: any = {
           select: () => builder,
@@ -653,6 +657,10 @@ describe("AiService", () => {
       equal(transactions[0].ref, "backer-1");
       equal(transactions[0].features.new_account_days, 3);
       equal(transactions[0].features.total_payment_count, 1);
+      // Lịch sử người ủng hộ không lấy khoản vào dự án mô phỏng.
+      equal(historyWheres.length, 1);
+      deepEqual(historyWheres[0][0].campaign, { isSimulated: false });
+      equal(historyWheres[0][1].campaignId, CAMPAIGN_ID);
       ok(result.available);
       if (result.available) {
         deepEqual(result.data.reasons[0].subject, { userId: "backer-1", name: "Người ủng hộ A" });
