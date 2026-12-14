@@ -1,13 +1,13 @@
 {
-  "model_version": "2026.12-susp.2",
-  "notebook_updated": "2026-12-08",
-  "trained_at": "2026-12-08T16:40:06+00:00",
+  "model_version": "2026.12-susp.3",
+  "notebook_updated": "2026-12-14",
+  "trained_at": "2026-12-14T16:52:37+00:00",
   "adopted": false,
   "model": "hist_gradient_boosting (có giám sát, class_weight=balanced)",
   "task": "Chiến dịch giống các dự án từng bị Kickstarter đình chỉ (chấm lúc tạo/duyệt)",
   "label": "state = suspended (1) / successful, failed, canceled (0)",
   "risk_output": "phân vị rủi ro so với phân phối điểm tập valid (campaign_risk_reference.json)",
-  "alert_percentile": 0.98,
+  "alert_percentile": null,
   "alert_selection": {
     "chosen_on": "valid",
     "candidate_shares": [
@@ -20,46 +20,21 @@
         "flagged": 373,
         "flagged_share": 0.010019071154207741,
         "per_1000_campaigns": 10.0,
-        "precision": 0.024128686327077747,
-        "lift": 3.790239929412563,
-        "recall": 0.0379746835443038
+        "precision": 0.0160857908847185,
+        "lift": 2.5268266196083755,
+        "recall": 0.02531645569620253
       },
       "2%": {
         "flagged": 745,
         "flagged_share": 0.0200112815278412,
         "per_1000_campaigns": 20.0,
-        "precision": 0.020134228187919462,
-        "lift": 3.162772916489678,
-        "recall": 0.06329113924050633
+        "precision": 0.0174496644295302,
+        "lift": 2.7410698609577206,
+        "recall": 0.05485232067510549
       }
     }
   },
-  "system_contribution_test": {
-    "rules_only": {
-      "flagged": 0,
-      "flagged_share": 0.0,
-      "per_1000_campaigns": 0.0,
-      "precision": 0.0,
-      "lift": 0.0,
-      "recall": 0.0
-    },
-    "old_formula_25pct": {
-      "flagged": 0,
-      "flagged_share": 0.0,
-      "per_1000_campaigns": 0.0,
-      "precision": 0.0,
-      "lift": 0.0,
-      "recall": 0.0
-    },
-    "rules_plus_model": {
-      "flagged": 1378,
-      "flagged_share": 0.01850682926174136,
-      "per_1000_campaigns": 18.5,
-      "precision": 0.018867924528301886,
-      "lift": 2.8612765630403874,
-      "recall": 0.05295315682281059
-    }
-  },
+  "system_contribution_test": null,
   "features": [
     "ks_category_id",
     "goal_amount",
@@ -119,18 +94,18 @@
     "exported_model_trained_on": "fit (70%) — để ngưỡng và bảng phân vị chọn trên valid khớp với mô hình"
   },
   "valid_metrics": {
-    "roc_auc": 0.6280016183223103,
-    "pr_auc": 0.011588367191358421,
+    "roc_auc": 0.6272052892266363,
+    "pr_auc": 0.01083505420393148,
     "pr_auc_random_baseline": 0.006366004996105187,
     "top_1pct": {
-      "precision": 0.024193548387096774,
-      "lift": 3.800428746427113,
-      "recall": 0.0379746835443038
+      "precision": 0.016129032258064516,
+      "lift": 2.533619164284742,
+      "recall": 0.02531645569620253
     },
     "top_2pct": {
-      "precision": 0.020161290322580645,
-      "lift": 3.1670239553559276,
-      "recall": 0.06329113924050633
+      "precision": 0.01747311827956989,
+      "lift": 2.7447540946418036,
+      "recall": 0.05485232067510549
     },
     "top_5pct": {
       "precision": 0.015583019881783988,
@@ -138,34 +113,34 @@
       "recall": 0.12236286919831224
     },
     "top_10pct": {
-      "precision": 0.013433637829124127,
-      "lift": 2.110214779495621,
-      "recall": 0.2109704641350211
+      "precision": 0.011821601289629231,
+      "lift": 1.8569890059561462,
+      "recall": 0.18565400843881857
     }
   },
   "test_metrics": {
-    "roc_auc": 0.6376156276969884,
-    "pr_auc": 0.012447882586454313,
+    "roc_auc": 0.632918627662185,
+    "pr_auc": 0.012560936164683522,
     "pr_auc_random_baseline": 0.0065942330678628504,
     "top_1pct": {
-      "precision": 0.021505376344086023,
-      "lift": 3.261239953572915,
-      "recall": 0.032586558044806514
+      "precision": 0.020161290322580645,
+      "lift": 3.0574124564746077,
+      "recall": 0.03054989816700611
     },
     "top_2pct": {
-      "precision": 0.018132975151108125,
-      "lift": 2.7498232113571484,
-      "recall": 0.054989816700611
+      "precision": 0.016118200134318333,
+      "lift": 2.444287298984132,
+      "recall": 0.048879837067209775
     },
     "top_5pct": {
-      "precision": 0.015045674368619023,
-      "lift": 2.2816412786415556,
-      "recall": 0.11405295315682282
+      "precision": 0.01477700161203654,
+      "lift": 2.240897684380099,
+      "recall": 0.1120162932790224
     },
     "top_10pct": {
-      "precision": 0.01490933512424446,
-      "lift": 2.260965751560322,
-      "recall": 0.22606924643584522
+      "precision": 0.014775016789791807,
+      "lift": 2.2405966907354546,
+      "recall": 0.2240325865580448
     }
   },
   "baselines": {
@@ -200,16 +175,16 @@
     }
   },
   "time_series_cv_roc_auc": {
-    "mean": 0.5891466929089418,
-    "std": 0.0305429081518496
+    "mean": 0.593945903643919,
+    "std": 0.03768676050575247
   },
   "permutation_importance_roc_auc": {
-    "ks_category_id": 0.1215,
-    "goal_amount": 0.0261,
-    "duration_days": 0.0069,
-    "name_words": -0.0003,
-    "launch_month": -0.0039,
-    "launch_weekday": -0.0078
+    "ks_category_id": 0.1179,
+    "goal_amount": 0.0248,
+    "duration_days": 0.0044,
+    "launch_month": -0.0036,
+    "name_words": -0.0049,
+    "launch_weekday": -0.0076
   },
   "adoption_rule": "ROC-AUC test >= 0.6, hơn mốc 'chỉ nhìn mục tiêu' và nhóm bị gắn cờ trên test có lift >= 3.0",
   "ensemble": "risk = max(0.75 * luật + 0.25 * mô hình, luật); chiến dịch có phân vị >= alert_percentile được nâng lên tối thiểu 0,35 (mức Vừa), không bao giờ tự lên mức Cao",

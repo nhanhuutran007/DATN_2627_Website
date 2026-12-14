@@ -1,0 +1,392 @@
+{
+  "model_version": "2026.12-text.1",
+  "notebook_updated": "2026-12-14",
+  "trained_at": "2026-12-14T17:03:38+00:00",
+  "adopted": true,
+  "base_model": "2026.12-susp.3",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "tfidf_C": 0.03,
+  "embedding_C": 0.1,
+  "variants": {
+    "3b: 6 đặc trưng số": {
+      "valid": {
+        "roc_auc": 0.6272052892266363,
+        "pr_auc": 0.01083505420393148,
+        "pr_auc_random_baseline": 0.006366004996105187,
+        "top_1pct": {
+          "precision": 0.016129032258064516,
+          "lift": 2.533619164284742,
+          "recall": 0.02531645569620253
+        },
+        "top_2pct": {
+          "precision": 0.01747311827956989,
+          "lift": 2.7447540946418036,
+          "recall": 0.05485232067510549
+        },
+        "top_5pct": {
+          "precision": 0.015583019881783988,
+          "lift": 2.44784914421492,
+          "recall": 0.12236286919831224
+        },
+        "top_10pct": {
+          "precision": 0.011821601289629231,
+          "lift": 1.8569890059561462,
+          "recall": 0.18565400843881857
+        }
+      },
+      "test": {
+        "roc_auc": 0.632918627662185,
+        "pr_auc": 0.012560936164683522,
+        "pr_auc_random_baseline": 0.0065942330678628504,
+        "top_1pct": {
+          "precision": 0.020161290322580645,
+          "lift": 3.0574124564746077,
+          "recall": 0.03054989816700611
+        },
+        "top_2pct": {
+          "precision": 0.016118200134318333,
+          "lift": 2.444287298984132,
+          "recall": 0.048879837067209775
+        },
+        "top_5pct": {
+          "precision": 0.01477700161203654,
+          "lift": 2.240897684380099,
+          "recall": 0.1120162932790224
+        },
+        "top_10pct": {
+          "precision": 0.014775016789791807,
+          "lift": 2.2405966907354546,
+          "recall": 0.2240325865580448
+        }
+      },
+      "alert_share": null,
+      "test_flagged": null
+    },
+    "TF-IDF tên (chỉ tiếng Anh)": {
+      "valid": {
+        "roc_auc": 0.6822762111639146,
+        "pr_auc": 0.017007858937849903,
+        "pr_auc_random_baseline": 0.006366004996105187,
+        "top_1pct": {
+          "precision": 0.03225806451612903,
+          "lift": 5.067238328569484,
+          "recall": 0.05063291139240506
+        },
+        "top_2pct": {
+          "precision": 0.0228494623655914,
+          "lift": 3.589293816070051,
+          "recall": 0.07172995780590717
+        },
+        "top_5pct": {
+          "precision": 0.02095647501343364,
+          "lift": 3.2919350560131684,
+          "recall": 0.16455696202531644
+        },
+        "top_10pct": {
+          "precision": 0.016389038151531435,
+          "lift": 2.5744620309846575,
+          "recall": 0.25738396624472576
+        }
+      },
+      "test": {
+        "roc_auc": 0.6762049741992244,
+        "pr_auc": 0.01830713166529272,
+        "pr_auc_random_baseline": 0.0065942330678628504,
+        "top_1pct": {
+          "precision": 0.04704301075268817,
+          "lift": 7.133962398440751,
+          "recall": 0.07128309572301425
+        },
+        "top_2pct": {
+          "precision": 0.036937541974479515,
+          "lift": 5.601491726838636,
+          "recall": 0.1120162932790224
+        },
+        "top_5pct": {
+          "precision": 0.026598602901665772,
+          "lift": 4.033615831884179,
+          "recall": 0.20162932790224034
+        },
+        "top_10pct": {
+          "precision": 0.020416386836803222,
+          "lift": 3.0960972453799007,
+          "recall": 0.3095723014256619
+        }
+      },
+      "alert_share": "2%",
+      "test_flagged": {
+        "flagged": 1463,
+        "flagged_share": 0.01964839710444674,
+        "per_1000_campaigns": 19.6,
+        "precision": 0.03691045796308954,
+        "lift": 5.597384499946403,
+        "recall": 0.109979633401222
+      }
+    },
+    "Embedding tên": {
+      "valid": {
+        "roc_auc": 0.7200649153928138,
+        "pr_auc": 0.016731515938108513,
+        "pr_auc_random_baseline": 0.006366004996105187,
+        "top_1pct": {
+          "precision": 0.043010752688172046,
+          "lift": 6.756317771425979,
+          "recall": 0.06751054852320675
+        },
+        "top_2pct": {
+          "precision": 0.02956989247311828,
+          "lift": 4.644968467855361,
+          "recall": 0.09282700421940929
+        },
+        "top_5pct": {
+          "precision": 0.02203116603976357,
+          "lift": 3.460752238372818,
+          "recall": 0.1729957805907173
+        },
+        "top_10pct": {
+          "precision": 0.01800107469102633,
+          "lift": 2.827687804524132,
+          "recall": 0.28270042194092826
+        }
+      },
+      "test": {
+        "roc_auc": 0.6873200493371274,
+        "pr_auc": 0.01738225940414565,
+        "pr_auc_random_baseline": 0.0065942330678628504,
+        "top_1pct": {
+          "precision": 0.02956989247311828,
+          "lift": 4.484204936162758,
+          "recall": 0.04480651731160896
+        },
+        "top_2pct": {
+          "precision": 0.03492276695768973,
+          "lift": 5.2959558144656205,
+          "recall": 0.10590631364562118
+        },
+        "top_5pct": {
+          "precision": 0.023911875335840944,
+          "lift": 3.626179889269615,
+          "recall": 0.18126272912423624
+        },
+        "top_10pct": {
+          "precision": 0.017998656816655474,
+          "lift": 2.729454150532281,
+          "recall": 0.2729124236252546
+        }
+      },
+      "alert_share": "2%",
+      "test_flagged": {
+        "flagged": 1674,
+        "flagged_share": 0.022482171396338926,
+        "per_1000_campaigns": 22.5,
+        "precision": 0.03225806451612903,
+        "lift": 4.891859930359372,
+        "recall": 0.109979633401222
+      }
+    },
+    "6 đặc trưng + embedding": {
+      "valid": {
+        "roc_auc": 0.7013619320587505,
+        "pr_auc": 0.01710999090547424,
+        "pr_auc_random_baseline": 0.006366004996105187,
+        "top_1pct": {
+          "precision": 0.03225806451612903,
+          "lift": 5.067238328569484,
+          "recall": 0.05063291139240506
+        },
+        "top_2pct": {
+          "precision": 0.021505376344086023,
+          "lift": 3.3781588857129896,
+          "recall": 0.06751054852320675
+        },
+        "top_5pct": {
+          "precision": 0.021493820526598602,
+          "lift": 3.376343647192993,
+          "recall": 0.16877637130801687
+        },
+        "top_10pct": {
+          "precision": 0.01907576571735626,
+          "lift": 2.996504986883781,
+          "recall": 0.29957805907172996
+        }
+      },
+      "test": {
+        "roc_auc": 0.6762615434956627,
+        "pr_auc": 0.0172287942379914,
+        "pr_auc_random_baseline": 0.0065942330678628504,
+        "top_1pct": {
+          "precision": 0.03763440860215054,
+          "lift": 5.707169918752601,
+          "recall": 0.05702647657841141
+        },
+        "top_2pct": {
+          "precision": 0.03223640026863667,
+          "lift": 4.888574597968264,
+          "recall": 0.09775967413441955
+        },
+        "top_5pct": {
+          "precision": 0.020687802256851157,
+          "lift": 3.137256758132139,
+          "recall": 0.15682281059063136
+        },
+        "top_10pct": {
+          "precision": 0.017998656816655474,
+          "lift": 2.729454150532281,
+          "recall": 0.2729124236252546
+        }
+      },
+      "alert_share": "2%",
+      "test_flagged": {
+        "flagged": 1494,
+        "flagged_share": 0.020064733611786352,
+        "per_1000_campaigns": 20.1,
+        "precision": 0.0321285140562249,
+        "lift": 4.872213906542667,
+        "recall": 0.09775967413441955
+      }
+    }
+  },
+  "tfidf_top_suspended_terms": [
+    "my",
+    "buy",
+    "want",
+    "get",
+    "nothing",
+    "leather",
+    "becoming",
+    "me",
+    "ethiopia",
+    "manga",
+    "the film",
+    "suit",
+    "win",
+    "help me",
+    "first season",
+    "boobs",
+    "need",
+    "roomba",
+    "redskins",
+    "robot",
+    "magical",
+    "alpha",
+    "speaker",
+    "locker",
+    "music production",
+    "bread",
+    "help",
+    "worth",
+    "pen",
+    "bluetooth",
+    "project",
+    "wife",
+    "the island",
+    "watch",
+    "needs",
+    "wallet",
+    "christine",
+    "the connected",
+    "more music",
+    "playstation"
+  ],
+  "cross_lingual_spearman": 0.9588235294117649,
+  "cross_lingual_pairs": [
+    {
+      "en": "Help me buy a new car",
+      "vi": "Giúp tôi mua xe hơi mới",
+      "en_percentile": 0.9997,
+      "vi_percentile": 0.999
+    },
+    {
+      "en": "Clean water wells for villages in Ethiopia",
+      "vi": "Giếng nước sạch cho các làng ở Ethiopia",
+      "en_percentile": 0.9409,
+      "vi_percentile": 0.8959
+    },
+    {
+      "en": "My first music album",
+      "vi": "Album nhạc đầu tay của tôi",
+      "en_percentile": 0.2263,
+      "vi_percentile": 0.0953
+    },
+    {
+      "en": "Solar lamps for rural schools",
+      "vi": "Đèn năng lượng mặt trời cho trường học vùng nông thôn",
+      "en_percentile": 0.7197,
+      "vi_percentile": 0.5384
+    },
+    {
+      "en": "Fund my graduation trip",
+      "vi": "Gây quỹ cho chuyến đi tốt nghiệp của tôi",
+      "en_percentile": 0.9905,
+      "vi_percentile": 0.9906
+    },
+    {
+      "en": "Organic vegetable garden for the community",
+      "vi": "Vườn rau hữu cơ cho cộng đồng",
+      "en_percentile": 0.3989,
+      "vi_percentile": 0.2784
+    },
+    {
+      "en": "A documentary film about street children",
+      "vi": "Phim tài liệu về trẻ em đường phố",
+      "en_percentile": 0.008,
+      "vi_percentile": 0.0128
+    },
+    {
+      "en": "Smart watch with an ultra thin design",
+      "vi": "Đồng hồ thông minh thiết kế siêu mỏng",
+      "en_percentile": 0.9961,
+      "vi_percentile": 0.9928
+    },
+    {
+      "en": "Books for a mountain village library",
+      "vi": "Sách cho thư viện bản vùng cao",
+      "en_percentile": 0.2485,
+      "vi_percentile": 0.0379
+    },
+    {
+      "en": "Pay off my student loans",
+      "vi": "Trả hết khoản vay sinh viên của tôi",
+      "en_percentile": 0.9974,
+      "vi_percentile": 0.9983
+    },
+    {
+      "en": "Board game about Vietnamese history",
+      "vi": "Trò chơi bàn cờ về lịch sử Việt Nam",
+      "en_percentile": 0.0735,
+      "vi_percentile": 0.1733
+    },
+    {
+      "en": "Medical equipment for a rural clinic",
+      "vi": "Thiết bị y tế cho trạm xá nông thôn",
+      "en_percentile": 0.9053,
+      "vi_percentile": 0.8201
+    },
+    {
+      "en": "I want to start my own business",
+      "vi": "Tôi muốn tự khởi nghiệp kinh doanh",
+      "en_percentile": 0.9894,
+      "vi_percentile": 0.9686
+    },
+    {
+      "en": "A wedding for my sister",
+      "vi": "Đám cưới cho em gái tôi",
+      "en_percentile": 0.9642,
+      "vi_percentile": 0.9796
+    },
+    {
+      "en": "Comic book about a hero cat",
+      "vi": "Truyện tranh về chú mèo anh hùng",
+      "en_percentile": 0.0904,
+      "vi_percentile": 0.1035
+    },
+    {
+      "en": "Restore an old temple roof",
+      "vi": "Tu sửa mái ngôi chùa cổ",
+      "en_percentile": 0.3975,
+      "vi_percentile": 0.8054
+    }
+  ],
+  "charity_flag_ratio": 0.5568568501192853,
+  "note": "ai-service chưa đọc mô hình này; cần thêm bộ mã hóa câu vào dịch vụ AI để tích hợp."
+}
