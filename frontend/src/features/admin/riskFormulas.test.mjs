@@ -47,8 +47,15 @@ test("điểm cuối: thay L và m vào công thức gộp", () => {
 });
 
 test("tiếng Anh dùng dấu chấm thập phân và dấu phẩy ngăn tham số", () => {
-  const formula = riskRuleFormula({ group: "RULE_SHARED_IP_BACKERS", weight: 1 }, evidences, t, "en");
-  assert.equal(formula.calc, "g = 5 → min(1, 0.2 × 5) = 1.00");
+  const formula = riskRuleFormula({ group: "RULE_SHARED_IP_BACKERS", weight: 0.6 }, evidences, t, "en");
+  assert.equal(formula.calc, "g = 5 → min(0.6, 0.2 × 5) = 0.60");
+});
+
+test("luật thiết bị dùng chung và tài khoản tạo sẵn", () => {
+  const device = riskRuleFormula({ group: "RULE_SHARED_DEVICE_BACKERS", weight: 1 }, { backers_device_switch_max: 4 }, t, "vi");
+  assert.equal(device.calc, "k = 4 → min(1; 0,25 × 4) = 1,00");
+  const dormant = riskRuleFormula({ group: "RULE_DORMANT_SHARED_IP", weight: 0.75 }, { backers_shared_ip_dormant_max: 3 }, t, "vi");
+  assert.equal(dormant.calc, "k = 3 → min(1; 0,25 × 3) = 0,75");
 });
 
 test("luật dự phòng của backend: điểm là tổng trọng số", () => {

@@ -14,6 +14,8 @@ const SIGNAL_LABEL: Record<PledgeSuspectSignal, string> = {
   shared_ip_owner: "Chung IP với chủ dự án",
   same_bank_owner: "Trùng tài khoản ngân hàng với chủ dự án",
   shared_ip_group: "Chung IP với nhiều người cam kết khác",
+  shared_device: "Đăng nhập luân phiên với tài khoản khác trên cùng thiết bị",
+  dormant: "Tài khoản tạo sẵn, không hoạt động trước khi cam kết",
   new_account: "Tài khoản tạo dưới 7 ngày trước khi cam kết",
   single_campaign: "Chưa ủng hộ dự án nào khác",
   burst: "Cam kết trong đợt dồn dập",

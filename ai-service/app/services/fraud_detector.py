@@ -251,6 +251,8 @@ def _apply_rules(features: dict[str, float]) -> list[RuleResult]:
 
 # Chiến dịch cần đủ chừng này người cam kết thì các tỷ lệ mới có ý nghĩa.
 INTEGRITY_MIN_BACKERS = 5
+# Chung IP mà không có dấu hiệu nào khác thì dừng dưới mức Cao (0,7).
+SHARED_IP_ONLY_MAX = 0.6
 
 
 def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult]:
@@ -287,7 +289,31 @@ def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult
             RuleResult(
                 group="RULE_SHARED_IP_BACKERS",
                 label="Nhiều người cam kết dùng chung một địa chỉ IP",
-                score=min(1.0, 0.2 * ip_group),
+                # Chung IP đơn thuần (ký túc xá, mạng công ty, nhà mạng) chỉ tới mức Vừa.
+                score=min(SHARED_IP_ONLY_MAX, 0.2 * ip_group),
+            )
+        )
+
+    device_switch = _as_finite(features.get("backers_device_switch_max"))
+    if device_switch is not None and device_switch >= 3:
+        results.append(
+            RuleResult(
+                group="RULE_SHARED_DEVICE_BACKERS",
+                label="Nhiều tài khoản cam kết đăng nhập luân phiên trên cùng một thiết bị",
+                score=min(1.0, 0.25 * device_switch),
+            )
+        )
+
+    dormant = _as_finite(features.get("backers_shared_ip_dormant_max"))
+    if dormant is not None and dormant >= 3:
+        results.append(
+            RuleResult(
+                group="RULE_DORMANT_SHARED_IP",
+                label=(
+                    "Nhiều tài khoản tạo sẵn không hoạt động dùng chung IP, "
+                    "chỉ cam kết cho dự án này"
+                ),
+                score=min(1.0, 0.25 * dormant),
             )
         )
 

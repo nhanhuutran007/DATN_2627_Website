@@ -106,10 +106,25 @@ export function riskRuleFormula(
     case "RULE_SHARED_IP_BACKERS": {
       const g = num("backers_shared_ip_max_group");
       return {
-        formula: `${score} = min(1${sep}${c(0.2)} × g)`,
+        formula: `${score} = min(${c(0.6)}${sep}${c(0.2)} × g)`,
         where: [t("g = số người trong nhóm người cam kết dùng chung một IP đông nhất")],
-        condition: t("Bật khi g ≥ 3. 3 người → 0,6 (Vừa), 4 người → 0,8 (Cao), từ 5 người → 1."),
-        calc: g === null ? null : `g = ${c(g)} → min(1${sep}${c(0.2)} × ${c(g)}) = ${w}`,
+        condition: t("Bật khi g ≥ 3. Tối đa 0,6 (Vừa): chung IP đơn thuần (ký túc xá, công ty) không lên Cao."),
+        calc: g === null ? null : `g = ${c(g)} → min(${c(0.6)}${sep}${c(0.2)} × ${c(g)}) = ${w}`,
+      };
+    }
+    case "RULE_SHARED_DEVICE_BACKERS":
+    case "RULE_DORMANT_SHARED_IP": {
+      const device = reason.group === "RULE_SHARED_DEVICE_BACKERS";
+      const k = num(device ? "backers_device_switch_max" : "backers_shared_ip_dormant_max");
+      return {
+        formula: `${score} = min(1${sep}${c(0.25)} × k)`,
+        where: [
+          device
+            ? t("k = số tài khoản cam kết đăng nhập từ cùng IP + cùng trình duyệt trong một khung 1 giờ")
+            : t("k = số tài khoản cùng IP, tạo trên 7 ngày, trước khi cam kết hoạt động tối đa 1 ngày và chưa ủng hộ dự án khác"),
+        ],
+        condition: t("Bật khi k ≥ 3. 3 tài khoản → 0,75 (Cao), từ 4 tài khoản → 1."),
+        calc: k === null ? null : `k = ${c(k)} → min(1${sep}${c(0.25)} × ${c(k)}) = ${w}`,
       };
     }
     case "RULE_NEW_ACCOUNT_BACKERS":

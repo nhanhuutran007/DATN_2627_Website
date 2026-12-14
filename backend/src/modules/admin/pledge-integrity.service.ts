@@ -7,14 +7,25 @@ import type { RiskReason } from "./entities/risk-alert.entity";
 
 /**
  * Phát hiện chủ dự án dùng tài khoản clone cam kết để thổi phồng tiến độ (cấp chiến dịch).
- * Tính đặc trưng từ dữ liệu sẵn có: IP trong nhật ký, tài khoản ngân hàng, tuổi tài khoản,
- * lịch sử ủng hộ, thời điểm cam kết, tỷ lệ trả sau khi đạt mục tiêu. Đặc trưng được gửi sang
+ * Tính đặc trưng từ dữ liệu sẵn có: IP + trình duyệt trong nhật ký, số ngày hoạt động, tài khoản
+ * ngân hàng, tuổi tài khoản, lịch sử ủng hộ, thời điểm cam kết, tỷ lệ trả sau khi đạt mục tiêu.
+ * Đặc trưng được gửi sang
  * dịch vụ AI (`fraud_detector.py`); `integrityRules` là bản sao luật để dùng khi AI không chạy.
  * Kết quả chỉ để admin xem xét — không tự công khai hay tự xử lý.
  */
 
 export const INTEGRITY_MIN_BACKERS = 5;
 const NEW_ACCOUNT_DAYS = 7;
+/**
+ * Chung IP đơn thuần (ký túc xá, mạng công ty, nhà mạng di động) chỉ tới mức Vừa; lên Cao cần
+ * thêm dấu hiệu khác: đăng nhập luân phiên trên cùng thiết bị, tài khoản tạo sẵn không hoạt động,
+ * hoặc trùng IP / ngân hàng với chủ dự án.
+ */
+const SHARED_IP_ONLY_MAX = 0.6;
+/** Nhiều tài khoản cùng IP + cùng trình duyệt trong khung này = một người đổi tài khoản liên tục. */
+const DEVICE_SWITCH_WINDOW_MS = 3_600_000;
+/** Tài khoản "tạo sẵn": quá 7 ngày tuổi mà trước khi cam kết chỉ hoạt động tối đa chừng này ngày. */
+const DORMANT_MAX_ACTIVE_DAYS = 1;
 const IP_LOOKBACK_DAYS = 180;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -27,6 +38,8 @@ export type SuspectSignal =
   | "shared_ip_owner"
   | "same_bank_owner"
   | "shared_ip_group"
+  | "shared_device"
+  | "dormant"
   | "new_account"
   | "single_campaign"
   | "burst"
@@ -82,7 +95,25 @@ export function integrityRules(f: Record<string, number>): RiskReason[] {
     push("RULE_SAME_BANK_AS_OWNER", "Người cam kết trùng tài khoản ngân hàng với chủ dự án", 1);
   }
   if ((f.backers_shared_ip_max_group ?? 0) >= 3) {
-    push("RULE_SHARED_IP_BACKERS", "Nhiều người cam kết dùng chung một địa chỉ IP", 0.2 * f.backers_shared_ip_max_group);
+    push(
+      "RULE_SHARED_IP_BACKERS",
+      "Nhiều người cam kết dùng chung một địa chỉ IP",
+      Math.min(SHARED_IP_ONLY_MAX, 0.2 * f.backers_shared_ip_max_group),
+    );
+  }
+  if ((f.backers_device_switch_max ?? 0) >= 3) {
+    push(
+      "RULE_SHARED_DEVICE_BACKERS",
+      "Nhiều tài khoản cam kết đăng nhập luân phiên trên cùng một thiết bị",
+      0.25 * f.backers_device_switch_max,
+    );
+  }
+  if ((f.backers_shared_ip_dormant_max ?? 0) >= 3) {
+    push(
+      "RULE_DORMANT_SHARED_IP",
+      "Nhiều tài khoản tạo sẵn không hoạt động dùng chung IP, chỉ cam kết cho dự án này",
+      0.25 * f.backers_shared_ip_dormant_max,
+    );
   }
   if (backers >= INTEGRITY_MIN_BACKERS) {
     const fresh = f.new_account_backer_ratio;
@@ -113,6 +144,24 @@ export function densestWindow(times: number[], windowMs = HOUR_MS): { size: numb
   for (let i = 0, j = 0; i < sorted.length; i += 1) {
     while (sorted[i] - sorted[j] > windowMs) j += 1;
     if (i - j + 1 > best.size) best = { size: i - j + 1, start: sorted[j] };
+  }
+  return best;
+}
+
+/** Khung dài `windowMs` có nhiều người khác nhau nhất: những người đó (theo thứ tự thời gian). */
+export function busiestDistinctWindow(events: Array<{ at: number; userId: string }>, windowMs: number): string[] {
+  const sorted = [...events].sort((a, b) => a.at - b.at);
+  const inWindow = new Map<string, number>();
+  let best: string[] = [];
+  for (let i = 0, j = 0; i < sorted.length; i += 1) {
+    inWindow.set(sorted[i].userId, (inWindow.get(sorted[i].userId) ?? 0) + 1);
+    while (sorted[i].at - sorted[j].at > windowMs) {
+      const left = (inWindow.get(sorted[j].userId) ?? 1) - 1;
+      if (left === 0) inWindow.delete(sorted[j].userId);
+      else inWindow.set(sorted[j].userId, left);
+      j += 1;
+    }
+    if (inWindow.size > best.length) best = [...inWindow.keys()];
   }
   return best;
 }
@@ -151,7 +200,7 @@ export class PledgeIntegrityService {
     const n = backers.length;
     const ids = backers.map((b) => b.userId);
 
-    const [otherCampaigns, ips, ownerBanks, backerBanks, unpaidRows] = await Promise.all([
+    const [otherCampaigns, ips, activeDays, ownerBanks, backerBanks, unpaidRows] = await Promise.all([
       n
         ? this.dataSource.query(
             `SELECT user_id AS userId, COUNT(DISTINCT campaign_id) AS campaigns FROM donations
@@ -161,9 +210,17 @@ export class PledgeIntegrityService {
         : [],
       n
         ? this.dataSource.query(
-            `SELECT DISTINCT user_id AS userId, ip_address AS ip FROM audit_logs
+            `SELECT user_id AS userId, ip_address AS ip, user_agent AS userAgent, created_at AS at FROM audit_logs
               WHERE user_id IN (?) AND ip_address IS NOT NULL AND created_at > ?`,
             [[...ids, ownerId], new Date(now.getTime() - IP_LOOKBACK_DAYS * DAY_MS)],
+          )
+        : [],
+      // Mỗi ngày có hoạt động một dòng (mốc sớm nhất trong ngày) — đo tài khoản "tạo sẵn để đó".
+      n
+        ? this.dataSource.query(
+            `SELECT user_id AS userId, MIN(created_at) AS at FROM audit_logs
+              WHERE user_id IN (?) GROUP BY user_id, DATE(created_at)`,
+            [ids],
           )
         : [],
       n
@@ -196,12 +253,48 @@ export class PledgeIntegrityService {
     );
     const filterIp = ignorePrivateIps();
     const ipsOf = new Map<string, Set<string>>();
-    for (const row of ips as Array<{ userId: string; ip: string }>) {
+    /** Lượt hoạt động của người cam kết theo IP + trình duyệt (xấp xỉ một thiết bị). */
+    const eventsByDevice = new Map<string, Array<{ at: number; userId: string }>>();
+    const backerIds = new Set(ids);
+    for (const row of ips as Array<{ userId: string; ip: string; userAgent?: string | null; at?: Date | string }>) {
       if (filterIp && !isPublicIp(row.ip)) continue;
+      const ip = row.ip.trim().replace(/^::ffff:/, "");
       const set = ipsOf.get(row.userId) ?? new Set<string>();
-      set.add(row.ip.trim().replace(/^::ffff:/, ""));
+      set.add(ip);
       ipsOf.set(row.userId, set);
+      const agent = row.userAgent?.trim();
+      if (agent && row.at && backerIds.has(row.userId)) {
+        const key = `${ip}\n${agent}`;
+        const events = eventsByDevice.get(key) ?? [];
+        events.push({ at: new Date(row.at).getTime(), userId: row.userId });
+        eventsByDevice.set(key, events);
+      }
     }
+    // Nhiều tài khoản cam kết lần lượt đăng nhập trên cùng IP + trình duyệt trong 1 giờ.
+    let switchMax = 0;
+    const switching = new Set<string>();
+    for (const events of eventsByDevice.values()) {
+      const users = busiestDistinctWindow(events, DEVICE_SWITCH_WINDOW_MS);
+      switchMax = Math.max(switchMax, users.length);
+      if (users.length >= 3) for (const id of users) switching.add(id);
+    }
+    const activeAt = new Map<string, number[]>();
+    for (const row of activeDays as Array<{ userId: string; at: Date | string }>) {
+      const list = activeAt.get(row.userId) ?? [];
+      list.push(new Date(row.at).getTime());
+      activeAt.set(row.userId, list);
+    }
+    /** Tài khoản quá 7 ngày tuổi, chưa ủng hộ dự án khác, trước khi cam kết gần như không hoạt động. */
+    const isDormant = (b: BackerRow) => {
+      const created = new Date(b.createdAt).getTime();
+      const first = new Date(b.firstAt).getTime();
+      if (first - created < NEW_ACCOUNT_DAYS * DAY_MS) return false;
+      if ((campaignsOf.get(b.userId) ?? 1) > 1) return false;
+      // Không tính ngày đăng ký (phiên tạo tài khoản).
+      const days = (activeAt.get(b.userId) ?? []).filter((at) => at >= created + DAY_MS && at < first).length;
+      return days <= DORMANT_MAX_ACTIVE_DAYS;
+    };
+    const dormant = new Set(backers.filter(isDormant).map((b) => b.userId));
     const ownerIps = (ownerId && ipsOf.get(ownerId)) || new Set<string>();
     const usersByIp = new Map<string, Set<string>>();
     for (const id of ids) {
@@ -224,10 +317,15 @@ export class PledgeIntegrityService {
     };
 
     let maxGroup = 0;
+    let dormantMax = 0;
     for (const group of usersByIp.values()) {
       maxGroup = Math.max(maxGroup, group.size);
       if (group.size >= 3) for (const id of group) mark(id, "shared_ip_group");
+      const sleepers = [...group].filter((id) => dormant.has(id));
+      dormantMax = Math.max(dormantMax, sleepers.length);
+      if (sleepers.length >= 2) for (const id of sleepers) mark(id, "dormant");
     }
+    for (const id of switching) mark(id, "shared_device");
 
     const firstAt = (b: BackerRow) => new Date(b.firstAt).getTime();
     const burst = densestWindow(backers.map(firstAt));
@@ -264,6 +362,8 @@ export class PledgeIntegrityService {
       integrity_backer_count: n,
       backers_shared_ip_owner: sharedOwner,
       backers_shared_ip_max_group: maxGroup,
+      backers_device_switch_max: switchMax,
+      backers_shared_ip_dormant_max: dormantMax,
       backers_same_bank_owner: sameBank.size,
       ...(n
         ? {

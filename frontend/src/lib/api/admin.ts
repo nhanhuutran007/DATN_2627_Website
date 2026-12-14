@@ -171,6 +171,8 @@ export type PledgeSuspectSignal =
   | "shared_ip_owner"
   | "same_bank_owner"
   | "shared_ip_group"
+  | "shared_device"
+  | "dormant"
   | "new_account"
   | "single_campaign"
   | "burst"

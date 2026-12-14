@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { RiskAlertLevel, RiskAlertStatus } from "../src/modules/admin/entities/risk-alert.entity";
 import {
+  busiestDistinctWindow,
   densestWindow,
   integrityRules,
   isPublicIp,
@@ -23,7 +24,9 @@ type Backer = { userId: string; createdAt: Date; firstAt: Date; amount?: number;
 function fakeDataSource(data: {
   backers: Backer[];
   campaignsOf?: Record<string, number>;
-  ips?: Array<{ userId: string; ip: string }>;
+  ips?: Array<{ userId: string; ip: string; userAgent?: string; at?: Date }>;
+  /** Mốc sớm nhất của từng ngày có hoạt động. */
+  activeDays?: Array<{ userId: string; at: Date }>;
   ownerBanks?: string[];
   backerBanks?: Array<{ userId: string; number: string }>;
   unpaid?: { expired: number; paid: number };
@@ -46,6 +49,7 @@ function fakeDataSource(data: {
       if (sql.includes("COUNT(DISTINCT campaign_id)")) {
         return Object.entries(data.campaignsOf ?? {}).map(([userId, campaigns]) => ({ userId, campaigns }));
       }
+      if (sql.includes("DATE(created_at)")) return data.activeDays ?? [];
       if (sql.includes("FROM audit_logs")) return data.ips ?? [];
       if (sql.includes("WHERE user_id = ?")) return (data.ownerBanks ?? []).map((number) => ({ number }));
       if (sql.includes("user_id IN (?)") && sql.includes("user_bank_accounts")) return data.backerBanks ?? [];
@@ -73,6 +77,35 @@ describe("pledge integrity rules", () => {
     equal(integrityRules({ integrity_backer_count: 3, new_account_backer_ratio: 1, single_campaign_backer_ratio: 1 }).length, 0);
     const pattern = integrityRules({ integrity_backer_count: 6, new_account_backer_ratio: 0.8, single_campaign_backer_ratio: 1 });
     ok(pattern.some((r) => r.group === "RULE_CLONE_PATTERN" && r.weight >= 0.8));
+  });
+
+  it("chung IP đơn thuần tối đa mức Vừa; cùng thiết bị hoặc tài khoản tạo sẵn mới lên Cao", () => {
+    deepEqual(integrityRules({ backers_shared_ip_max_group: 8 }), [
+      { group: "RULE_SHARED_IP_BACKERS", label: "Nhiều người cam kết dùng chung một địa chỉ IP", weight: 0.6 },
+    ]);
+    const device = integrityRules({ backers_shared_ip_max_group: 3, backers_device_switch_max: 3 });
+    equal(device[0].group, "RULE_SHARED_DEVICE_BACKERS");
+    equal(device[0].weight, 0.75);
+    const dormant = integrityRules({ backers_shared_ip_max_group: 5, backers_shared_ip_dormant_max: 5 });
+    equal(dormant[0].group, "RULE_DORMANT_SHARED_IP");
+    equal(dormant[0].weight, 1);
+    equal(integrityRules({ backers_device_switch_max: 2, backers_shared_ip_dormant_max: 2 }).length, 0);
+  });
+
+  it("khung 1 giờ đông người khác nhau nhất", () => {
+    const base = NOW.getTime();
+    const at = (minutes: number) => base + minutes * 60_000;
+    const users = busiestDistinctWindow(
+      [
+        { at: at(0), userId: "a" },
+        { at: at(1), userId: "a" },
+        { at: at(10), userId: "b" },
+        { at: at(50), userId: "c" },
+        { at: at(200), userId: "d" },
+      ],
+      3_600_000,
+    );
+    deepEqual(users.sort(), ["a", "b", "c"]);
   });
 });
 
@@ -122,6 +155,63 @@ describe("PledgeIntegrityService.analyze", () => {
     const result = await service.analyze(CAMPAIGN_ID, NOW);
     equal(result.features.backers_same_bank_owner, 1);
     deepEqual(result.suspects.map((s) => s.signals), [["same_bank_owner"]]);
+  });
+
+  it("một laptop nhiều tài khoản tạo sẵn: đăng nhập luân phiên, không hoạt động trước đó → Cao", async () => {
+    const LAPTOP_IP = "203.0.113.7";
+    const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0";
+    const pledgeAt = new Date(NOW.getTime() - 2 * DAY);
+    const sleepers: Backer[] = [1, 2, 3, 4].map((i) => ({
+      userId: `gmail-${i}`,
+      createdAt: new Date(NOW.getTime() - 200 * DAY),
+      firstAt: new Date(pledgeAt.getTime() + i * 8 * 60_000),
+    }));
+    const service = new PledgeIntegrityService(
+      fakeDataSource({
+        backers: sleepers,
+        ips: [
+          { userId: OWNER, ip: "14.161.9.9", userAgent: CHROME, at: NOW },
+          ...sleepers.map((b) => ({ userId: b.userId, ip: LAPTOP_IP, userAgent: CHROME, at: new Date(b.firstAt.getTime() - 60_000) })),
+        ],
+        // Chỉ có ngày đăng ký và ngày cam kết.
+        activeDays: sleepers.flatMap((b) => [
+          { userId: b.userId, at: b.createdAt },
+          { userId: b.userId, at: new Date(b.firstAt.getTime() - 60_000) },
+        ]),
+      }),
+    );
+    const result = await service.analyze(CAMPAIGN_ID, NOW);
+    equal(result.features.backers_shared_ip_owner, 0);
+    equal(result.features.new_account_backer_ratio, 0);
+    equal(result.features.backers_device_switch_max, 4);
+    equal(result.features.backers_shared_ip_dormant_max, 4);
+    ok(result.score >= 0.7);
+    equal(result.suspects.length, 4);
+    ok(result.suspects.every((s) => s.signals.includes("shared_device") && s.signals.includes("dormant")));
+  });
+
+  it("ký túc xá: nhiều người chung IP nhưng khác máy, có hoạt động riêng → chỉ mức Vừa", async () => {
+    const DORM_IP = "203.0.113.50";
+    const students: Backer[] = [1, 2, 3, 4, 5].map((i) => ({
+      userId: `sv-${i}`,
+      createdAt: new Date(NOW.getTime() - 300 * DAY),
+      firstAt: new Date(NOW.getTime() - i * DAY),
+    }));
+    const service = new PledgeIntegrityService(
+      fakeDataSource({
+        backers: students,
+        campaignsOf: Object.fromEntries(students.map((b) => [b.userId, 2])),
+        ips: students.map((b, i) => ({ userId: b.userId, ip: DORM_IP, userAgent: `Browser-${i}`, at: b.firstAt })),
+        activeDays: students.flatMap((b) =>
+          [30, 60, 90].map((daysAgo) => ({ userId: b.userId, at: new Date(NOW.getTime() - daysAgo * DAY) })),
+        ),
+      }),
+    );
+    const result = await service.analyze(CAMPAIGN_ID, NOW);
+    equal(result.features.backers_shared_ip_max_group, 5);
+    equal(result.features.backers_device_switch_max, 1);
+    equal(result.features.backers_shared_ip_dormant_max, 0);
+    ok(result.score >= 0.35 && result.score < 0.7, `score ${result.score}`);
   });
 
   it("dự án bình thường không bị gắn cờ", async () => {

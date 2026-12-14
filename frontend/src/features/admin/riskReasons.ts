@@ -19,6 +19,8 @@ export const RISK_REASON_TEXT: Record<string, string> = {
   RULE_SHARED_IP_WITH_OWNER: "Người cam kết dùng chung địa chỉ IP với chủ dự án",
   RULE_SAME_BANK_AS_OWNER: "Người cam kết trùng tài khoản ngân hàng với chủ dự án",
   RULE_SHARED_IP_BACKERS: "Nhiều người cam kết dùng chung một địa chỉ IP",
+  RULE_SHARED_DEVICE_BACKERS: "Nhiều tài khoản cam kết đăng nhập luân phiên trên cùng một thiết bị",
+  RULE_DORMANT_SHARED_IP: "Nhiều tài khoản tạo sẵn không hoạt động dùng chung IP, chỉ cam kết cho dự án này",
   RULE_NEW_ACCOUNT_BACKERS: "Phần lớn người cam kết là tài khoản mới tạo",
   RULE_SINGLE_CAMPAIGN_BACKERS: "Phần lớn người cam kết chưa từng ủng hộ dự án nào khác",
   RULE_PLEDGE_BURST: "Cam kết dồn dập trong một khoảng thời gian ngắn",
@@ -35,6 +37,8 @@ export const PLEDGE_INTEGRITY_GROUPS: ReadonlySet<string> = new Set([
   "RULE_SHARED_IP_WITH_OWNER",
   "RULE_SAME_BANK_AS_OWNER",
   "RULE_SHARED_IP_BACKERS",
+  "RULE_SHARED_DEVICE_BACKERS",
+  "RULE_DORMANT_SHARED_IP",
   "RULE_NEW_ACCOUNT_BACKERS",
   "RULE_SINGLE_CAMPAIGN_BACKERS",
   "RULE_PLEDGE_BURST",
@@ -346,6 +350,18 @@ export function riskFindings(
       case "RULE_SHARED_IP_BACKERS":
         return has("backers_shared_ip_max_group")
           ? t("{v1} người cam kết dùng chung một địa chỉ IP.", { v1: take("backers_shared_ip_max_group") })
+          : null;
+      case "RULE_SHARED_DEVICE_BACKERS":
+        return has("backers_device_switch_max")
+          ? t("{v1} tài khoản cam kết lần lượt đăng nhập từ cùng IP và cùng trình duyệt trong 1 giờ.", {
+              v1: take("backers_device_switch_max"),
+            })
+          : null;
+      case "RULE_DORMANT_SHARED_IP":
+        return has("backers_shared_ip_dormant_max")
+          ? t("{v1} tài khoản chung IP đã tạo trên 7 ngày nhưng trước khi cam kết gần như không hoạt động và chưa ủng hộ dự án nào khác.", {
+              v1: take("backers_shared_ip_dormant_max"),
+            })
           : null;
       case "RULE_UNPAID_PLEDGES":
         return has("unpaid_pledge_ratio")

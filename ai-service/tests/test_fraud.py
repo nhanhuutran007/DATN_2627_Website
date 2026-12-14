@@ -329,3 +329,23 @@ def test_new_accounts_alone_are_not_high_risk() -> None:
     service = FraudDetectorService()
     response = service.score("CAMPAIGN", "c-4", {"integrity_backer_count": 8, "new_account_backer_ratio": 1.0})
     assert response.level == "MEDIUM"
+
+
+def test_shared_ip_alone_stays_medium() -> None:
+    # Ký túc xá: nhiều người thật chung IP, khác máy, có hoạt động riêng.
+    service = FraudDetectorService()
+    response = service.score(
+        "CAMPAIGN", "c-5", {"integrity_backer_count": 8, "backers_shared_ip_max_group": 8}
+    )
+    assert response.level == "MEDIUM"
+
+
+def test_one_laptop_many_aged_accounts_is_high_risk() -> None:
+    # Một laptop, nhiều Gmail tạo sẵn từ lâu: luân phiên đăng nhập, trước đó không hoạt động.
+    service = FraudDetectorService()
+    for features in (
+        {"backers_shared_ip_max_group": 4, "backers_device_switch_max": 4},
+        {"backers_shared_ip_max_group": 4, "backers_shared_ip_dormant_max": 3},
+    ):
+        response = service.score("CAMPAIGN", "c-6", {"integrity_backer_count": 6, **features})
+        assert response.level == "HIGH", features
