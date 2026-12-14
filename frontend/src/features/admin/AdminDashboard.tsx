@@ -1201,7 +1201,15 @@ export function AdminDashboard() {
           <ul className="risk-findings">
             {findings.map((finding) => (
               <li key={finding.title}>
-                <span className={`risk-strength is-${finding.strength}`}>{t(RISK_STRENGTH_LABEL[finding.strength])}</span>
+                <span
+                  className={`risk-strength is-${finding.strength}`}
+                  title={finding.strength === "secondary" ? t("Có tín hiệu nhưng không cộng vào điểm: điểm luật chỉ lấy luật nặng nhất.") : undefined}
+                >
+                  {t(RISK_STRENGTH_LABEL[finding.strength])}
+                  {finding.strength !== "secondary" && (
+                    <small>{t("góp {v1}", { v1: finding.contribution.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}</small>
+                  )}
+                </span>
                 <b>{finding.title}</b>
                 {finding.detail && <span className="risk-finding-detail">{finding.detail}</span>}
               </li>
@@ -1873,7 +1881,11 @@ export function AdminDashboard() {
                           <button className="link-inline" type="button" title={t("Xem thông tin tài khoản")} onClick={() => setViewingUserId(alert.entityId)}>{alert.entityName}</button>
                         )}
                       </h3>
-                      <p>{alert.entityId.slice(0, 8).toUpperCase()} · {riskEntityLabel(alert)} {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(RISK_METHOD_TEXT[alert.method])}</p>
+                      <p>
+                        <span title={alert.entityId}>
+                          {alert.entityType === "campaign" ? t("Mã chiến dịch") : t("Mã tài khoản")} {alert.entityId.slice(0, 8).toUpperCase()}
+                        </span>{" "}
+                        {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(RISK_METHOD_TEXT[alert.method])}</p>
                       {renderRiskFindings(alert)}
                       {alert.reasons.map((reason) => reason.images && (
                         <div className="risk-receipts" key={reason.images.current}>
