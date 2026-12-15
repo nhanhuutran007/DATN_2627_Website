@@ -15,7 +15,7 @@
 
 - [ ] Bật Docker, chạy đủ 6 dịch vụ (nginx, frontend, backend, ai-service, mysql, redis). Mở `http://localhost:8080`.
 - [ ] **Seed lại dữ liệu sát giờ trình bày** (ngày trong seed tính theo lúc chạy — để các chiến dịch "sắp hết hạn", "mốc quá hạn" hiện đúng).
-- [ ] Kiểm tra AI: `http://localhost:8000/health` báo `ready`, mô hình dự đoán `2026.11-real.2`.
+- [ ] Kiểm tra AI: `http://localhost:8000/api/v1/health` (cần chạy kèm `-f infra/compose.dev.yaml`) báo `ready`, mô hình dự đoán `2026.11-real.2`.
 - [ ] Chuẩn bị **3 trình duyệt / 3 cửa sổ ẩn danh** đã đăng nhập sẵn, đỡ mất thời gian gõ:
   | Cửa sổ | Tài khoản | Vai trò |
   |---|---|---|
