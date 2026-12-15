@@ -127,12 +127,19 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
     );
   };
 
+  const login = async (user: User, ip: string, at: Date) =>
+    ds.query(
+      `INSERT INTO audit_logs (id, user_id, action, entity, entity_id, ip_address, created_at, updated_at)
+       VALUES (?, ?, 'auth.login', 'user', ?, ?, ?, ?)`,
+      [randomUUID(), user.id, user.id, ip, at, at],
+    );
+
   const old = new Date(now - 400 * DAY_MS);
   // 10 người ủng hộ "cũ", dùng chung cho các kịch bản cần lịch sử bình thường.
   const pool: User[] = [];
   for (let i = 1; i <= 10; i += 1) pool.push(await makeUser(`Người ủng hộ cũ ${i}`, `donor-${i}`, new Date(now - 200 * DAY_MS)));
 
-  // Kịch bản 1–6 ("[RISK TEST] …", mỗi kịch bản một luật); `--tong-hop` bỏ qua để chỉ tạo kịch bản 7–8.
+  // Kịch bản 1–10 ("[RISK TEST] …", mỗi kịch bản một luật); `--tong-hop` bỏ qua để chỉ tạo kịch bản tổng hợp.
   const ruleScenarios: Campaign[] = [];
   if (!compositeOnly) {
   const ownerA = await makeUser("Chủ dự án Test A", "owner-a", old);
@@ -187,9 +194,51 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   }
   await ds.query(`UPDATE users SET name = ?, phone = ? WHERE id = ?`, ["Trần Thị Bê", "0902000002", ownerB.id]);
   ruleScenarios.push(rapid, clone, amount, failed, bank, profile);
+
+  // Kịch bản tầng mạng. IP dải tài liệu (TEST-NET) cho luật không cần GeoIP; hai kịch bản cuối cần tra được nhà
+  // mạng/quốc gia nên dùng IP thật của DigitalOcean, VNPT và Comcast (không gắn với người dùng nào).
+  // Người ủng hộ riêng, tài khoản cũ, đã ủng hộ một dự án khác: không dính các luật tài khoản clone.
+  const ownerN = await makeUser("Chủ dự án Test Mạng", "owner-n", old);
+  const history = await makeCampaign(await makeUser("Chủ dự án Test Lịch sử", "owner-h", old), "Lịch sử ủng hộ (không có cảnh báo)", 50_000_000);
+  const makeBackers = async (key: string, count: number, campaign: Campaign, ipOf: (i: number) => string) => {
+    for (let i = 0; i < count; i += 1) {
+      const user = await makeUser(`Người ủng hộ ${key} ${i + 1}`, `${key}-${i + 1}`, new Date(now - 200 * DAY_MS));
+      await donate(history, user, 100_000, DonationStatus.COMPLETED, new Date(now - (30 + i) * DAY_MS));
+      await login(user, ipOf(i), new Date(now - (count - i) * DAY_MS - HOUR_MS));
+      await donate(campaign, user, 300_000, DonationStatus.PLEDGED, new Date(now - (count - i) * DAY_MS));
+    }
+  };
+
+  // 7. Sáu người cam kết đổi IP liên tục nhưng cùng dải /24.
+  const subnet = await makeCampaign(ownerN, "Đổi IP trong cùng dải mạng", 50_000_000);
+  await makeBackers("subnet", 6, subnet, (i) => `198.51.100.${10 + i * 7}`);
+
+  // 8. Wifi ký túc xá: chủ dự án và 4 người cam kết chung IP, nhưng 8 tài khoản lâu năm không liên quan cũng dùng
+  //    IP này. Trước đây bị mức Cao; nay không được có cảnh báo.
+  const dorm = await makeCampaign(ownerN, "Chung wifi ký túc xá (không được cảnh báo)", 50_000_000);
+  const dormIp = "192.0.2.10";
+  await login(ownerN, dormIp, new Date(now - 3 * DAY_MS));
+  await makeBackers("dorm", 4, dorm, () => dormIp);
+  for (let i = 1; i <= 8; i += 1) {
+    const resident = await makeUser(`Sinh viên cùng ký túc ${i}`, `resident-${i}`, new Date(now - 200 * DAY_MS));
+    await login(resident, dormIp, new Date(now - i * DAY_MS));
   }
 
-  // 7. Kịch bản tổng hợp để phân tích (tên như chiến dịch thật): chủ dự án mới 12 ngày dựng 8 tài khoản clone.
+  // 9. Sáu người cam kết chỉ truy cập từ máy chủ đám mây (khác dải mạng nhau).
+  const hosting = await makeCampaign(ownerN, "Truy cập từ trung tâm dữ liệu", 50_000_000);
+  await makeBackers("hosting", 6, hosting, (i) => `165.22.${10 + i * 5}.20`);
+
+  // 10. Chủ dự án xuất hiện ở Việt Nam rồi Mỹ rồi Việt Nam trong 1 giờ, qua nhà mạng thường (không phải VPN).
+  const ownerT = await makeUser("Chủ dự án Test Quốc gia", "owner-t", old);
+  const travel = await makeCampaign(ownerT, "Đổi quốc gia IP quá nhanh", 50_000_000);
+  await makeBackers("travel", 5, travel, (i) => `113.${160 + i}.1.20`);
+  for (const [minutes, ip] of [[90, "14.161.2.3"], [60, "73.162.1.1"], [30, "14.161.2.3"]] as const) {
+    await login(ownerT, ip, new Date(now - DAY_MS - minutes * 60_000));
+  }
+  ruleScenarios.push(history, subnet, dorm, hosting, travel);
+  }
+
+  // 11. Kịch bản tổng hợp để phân tích (tên như chiến dịch thật): chủ dự án mới 12 ngày dựng 8 tài khoản clone.
   //    4 người ủng hộ cũ cam kết rải rác; 8 tài khoản tạo 2–3 giờ trước khi cam kết, chỉ cam kết dự án này,
   //    mỗi khoản 5 triệu dồn trong 50 phút. 3 tài khoản đăng nhập từ IP của chủ dự án, 5 tài khoản còn lại
   //    dùng chung một IP khác. Kỳ vọng mức Cao với nhiều lý do cùng lúc.
@@ -213,12 +262,6 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   );
   const ownerIp = "203.0.113.45";
   const farmIp = "198.51.100.77";
-  const login = async (user: User, ip: string, at: Date) =>
-    ds.query(
-      `INSERT INTO audit_logs (id, user_id, action, entity, entity_id, ip_address, created_at, updated_at)
-       VALUES (?, ?, 'auth.login', 'user', ?, ?, ?, ?)`,
-      [randomUUID(), user.id, user.id, ip, at, at],
-    );
   await login(ownerC, ownerIp, new Date(now - 5 * DAY_MS));
   await login(ownerC, ownerIp, new Date(now - 26 * HOUR_MS));
   for (let i = 0; i < 4; i += 1) {
@@ -236,7 +279,7 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
     await donate(kitchen, fresh, 5_000_000, DonationStatus.PLEDGED, pledgeAt);
   }
 
-  // 8. Kịch bản tổng hợp mức Vừa: chiến dịch bình thường, chỉ đúng MỘT dấu hiệu yếu. Chủ dự án lâu năm,
+  // 12. Kịch bản tổng hợp mức Vừa: chiến dịch bình thường, chỉ đúng MỘT dấu hiệu yếu. Chủ dự án lâu năm,
   //    8 người ủng hộ cũ cam kết rải rác 8 ngày với số tiền gần nhau; thêm 1 người ủng hộ (tài khoản cũ)
   //    đăng nhập từ cùng IP với chủ dự án (người nhà, chung wifi...). Luật chung IP = 0,5 → Vừa, không chặn giải ngân.
   const ownerD = await makeUser("Hà Văn Phúc", "owner-d", new Date(now - 300 * DAY_MS));
@@ -281,6 +324,10 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
     console.log("  - Thanh toán thất bại ....... Cao  · Tỷ lệ thanh toán thất bại cao");
     console.log("  - Trùng tài khoản ngân hàng . Cao  · Người cam kết trùng tài khoản ngân hàng với chủ dự án");
     console.log("  - Đổi hồ sơ liên tục ........ Cao  · Thay đổi hồ sơ đột ngột");
+    console.log("  - Đổi IP cùng dải mạng ...... Vừa  · Nhiều người cam kết dùng các IP khác nhau trong cùng một dải mạng");
+    console.log("  - Chung wifi ký túc xá ...... không có cảnh báo (IP dùng chung)");
+    console.log("  - Trung tâm dữ liệu ......... Vừa  · Nhiều người cam kết truy cập từ trung tâm dữ liệu hoặc VPN (cần GeoIP)");
+    console.log("  - Đổi quốc gia IP ........... Vừa  · Thay đổi quốc gia IP bất thường (cần GeoIP)");
   }
   console.log("  - Bếp cơm 0 đồng ............ Cao  · chung IP với chủ dự án + nhóm chung IP + mẫu clone + dồn dập + tài khoản mới");
   console.log("  - Thay mái lớp học .......... Vừa  · 1 người cam kết chung IP với chủ dự án (0,5)");

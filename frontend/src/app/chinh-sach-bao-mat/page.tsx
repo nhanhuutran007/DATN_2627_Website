@@ -92,7 +92,7 @@ export default async function PrivacyPolicyPage() {
         title={t("Chính sách quyền riêng tư")}
         crumbs={[{ href: "/", label: "Trang chủ" }, { label: "Chính sách quyền riêng tư" }]}
       >
-        <p className="doc-meta">{t("Cập nhật lần cuối: 13/12/2026")}</p>
+        <p className="doc-meta">{t("Cập nhật lần cuối: 15/12/2026")}</p>
       </DocHeader>
 
       <div className="container legal-layout">
@@ -249,7 +249,7 @@ export default async function PrivacyPolicyPage() {
           <section id="chong-gian-lan">
             {heading("chong-gian-lan")}
             <p>
-              {t("Để phát hiện tài khoản ảo cam kết cho chính dự án của mình, hệ thống đối chiếu địa chỉ IP trong nhật ký thao tác (180 ngày gần nhất) và số tài khoản ngân hàng giữa người ủng hộ và chủ dự án. Kết quả chỉ quản trị viên xem được và chỉ là cảnh báo: mọi quyết định xử lý đều do quản trị viên đưa ra sau khi xem bằng chứng, không có hình phạt tự động.")}
+              {t("Để phát hiện tài khoản ảo cam kết cho chính dự án của mình, hệ thống đối chiếu địa chỉ IP trong nhật ký thao tác (180 ngày gần nhất), gồm dải mạng, quốc gia và nhà mạng suy ra từ IP, cùng số tài khoản ngân hàng giữa người ủng hộ và chủ dự án. Việc tra quốc gia và nhà mạng thực hiện ngay trên máy chủ, không gửi IP cho bên thứ ba. Kết quả chỉ quản trị viên xem được và chỉ là cảnh báo: mọi quyết định xử lý đều do quản trị viên đưa ra sau khi xem bằng chứng, không có hình phạt tự động.")}
             </p>
           </section>
 

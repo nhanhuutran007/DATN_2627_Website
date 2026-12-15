@@ -1,15 +1,17 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 
+import { accessPointKey, isPublicIp, normalizeIp, subnetKey } from "../../common/network/ip-address";
+import { type IpNetwork, IpIntelService } from "../../common/network/ip-intel.service";
 import { COUNTED_DONATION_STATUSES, DonationStatus } from "../donations/entities/donation.entity";
 import type { RiskReason } from "./entities/risk-alert.entity";
 
 /**
  * Phát hiện chủ dự án dùng tài khoản clone cam kết để thổi phồng tiến độ (cấp chiến dịch).
- * Tính đặc trưng từ dữ liệu sẵn có: IP + trình duyệt trong nhật ký, số ngày hoạt động, tài khoản
- * ngân hàng, tuổi tài khoản, lịch sử ủng hộ, thời điểm cam kết, tỷ lệ trả sau khi đạt mục tiêu.
- * Đặc trưng được gửi sang
+ * Tính đặc trưng từ dữ liệu sẵn có: IP + trình duyệt trong nhật ký (kèm dải mạng, quốc gia, nhà mạng), số ngày
+ * hoạt động, tài khoản ngân hàng, tuổi tài khoản, lịch sử ủng hộ, thời điểm cam kết, tỷ lệ trả sau khi đạt mục
+ * tiêu. Đặc trưng được gửi sang
  * dịch vụ AI (`fraud_detector.py`); `integrityRules` là bản sao luật để dùng khi AI không chạy.
  * Kết quả chỉ để admin xem xét — không tự công khai hay tự xử lý.
  */
@@ -27,6 +29,18 @@ const DEVICE_SWITCH_WINDOW_MS = 3_600_000;
 /** Tài khoản "tạo sẵn": quá 7 ngày tuổi mà trước khi cam kết chỉ hoạt động tối đa chừng này ngày. */
 const DORMANT_MAX_ACTIVE_DAYS = 1;
 const IP_LOOKBACK_DAYS = 180;
+/** IPv4 dùng chung (CGNAT, wifi ký túc xá…): có từ chừng này tài khoản lâu năm không liên quan tới chủ dự án. */
+const SHARED_NAT_MIN_OUTSIDERS = 5;
+/** Tài khoản ngoài phải tạo từ chừng này ngày, để không thể dựng vội tài khoản nhằm "tẩy" một IP. */
+const SHARED_NAT_OUTSIDER_AGE_DAYS = 30;
+/** Nhóm nhỏ nhất để dấu hiệu "cùng dải mạng" có nghĩa: hàng xóm cùng nhà mạng dễ trùng /24. */
+export const SUBNET_MIN_GROUP = 4;
+/** Đổi quốc gia IP chỉ tính khi hai lần truy cập cách nhau dưới 2 giờ (không kịp di chuyển thật). */
+const IMPOSSIBLE_TRAVEL_MS = 2 * 3_600_000;
+const COUNTRY_LOOKBACK_DAYS = 30;
+const COUNTRY_MAX_EVENTS = 2000;
+/** Số mạng hiển thị cho mỗi tài khoản nghi vấn. */
+const NETWORKS_PER_SUSPECT = 3;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
@@ -40,12 +54,17 @@ export type SuspectSignal =
   | "shared_ip_group"
   | "shared_device"
   | "dormant"
+  | "shared_nat_owner"
+  | "same_subnet"
+  | "hosting_ip"
   | "new_account"
   | "single_campaign"
   | "burst"
   | "unpaid";
 
 const STRONG_SIGNALS: SuspectSignal[] = ["shared_ip_owner", "same_bank_owner"];
+/** Chỉ để admin biết, không đủ để coi là nghi vấn. */
+const INFO_SIGNALS: SuspectSignal[] = ["shared_nat_owner"];
 
 export type PledgeSuspect = {
   userId: string;
@@ -58,6 +77,8 @@ export type PledgeSuspect = {
   openPledges: number;
   status: "open" | "expired" | "paid";
   signals: SuspectSignal[];
+  /** Nhà mạng / quốc gia đã dùng (không trả IP thô); rỗng khi chưa cài dữ liệu GeoIP. */
+  networks: IpNetwork[];
 };
 
 export type PledgeIntegrity = {
@@ -67,18 +88,6 @@ export type PledgeIntegrity = {
   score: number;
   suspects: PledgeSuspect[];
 };
-
-/** IP riêng/loopback (mạng nội bộ, sau proxy Docker) không nói lên điều gì — bỏ qua. */
-export function isPublicIp(raw: string | null | undefined): boolean {
-  if (!raw) return false;
-  const ip = raw.trim().toLowerCase().replace(/^::ffff:/, "");
-  if (!ip || ip === "unknown" || ip === "::1" || ip === "localhost") return false;
-  if (/^(127|10)\./.test(ip) || /^192\.168\./.test(ip) || /^169\.254\./.test(ip)) return false;
-  const m = /^172\.(\d+)\./.exec(ip);
-  if (m && Number(m[1]) >= 16 && Number(m[1]) <= 31) return false;
-  if (/^(fc|fd|fe80)/.test(ip)) return false;
-  return true;
-}
 
 const ignorePrivateIps = () => process.env.RISK_IGNORE_PRIVATE_IPS !== "false";
 
@@ -116,6 +125,14 @@ export function integrityRules(f: Record<string, number>): RiskReason[] {
     );
   }
   if (backers >= INTEGRITY_MIN_BACKERS) {
+    const subnetGroup = f.backers_same_subnet_max_group ?? 0;
+    if (subnetGroup >= SUBNET_MIN_GROUP && subnetGroup / backers >= 0.5) {
+      push("RULE_SAME_SUBNET_BACKERS", "Nhiều người cam kết dùng các IP khác nhau trong cùng một dải mạng", (0.6 * subnetGroup) / backers);
+    }
+    const hosting = f.backers_hosting_ip ?? 0;
+    if (hosting / backers >= 0.5) {
+      push("RULE_HOSTING_IP_BACKERS", "Nhiều người cam kết truy cập từ trung tâm dữ liệu hoặc VPN", (0.6 * hosting) / backers);
+    }
     const fresh = f.new_account_backer_ratio;
     const single = f.single_campaign_backer_ratio;
     if (fresh !== undefined && fresh >= 0.5) {
@@ -134,7 +151,23 @@ export function integrityRules(f: Record<string, number>): RiskReason[] {
   if ((f.payment_requested_count ?? 0) >= 3 && (f.unpaid_pledge_ratio ?? 0) >= 0.5) {
     push("RULE_UNPAID_PLEDGES", "Phần lớn cam kết không được thanh toán sau khi dự án đạt mục tiêu", f.unpaid_pledge_ratio);
   }
+  const countryChanges = f.ip_country_changes ?? 0;
+  if (countryChanges >= 1) {
+    push("RULE_IP_CHANGES", "Thay đổi quốc gia IP bất thường", countryChanges > 2 ? 1 : countryChanges / 3);
+  }
   return reasons.sort((a, b) => b.weight - a.weight);
+}
+
+/** Số lần hai truy cập liên tiếp ở hai quốc gia khác nhau mà cách nhau dưới `windowMs` (theo thứ tự thời gian). */
+export function countCountryChanges(
+  points: ReadonlyArray<{ country: string; at: number }>,
+  windowMs = IMPOSSIBLE_TRAVEL_MS,
+): number {
+  let changes = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    if (points[i].country !== points[i - 1].country && points[i].at - points[i - 1].at <= windowMs) changes += 1;
+  }
+  return changes;
 }
 
 /** Cửa sổ dài `windowMs` chứa nhiều mốc nhất: [số mốc, mốc bắt đầu]. */
@@ -177,11 +210,22 @@ type BackerRow = {
   expired: string | number;
 };
 
+/** Bỏ mạng trùng nhau (nhiều IP cùng nhà mạng), giữ tối đa `NETWORKS_PER_SUSPECT`. */
+function distinctNetworks(networks: IpNetwork[]): IpNetwork[] {
+  const byKey = new Map(networks.map((network) => [`${network.asn}|${network.country}`, network]));
+  return [...byKey.values()].slice(0, NETWORKS_PER_SUSPECT);
+}
+
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
 
 @Injectable()
 export class PledgeIntegrityService {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    @Optional()
+    @Inject(IpIntelService)
+    private readonly intel: IpIntelService | null = null,
+  ) {}
 
   async analyze(campaignId: string, now = new Date()): Promise<PledgeIntegrity> {
     const [campaign] = await this.dataSource.query(`SELECT owner_id AS ownerId FROM campaigns WHERE id = ?`, [campaignId]);
@@ -251,32 +295,26 @@ export class PledgeIntegrityService {
     const campaignsOf = new Map<string, number>(
       (otherCampaigns as Array<{ userId: string; campaigns: string | number }>).map((r) => [r.userId, Number(r.campaigns)]),
     );
+    // Người dùng → điểm truy cập (IPv4 hoặc tiền tố IPv6 /64) → một IP thật để tra dải mạng, nhà mạng.
     const filterIp = ignorePrivateIps();
-    const ipsOf = new Map<string, Set<string>>();
-    /** Lượt hoạt động của người cam kết theo IP + trình duyệt (xấp xỉ một thiết bị). */
-    const eventsByDevice = new Map<string, Array<{ at: number; userId: string }>>();
+    const ipsOf = new Map<string, Map<string, string>>();
+    /** Lượt hoạt động của người cam kết theo điểm truy cập + trình duyệt (xấp xỉ một thiết bị). */
+    const eventsByDevice = new Map<string, { point: string; events: Array<{ at: number; userId: string }> }>();
     const backerIds = new Set(ids);
     for (const row of ips as Array<{ userId: string; ip: string; userAgent?: string | null; at?: Date | string }>) {
-      if (filterIp && !isPublicIp(row.ip)) continue;
-      const ip = row.ip.trim().replace(/^::ffff:/, "");
-      const set = ipsOf.get(row.userId) ?? new Set<string>();
-      set.add(ip);
-      ipsOf.set(row.userId, set);
+      const ip = normalizeIp(row.ip);
+      if (!ip || (filterIp && !isPublicIp(ip))) continue;
+      const point = accessPointKey(ip);
+      const points = ipsOf.get(row.userId) ?? new Map<string, string>();
+      points.set(point, ip);
+      ipsOf.set(row.userId, points);
       const agent = row.userAgent?.trim();
       if (agent && row.at && backerIds.has(row.userId)) {
-        const key = `${ip}\n${agent}`;
-        const events = eventsByDevice.get(key) ?? [];
-        events.push({ at: new Date(row.at).getTime(), userId: row.userId });
-        eventsByDevice.set(key, events);
+        const key = `${point}\n${agent}`;
+        const device = eventsByDevice.get(key) ?? { point, events: [] };
+        device.events.push({ at: new Date(row.at).getTime(), userId: row.userId });
+        eventsByDevice.set(key, device);
       }
-    }
-    // Nhiều tài khoản cam kết lần lượt đăng nhập trên cùng IP + trình duyệt trong 1 giờ.
-    let switchMax = 0;
-    const switching = new Set<string>();
-    for (const events of eventsByDevice.values()) {
-      const users = busiestDistinctWindow(events, DEVICE_SWITCH_WINDOW_MS);
-      switchMax = Math.max(switchMax, users.length);
-      if (users.length >= 3) for (const id of users) switching.add(id);
     }
     const activeAt = new Map<string, number[]>();
     for (const row of activeDays as Array<{ userId: string; at: Date | string }>) {
@@ -295,14 +333,25 @@ export class PledgeIntegrityService {
       return days <= DORMANT_MAX_ACTIVE_DAYS;
     };
     const dormant = new Set(backers.filter(isDormant).map((b) => b.userId));
-    const ownerIps = (ownerId && ipsOf.get(ownerId)) || new Set<string>();
-    const usersByIp = new Map<string, Set<string>>();
+    const ownerPoints = (ownerId && ipsOf.get(ownerId)) || new Map<string, string>();
+    const usersByPoint = new Map<string, Set<string>>();
     for (const id of ids) {
-      for (const ip of ipsOf.get(id) ?? []) {
-        const set = usersByIp.get(ip) ?? new Set<string>();
+      for (const point of ipsOf.get(id)?.keys() ?? []) {
+        const set = usersByPoint.get(point) ?? new Set<string>();
         set.add(id);
-        usersByIp.set(ip, set);
+        usersByPoint.set(point, set);
       }
+    }
+    const natPoints = ownerId ? await this.sharedNatPoints(ownerId, ownerPoints, usersByPoint, now) : new Set<string>();
+    // Nhiều tài khoản cam kết lần lượt đăng nhập trên cùng IP + trình duyệt trong 1 giờ. Bỏ qua mạng dùng chung:
+    // ở đó nhiều người khác nhau cũng có cùng IP và cùng đời điện thoại, trình duyệt.
+    let switchMax = 0;
+    const switching = new Set<string>();
+    for (const { point, events } of eventsByDevice.values()) {
+      if (natPoints.has(point)) continue;
+      const users = busiestDistinctWindow(events, DEVICE_SWITCH_WINDOW_MS);
+      switchMax = Math.max(switchMax, users.length);
+      if (users.length >= 3) for (const id of users) switching.add(id);
     }
     const ownerNumbers = new Set((ownerBanks as Array<{ number: string }>).map((r) => r.number));
     const sameBank = new Set(
@@ -318,7 +367,8 @@ export class PledgeIntegrityService {
 
     let maxGroup = 0;
     let dormantMax = 0;
-    for (const group of usersByIp.values()) {
+    for (const [point, group] of usersByPoint) {
+      if (natPoints.has(point)) continue;
       maxGroup = Math.max(maxGroup, group.size);
       if (group.size >= 3) for (const id of group) mark(id, "shared_ip_group");
       const sleepers = [...group].filter((id) => dormant.has(id));
@@ -327,18 +377,59 @@ export class PledgeIntegrityService {
     }
     for (const id of switching) mark(id, "shared_device");
 
+    // Nhóm clone đổi IP trong cùng một dải: chỉ xét khi có từ 2 điểm truy cập (một IP đã có luật chung IP).
+    const subnets = new Map<string, { users: Set<string>; points: Set<string> }>();
+    for (const id of ids) {
+      for (const [point, ip] of ipsOf.get(id) ?? []) {
+        if (natPoints.has(point)) continue;
+        const key = subnetKey(ip);
+        const entry = subnets.get(key) ?? { users: new Set<string>(), points: new Set<string>() };
+        entry.users.add(id);
+        entry.points.add(point);
+        subnets.set(key, entry);
+      }
+    }
+    let subnetGroup = 0;
+    for (const { users, points } of subnets.values()) {
+      if (points.size < 2 || users.size < SUBNET_MIN_GROUP) continue;
+      subnetGroup = Math.max(subnetGroup, users.size);
+      for (const id of users) mark(id, "same_subnet");
+    }
+
+    // Người chỉ truy cập từ trung tâm dữ liệu/VPN; thỉnh thoảng bật VPN (có cả mạng thường) thì không tính.
+    const networksOf = new Map<string, IpNetwork[]>();
+    let hosting = 0;
+    if (this.intel?.available) {
+      for (const id of ids) {
+        const networks = [...(ipsOf.get(id)?.values() ?? [])]
+          .map((ip) => this.intel?.lookup(ip) ?? null)
+          .filter((network): network is IpNetwork => network !== null);
+        networksOf.set(id, networks);
+        if (networks.length > 0 && networks.every((network) => network.kind === "hosting")) {
+          hosting += 1;
+          mark(id, "hosting_ip");
+        }
+      }
+    }
+    const countryChanges = ownerId && n ? await this.ownerCountryChanges(ownerId, now) : null;
+
     const firstAt = (b: BackerRow) => new Date(b.firstAt).getTime();
     const burst = densestWindow(backers.map(firstAt));
     const burstRatio = n ? burst.size / n : 0;
     const isBurst = n >= INTEGRITY_MIN_BACKERS && burstRatio >= 0.6;
 
     let sharedOwner = 0;
+    let sharedNatOwner = 0;
     let fresh = 0;
     let single = 0;
     for (const b of backers) {
-      if ([...(ipsOf.get(b.userId) ?? [])].some((ip) => ownerIps.has(ip))) {
+      const common = [...(ipsOf.get(b.userId)?.keys() ?? [])].filter((point) => ownerPoints.has(point));
+      if (common.some((point) => !natPoints.has(point))) {
         sharedOwner += 1;
         mark(b.userId, "shared_ip_owner");
+      } else if (common.length > 0) {
+        sharedNatOwner += 1;
+        mark(b.userId, "shared_nat_owner");
       }
       if (sameBank.has(b.userId)) mark(b.userId, "same_bank_owner");
       // Tuổi âm (dữ liệu nhập lùi ngày) không nói lên điều gì: chỉ tính tài khoản tạo ngay trước khi cam kết.
@@ -365,6 +456,10 @@ export class PledgeIntegrityService {
       backers_device_switch_max: switchMax,
       backers_shared_ip_dormant_max: dormantMax,
       backers_same_bank_owner: sameBank.size,
+      backers_shared_nat_owner: sharedNatOwner,
+      backers_same_subnet_max_group: subnetGroup,
+      ...(this.intel?.available ? { backers_hosting_ip: hosting } : {}),
+      ...(countryChanges !== null ? { ip_country_changes: countryChanges } : {}),
       ...(n
         ? {
             new_account_backer_ratio: round(fresh / n),
@@ -378,6 +473,13 @@ export class PledgeIntegrityService {
     const reasons = integrityRules(features);
     const score = reasons.reduce((max, r) => Math.max(max, r.weight), 0);
 
+    // Luật tầng mạng đã bật thì nêu đúng những tài khoản làm nó bật, dù mỗi người chỉ có một dấu hiệu.
+    const fired = new Set(reasons.map((reason) => reason.group));
+    const sufficient: SuspectSignal[] = [
+      ...STRONG_SIGNALS,
+      ...(fired.has("RULE_SAME_SUBNET_BACKERS") ? (["same_subnet"] as const) : []),
+      ...(fired.has("RULE_HOSTING_IP_BACKERS") ? (["hosting_ip"] as const) : []),
+    ];
     const suspects = backers
       .map((b): PledgeSuspect => ({
         userId: b.userId,
@@ -389,12 +491,81 @@ export class PledgeIntegrityService {
         openPledges: Number(b.openPledges),
         status: Number(b.openPledges) > 0 ? "open" : Number(b.expired) > 0 ? "expired" : "paid",
         signals: [...(signalsOf.get(b.userId) ?? [])],
+        networks: distinctNetworks(networksOf.get(b.userId) ?? []),
       }))
-      // Tín hiệu mạnh (IP/ngân hàng trùng chủ dự án) hoặc từ 2 tín hiệu yếu trở lên.
-      .filter((s) => s.signals.some((x) => STRONG_SIGNALS.includes(x)) || s.signals.length >= 2)
+      // Một tín hiệu đủ mạnh (IP/ngân hàng trùng chủ dự án, hoặc luật tầng mạng đã bật) hoặc từ 2 tín hiệu yếu trở lên.
+      .filter((s) => s.signals.some((x) => sufficient.includes(x)) || s.signals.filter((x) => !INFO_SIGNALS.includes(x)).length >= 2)
       .sort((a, b) => b.signals.length - a.signals.length || b.amount - a.amount);
 
     return { features, reasons, score, suspects };
+  }
+
+  /**
+   * IPv4 mà nhiều người không liên quan cùng dùng (CGNAT của nhà mạng di động, wifi ký túc xá, quán cà phê):
+   * trùng IP ở đây không nói lên quan hệ giữa hai người. Nhận biết bằng tên nhà mạng di động, hoặc bằng số tài
+   * khoản lâu năm khác từng dùng IP đó mà chưa ủng hộ dự án nào của chủ dự án này (không ít hơn số người trong cuộc).
+   * IPv6 không cần xét: mỗi thuê bao có tiền tố /64 riêng.
+   */
+  private async sharedNatPoints(
+    ownerId: string,
+    ownerPoints: ReadonlyMap<string, string>,
+    usersByPoint: ReadonlyMap<string, ReadonlySet<string>>,
+    now: Date,
+  ): Promise<Set<string>> {
+    const insiders = new Map<string, number>();
+    for (const [point, users] of usersByPoint) {
+      if (point.includes(":")) continue;
+      // Mạng di động loại khỏi cả luật dải mạng nên xét mọi IP, kể cả IP chỉ một người dùng.
+      const count = users.size + (ownerPoints.has(point) ? 1 : 0);
+      insiders.set(point, count);
+    }
+    const shared = new Set<string>();
+    const candidates: string[] = [];
+    for (const [ip, count] of insiders) {
+      if (this.intel?.lookup(ip)?.kind === "mobile") shared.add(ip);
+      else if (count >= 2) candidates.push(ip);
+    }
+    if (candidates.length === 0) return shared;
+    const rows: Array<{ ip: string; outsiders: string | number }> = await this.dataSource.query(
+      `SELECT REPLACE(a.ip_address, '::ffff:', '') AS ip, COUNT(DISTINCT a.user_id) AS outsiders
+         FROM audit_logs a JOIN users u ON u.id = a.user_id
+        WHERE a.ip_address IN (?) AND a.created_at > ? AND u.created_at < ? AND a.user_id <> ?
+          AND NOT EXISTS (
+                SELECT 1 FROM donations d JOIN campaigns c ON c.id = d.campaign_id
+                 WHERE d.user_id = a.user_id AND c.owner_id = ?)
+        GROUP BY REPLACE(a.ip_address, '::ffff:', '')`,
+      [
+        candidates.flatMap((ip) => [ip, `::ffff:${ip}`]),
+        new Date(now.getTime() - IP_LOOKBACK_DAYS * DAY_MS),
+        new Date(now.getTime() - SHARED_NAT_OUTSIDER_AGE_DAYS * DAY_MS),
+        ownerId,
+        ownerId,
+      ],
+    );
+    for (const row of rows) {
+      const outsiders = Number(row.outsiders);
+      if (outsiders >= Math.max(SHARED_NAT_MIN_OUTSIDERS, insiders.get(row.ip) ?? 0)) shared.add(row.ip);
+    }
+    return shared;
+  }
+
+  /** Số lần chủ dự án "đổi quốc gia" quá nhanh trong 30 ngày; null khi chưa có dữ liệu GeoIP. */
+  private async ownerCountryChanges(ownerId: string, now: Date): Promise<number | null> {
+    const intel = this.intel;
+    if (!intel?.available) return null;
+    const rows: Array<{ ip: string; at: Date | string }> = await this.dataSource.query(
+      `SELECT ip_address AS ip, created_at AS at FROM audit_logs
+        WHERE user_id = ? AND ip_address IS NOT NULL AND created_at > ?
+        ORDER BY created_at DESC LIMIT ${COUNTRY_MAX_EVENTS}`,
+      [ownerId, new Date(now.getTime() - COUNTRY_LOOKBACK_DAYS * DAY_MS)],
+    );
+    const points = rows.reverse().flatMap((row) => {
+      const network = intel.lookup(row.ip);
+      // VPN/trung tâm dữ liệu cho biết vị trí máy chủ, không phải vị trí người dùng.
+      if (!network?.country || network.kind === "hosting") return [];
+      return [{ country: network.country, at: new Date(row.at).getTime() }];
+    });
+    return countCountryChanges(points);
   }
 
   /** Chiến dịch đã giải ngân (không cần quét nữa). */

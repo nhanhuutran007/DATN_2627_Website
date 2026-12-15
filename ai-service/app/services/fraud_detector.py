@@ -253,6 +253,8 @@ def _apply_rules(features: dict[str, float]) -> list[RuleResult]:
 INTEGRITY_MIN_BACKERS = 5
 # Chung IP mà không có dấu hiệu nào khác thì dừng dưới mức Cao (0,7).
 SHARED_IP_ONLY_MAX = 0.6
+# Nhóm nhỏ nhất để dấu hiệu "cùng dải mạng" có nghĩa (khớp SUBNET_MIN_GROUP ở backend).
+SUBNET_MIN_GROUP = 4
 
 
 def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult]:
@@ -321,6 +323,26 @@ def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult
     single_ratio = _as_finite(features.get("single_campaign_backer_ratio"))
     burst_ratio = _as_finite(features.get("pledge_burst_ratio"))
     if backers >= INTEGRITY_MIN_BACKERS:
+        # Hai dấu hiệu tầng mạng: tối đa 0,6 nên đứng một mình chỉ tới mức Vừa (hàng xóm cùng nhà
+        # mạng có thể trùng dải /24, người thật cũng có thể dùng VPN).
+        subnet_group = _as_finite(features.get("backers_same_subnet_max_group")) or 0.0
+        if subnet_group >= SUBNET_MIN_GROUP and subnet_group / backers >= 0.5:
+            results.append(
+                RuleResult(
+                    group="RULE_SAME_SUBNET_BACKERS",
+                    label="Nhiều người cam kết dùng các IP khác nhau trong cùng một dải mạng",
+                    score=min(1.0, 0.6 * subnet_group / backers),
+                )
+            )
+        hosting = _as_finite(features.get("backers_hosting_ip")) or 0.0
+        if hosting / backers >= 0.5:
+            results.append(
+                RuleResult(
+                    group="RULE_HOSTING_IP_BACKERS",
+                    label="Nhiều người cam kết truy cập từ trung tâm dữ liệu hoặc VPN",
+                    score=min(1.0, 0.6 * hosting / backers),
+                )
+            )
         if new_ratio is not None and new_ratio >= 0.5:
             results.append(
                 RuleResult(

@@ -21,6 +21,8 @@ export const RISK_REASON_TEXT: Record<string, string> = {
   RULE_SHARED_IP_BACKERS: "Nhiều người cam kết dùng chung một địa chỉ IP",
   RULE_SHARED_DEVICE_BACKERS: "Nhiều tài khoản cam kết đăng nhập luân phiên trên cùng một thiết bị",
   RULE_DORMANT_SHARED_IP: "Nhiều tài khoản tạo sẵn không hoạt động dùng chung IP, chỉ cam kết cho dự án này",
+  RULE_SAME_SUBNET_BACKERS: "Nhiều người cam kết dùng các IP khác nhau trong cùng một dải mạng",
+  RULE_HOSTING_IP_BACKERS: "Nhiều người cam kết truy cập từ trung tâm dữ liệu hoặc VPN",
   RULE_NEW_ACCOUNT_BACKERS: "Phần lớn người cam kết là tài khoản mới tạo",
   RULE_SINGLE_CAMPAIGN_BACKERS: "Phần lớn người cam kết chưa từng ủng hộ dự án nào khác",
   RULE_PLEDGE_BURST: "Cam kết dồn dập trong một khoảng thời gian ngắn",
@@ -39,6 +41,8 @@ export const PLEDGE_INTEGRITY_GROUPS: ReadonlySet<string> = new Set([
   "RULE_SHARED_IP_BACKERS",
   "RULE_SHARED_DEVICE_BACKERS",
   "RULE_DORMANT_SHARED_IP",
+  "RULE_SAME_SUBNET_BACKERS",
+  "RULE_HOSTING_IP_BACKERS",
   "RULE_NEW_ACCOUNT_BACKERS",
   "RULE_SINGLE_CAMPAIGN_BACKERS",
   "RULE_PLEDGE_BURST",
@@ -363,6 +367,14 @@ export function riskFindings(
               v1: take("backers_shared_ip_dormant_max"),
             })
           : null;
+      case "RULE_SAME_SUBNET_BACKERS":
+        return has("backers_same_subnet_max_group")
+          ? t("{v1} người cam kết dùng các IP khác nhau nhưng cùng dải mạng (IPv4 /24 hoặc IPv6 /48).", { v1: take("backers_same_subnet_max_group") })
+          : null;
+      case "RULE_HOSTING_IP_BACKERS":
+        return has("backers_hosting_ip")
+          ? t("{v1} người cam kết chỉ truy cập từ IP của trung tâm dữ liệu, đám mây hoặc VPN.", { v1: take("backers_hosting_ip") })
+          : null;
       case "RULE_UNPAID_PLEDGES":
         return has("unpaid_pledge_ratio")
           ? t("{v1} cam kết không được thanh toán khi được yêu cầu.", { v1: pct(take("unpaid_pledge_ratio")) })
@@ -377,7 +389,7 @@ export function riskFindings(
           : null;
       case "RULE_IP_CHANGES":
         return has("ip_country_changes")
-          ? t("Đổi quốc gia IP {v1} lần.", { v1: take("ip_country_changes") })
+          ? t("Chủ dự án đổi quốc gia IP {v1} lần trong 30 ngày, mỗi lần cách lần truy cập trước dưới 2 giờ (đã bỏ qua IP của VPN).", { v1: take("ip_country_changes") })
           : null;
       case "receipt":
         return has("near_duplicate_receipts")
@@ -435,6 +447,11 @@ export function riskFindings(
   }
   if (has("integrity_backer_count") && e.integrity_backer_count > 0) {
     context.push(t("{v1} người cam kết", { v1: e.integrity_backer_count }));
+  }
+  if (has("backers_shared_nat_owner") && e.backers_shared_nat_owner > 0) {
+    context.push(
+      t("{v1} người trùng IP với chủ dự án qua mạng dùng chung (4G, wifi công cộng), không tính điểm", { v1: e.backers_shared_nat_owner }),
+    );
   }
   // Tuổi tài khoản là bối cảnh, không phải nguyên nhân (luật tài khoản mới chỉ tính khi dưới 1 ngày).
   if (has("new_account_days") && !used.has("new_account_days")) {

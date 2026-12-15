@@ -314,6 +314,34 @@ def test_new_single_campaign_backers_form_clone_pattern() -> None:
     assert response.level == "HIGH"
 
 
+def test_network_rules_flag_medium_at_most_on_their_own() -> None:
+    service = FraudDetectorService()
+    for feature, group in (
+        ("backers_same_subnet_max_group", "RULE_SAME_SUBNET_BACKERS"),
+        ("backers_hosting_ip", "RULE_HOSTING_IP_BACKERS"),
+    ):
+        response = service.score("CAMPAIGN", "c-net", {"integrity_backer_count": 6, feature: 6})
+        reason = next(item for item in response.reasons if item.group == group)
+        assert reason.weight == 0.6
+        assert response.level == "MEDIUM"
+
+
+def test_network_rules_ignore_small_groups() -> None:
+    service = FraudDetectorService()
+    groups = {
+        reason.group
+        for features in (
+            {"integrity_backer_count": 5, "backers_same_subnet_max_group": 3},
+            {"integrity_backer_count": 20, "backers_same_subnet_max_group": 6, "backers_hosting_ip": 6},
+            {"integrity_backer_count": 3, "backers_hosting_ip": 3},
+            # IP dùng chung (CGNAT) chỉ là bối cảnh, không có luật nào tính điểm
+            {"integrity_backer_count": 6, "backers_shared_nat_owner": 6},
+        )
+        for reason in service.score("CAMPAIGN", "c-net", features).reasons
+    }
+    assert groups.isdisjoint({"RULE_SAME_SUBNET_BACKERS", "RULE_HOSTING_IP_BACKERS", "RULE_SHARED_IP_WITH_OWNER"})
+
+
 def test_ratio_rules_need_enough_backers() -> None:
     service = FraudDetectorService()
     response = service.score(

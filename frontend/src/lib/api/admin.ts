@@ -173,6 +173,9 @@ export type PledgeSuspectSignal =
   | "shared_ip_group"
   | "shared_device"
   | "dormant"
+  | "shared_nat_owner"
+  | "same_subnet"
+  | "hosting_ip"
   | "new_account"
   | "single_campaign"
   | "burst"
@@ -188,6 +191,15 @@ export type PledgeSuspect = {
   openPledges: number;
   status: "open" | "expired" | "paid";
   signals: PledgeSuspectSignal[];
+  /** Nhà mạng / quốc gia đã dùng; rỗng khi máy chủ chưa cài dữ liệu GeoIP. */
+  networks: SuspectNetwork[];
+};
+
+export type SuspectNetwork = {
+  country: string | null;
+  asn: number | null;
+  org: string | null;
+  kind: "hosting" | "mobile" | "access" | null;
 };
 
 export type PledgeIntegrity = {

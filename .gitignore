@@ -43,6 +43,13 @@ crash.log
 override.tf
 override.tf.json
 
+# Cơ sở dữ liệu GeoIP/ASN (tải bằng infra/scripts/download-geoip.mjs, cập nhật hằng tháng)
+infra/geoip/*.mmdb
+
+# Chứng chỉ và khóa riêng TLS
+infra/certs/*
+!infra/certs/README.md
+
 # Runtime files
 .tools/
 logs/

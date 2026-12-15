@@ -4,9 +4,9 @@ import { describe, it } from "node:test";
 import { RiskAlertLevel, RiskAlertStatus } from "../src/modules/admin/entities/risk-alert.entity";
 import {
   busiestDistinctWindow,
+  countCountryChanges,
   densestWindow,
   integrityRules,
-  isPublicIp,
   PledgeIntegrityService,
 } from "../src/modules/admin/pledge-integrity.service";
 import { RiskAlertService } from "../src/modules/admin/risk-alert.service";
@@ -30,6 +30,9 @@ function fakeDataSource(data: {
   ownerBanks?: string[];
   backerBanks?: Array<{ userId: string; number: string }>;
   unpaid?: { expired: number; paid: number };
+  /** IP → số tài khoản lâu năm không liên quan cùng dùng. */
+  outsiders?: Record<string, number>;
+  ownerTimeline?: Array<{ ip: string; at: Date }>;
 }) {
   return {
     query: async (sql: string) => {
@@ -50,6 +53,11 @@ function fakeDataSource(data: {
         return Object.entries(data.campaignsOf ?? {}).map(([userId, campaigns]) => ({ userId, campaigns }));
       }
       if (sql.includes("DATE(created_at)")) return data.activeDays ?? [];
+      if (sql.includes("AS outsiders")) {
+        return Object.entries(data.outsiders ?? {}).map(([ip, outsiders]) => ({ ip, outsiders }));
+      }
+      // Câu truy vấn trả mới nhất trước.
+      if (sql.includes("ORDER BY created_at DESC")) return [...(data.ownerTimeline ?? [])].reverse();
       if (sql.includes("FROM audit_logs")) return data.ips ?? [];
       if (sql.includes("WHERE user_id = ?")) return (data.ownerBanks ?? []).map((number) => ({ number }));
       if (sql.includes("user_id IN (?)") && sql.includes("user_bank_accounts")) return data.backerBanks ?? [];
@@ -60,12 +68,6 @@ function fakeDataSource(data: {
 }
 
 describe("pledge integrity rules", () => {
-  it("bỏ qua IP nội bộ/loopback", () => {
-    ok(isPublicIp("203.113.10.5"));
-    ok(isPublicIp("::ffff:14.161.2.3"));
-    for (const ip of ["127.0.0.1", "10.0.0.5", "192.168.1.2", "172.18.0.4", "::1", "fd00::1", ""]) ok(!isPublicIp(ip), ip);
-  });
-
   it("cửa sổ 1 giờ đông nhất", () => {
     const base = NOW.getTime();
     deepEqual(densestWindow([base, base + 60_000, base + 120_000, base + 5 * 3_600_000]).size, 3);
@@ -214,6 +216,24 @@ describe("PledgeIntegrityService.analyze", () => {
     ok(result.score >= 0.35 && result.score < 0.7, `score ${result.score}`);
   });
 
+  it("mạng dùng chung (wifi ký túc xá, 4G): cùng trình duyệt và tài khoản ít hoạt động cũng không bị tính", async () => {
+    const IP = "203.0.113.50";
+    const backers: Backer[] = [1, 2, 3, 4].map((i) => ({
+      userId: `sv-${i}`,
+      createdAt: new Date(NOW.getTime() - 200 * DAY),
+      firstAt: new Date(NOW.getTime() - 2 * DAY + i * 8 * 60_000),
+    }));
+    const ips = backers.map((b) => ({ userId: b.userId, ip: IP, userAgent: "Safari iPhone", at: b.firstAt }));
+    const run = (outsiders: Record<string, number>) =>
+      new PledgeIntegrityService(fakeDataSource({ backers, ips, outsiders })).analyze(CAMPAIGN_ID, NOW);
+    const shared = (await run({ [IP]: 10 })).features;
+    equal(shared.backers_device_switch_max, 0);
+    equal(shared.backers_shared_ip_dormant_max, 0);
+    const home = (await run({})).features;
+    equal(home.backers_device_switch_max, 4);
+    equal(home.backers_shared_ip_dormant_max, 4);
+  });
+
   it("dự án bình thường không bị gắn cờ", async () => {
     const backers = [1, 2, 3, 4, 5, 6].map((i) => ({
       userId: `u${i}`,
@@ -226,6 +246,156 @@ describe("PledgeIntegrityService.analyze", () => {
     const result = await service.analyze(CAMPAIGN_ID, NOW);
     equal(result.reasons.length, 0);
     equal(result.suspects.length, 0);
+  });
+});
+
+/** GeoIP giả: tra theo tiền tố của IP. */
+const fakeIntel = (table: Record<string, { country: string; kind: string }>) =>
+  ({
+    available: true,
+    lookup: (ip: string) => {
+      const key = Object.keys(table).find((prefix) => ip.startsWith(prefix));
+      return key ? { country: table[key].country, kind: table[key].kind, asn: key.length, org: key } : null;
+    },
+  }) as any;
+
+describe("dấu hiệu tầng mạng", () => {
+  const settled = (id: string, day: number): Backer => ({
+    userId: id,
+    createdAt: new Date(NOW.getTime() - 200 * DAY),
+    firstAt: new Date(NOW.getTime() - day * DAY),
+  });
+  const six = ["a", "b", "c", "d", "e", "f"].map((id, i) => settled(id, i + 1));
+  const experienced = Object.fromEntries(six.map((b) => [b.userId, 3]));
+  const groupsOf = (result: { reasons: Array<{ group: string }> }) => result.reasons.map((r) => r.group);
+
+  it("IPv6 trùng /64 với chủ dự án được coi là chung điểm truy cập", async () => {
+    const service = new PledgeIntegrityService(
+      fakeDataSource({
+        backers: six,
+        campaignsOf: experienced,
+        ips: [
+          { userId: OWNER, ip: "2001:ee0:4f00:12::1" },
+          { userId: "a", ip: "2001:ee0:4f00:12:aaaa:bbbb:cccc:dddd" },
+          { userId: "b", ip: "2001:ee0:4f00:99::1" },
+        ],
+      }),
+    );
+    const result = await service.analyze(CAMPAIGN_ID, NOW);
+    equal(result.features.backers_shared_ip_owner, 1);
+    deepEqual(groupsOf(result), ["RULE_SHARED_IP_WITH_OWNER"]);
+  });
+
+  it("IP dùng chung (nhiều tài khoản lâu năm không liên quan) không bị tính là chung IP", async () => {
+    const ip = "14.161.2.3";
+    const ips = [OWNER, "a", "b", "c", "d"].map((userId) => ({ userId, ip }));
+    const analyze = (outsiders: number) =>
+      new PledgeIntegrityService(
+        fakeDataSource({ backers: six, campaignsOf: experienced, ips, outsiders: { [ip]: outsiders } }),
+      ).analyze(CAMPAIGN_ID, NOW);
+
+    const shared = await analyze(5);
+    equal(shared.features.backers_shared_ip_owner, 0);
+    equal(shared.features.backers_shared_nat_owner, 4);
+    equal(shared.reasons.length, 0);
+    equal(shared.suspects.length, 0);
+
+    // Ít người ngoài hơn người trong cuộc: vẫn là nhóm đáng ngờ.
+    const farm = await analyze(4);
+    equal(farm.features.backers_shared_ip_owner, 4);
+    ok(farm.score >= 0.7);
+  });
+
+  it("mạng di động (CGNAT) không tính chung IP", async () => {
+    const service = new PledgeIntegrityService(
+      fakeDataSource({
+        backers: six,
+        campaignsOf: experienced,
+        ips: [OWNER, "a", "b", "c"].map((userId) => ({ userId, ip: "59.153.220.9" })),
+      }),
+      fakeIntel({ "59.153.": { country: "VN", kind: "mobile" } }),
+    );
+    const result = await service.analyze(CAMPAIGN_ID, NOW);
+    equal(result.features.backers_shared_ip_owner, 0);
+    equal(result.features.backers_shared_nat_owner, 3);
+    equal(result.reasons.length, 0);
+  });
+
+  it("nhóm đổi IP trong cùng dải /24 bị phát hiện, chỉ tới mức Vừa", async () => {
+    const service = new PledgeIntegrityService(
+      fakeDataSource({
+        backers: six,
+        campaignsOf: experienced,
+        ips: six.map((b, i) => ({ userId: b.userId, ip: `203.113.10.${i + 1}` })),
+      }),
+    );
+    const result = await service.analyze(CAMPAIGN_ID, NOW);
+    equal(result.features.backers_same_subnet_max_group, 6);
+    deepEqual(groupsOf(result), ["RULE_SAME_SUBNET_BACKERS"]);
+    equal(result.score, 0.6);
+    equal(result.suspects.length, 6);
+  });
+
+  it("dưới 4 người cùng /24 thì không xét", async () => {
+    const service = new PledgeIntegrityService(
+      fakeDataSource({
+        backers: six,
+        campaignsOf: experienced,
+        ips: six.slice(0, 3).map((b, i) => ({ userId: b.userId, ip: `203.113.10.${i + 1}` })),
+      }),
+    );
+    equal((await service.analyze(CAMPAIGN_ID, NOW)).reasons.length, 0);
+  });
+
+  it("chỉ tính người luôn truy cập từ trung tâm dữ liệu; có cả mạng nhà thì bỏ qua", async () => {
+    const intel = fakeIntel({ "165.": { country: "US", kind: "hosting" }, "14.": { country: "VN", kind: "access" } });
+    const ips = ["a", "b", "c", "d"].map((userId, i) => ({ userId, ip: `165.${i}.1.1` }));
+    const run = (extra: Array<{ userId: string; ip: string }>) =>
+      new PledgeIntegrityService(
+        fakeDataSource({ backers: six, campaignsOf: experienced, ips: [...ips, ...extra] }),
+        intel,
+      ).analyze(CAMPAIGN_ID, NOW);
+    const flagged = await run([]);
+    equal(flagged.features.backers_hosting_ip, 4);
+    deepEqual(groupsOf(flagged), ["RULE_HOSTING_IP_BACKERS"]);
+    const mixed = await run([{ userId: "a", ip: "14.1.1.1" }, { userId: "b", ip: "14.2.1.1" }]);
+    equal(mixed.features.backers_hosting_ip, 2);
+    equal(mixed.reasons.length, 0);
+    equal(flagged.suspects.length, 4);
+    equal(flagged.suspects[0].networks[0].country, "US");
+    equal(mixed.suspects.length, 0);
+  });
+
+  it("đổi quốc gia: chỉ tính khi quá nhanh, bỏ qua VPN", async () => {
+    const hour = 3_600_000;
+    equal(countCountryChanges([{ country: "VN", at: 0 }, { country: "SG", at: hour }, { country: "VN", at: 10 * hour }]), 1);
+    const at = (h: number) => new Date(NOW.getTime() - h * hour);
+    const service = new PledgeIntegrityService(
+      fakeDataSource({
+        backers: six,
+        campaignsOf: experienced,
+        ownerTimeline: [
+          { ip: "14.1.1.1", at: at(10) },
+          { ip: "165.1.1.1", at: at(9.9) },
+          { ip: "14.1.1.1", at: at(9.8) },
+          { ip: "101.1.1.1", at: at(9) },
+          { ip: "14.1.1.1", at: at(8.5) },
+        ],
+      }),
+      fakeIntel({
+        "14.": { country: "VN", kind: "access" },
+        "165.": { country: "US", kind: "hosting" },
+        "101.": { country: "SG", kind: "access" },
+      }),
+    );
+    const result = await service.analyze(CAMPAIGN_ID, NOW);
+    equal(result.features.ip_country_changes, 2);
+    deepEqual(groupsOf(result), ["RULE_IP_CHANGES"]);
+  });
+
+  it("chưa cài GeoIP thì không gửi đặc trưng quốc gia/nhà mạng", async () => {
+    const result = await new PledgeIntegrityService(fakeDataSource({ backers: six, campaignsOf: experienced })).analyze(CAMPAIGN_ID, NOW);
+    ok(!("ip_country_changes" in result.features) && !("backers_hosting_ip" in result.features));
   });
 });
 

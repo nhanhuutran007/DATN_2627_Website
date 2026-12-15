@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
+import { IpIntelService } from "../../common/network/ip-intel.service";
 import { AiModule } from "../ai/ai.module";
 import { CampaignsModule } from "../campaigns/campaigns.module";
 import { Campaign } from "../campaigns/entities/campaign.entity";
@@ -27,7 +28,7 @@ import { RiskAlertService } from "./risk-alert.service";
     DonationsModule,
   ],
   controllers: [AdminController],
-  providers: [AdminService, RiskAlertService, PledgeIntegrityService, ContentService, ExportService, BackupService],
+  providers: [AdminService, RiskAlertService, PledgeIntegrityService, IpIntelService, ContentService, ExportService, BackupService],
   exports: [AdminService, RiskAlertService],
 })
 export class AdminModule {}

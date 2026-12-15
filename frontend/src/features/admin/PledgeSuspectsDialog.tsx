@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Icon } from "@/components/ui/Icon";
-import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type PledgeSuspectSignal } from "@/lib/api/admin";
+import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type PledgeSuspectSignal, type SuspectNetwork } from "@/lib/api/admin";
 import { formatDateTime, formatDay, formatVnd } from "@/lib/format";
 import { riskReasonText } from "@/features/admin/riskReasons";
 import { useLocale, useT } from "@/lib/i18n/client";
@@ -16,6 +16,9 @@ const SIGNAL_LABEL: Record<PledgeSuspectSignal, string> = {
   shared_ip_group: "Chung IP với nhiều người cam kết khác",
   shared_device: "Đăng nhập luân phiên với tài khoản khác trên cùng thiết bị",
   dormant: "Tài khoản tạo sẵn, không hoạt động trước khi cam kết",
+  shared_nat_owner: "Chung IP dùng chung (4G, wifi công cộng) với chủ dự án",
+  same_subnet: "Cùng dải mạng với nhiều người cam kết khác",
+  hosting_ip: "Chỉ truy cập từ trung tâm dữ liệu / VPN",
   new_account: "Tài khoản tạo dưới 7 ngày trước khi cam kết",
   single_campaign: "Chưa ủng hộ dự án nào khác",
   burst: "Cam kết trong đợt dồn dập",
@@ -23,6 +26,12 @@ const SIGNAL_LABEL: Record<PledgeSuspectSignal, string> = {
 };
 
 const STRONG: PledgeSuspectSignal[] = ["shared_ip_owner", "same_bank_owner"];
+
+/** "VNPT Corp (AS45899, VN)" */
+function networkText({ org, asn, country }: SuspectNetwork): string {
+  const detail = [asn === null ? null : `AS${asn}`, country].filter(Boolean).join(", ");
+  return org ? `${org}${detail ? ` (${detail})` : ""}` : detail;
+}
 
 const STATUS_LABEL = { open: "Đang cam kết", expired: "Đã bỏ (hết hạn)", paid: "Đã thanh toán" } as const;
 
@@ -194,6 +203,11 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
                         <p className="suspect-meta">
                           {t("Tài khoản tạo ngày")} {formatDay(suspect.accountCreatedAt)}
                         </p>
+                        {suspect.networks.length > 0 && (
+                          <p className="suspect-meta">
+                            {t("Mạng đã dùng:")} {suspect.networks.map(networkText).join(" · ")}
+                          </p>
+                        )}
                         <div className="suspect-tags">
                           {suspect.signals.map((signal) => (
                             <span key={signal} className={`tag ${STRONG.includes(signal) ? "tag-red" : "tag-amber"}`}>
@@ -208,6 +222,11 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
               )}
             </section>
 
+            {data.suspects.some((suspect) => suspect.networks.length > 0) && (
+              <p className="table-muted">
+                {t("Dữ liệu quốc gia và nhà mạng:")} <a href="https://db-ip.com" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a>
+              </p>
+            )}
             {message && (
               <p className={message.tone === "ok" ? "form-notice" : "form-error"} role={message.tone === "ok" ? "status" : "alert"}>
                 {t(message.text)}

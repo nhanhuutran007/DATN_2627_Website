@@ -89,7 +89,7 @@ export function riskRuleFormula(
       const n = num("backers_shared_ip_owner");
       return {
         formula: `${score} = min(1${sep}${c(0.5)} + ${c(0.25)} × (n − 1))`,
-        where: [t("n = số người cam kết từng đăng nhập từ cùng IP công khai với chủ dự án (nhật ký 180 ngày)")],
+        where: [t("n = số người cam kết từng đăng nhập từ cùng IP công khai với chủ dự án (nhật ký 180 ngày, không tính IP dùng chung như 4G)")],
         condition: t("Bật khi n ≥ 1. 1 người → 0,5 (Vừa), 2 người → 0,75 (Cao), từ 3 người → 1."),
         calc: n === null ? null : `n = ${c(n)} → min(1${sep}${c(0.5)} + ${c(0.25)} × ${c(n - 1)}) = ${w}`,
       };
@@ -125,6 +125,24 @@ export function riskRuleFormula(
         ],
         condition: t("Bật khi k ≥ 3. 3 tài khoản → 0,75 (Cao), từ 4 tài khoản → 1."),
         calc: k === null ? null : `k = ${c(k)} → min(1${sep}${c(0.25)} × ${c(k)}) = ${w}`,
+      };
+    }
+    case "RULE_SAME_SUBNET_BACKERS":
+    case "RULE_HOSTING_IP_BACKERS": {
+      const subnet = reason.group === "RULE_SAME_SUBNET_BACKERS";
+      const g = num(subnet ? "backers_same_subnet_max_group" : "backers_hosting_ip");
+      return {
+        formula: `${score} = ${c(0.6)} × g / n`,
+        where: [
+          subnet
+            ? t("g = nhóm người cam kết đông nhất dùng các IP khác nhau trong cùng dải IPv4 /24 (hoặc IPv6 /48)")
+            : t("g = số người cam kết chỉ truy cập từ IP của trung tâm dữ liệu, đám mây hoặc VPN"),
+          t("n = số người cam kết"),
+        ],
+        condition: subnet
+          ? t("Bật khi g ≥ 4, g/n ≥ 50% và n ≥ 5. Tối đa 0,6 nên riêng luật này không lên Cao.")
+          : t("Bật khi g/n ≥ 50% và n ≥ 5. Tối đa 0,6 nên riêng luật này không lên Cao."),
+        calc: g === null || !backers ? null : `g = ${c(g)}, n = ${c(backers)} → ${c(0.6)} × ${c(g)} / ${c(backers)} = ${w}`,
       };
     }
     case "RULE_NEW_ACCOUNT_BACKERS":
@@ -270,7 +288,7 @@ export function riskRuleFormula(
       const x = num("ip_country_changes");
       return {
         formula: `${score} = n / 3 ${t("(n > 2 thì bằng 1)")}`,
-        where: [t("n = số lần đổi quốc gia IP")],
+        where: [t("n = số lần IP của chủ dự án đổi quốc gia trong vòng 2 giờ (30 ngày gần nhất, không tính VPN)")],
         condition: t("Nêu làm lý do khi điểm ≥ 0,3."),
         calc: x === null ? null : `n = ${c(x)} → ${w}`,
       };
