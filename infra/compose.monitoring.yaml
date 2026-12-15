@@ -1,0 +1,76 @@
+# Giám sát mạng và dịch vụ: Prometheus + Grafana. Chồng lên compose.yaml:
+#   docker compose --env-file .env -f infra/compose.yaml -f infra/compose.monitoring.yaml up -d
+# Grafana: http://127.0.0.1:3001 (admin / GRAFANA_PASSWORD). Xem từ xa qua SSH tunnel, không mở ra Internet.
+
+services:
+  nginx:
+    environment:
+      # Nhật ký số liệu gửi bằng syslog UDP tới exporter (IP cố định vì Nginx phân giải tên lúc khởi động)
+      METRICSLOG: syslog:server=${NGINXLOG_EXPORTER_IP:-172.28.10.20}:5531,tag=nginx
+
+  backend:
+    environment:
+      METRICS_PORT: 9464
+
+  # Nhật ký Nginx → số yêu cầu, mã trạng thái, độ trễ, số lần tường lửa và giới hạn tần suất chặn
+  nginxlog-exporter:
+    image: quay.io/martinhelmich/prometheus-nginxlog-exporter:v1.11.0
+    command: ["-config-file", "/etc/nginxlog.yaml"]
+    networks:
+      edge:
+        ipv4_address: ${NGINXLOG_EXPORTER_IP:-172.28.10.20}
+      monitor:
+    volumes:
+      - ./monitoring/nginxlog-exporter.yaml:/etc/nginxlog.yaml:ro
+
+  # Số kết nối đang mở của Nginx (stub_status, cổng 8081 chỉ có trong mạng nội bộ)
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.4.2
+    command: ["--nginx.scrape-uri=http://nginx:8081/stub_status"]
+    networks: [edge, monitor]
+    depends_on: [nginx]
+
+  # Đóng vai người dùng: gọi HTTPS, đo từng chặng (DNS, TCP, TLS) và hạn chứng chỉ
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.27.0
+    command: ["--config.file=/etc/blackbox.yaml"]
+    networks: [edge, monitor]
+    volumes:
+      - ./monitoring/blackbox.yaml:/etc/blackbox.yaml:ro
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    networks: [edge, monitor]
+    volumes:
+      - ./monitoring/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ./monitoring/alerts.yaml:/etc/prometheus/alerts.yaml:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    networks: [monitor, mgmt]
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-local-only-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/mang.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on: [prometheus]
+
+networks:
+  monitor:
+    internal: true
+
+volumes:
+  prometheus_data:
+  grafana_data:

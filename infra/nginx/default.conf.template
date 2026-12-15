@@ -1,0 +1,190 @@
+# Lớp biên: TLS, giới hạn tần suất/kết nối, tường lửa ứng dụng (ModSecurity + OWASP CRS), reverse proxy.
+# Ảnh nginx thay ${BIẾN} viết hoa bằng biến môi trường khi khởi động (giá trị mặc định ở infra/compose.yaml).
+# DNS nội bộ của Docker do ảnh tự cấu hình; `resolve` để nhận IP mới khi container được tạo lại.
+
+upstream frontend_upstream {
+    zone frontend_upstream 64k;
+    server frontend:3000 resolve;
+}
+
+upstream backend_upstream {
+    zone backend_upstream 64k;
+    server backend:4000 resolve;
+}
+
+# --- IP thật của client ---------------------------------------------------------------------------------------
+# Có proxy đứng trước Nginx (Cloudflare Tunnel, Caddy…) thì đặt REAL_IP_FROM là IP/CIDR của nó: giới hạn tần suất,
+# nhật ký và backend cùng thấy IP người dùng. Mặc định 127.0.0.1 = không có proxy nào đứng trước.
+set_real_ip_from ${REAL_IP_FROM};
+real_ip_header X-Forwarded-For;
+real_ip_recursive on;
+
+# --- Giới hạn theo IP -----------------------------------------------------------------------------------------
+# Thuật toán "leaky bucket": `rate` là tốc độ đều, `burst` là phần vượt tạm thời cho phép. Đặt rộng vì nhiều thuê
+# bao 4G có thể chung một IPv4 (CGNAT); giới hạn chặt theo từng chức năng nằm ở backend (@RateLimit).
+# IPv6 tính theo /64: một thuê bao có 2^64 địa chỉ, đếm từng địa chỉ thì chỉ cần đổi IP là né được.
+map $remote_addr $client_key {
+    default                              $binary_remote_addr;
+    "~^(?<v6net>(?:[0-9a-f]{1,4}:){4})"  $v6net;
+    "~^(?<v6short>[0-9a-f:]+?)::"        $v6short;
+}
+limit_req_zone  $client_key zone=page:10m rate=20r/s;
+limit_req_zone  $client_key zone=api:10m  rate=20r/s;
+limit_req_zone  $client_key zone=auth:10m rate=2r/s;
+limit_conn_zone $client_key zone=conn:10m;
+limit_req_status 429;
+limit_conn_status 429;
+# Đã có edge=rate_limit trong nhật ký truy cập; nhật ký lỗi ghi cả tham số URL nên không ghi lặp ở đó
+limit_req_log_level info;
+limit_conn_log_level info;
+# Mã trong thông báo 403, nhật ký truy cập và nhật ký tường lửa là một
+modsecurity_transaction_id $request_id;
+
+# --- HTTPS ----------------------------------------------------------------------------------------------------
+# Đặt FORCE_HTTPS=on khi có chứng chỉ thật. Giữ đường xác minh của Let's Encrypt trên HTTP.
+map "$scheme:$uri" $force_https {
+    default                                 off;
+    "~^http:/\.well-known/acme-challenge/"  off;
+    "~^http:/healthz$"                      off;
+    "~^http:"                               ${FORCE_HTTPS};
+}
+# HSTS chỉ gửi qua HTTPS (RFC 6797). Mặc định max-age=0: bật trên localhost sẽ làm trình duyệt ép HTTPS mọi cổng.
+map $scheme $hsts {
+    default "";
+    https   "max-age=${HSTS_MAX_AGE}";
+}
+
+server {
+    listen 8080 default_server;
+    listen 8443 ssl default_server;
+    server_name _;
+    server_tokens off;
+
+    ssl_certificate     ${SSL_CERT_FILE};
+    ssl_certificate_key ${SSL_CERT_KEY_FILE};
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    # Chỉ bộ mã có forward secrecy và AEAD (áp dụng cho TLS 1.2; TLS 1.3 tự chọn bộ của nó).
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache   shared:TLS:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    if ($force_https = on) {
+        return 308 https://$host:${HTTPS_PUBLIC_PORT}$request_uri;
+    }
+
+    more_set_headers "Strict-Transport-Security: $hsts";
+
+    client_max_body_size 10m;
+    # Chống giữ kết nối bằng cách gửi nhỏ giọt (slowloris)
+    client_header_timeout 10s;
+    client_body_timeout   15s;
+    send_timeout          30s;
+    limit_conn conn 100;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Request-ID $request_id;
+
+    # Trang lỗi do chính lớp biên sinh ra (403 của tường lửa, 429 của giới hạn tần suất). Lỗi 403/429 của backend
+    # được chuyển nguyên vẹn.
+    error_page 403 /__edge/403;
+    error_page 429 /__edge/429;
+
+    # File sao lưu và video lớn hơn giới hạn thân yêu cầu của tường lửa (12,5 MB) và là dữ liệu nhị phân. Hai đường
+    # này bắt buộc đăng nhập, backend tự kiểm tra loại file.
+    location = /api/v1/admin/backup/restore {
+        modsecurity off;
+        limit_req zone=api burst=10 nodelay;
+        client_max_body_size 200m;
+        client_body_timeout 300s;
+        proxy_read_timeout 300s;
+        proxy_pass http://backend_upstream;
+    }
+
+    # Video giới thiệu dự án: tối đa 2 phút / 200 MB (kiểm tra lại ở backend)
+    location = /api/v1/media/videos {
+        modsecurity off;
+        limit_req zone=api burst=10 nodelay;
+        client_max_body_size 210m;
+        client_body_timeout 300s;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_pass http://backend_upstream;
+    }
+
+    # Một trang có thể tải vài chục ảnh cùng lúc
+    location /api/v1/media/ {
+        limit_req zone=page burst=200 nodelay;
+        proxy_pass http://backend_upstream;
+    }
+
+    # Đăng nhập, đăng ký, quên mật khẩu
+    location /api/v1/auth/ {
+        limit_req zone=auth burst=20 nodelay;
+        proxy_pass http://backend_upstream;
+    }
+
+    # Dịch vụ AI không công khai: trình duyệt gọi /api/v1/ai/*, backend mới gọi AI trong mạng nội bộ.
+    location /api/ {
+        limit_req zone=api burst=100 nodelay;
+        proxy_pass http://backend_upstream;
+    }
+
+    # File tĩnh có tên theo nội dung: không có tham số để tấn công, bỏ qua tường lửa cho nhanh
+    location /_next/static/ {
+        modsecurity off;
+        more_set_headers "X-Content-Type-Options: nosniff";
+        proxy_pass http://frontend_upstream;
+    }
+
+    location / {
+        limit_req zone=page burst=100 nodelay;
+        more_set_headers "X-Content-Type-Options: nosniff";
+        more_set_headers "X-Frame-Options: SAMEORIGIN";
+        more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
+        proxy_pass http://frontend_upstream;
+    }
+
+    location = /healthz {
+        modsecurity off;
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location = /__edge/403 {
+        internal;
+        modsecurity off;
+        charset utf-8;
+        charset_types application/json;
+        default_type application/json;
+        return 403 '{"statusCode":403,"error":"Forbidden","message":"Yêu cầu bị tường lửa của hệ thống chặn. Nếu bạn nghĩ đây là nhầm lẫn, hãy gửi mã $request_id cho ban quản trị."}';
+    }
+
+    location = /__edge/429 {
+        internal;
+        modsecurity off;
+        default_type application/json;
+        more_set_headers "Retry-After: 5";
+        return 429 '{"statusCode":429,"error":"Too Many Requests","message":"Too many requests, please try again later"}';
+    }
+}
+
+# Số kết nối cho hệ thống giám sát. Cổng này không mở ra ngoài (compose chỉ mở 8080 và 8443).
+server {
+    listen 8081;
+    access_log off;
+    modsecurity off;
+    location = /stub_status {
+        stub_status;
+    }
+    location / {
+        return 404;
+    }
+}

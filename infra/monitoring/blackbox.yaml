@@ -1,0 +1,10 @@
+modules:
+  https:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_not_ssl: true
+      # Chứng chỉ tự ký khi chạy local; hạn chứng chỉ vẫn được đo
+      tls_config:
+        insecure_skip_verify: true

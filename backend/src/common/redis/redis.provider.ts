@@ -5,6 +5,9 @@ export const REDIS_CLIENT = "REDIS_CLIENT";
 
 const logger = new Logger("RedisClient");
 
+/** URL có thể chứa mật khẩu (`redis://:mật-khẩu@host`): không ghi ra log. */
+const redactUrl = (url: string) => url.replace(/\/\/[^@/]*@/, "//***@");
+
 /**
  * Client Redis dùng chung (rate-limit phân tán, sau này có thể dùng cho cache).
  * Không có `REDIS_URL` (máy dev không chạy Docker) → provide `undefined`, mọi
@@ -40,7 +43,7 @@ export const redisClientProvider: Provider = {
     });
 
     client.connect().catch((error: Error) => {
-      logger.warn(`Không kết nối được Redis (${url}): ${error.message}`);
+      logger.warn(`Không kết nối được Redis (${redactUrl(url)}): ${error.message}`);
     });
 
     return client;

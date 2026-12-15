@@ -1,3 +1,5 @@
+import { isIpOrCidr } from "../common/network/ip-address";
+
 export type AppConfig = {
   corsOrigins: string[];
   port: number;
@@ -7,6 +9,14 @@ export type AppConfig = {
    * hop đã biết, không dùng `true` (tin mọi hop) để tránh giả mạo IP.
    */
   trustProxyHops: number;
+  /**
+   * IP/CIDR của reverse proxy đáng tin (`TRUSTED_PROXIES`). Có giá trị thì dùng thay cho số hop: chỉ
+   * `X-Forwarded-For` do đúng các máy này gửi mới được đọc, nên gọi thẳng vào backend (không qua Nginx) không
+   * giả được IP. Dùng số hop khi IP proxy thay đổi (ALB).
+   */
+  trustedProxies: string[];
+  /** Cổng riêng cho Prometheus (`METRICS_PORT`); null = tắt. Không đi qua Nginx nên không công khai. */
+  metricsPort: number | null;
 };
 
 const DEFAULT_PORT = 4000;
@@ -35,9 +45,23 @@ export function readAppConfig(): AppConfig {
     throw new Error("TRUST_PROXY_HOPS must be a non-negative integer");
   }
 
+  const trustedProxies = (process.env.TRUSTED_PROXIES ?? "")
+    .split(",")
+    .map((proxy) => proxy.trim())
+    .filter(Boolean);
+  const invalidProxy = trustedProxies.find((proxy) => !isIpOrCidr(proxy));
+  if (invalidProxy) {
+    throw new Error(`TRUSTED_PROXIES must be a comma-separated list of IPs or CIDRs (got "${invalidProxy}")`);
+  }
+
+  const metricsPort = process.env.METRICS_PORT?.trim() ? Number(process.env.METRICS_PORT) : null;
+  if (metricsPort !== null && (!Number.isInteger(metricsPort) || metricsPort < 1 || metricsPort > 65_535 || metricsPort === port)) {
+    throw new Error("METRICS_PORT must be an integer between 1 and 65535, different from PORT");
+  }
+
   assertProductionSecrets(process.env);
 
-  return { corsOrigins, port, trustProxyHops };
+  return { corsOrigins, port, trustProxyHops, trustedProxies, metricsPort };
 }
 
 const MIN_SECRET_LENGTH = 32;
