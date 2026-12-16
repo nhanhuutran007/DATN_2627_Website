@@ -162,8 +162,9 @@
 \newcolumntype{a}{>{\hsize=1.1\hsize}X}
 \newcolumntype{g}{>{\hsize=5\hsize}X}
 % Căn chỉnh bảng: P{w} và X căn giữa theo cả chiều ngang và chiều dọc;
+% \newline trong P được đổi thành ngắt đoạn để mọi dòng trong ô căn giữa đều nhau.
 % L{w} và Y căn trái, giữa theo chiều dọc, dùng cho cột chứa đoạn văn dài.
-\newcolumntype{P}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{P}[1]{>{\centering\let\newline\endgraf\arraybackslash}m{#1}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}m{#1}}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}

@@ -23,11 +23,11 @@
 	\input{Template/TomTatTiengAnh}
 	
 	% Tự động tạo MỤC LỤC
-	% Mục lục và danh mục: mỗi mục một dòng, giãn dòng 1,2 cho gọn
-	{\linespread{1.12}\selectfont\tableofcontents}
+	% Mục lục và danh mục: mỗi mục một dòng, giãn dòng hẹp để không dư vài dòng sang trang mới
+	{\linespread{1.02}\selectfont\tableofcontents}
 	\newpage
 
-	{\linespread{1.2}\selectfont\listoffigures} % Danh mục Hình vẽ
+	{\linespread{1.15}\selectfont\listoffigures} % Danh mục Hình vẽ
 	\newpage
 
 	{\linespread{1.2}\selectfont\listoftables} % Danh mục Bảng biểu
@@ -64,7 +64,7 @@
     % pdflatex main; bibtex main; python tach_tltk.py; pdflatex main; pdflatex main)
     % Giữ tài liệu tham khảo trong 2 trang: chữ 11pt, giãn dòng đơn, không cách giữa các mục
     % (apacite dùng \bibliographytypesize cho cỡ chữ của danh mục, mặc định là \normalsize 13pt)
-    {\renewcommand{\bibliographytypesize}{\linespread{1}\fontsize{11pt}{12.2pt}\selectfont}
+    {\renewcommand{\bibliographytypesize}{\linespread{1}\fontsize{11pt}{11.2pt}\selectfont}
     \setlength{\bibitemsep}{0pt}
     \bibliography{tailieuthamkhao}}
 	

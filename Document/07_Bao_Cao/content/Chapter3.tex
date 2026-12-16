@@ -6,7 +6,7 @@ Chương này trình bày kết quả phân tích yêu cầu và thiết kế h�
 
 \subsubsection{Các tác nhân của hệ thống}
 
-Hệ thống có năm tác nhân là người và một nhóm hệ thống bên ngoài (Bảng~\ref{tab:tac_nhan}). Về mặt dữ liệu, vai trò chỉ có hai giá trị \texttt{user} và \texttt{admin}. Người ủng hộ, chủ dự án và người đại diện tổ chức đều là tài khoản người dùng bình thường: một người có thể vừa ủng hộ dự án của người khác vừa tạo dự án của mình. Điều phân biệt chủ dự án là bước \emph{xác minh người tạo}, gồm email đã xác minh, họ tên pháp lý, số điện thoại và đồng ý điều khoản, phải hoàn tất trước lần gửi duyệt đầu tiên; thời điểm xác minh được lưu ở cột \texttt{creator\_verified\_at}. Người đại diện tổ chức cũng không phải vai trò riêng mà là tài khoản được gắn với hồ sơ tổ chức. Người dùng không thể tự đăng ký vai trò quản trị viên; tài khoản quản trị chỉ do một quản trị viên khác cấp.
+Hệ thống có năm tác nhân là người và một nhóm hệ thống bên ngoài (Bảng~\ref{tab:tac_nhan}). Về mặt dữ liệu, vai trò chỉ có hai giá trị \texttt{user} và \texttt{admin}; người ủng hộ, chủ dự án và người đại diện tổ chức đều là tài khoản người dùng bình thường. Chủ dự án phải hoàn tất bước \emph{xác minh người tạo}, gồm email, họ tên pháp lý, số điện thoại và đồng ý điều khoản, trước lần gửi duyệt đầu tiên. Tài khoản quản trị chỉ do một quản trị viên khác cấp.
 
 \begin{table}[H]
     \centering
@@ -52,7 +52,7 @@ Yêu cầu chức năng được nhóm theo phân hệ như Bảng~\ref{tab:yeu_
     \endhead
     \hline
     \endfoot
-    F01 & Tài khoản và phân quyền & Đăng ký, đăng nhập bằng email hoặc Google, xác minh email, quên và đổi mật khẩu; phân quyền theo vai trò và quyền sở hữu; refresh token xoay vòng; mỗi tài khoản chỉ có một phiên hoạt động, thiết bị cũ được báo lý do bị đăng xuất; OTP qua email cho thao tác nhạy cảm; xác minh người tạo trước khi gửi duyệt; cài đặt thông báo; giao diện tiếng Việt và tiếng Anh; xóa tài khoản \\
+    F01 & Tài khoản và phân quyền & Đăng ký, đăng nhập bằng email hoặc Google, xác minh email, quên và đổi mật khẩu; phân quyền theo vai trò và quyền sở hữu; refresh token xoay vòng; mỗi tài khoản chỉ có một phiên hoạt động; OTP qua email cho thao tác nhạy cảm; xác minh người tạo trước khi gửi duyệt; cài đặt thông báo; giao diện tiếng Việt và tiếng Anh; xóa tài khoản \\
     \hline
     F02 & Chiến dịch & Tạo chiến dịch 8 bước (bắt đầu và chọn đối tượng thụ hưởng, giới thiệu kèm ảnh và video, câu chuyện, mục tiêu và thời hạn, kế hoạch sử dụng vốn theo mốc, mức quà, tài khoản nhận tiền, kiểm tra và gửi duyệt); hồ sơ người tạo công khai; vòng đời theo ma trận trạng thái; chủ dự án tự phát hành (thời gian gây quỹ 7--60 ngày) hoặc tự hủy; bảng số liệu (lượt xem, chuyển đổi, người theo dõi) \\
     \hline
@@ -68,7 +68,7 @@ Yêu cầu chức năng được nhóm theo phân hệ như Bảng~\ref{tab:yeu_
     \hline
     F08 & Kiểm duyệt & Báo cáo vi phạm chiến dịch và bình luận; hàng đợi xử lý của quản trị viên; bắt buộc ghi chú kết luận; tạm dừng, đình chỉ chiến dịch hoặc ẩn bình luận; thu hồi duyệt; dẫn chiếu mã quy tắc bị vi phạm; khóa tài khoản kéo theo tạm dừng các chiến dịch của người đó \\
     \hline
-    F09 & Quản trị & Tổng quan thống kê; sàng lọc hồ sơ tự động; quản lý người dùng, lĩnh vực, dự án nổi bật; cảnh báo rủi ro, dò tài khoản nhân bản kèm minh chứng cho từng dấu hiệu; nhật ký thao tác; xuất thống kê ẩn danh; cấu hình email, liên hệ, chế độ duyệt; sao lưu và khôi phục \\
+    F09 & Quản trị & Tổng quan thống kê; sàng lọc hồ sơ tự động; quản lý người dùng, lĩnh vực, dự án nổi bật; cảnh báo rủi ro, dò tài khoản nhân bản kèm minh chứng; nhật ký thao tác; xuất thống kê ẩn danh; cấu hình email, liên hệ, chế độ duyệt; sao lưu và khôi phục \\
     \hline
     F10 & Trí tuệ nhân tạo & Gợi ý dự án; dự đoán khả năng thành công kèm giải thích; chấm điểm rủi ro gian lận; ghi nhận hành vi chỉ khi người dùng đồng ý \\
     \hline
@@ -78,23 +78,22 @@ Yêu cầu chức năng được nhóm theo phân hệ như Bảng~\ref{tab:yeu_
 \subsubsection{Yêu cầu phi chức năng}
 
 \begin{itemize}
-    \item \textbf{Bảo mật:} mật khẩu băm bcrypt; kiểm tra quyền ở máy chủ; xác thực thông báo thanh toán; không lưu thông tin thẻ; giới hạn tần suất các API nhạy cảm; không lộ dữ liệu cá nhân qua API công khai; chỉ lớp biên nhận kết nối từ ngoài, đường truyền công khai được mã hóa bằng TLS.
+    \item \textbf{Bảo mật:} mật khẩu băm bcrypt; kiểm tra quyền ở máy chủ; xác thực thông báo thanh toán; không lưu thông tin thẻ; giới hạn tần suất các API nhạy cảm; không lộ dữ liệu cá nhân qua API công khai.
     \item \textbf{Tính đúng dữ liệu tiền:} mỗi giao dịch được ghi nhận đúng một lần; số liệu quỹ tính từ bản ghi ủng hộ, tách số đã cam kết và số đã thu; mọi thay đổi quan trọng có nhật ký kiểm toán (thời điểm, người thực hiện, giá trị trước và sau).
+    \item \textbf{An toàn mạng:} mỗi dịch vụ chỉ nhận kết nối từ đúng dịch vụ cần gọi nó; lưu lượng công khai được mã hóa và đi qua tường lửa ứng dụng; có giám sát và cảnh báo khi bị tấn công hoặc quá tải.
     \item \textbf{Tính sẵn sàng:} sự cố của dịch vụ AI hoặc Redis không làm gián đoạn chức năng ủng hộ; tác vụ định kỳ chỉ chạy một lần mỗi lượt dù có nhiều backend.
     \item \textbf{Khả năng mở rộng:} backend và frontend không lưu trạng thái phiên, chạy được nhiều bản phía sau bộ cân bằng tải.
     \item \textbf{Khả dụng:} giao diện tiếng Việt và tiếng Anh, responsive trên máy tính và điện thoại, có trạng thái đang tải, rỗng, lỗi rõ ràng.
-    \item \textbf{Khả năng bảo trì:} hệ thống có số liệu vận hành và cảnh báo để phát hiện sự cố; mã nguồn chia theo module nghiệp vụ; tích hợp bên ngoài qua interface; lược đồ dữ liệu chỉ thay đổi qua migration có hoàn tác.
+    \item \textbf{Khả năng bảo trì:} mã nguồn chia theo module nghiệp vụ; tích hợp bên ngoài qua interface; lược đồ dữ liệu chỉ thay đổi qua migration có hoàn tác.
 \end{itemize}
 
 \subsection{Mô hình use case}
 
-Hình~\ref{fig:uc_tong_quat} là sơ đồ use case tổng quát của hệ thống. Các sơ đồ chi tiết theo từng nhóm tác nhân được trình bày ở Hình~\ref{fig:uc01} đến Hình~\ref{fig:uc04}.
+Hình~\ref{fig:uc_tong_quat} là sơ đồ use case tổng quát với các use case cấp cao, mỗi use case ứng với một nhóm màn hình hoặc một nhóm API. Tác nhân hệ thống \guillemotleft system\guillemotright{} Bộ lập lịch đại diện cho những thay đổi trạng thái không do người dùng khởi tạo, như chốt chiến dịch hết hạn, tất toán cam kết và quét cảnh báo rủi ro.
 
-Sơ đồ tổng quát gom chức năng thành các use case cấp cao, mỗi use case ứng với một nhóm màn hình hoặc một nhóm API; năm tác nhân gồm khách truy cập, người ủng hộ, chủ dự án, quản trị viên và tác nhân hệ thống \guillemotleft system\guillemotright{} Bộ lập lịch đại diện cho các tác vụ định kỳ. Các sơ đồ phân rã đi sâu vào từng nhóm và thể hiện thêm hệ thống bên ngoài tham gia vào use case: cổng thanh toán SePay, dịch vụ gửi email, đăng nhập Google và dịch vụ AI.
+Các sơ đồ phân rã đi sâu vào từng nhóm tác nhân: người ủng hộ khám phá, cam kết và theo dõi dự án (Hình~\ref{fig:uc01}); chủ dự án đi trọn vòng đời từ tạo hồ sơ đến nhận giải ngân (Hình~\ref{fig:uc02}); quản trị viên xét duyệt, giám sát giao dịch, xử lý rủi ro và cấu hình nền tảng (Hình~\ref{fig:uc03}); tổ chức thụ hưởng đăng ký hồ sơ pháp lý và quản lý thành viên (Hình~\ref{fig:uc04}). Quan hệ \guillemotleft include\guillemotright{} chỉ bước bắt buộc luôn diễn ra cùng use case gốc, còn \guillemotleft extend\guillemotright{} chỉ hành vi tùy chọn trong một điều kiện nhất định.
 
-Trong các sơ đồ phân rã, quan hệ \guillemotleft include\guillemotright{} chỉ bước bắt buộc luôn diễn ra cùng use case gốc, ví dụ xử lý yêu cầu hoàn tiền luôn kèm xác minh OTP qua email; quan hệ \guillemotleft extend\guillemotright{} chỉ hành vi tùy chọn trong một điều kiện nhất định, ví dụ hoàn tiền thủ công qua chuyển khoản chỉ xảy ra với khoản thanh toán qua SePay. Use case của người ủng hộ tập trung vào khám phá, cam kết và theo dõi dự án (Hình~\ref{fig:uc01}); chủ dự án có đủ vòng đời từ tạo hồ sơ tám bước đến phát hành, báo cáo tiến độ và nhận giải ngân (Hình~\ref{fig:uc02}); quản trị viên phụ trách xét duyệt, giám sát giao dịch, xử lý rủi ro và cấu hình nền tảng (Hình~\ref{fig:uc03}); tổ chức thụ hưởng đăng ký hồ sơ pháp lý, quản lý thành viên và nhận các chiến dịch gây quỹ cho mình (Hình~\ref{fig:uc04}).
-
-Các use case được phân rã theo nguyên tắc mỗi use case ứng với một mục tiêu trọn vẹn của tác nhân, không phải một thao tác trên giao diện. Chẳng hạn, use case ủng hộ dự án gồm chọn số tiền, chọn mức quà, nhập lời động viên và xác nhận cam kết; còn thanh toán bằng mã QR được tách thành use case riêng vì nó chỉ diễn ra khi chiến dịch đã đạt mục tiêu, có thể cách thời điểm cam kết nhiều tuần. Tương tự, phát hành chiến dịch được tách khỏi gửi xét duyệt vì sau khi được duyệt, chủ dự án tự quyết định thời điểm mở gây quỹ và có thể bật trang sắp ra mắt để thu hút người theo dõi.
+Mỗi use case được ánh xạ sang quyền truy cập ở máy chủ: use case của khách truy cập không cần đăng nhập; use case của người ủng hộ và chủ dự án cần đăng nhập kèm kiểm tra quyền sở hữu; use case của quản trị viên cần vai trò quản trị, riêng thao tác nhạy cảm như hoàn tiền, giải ngân hay đổi vai trò cần thêm mã OTP. Ánh xạ này cũng là cơ sở để lập ma trận kiểm thử phân quyền ở Chương 4.
 
 \hinhngang{UC00_TongQuat.png}{Sơ đồ use case tổng quát}{fig:uc_tong_quat}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC01_KhachVaNguoiTaiTro.png}{Use case của khách truy cập và người ủng hộ}{fig:uc01}
@@ -103,68 +102,73 @@ Các use case được phân rã theo nguyên tắc mỗi use case ứng với m
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC04_ToChucThuHuong.png}{Use case của tổ chức thụ hưởng}{fig:uc04}
 \clearpage
 
-Tác nhân hệ thống Bộ lập lịch được đưa vào sơ đồ để làm rõ những thay đổi trạng thái không do người dùng khởi tạo: chốt chiến dịch hết hạn thành thành công hoặc không đạt, tất toán cam kết, nhắc mốc chậm tiến độ và quét cảnh báo rủi ro. Việc tách riêng tác nhân này cho thấy các bước liên quan tới tiền có thể xảy ra mà không có ai thao tác, vì vậy chúng phải được thiết kế để chạy lặp lại nhiều lần vẫn cho cùng một kết quả.
-
-Mỗi use case cũng được ánh xạ sang quyền truy cập ở máy chủ. Use case của khách truy cập không cần đăng nhập; use case của người ủng hộ và chủ dự án cần đăng nhập, kèm kiểm tra quyền sở hữu đối với dữ liệu của chính họ; use case của quản trị viên cần vai trò quản trị, và với các thao tác nhạy cảm như hoàn tiền, giải ngân hay đổi vai trò người dùng thì cần thêm mã OTP gửi qua email. Nhờ ánh xạ này, sơ đồ use case cũng là cơ sở để lập ma trận kiểm thử phân quyền ở Chương 4.
-
 \subsection{Quy trình nghiệp vụ trọng tâm}
 
 \subsubsection{Vòng đời chiến dịch}
 
-Mỗi chiến dịch có mười một trạng thái: nháp, chờ duyệt, cần bổ sung, đã duyệt, bị từ chối, đang gây quỹ, tạm dừng, thành công, không đạt, đã hủy và kết thúc (Hình~\ref{fig:st01}). Mọi chuyển trạng thái đều được kiểm tra ở máy chủ theo ma trận cho phép; chuyển trạng thái ngoài ma trận bị từ chối với mã lỗi 409. Bảng~\ref{tab:chuyen_trang_thai} tóm tắt ai được thực hiện từng bước chuyển.
+Mỗi chiến dịch có mười một trạng thái: nháp, chờ duyệt, cần bổ sung, đã duyệt, bị từ chối, đang gây quỹ, tạm dừng, thành công, không đạt, đã hủy và kết thúc (Hình~\ref{fig:st01}). Mọi bước chuyển đều được kiểm tra ở máy chủ theo ma trận cho phép (Bảng~\ref{tab:chuyen_trang_thai}); chuyển ngoài ma trận bị từ chối với mã lỗi 409.
 
-Vòng đời này có hai đặc điểm cần nhấn mạnh. Thứ nhất, trạng thái đã duyệt không đồng nghĩa với công khai: chiến dịch đã duyệt chưa xuất hiện trong danh sách, kết quả tìm kiếm hay trang tổ chức, chưa nhận bình luận và chưa nhận cam kết. Chủ dự án tự bấm phát hành khi đã sẵn sàng, và thời hạn gây quỹ từ 7 đến 60 ngày được tính từ lúc phát hành chứ không phải từ lúc gửi duyệt, nên thời gian chờ duyệt không làm mất ngày gây quỹ. Trước khi phát hành, chủ dự án có thể bật trang sắp ra mắt để người quan tâm bấm theo dõi và nhận thông báo ngay khi chiến dịch mở.
+Trạng thái đã duyệt không đồng nghĩa với công khai: chủ dự án tự bấm phát hành khi đã sẵn sàng, và thời hạn gây quỹ từ 7 đến 60 ngày được tính từ lúc phát hành nên thời gian chờ duyệt không làm mất ngày gây quỹ. Trước khi phát hành, chủ dự án có thể bật trang sắp ra mắt để người quan tâm bấm theo dõi.
 
 \hinhngang{ST01_VongDoiChienDich.png}{Sơ đồ trạng thái vòng đời chiến dịch}{fig:st01}
 
-\begin{table}[!htbp]
-    \centering
-    \small
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{2.5cm}|P{2.75cm}|P{3.0cm}|L{5.95cm}|}
     \caption{Các bước chuyển trạng thái chiến dịch}
-    \label{tab:chuyen_trang_thai}
-    \begin{tabularx}{\textwidth}{|P{2.8cm}|P{2.8cm}|P{3.4cm}|Y|}
-        \hline
-        \textbf{Trạng thái cũ} & \textbf{Trạng thái mới} & \textbf{Người thực hiện} & \textbf{Điều kiện, ghi chú} \\
-        \hline
-        Nháp & Chờ duyệt & Chủ dự án & Người tạo đã xác minh; hồ sơ đủ thông tin, có tài khoản nhận tiền, thời hạn hợp lệ; hệ thống tự chạy sàng lọc theo luật \\
-        \hline
-        Chờ duyệt & Đã duyệt \newline Cần bổ sung \newline Bị từ chối & Quản trị viên,\newline tự duyệt khi\newline rủi ro thấp & Phản hồi trong 24--48 giờ; từ chối hoặc yêu cầu bổ sung phải ghi lý do từ 10 ký tự, từ chối kèm mã quy tắc; hệ thống không tự từ chối hồ sơ \\
-        \hline
-        Đã duyệt & Cần bổ sung \newline Bị từ chối & Quản trị viên & Thu hồi duyệt khi phát hiện vấn đề trước lúc phát hành \\
-        \hline
-        Cần bổ sung \newline Bị từ chối & Chờ duyệt & Chủ dự án & Sửa hồ sơ rồi gửi lại \\
-        \hline
-        Đã duyệt & Đang gây quỹ & Chủ dự án (nút ``Phát hành'') & Chưa công khai trước khi phát hành; gây quỹ 7--60 ngày tính từ lúc phát hành \\
-        \hline
-        Đang gây quỹ \newline Tạm dừng & Tạm dừng \newline Đang gây quỹ & Quản trị viên, \newline hoặc tự động khi khóa tài khoản & Khi có căn cứ, ví dụ báo cáo vi phạm đã xác nhận; tiếp tục thì cộng số ngày đã dừng vào hạn kết thúc \\
-        \hline
-        Đang gây quỹ \newline Tạm dừng \newline Thành công & Đã hủy \newline (bị đình chỉ) & Quản trị viên & Ghi lý do và mã quy tắc; chiến dịch thành công chỉ bị đình chỉ khi chưa giải ngân; cam kết được giải phóng, khoản đã thu mở hồ sơ hoàn \\
-        \hline
-        Đang gây quỹ & Thành công \newline Không đạt & Tác vụ\newline \path{campaign.expiry} & Khi hết hạn, so tổng cam kết hợp lệ với mục tiêu \\
-        \hline
-        Đang gây quỹ & Kết thúc & Quản trị viên & Kết thúc sớm \\
-        \hline
-        Thành công \newline Không đạt & Kết thúc & Quản trị viên & Chiến dịch không đạt chỉ được đóng khi đã xử lý xong mọi hồ sơ hoàn \\
-        \hline
-        Chờ duyệt \newline Đã duyệt \newline Đang gây quỹ & Đã hủy & Chủ dự án & Phải ghi lý do; không được hủy khi đã có khoản đã hoặc đang chờ thanh toán, hay khi còn dưới 3 ngày mà đã đạt từ 80\% mục tiêu; không tự hủy khi đang bị tạm dừng; mọi cam kết được giải phóng \\
-        \hline
-    \end{tabularx}
-\end{table}
+    \label{tab:chuyen_trang_thai} \\
+    \hline
+    \textbf{Trạng thái cũ} & \textbf{Trạng thái mới} & \textbf{Người thực hiện} & \textbf{Điều kiện, ghi chú} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Trạng thái cũ} & \textbf{Trạng thái mới} & \textbf{Người thực hiện} & \textbf{Điều kiện, ghi chú} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    Nháp & Chờ duyệt & Chủ dự án & Người tạo đã xác minh; hồ sơ đủ và hợp lệ, có tài khoản nhận tiền; hệ thống tự sàng lọc theo luật \\
+    \hline
+    Chờ duyệt & Đã duyệt \newline Cần bổ sung \newline Bị từ chối & Quản trị viên,\newline tự duyệt khi\newline rủi ro thấp & Phản hồi trong 24--48 giờ; từ chối hoặc yêu cầu bổ sung phải ghi lý do từ 10 ký tự, từ chối kèm mã quy tắc; hệ thống không tự từ chối hồ sơ \\
+    \hline
+    Đã duyệt & Cần bổ sung \newline Bị từ chối & Quản trị viên & Thu hồi duyệt khi phát hiện vấn đề trước lúc phát hành \\
+    \hline
+    Cần bổ sung \newline Bị từ chối & Chờ duyệt & Chủ dự án & Sửa hồ sơ rồi gửi lại \\
+    \hline
+    Đã duyệt & Đang gây quỹ & Chủ dự án (nút ``Phát hành'') & Chưa công khai trước khi phát hành; gây quỹ 7--60 ngày tính từ lúc phát hành \\
+    \hline
+    Đang gây quỹ \newline Tạm dừng & Tạm dừng \newline Đang gây quỹ & Quản trị viên, \newline hoặc tự động khi khóa tài khoản & Khi có căn cứ, ví dụ báo cáo vi phạm đã xác nhận; tiếp tục thì cộng số ngày đã dừng vào hạn kết thúc \\
+    \hline
+    Đang gây quỹ \newline Tạm dừng \newline Thành công & Đã hủy \newline (bị đình chỉ) & Quản trị viên & Ghi lý do và mã quy tắc; chiến dịch thành công chỉ bị đình chỉ khi chưa giải ngân; cam kết được giải phóng, khoản đã thu mở hồ sơ hoàn \\
+    \hline
+    Đang gây quỹ & Thành công \newline Không đạt & Tác vụ định kỳ & Khi hết hạn, so tổng cam kết hợp lệ với mục tiêu \\
+    \hline
+    Đang gây quỹ & Kết thúc & Quản trị viên & Kết thúc sớm \\
+    \hline
+    Thành công \newline Không đạt & Kết thúc & Quản trị viên & Chiến dịch không đạt chỉ được đóng khi đã xử lý xong mọi hồ sơ hoàn \\
+    \hline
+    Chờ duyệt \newline Đã duyệt \newline Đang gây quỹ & Đã hủy & Chủ dự án & Phải ghi lý do; không được hủy khi đang tạm dừng, có khoản đã hoặc chờ thanh toán, hay còn dưới 3 ngày mà đạt từ 80\% mục tiêu; mọi cam kết được giải phóng \\
+\end{longtable}
+\endgroup
+
+Mọi bước chuyển làm thay đổi quyền lợi của người khác đều có ràng buộc ở máy chủ. Hệ thống không tự từ chối hồ sơ; kết quả sàng lọc tự động (Mục~\ref{sec:sang_loc}) chỉ giúp quản trị viên ưu tiên. Chủ dự án không thể hủy chiến dịch khi đã có người chuyển khoản hoặc vào những ngày cuối khi chiến dịch sắp đạt mục tiêu. Mỗi lần chuyển đều dùng câu lệnh cập nhật có điều kiện theo trạng thái cũ, nên hai thao tác đồng thời không thể cùng thành công.
+
+Khi có vi phạm, quản trị viên có thể \emph{thu hồi duyệt} một chiến dịch chưa phát hành, \emph{tạm dừng} chiến dịch đang gây quỹ trong lúc xác minh, hoặc \emph{đình chỉ} chiến dịch chưa giải ngân. Đình chỉ đưa chiến dịch về trạng thái đã hủy: mọi cam kết được giải phóng kể cả khi đã đạt mục tiêu, khoản đã thu được mở hồ sơ hoàn. Mỗi quyết định phải có ghi chú từ 10 ký tự; riêng từ chối và đình chỉ phải chọn thêm mã quy tắc bị vi phạm để chủ dự án biết chính xác lý do. Khi một tài khoản bị khóa, các chiến dịch đang gây quỹ của người đó tự chuyển sang tạm dừng.
+
+Quy trình tạo, gửi duyệt và xét duyệt được mô tả ở Hình~\ref{fig:ad03} và Hình~\ref{fig:ad04}.
+
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD03_TaoVaGuiDuyetChienDich.png}{Sơ đồ hoạt động tạo và gửi duyệt chiến dịch}{fig:ad03}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD04_XetDuyetChienDich.png}{Sơ đồ hoạt động xét duyệt chiến dịch}{fig:ad04}
 \clearpage
 
-Thứ hai, mọi bước chuyển làm thay đổi quyền lợi của người khác đều có ràng buộc ở máy chủ chứ không chỉ ẩn nút trên giao diện. Hệ thống không bao giờ tự từ chối hồ sơ; kết quả sàng lọc tự động (Mục~\ref{sec:sang_loc}) chỉ giúp quản trị viên ưu tiên. Chủ dự án không thể hủy chiến dịch khi đã có người chuyển khoản, và không thể hủy vào những ngày cuối khi chiến dịch sắp đạt mục tiêu, để tránh trường hợp chủ dự án rút lui sau khi đã nhận được sự ủng hộ. Mỗi lần chuyển trạng thái đều dùng câu lệnh cập nhật có điều kiện theo trạng thái cũ, nên hai thao tác đồng thời trên cùng một chiến dịch không thể cùng thành công.
-
-Ở phía quản trị, việc xử lý vi phạm theo cách làm của Kickstarter. Quản trị viên có thể \emph{thu hồi duyệt} một chiến dịch đã duyệt nhưng chưa phát hành, đưa nó về cần bổ sung hoặc bị từ chối; có thể \emph{tạm dừng} chiến dịch đang gây quỹ trong lúc xác minh; và có thể \emph{đình chỉ} chiến dịch đang gây quỹ, đang tạm dừng hoặc đã thành công mà chưa giải ngân. Đình chỉ đưa chiến dịch về trạng thái đã hủy với dấu \texttt{cancelled\_by = admin}: mọi cam kết được giải phóng kể cả khi đã đạt mục tiêu, khoản đã thu được mở hồ sơ hoàn. Mỗi quyết định từ chối, yêu cầu bổ sung, tạm dừng hay đình chỉ phải có ghi chú từ 10 ký tự; riêng từ chối và đình chỉ phải chọn thêm một mã quy tắc bị vi phạm, chẳng hạn hồ sơ thiếu thông tin, kế hoạch chi tiêu chưa rõ, thông tin sai lệch hay dấu hiệu gian lận. Mã này được lưu ở cột \texttt{moderation\_code} để chủ dự án biết chính xác điều khoản nào bị vi phạm và để thống kê lý do. Khi chiến dịch được tiếp tục sau tạm dừng, số ngày đã dừng được cộng vào hạn kết thúc để chủ dự án không mất thời gian gây quỹ. Khi một tài khoản bị khóa, các chiến dịch đang gây quỹ của người đó tự chuyển sang tạm dừng chờ quản trị viên quyết định tiếp.
-
-Quy trình tạo, gửi duyệt và xét duyệt chiến dịch được mô tả bằng sơ đồ hoạt động ở Hình~\ref{fig:ad03} và Hình~\ref{fig:ad04}.
-
 \subsubsection{Ủng hộ theo mô hình tất cả hoặc không}
 
-Luồng ủng hộ được tách thành hai giai đoạn. Ở giai đoạn \emph{cam kết}, người ủng hộ chọn số tiền và mức quà; hệ thống tạo bản ghi ủng hộ với khóa idempotency và trạng thái \texttt{pledged}, tính vào tiến độ nhưng chưa thu tiền. Mỗi cam kết từ 20.000 đến 100.000.000 đồng; chủ dự án và người đại diện tổ chức không được cam kết vào chiến dịch của chính mình. Để chống cam kết ảo, mỗi tài khoản chỉ có một cam kết mở trên mỗi chiến dịch, tối đa năm chiến dịch cùng lúc (hai với tài khoản dưới 30 ngày tuổi) và phải xác minh email; các yêu cầu cam kết của cùng một người được xếp hàng bằng khóa \texttt{GET\_LOCK} để không vượt giới hạn khi gửi đồng thời. Người ủng hộ được đổi số tiền hoặc rút cam kết khi chiến dịch còn gây quỹ, trừ trong 24 giờ cuối nếu việc đó làm một chiến dịch đang đạt mục tiêu rơi xuống dưới mục tiêu. Người bỏ cam kết, tức được mời thanh toán mà quá hạn không trả, bị xử lý tăng dần trong cửa sổ 365 ngày: lần đầu chỉ nhắc nhở, từ lần thứ hai chỉ còn được giữ một cam kết mở, từ lần thứ ba bị chặn cam kết. Ở giai đoạn \emph{thanh toán}, khi chiến dịch hết hạn và đạt mục tiêu, tác vụ \texttt{pledge.settlement} chuyển cam kết sang \texttt{awaiting\_payment} và gửi email kèm mã QR SePay; người ủng hộ có bảy ngày để chuyển khoản. IPN của SePay được xác thực khóa bí mật, đối chiếu mã chuyển khoản và số tiền trước khi đổi trạng thái sang \texttt{completed}. Cam kết quá hạn thanh toán chuyển sang \texttt{expired} và bị trừ khỏi số đã huy động; chiến dịch không đạt thì mọi cam kết chuyển sang \texttt{released}. Các trạng thái giao dịch được thể hiện ở Hình~\ref{fig:st02}; luồng cam kết và tất toán ở Hình~\ref{fig:sd05} và Hình~\ref{fig:sd06}; luồng thanh toán qua SePay ở Hình~\ref{fig:sd12} và Hình~\ref{fig:sd12b}.
+Luồng ủng hộ được tách thành hai giai đoạn. Ở giai đoạn \emph{cam kết}, người ủng hộ chọn số tiền (từ 20.000 đến 100.000.000 đồng) và mức quà; hệ thống tạo bản ghi với khóa idempotency và trạng thái \texttt{pledged}, tính vào tiến độ nhưng chưa thu tiền. Để chống cam kết ảo, mỗi tài khoản phải xác minh email, chỉ có một cam kết mở trên mỗi chiến dịch và tối đa năm chiến dịch cùng lúc (hai với tài khoản dưới 30 ngày tuổi); chủ dự án không được cam kết vào chiến dịch của chính mình. Người ủng hộ được đổi số tiền hoặc rút cam kết khi chiến dịch còn gây quỹ, trừ trong 24 giờ cuối nếu việc đó làm chiến dịch rơi xuống dưới mục tiêu. Người bỏ cam kết bị xử lý tăng dần trong 365 ngày: nhắc nhở, giới hạn một cam kết mở, rồi chặn cam kết.
 
-Thiết kế này tuân theo nguyên tắc thanh toán không dùng tiền mặt qua trung gian thanh toán được cấp phép \citep{nd52_2024}: nền tảng không giữ tiền, không lưu thông tin thẻ; tiền đi thẳng từ người ủng hộ vào tài khoản thu của nền tảng qua cổng SePay \citep{sepay_docs}, sau đó được giải ngân một lần cho chủ dự án.
+Ở giai đoạn \emph{thanh toán}, khi chiến dịch hết hạn và đạt mục tiêu, tác vụ \texttt{pledge.settlement} chuyển cam kết sang \texttt{awaiting\_payment} và gửi email kèm mã QR SePay; người ủng hộ có bảy ngày để chuyển khoản. IPN của SePay được xác thực khóa bí mật, đối chiếu mã chuyển khoản và số tiền trước khi đổi trạng thái sang \texttt{completed}. Cam kết quá hạn chuyển sang \texttt{expired}; chiến dịch không đạt thì mọi cam kết chuyển sang \texttt{released}. Sổ cái công khai tách riêng số đã cam kết và số đã thu. Các trạng thái giao dịch được thể hiện ở Hình~\ref{fig:st02}; luồng cam kết và tất toán ở Hình~\ref{fig:sd05} và Hình~\ref{fig:sd06}; luồng thanh toán qua SePay ở Hình~\ref{fig:sd12} và Hình~\ref{fig:sd12b}.
+
+Thiết kế này tuân theo nguyên tắc thanh toán không dùng tiền mặt qua trung gian thanh toán được cấp phép \citep{nd52_2024}: nền tảng không lưu thông tin thẻ; tiền đi từ người ủng hộ vào tài khoản thu của nền tảng qua cổng SePay \citep{sepay_docs}, sau đó được giải ngân một lần cho chủ dự án.
 
 \hinhngang{ST02_TrangThaiGiaoDich.png}{Sơ đồ trạng thái giao dịch ủng hộ}{fig:st02}
 \hinhngang{SD05_TaiTroDuAn.png}{Sơ đồ tuần tự cam kết ủng hộ}{fig:sd05}
@@ -174,39 +178,35 @@ Thiết kế này tuân theo nguyên tắc thanh toán không dùng tiền mặt
 
 \subsubsection{Hoàn tiền và giải ngân}
 
-Chính sách hoàn tiền là hệ quả trực tiếp của mô hình tất cả hoặc không đã chọn ở Mục~\ref{sec:tat_ca_hoac_khong}: vì tiền chỉ được thu khi chiến dịch đạt mục tiêu, người ủng hộ không tự yêu cầu hoàn tiền. Trước khi chiến dịch kết thúc, họ có thể rút cam kết; chiến dịch không đạt hoặc bị hủy thì cam kết tự được giải phóng mà không trừ tiền. Hoàn tiền chỉ là nghiệp vụ ngoại lệ khi tiền đã thu nhưng chưa giải ngân, chẳng hạn quản trị viên dừng một chiến dịch gian lận sau khi đã thu: hệ thống mở hồ sơ hoàn cho từng khoản, người ủng hộ bổ sung tài khoản nhận (cần OTP), quản trị viên chuyển khoản trả lại rồi nhập mã giao dịch thật làm bằng chứng, vì SePay không có API chi tiền. Khi chiến dịch thành công, quản trị viên giải ngân \emph{đúng một lần} vào tài khoản nhận tiền mà chủ dự án đã khai báo; sau giải ngân, khoản ủng hộ của chiến dịch không còn được hoàn (Hình~\ref{fig:ad06}, Hình~\ref{fig:ad14}).
+Chính sách hoàn tiền là hệ quả của mô hình tất cả hoặc không đã chọn ở Mục~\ref{sec:tat_ca_hoac_khong}: vì tiền chỉ được thu khi chiến dịch đạt mục tiêu, người ủng hộ không tự yêu cầu hoàn tiền. Hoàn tiền chỉ là ngoại lệ khi tiền đã thu nhưng chưa giải ngân, chẳng hạn quản trị viên dừng một chiến dịch gian lận: hệ thống mở hồ sơ hoàn cho từng khoản, người ủng hộ bổ sung tài khoản nhận (cần OTP), quản trị viên chuyển khoản trả lại rồi nhập mã giao dịch thật làm bằng chứng, vì SePay không có API chi tiền (Hình~\ref{fig:ad06}). Khi chiến dịch thành công, quản trị viên giải ngân \emph{đúng một lần} vào tài khoản mà chủ dự án đã khai báo (Hình~\ref{fig:ad14}).
 
-Giải ngân bị chặn trong ba trường hợp: chiến dịch còn đang trong hạn thu tiền cam kết, chiến dịch có cảnh báo rủi ro mức cao chưa xử lý, hoặc tổ chức thụ hưởng đang chờ duyệt đổi tài khoản nhận tiền. Tài khoản nhận tiền của chiến dịch bị khóa ngay khi chiến dịch đã chốt (thành công, không đạt, đã hủy hay kết thúc), nên không thể đổi nơi nhận tiền vào phút cuối trước khi giải ngân. Nếu sau khi giải ngân vẫn có người ủng hộ trả muộn trong hạn bảy ngày, khoản này được đánh dấu ``cần chuyển bổ sung'' trong mục giải ngân để quản trị viên chuyển tiếp cho chủ dự án.
+Giải ngân bị chặn trong ba trường hợp: chiến dịch còn trong hạn thu tiền cam kết, có cảnh báo rủi ro mức cao chưa xử lý, hoặc tổ chức thụ hưởng đang chờ duyệt đổi tài khoản nhận tiền. Tài khoản nhận tiền bị khóa ngay khi chiến dịch đã chốt, nên không thể đổi nơi nhận tiền vào phút cuối. Khoản trả muộn sau khi đã giải ngân được đánh dấu ``cần chuyển bổ sung'' để quản trị viên chuyển tiếp cho chủ dự án.
 
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD06_HoanTien.png}{Sơ đồ hoạt động hoàn tiền do quản trị viên xử lý}{fig:ad06}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD14_GiaiNganChoChuDuAn.png}{Sơ đồ hoạt động giải ngân cho chủ dự án}{fig:ad14}
 
 \subsubsection{Minh bạch tiến độ và chi tiêu}
 
-Chủ dự án lập kế hoạch các mốc (tên, hạn, ngân sách, kết quả đầu ra). Hạn các mốc phải tăng dần và nằm sau ngày kết thúc gây quỹ, vì tới lúc đó dự án mới nhận được tiền; nếu việc chờ duyệt làm ngày kết thúc phải lùi khi phát hành thì các mốc lùi theo đúng số ngày đó. Mỗi báo cáo chi tiêu phải kèm ít nhất một ảnh chứng từ do chính chủ dự án tải lên, mỗi chứng từ chỉ dùng một lần, và tổng chi không được vượt số tiền đã thu. Sau khi phát hành, mọi thay đổi hạn hoặc ngân sách của mốc phải ghi lý do, được lưu thành lịch sử công khai và thông báo cho người ủng hộ. Tác vụ \texttt{milestone.overdue} đánh dấu mốc chậm tiến độ và nhắc chủ dự án (Hình~\ref{fig:ad08}).
+Chủ dự án lập kế hoạch các mốc gồm tên, hạn, ngân sách và kết quả đầu ra. Hạn các mốc phải tăng dần và nằm sau ngày kết thúc gây quỹ; nếu ngày kết thúc lùi khi phát hành thì các mốc lùi theo đúng số ngày đó. Mỗi báo cáo chi tiêu phải kèm ít nhất một ảnh chứng từ, mỗi chứng từ chỉ dùng một lần, và tổng chi không được vượt số tiền đã thu. Sau khi phát hành, mọi thay đổi hạn hoặc ngân sách của mốc phải ghi lý do và được lưu thành lịch sử công khai; mốc đã công bố không được xóa. Tác vụ \texttt{milestone.overdue} đánh dấu mốc chậm tiến độ và nhắc chủ dự án (Hình~\ref{fig:ad08}); hệ thống chỉ nhắc nhở mà không tự xử phạt, vì nguyên nhân chậm có thể chính đáng.
 
-Mỗi mốc được hiển thị công khai với một trong bốn tình trạng: đã hoàn thành, đúng tiến độ, quá hạn, hoặc quá hạn nhưng đã có giải trình. Hệ thống chỉ nhắc nhở mà không tự xử phạt khi mốc chậm, vì nguyên nhân chậm có thể chính đáng; điều quan trọng là người ủng hộ thấy được việc chậm và lời giải trình đi kèm. Các thay đổi kế hoạch sau khi phát hành được lưu thành lịch sử riêng, ghi rõ giá trị trước, giá trị sau và lý do, nên chủ dự án không thể âm thầm dời hạn hay tăng ngân sách của một mốc. Mốc đã công bố cũng không được xóa, chỉ có thể điều chỉnh kèm giải trình.
+Để chống dùng lại chứng từ, mỗi ảnh tải lên được tính hai dấu vân tay: mã băm SHA-256 để chặn tệp trùng hoàn toàn, và mã băm cảm nhận (perceptual hash) để phát hiện ảnh gần giống. Ảnh gần giống không bị chặn mà tạo cảnh báo để quản trị viên đối chiếu, vì hai hóa đơn thật cùng mẫu in vẫn có thể trông rất giống nhau.
 
-Để chống dùng lại chứng từ, mỗi ảnh tải lên được tính hai dấu vân tay: mã băm SHA-256 của nội dung tệp để chặn tệp trùng hoàn toàn, và mã băm cảm nhận (perceptual hash) để phát hiện ảnh gần giống, ví dụ cùng một hóa đơn được chụp lại hoặc cắt xén nhẹ. Ảnh trùng hoàn toàn bị từ chối ngay; ảnh gần giống một chứng từ đã dùng không bị chặn mà tạo cảnh báo để quản trị viên đối chiếu, vì hai hóa đơn thật cùng mẫu in vẫn có thể trông rất giống nhau.
-
-Từ các dữ liệu trên, mỗi chiến dịch có một điểm minh bạch từ 0 đến 100, gồm bốn tiêu chí: giải trình chi tiêu (40 điểm), đúng tiến độ (30 điểm), giữ đúng kế hoạch (15 điểm) và cập nhật đều đặn (15 điểm). Điểm được tính lại từ dữ liệu công khai mỗi lần xem, kèm diễn giải theo từng tiêu chí, nên người ủng hộ biết vì sao một chiến dịch được điểm cao hay thấp thay vì chỉ thấy một con số.
+Từ các dữ liệu trên, mỗi chiến dịch có một điểm minh bạch từ 0 đến 100, gồm bốn tiêu chí: giải trình chi tiêu (40 điểm), đúng tiến độ (30 điểm), giữ đúng kế hoạch (15 điểm) và cập nhật đều đặn (15 điểm), kèm diễn giải theo từng tiêu chí.
 
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD08_CapNhatTienDo.png}{Sơ đồ hoạt động cập nhật tiến độ}{fig:ad08}
 
 \subsubsection{Xác minh tổ chức thụ hưởng}
 
-Tổ chức chỉ xuất hiện công khai và nhận chiến dịch sau khi quản trị viên đối chiếu giấy phép. Các trạng thái gồm chờ xác minh, cần bổ sung, đã xác minh, bị từ chối, tạm ngưng và thu hồi; mọi quyết định khác ``xác minh'' phải ghi lý do từ 10 ký tự; quản trị viên không được tự xét tổ chức mình đại diện. Sau khi xác minh, thông tin pháp lý bị khóa và ảnh giấy phép không bao giờ lộ ra API công khai (Hình~\ref{fig:ad13}).
+Tổ chức chỉ xuất hiện công khai và nhận chiến dịch sau khi quản trị viên đối chiếu giấy phép (Hình~\ref{fig:ad13}). Các trạng thái gồm chờ xác minh, cần bổ sung, đã xác minh, bị từ chối, tạm ngưng và thu hồi; quản trị viên không được tự xét tổ chức mình đại diện. Sau khi xác minh, thông tin pháp lý bị khóa và ảnh giấy phép không bao giờ lộ ra API công khai.
 
-Quyết định về tổ chức kéo theo các chiến dịch mang danh tổ chức. Tạm ngưng là biện pháp tạm thời: các chiến dịch đang gây quỹ của tổ chức chuyển sang tạm dừng, tổ chức không phát hành được chiến dịch mới và không nhận cam kết mới. Thu hồi là quyết định vĩnh viễn khi phát hiện tổ chức không còn hợp lệ: chiến dịch đang gây quỹ bị đình chỉ, chiến dịch chưa phát hành bị từ chối. Khi tài khoản của người đại diện bị khóa, tổ chức tự chuyển sang tạm ngưng; quản trị viên có thể chuyển quyền đại diện cho một cộng tác viên khác của tổ chức để tổ chức tiếp tục hoạt động.
+Quyết định về tổ chức kéo theo các chiến dịch mang danh tổ chức. Khi tổ chức bị tạm ngưng, hoặc người đại diện bị khóa tài khoản, các chiến dịch đang gây quỹ chuyển sang tạm dừng. Khi tổ chức bị thu hồi vĩnh viễn, chiến dịch đang gây quỹ bị đình chỉ, chiến dịch chưa phát hành bị từ chối.
 
-Để hạn chế hồ sơ giả, mỗi tài khoản chỉ được đứng tên tối đa ba hồ sơ tổ chức, số giấy phép không được trùng với một hồ sơ khác còn hiệu lực, và ảnh giấy phép được so mã băm với các ảnh đã nộp để phát hiện trường hợp dùng lại giấy tờ của tổ chức khác. Khi đăng ký, người đại diện khai báo tài khoản ngân hàng đứng tên tổ chức; tài khoản này cũng bị khóa sau khi xác minh và là nơi duy nhất nhận tiền giải ngân của mọi chiến dịch gây quỹ cho tổ chức. Nhờ vậy, ngay cả khi một thành viên tạo chiến dịch, tiền cũng không thể chảy vào tài khoản cá nhân của người đó. Vì đổi nơi nhận tiền là cách chiếm đoạt phổ biến, muốn đổi tài khoản thì người đại diện phải gửi yêu cầu kèm OTP và ảnh văn bản đề nghị có dấu của tổ chức; quản trị viên đối chiếu tài khoản cũ và mới rồi duyệt kèm OTP hoặc từ chối có lý do. Trong lúc chờ, các chiến dịch của tổ chức tạm khóa giải ngân; khi được duyệt, tài khoản mới được áp cho mọi chiến dịch chưa giải ngân và thông báo được gửi về cả email của tổ chức để chủ tài khoản thật biết nếu bị mạo danh.
+Để hạn chế hồ sơ giả, mỗi tài khoản chỉ được đứng tên tối đa ba hồ sơ tổ chức, số giấy phép không được trùng và ảnh giấy phép được so mã băm với các ảnh đã nộp. Tài khoản ngân hàng đứng tên tổ chức là nơi duy nhất nhận tiền giải ngân của mọi chiến dịch gây quỹ cho tổ chức, nên tiền không thể chảy vào tài khoản cá nhân của thành viên. Muốn đổi tài khoản này, người đại diện phải gửi yêu cầu kèm OTP và văn bản có dấu của tổ chức để quản trị viên đối chiếu; trong lúc chờ, các chiến dịch của tổ chức tạm khóa giải ngân.
+
+Người đại diện có thể mời cộng tác viên và cấp riêng từng quyền: sửa hồ sơ, đăng bài cập nhật, báo cáo tiến độ và quản lý mức quà. Với chiến dịch do cộng tác viên tạo, chỉ người đại diện mới được phát hành, vì việc mở gây quỹ đứng tên tổ chức là cam kết của chính tổ chức đó trước cộng đồng.
 
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{AD13_XacMinhToChucVaGayQuyChoToChuc.png}{Sơ đồ hoạt động xác minh tổ chức và gây quỹ cho tổ chức}{fig:ad13}
 \clearpage
-
-Người đại diện có thể mời cộng tác viên qua email và cấp riêng từng quyền: sửa hồ sơ tổ chức, đăng bài cập nhật, báo cáo tiến độ và quản lý mức quà. Chỉ người đại diện và các cộng tác viên đang hoạt động mới được tạo chiến dịch cho tổ chức; người ngoài bị chặn ở cả bước tạo, sửa và gửi duyệt. Với chiến dịch do cộng tác viên tạo, sau khi được quản trị viên duyệt, chỉ người đại diện mới được phát hành hoặc bật trang sắp ra mắt, vì việc mở gây quỹ đứng tên tổ chức là cam kết của chính tổ chức đó trước cộng đồng.
-
-Ở phía công khai, chỉ tổ chức đã xác minh mới có trang riêng trong danh bạ, hiển thị sứ mệnh, thông tin pháp lý cơ bản, số tiền đã huy động và các chiến dịch gây quỹ cho tổ chức. Nhãn ``Gây quỹ cho \ldots'' trên thẻ dự án chỉ hiện khi tổ chức vẫn còn ở trạng thái đã xác minh; nếu tổ chức bị tạm ngưng, nhãn tự biến mất mà không cần sửa từng chiến dịch.
 
 \subsection{Kiến trúc hệ thống}
 
@@ -220,14 +220,13 @@ Hệ thống gồm ba thành phần ứng dụng độc lập giao tiếp qua RE
     \item \textbf{Dịch vụ AI} (FastAPI): chỉ làm nhiệm vụ suy luận; không truy cập cơ sở dữ liệu, backend gửi kèm dữ liệu tối thiểu cần thiết trong mỗi yêu cầu.
 \end{itemize}
 
-\hinhngang{KT01_KienTrucTongThe.png}{Kiến trúc tổng thể của nền tảng Góp Mầm}{fig:kt01}
-\clearpage
-
 Nguyên tắc xuyên suốt là \emph{nghiệp vụ và trạng thái tiền chỉ nằm ở backend}: frontend chỉ ẩn hoặc hiện giao diện và không được tin cậy; AI chỉ hỗ trợ và luôn có phương án dự phòng.
 
-Bên cạnh ba thành phần ứng dụng, hệ thống dùng ba thành phần lưu trữ. MySQL là nguồn dữ liệu duy nhất cho nghiệp vụ và tiền; Redis giữ bộ đếm giới hạn tần suất dùng chung cho mọi bản backend; tệp ảnh (ảnh bìa, chứng từ, giấy phép) được lưu trên đĩa khi chạy cục bộ hoặc trên Amazon S3 khi triển khai. Reverse proxy Nginx chuyển các đường dẫn \texttt{/api/} tới backend và các đường dẫn còn lại tới frontend, nên trình duyệt chỉ làm việc với một tên miền duy nhất; trên AWS, vai trò này do bộ cân bằng tải đảm nhận, kèm mã hóa TLS và tường lửa. Khi render phía máy chủ, frontend gọi thẳng backend qua mạng nội bộ thay vì đi vòng qua proxy.
+Bên cạnh ba thành phần ứng dụng, MySQL là nguồn dữ liệu duy nhất cho nghiệp vụ và tiền; Redis giữ bộ đếm giới hạn tần suất dùng chung; tệp ảnh được lưu trên đĩa khi chạy cục bộ hoặc trên Amazon S3 khi triển khai. Reverse proxy (Nginx khi chạy cục bộ, Application Load Balancer trên AWS) chuyển đường dẫn \texttt{/api/} tới backend và các đường dẫn còn lại tới frontend.
 
-Các hệ thống bên ngoài chỉ giao tiếp với backend: cổng SePay gửi thông báo thanh toán tới một endpoint riêng có xác thực khóa bí mật, dịch vụ email gửi mã OTP và thông báo, đăng nhập Google được xác minh mã thông báo ở máy chủ, còn trợ lý hỏi đáp gửi câu hỏi tới Gemini API từ backend để khóa API không bao giờ xuống trình duyệt. Cách bố trí này giúp mỗi thành phần có thể khởi động lại, mở rộng hoặc thay thế độc lập: dịch vụ AI ngừng chạy thì backend tự chuyển sang phương án dự phòng, còn Redis lỗi thì bộ đếm tạm chuyển về bộ nhớ trong của từng tiến trình.
+Các hệ thống bên ngoài như SePay, email, đăng nhập Google và Gemini API chỉ giao tiếp với backend, nên khóa bí mật không bao giờ xuống trình duyệt. Mỗi thành phần có thể khởi động lại hoặc thay thế độc lập: dịch vụ AI ngừng chạy thì backend chuyển sang phương án dự phòng, Redis lỗi thì bộ đếm tạm nằm ở backend.
+
+\hinhngang{KT01_KienTrucTongThe.png}{Kiến trúc tổng thể của nền tảng Góp Mầm}{fig:kt01}
 
 \subsubsection{Công nghệ sử dụng}
 
@@ -266,13 +265,9 @@ Bảng~\ref{tab:cong_nghe} tóm tắt công nghệ dùng ở từng tầng của
     \hline
     Trợ lý hỏi đáp & Gemini API (mô hình chính và mô hình dự phòng) & Trả lời câu hỏi tự do về cách dùng nền tảng; không cấu hình khóa API thì trợ lý tự tắt \\
     \hline
-    Lớp biên & Nginx; trên AWS là Cloudflare, ALB và AWS WAF & Một điểm vào duy nhất; TLS, tường lửa và giới hạn tần suất là dịch vụ có sẵn nên không phải tự vận hành \\
+    Hạ tầng & Docker Compose, Nginx, Terraform, AWS (ALB, ECS Fargate, RDS, S3, ECR) & Cùng một bộ image chạy từ máy cá nhân tới đám mây; hạ tầng mô tả bằng mã \\
     \hline
-    Giám sát & Amazon CloudWatch & Nhận sẵn số liệu của các dịch vụ AWS, có bảng điều khiển và cảnh báo \\
-    \hline
-    Phân tích IP & DB-IP Lite & Tra quốc gia và nhà mạng ngoại tuyến nên IP người dùng không gửi cho bên thứ ba \\
-    \hline
-    Hạ tầng & Docker Compose, Terraform, AWS (ECS Fargate, RDS, S3, ECR) & Cùng một bộ image chạy từ máy cá nhân tới đám mây; hạ tầng mô tả bằng mã \\
+    Mạng và giám sát & Cloudflare, AWS WAF, security group, CloudWatch, DB-IP Lite & Chặn tấn công ở lớp biên, phân vùng theo dịch vụ, cảnh báo tập trung; tra cứu IP ngoại tuyến \\
     \hline
     Tài liệu API & OpenAPI 3 & Hợp đồng API thống nhất giữa frontend và backend \\
     \hline
@@ -281,7 +276,7 @@ Bảng~\ref{tab:cong_nghe} tóm tắt công nghệ dùng ở từng tầng của
 
 \subsubsection{Kiến trúc backend}
 
-Backend tổ chức theo module nghiệp vụ, mỗi module theo các lớp Controller $\rightarrow$ Service $\rightarrow$ Repository $\rightarrow$ Entity (Hình~\ref{fig:kt02}). Yêu cầu đi qua guard xác thực và phân quyền, pipe kiểm tra DTO, rồi tới controller; service chứa nghiệp vụ, ghi nhật ký kiểm toán và gọi tích hợp bên ngoài qua interface. Bảng~\ref{tab:module_backend} liệt kê 20 module.
+Backend tổ chức theo 20 module nghiệp vụ (Bảng~\ref{tab:module_backend}), mỗi module theo các lớp Controller $\rightarrow$ Service $\rightarrow$ Repository $\rightarrow$ Entity (Hình~\ref{fig:kt02}). Các tích hợp bên ngoài được gọi qua interface có sẵn bản giả lập, nên có thể kiểm thử mà không cần dịch vụ thật và đổi nhà cung cấp chỉ bằng biến môi trường.
 
 \hinhngang{KT02_PhanLopBackend.png}{Kiến trúc phân lớp của backend}{fig:kt02}
 
@@ -300,11 +295,11 @@ Backend tổ chức theo module nghiệp vụ, mỗi module theo các lớp Cont
     \endhead
     \hline
     \endfoot
-    \texttt{auth} & Đăng ký, đăng nhập JWT, refresh token xoay vòng, một phiên cho mỗi tài khoản, đăng nhập Google, xác minh email, đặt lại mật khẩu, OTP thao tác nhạy cảm \\
+    \texttt{auth} & Đăng ký, đăng nhập, làm mới phiên, xác minh email, đặt lại mật khẩu, OTP cho thao tác nhạy cảm \\
     \hline
     \texttt{users} & Hồ sơ, thông tin liên hệ công khai, xác minh người tạo, tài khoản ngân hàng mặc định, khóa/mở và xóa tài khoản (ẩn danh hóa) \\
     \hline
-    \texttt{campaigns} & Vòng đời chiến dịch, ma trận trạng thái, sàng lọc hồ sơ, kiểm duyệt (thu hồi duyệt, tạm dừng, đình chỉ, mã quy tắc), phát hành, tự hủy, tài khoản nhận tiền, hồ sơ người tạo, áp quyết định về tổ chức lên chiến dịch, thống kê lượt xem \\
+    \texttt{campaigns} & Vòng đời chiến dịch, ma trận trạng thái, sàng lọc hồ sơ, tài khoản nhận tiền, thống kê lượt xem \\
     \hline
     \texttt{campaign-faqs} & Câu hỏi thường gặp do chủ dự án soạn \\
     \hline
@@ -330,54 +325,55 @@ Backend tổ chức theo module nghiệp vụ, mỗi module theo các lớp Cont
     \hline
     \texttt{notifications} & Thông báo trong ứng dụng (gộp theo chiến dịch) và email \\
     \hline
-    \texttt{media} & Tải ảnh, video; kiểm tra loại theo nội dung tệp và dung lượng; dấu vân ảnh chứng từ \\
+    \texttt{media} & Tải ảnh, video; kiểm tra loại tệp và dung lượng; dấu vân ảnh \\
     \hline
-    \texttt{ai} & Proxy tới dịch vụ AI: gợi ý, dự đoán, ghi hành vi khi người dùng đồng ý \\
+    \texttt{ai} & Gọi dịch vụ AI: gợi ý, dự đoán; ghi hành vi khi được đồng ý \\
     \hline
-    \texttt{admin} & Tổng quan, cảnh báo rủi ro, dự án nổi bật, quản lý người dùng, nhật ký thao tác, sao lưu và khôi phục \\
+    \texttt{admin} & Tổng quan, cảnh báo rủi ro, quản lý người dùng, nhật ký, sao lưu \\
     \hline
-    \texttt{support} & Liên hệ hỗ trợ, trợ lý hỏi đáp gọi Gemini API, cấu hình email theo loại, chế độ duyệt tự động \\
+    \texttt{support} & Liên hệ hỗ trợ, trợ lý hỏi đáp Gemini, cấu hình email \\
     \hline
     \texttt{health} & Kiểm tra trạng thái cho Docker và bộ cân bằng tải \\
     \hline
 \end{longtable}
 \endgroup
 
-Những phần dùng chung như kiểm tra quyền, giới hạn tần suất theo chức năng, chuẩn hóa và tra cứu địa chỉ IP, nhật ký kiểm toán và khóa tác vụ định kỳ nằm trong thư mục \texttt{common/}, nên mọi module áp dụng cùng một cách xử lý.
-
-Các tích hợp bên ngoài (thanh toán, email, lưu trữ, đăng nhập Google, AI) nằm trong thư mục \texttt{integrations/} dưới dạng interface, mỗi interface có ít nhất một bản giả lập để phát triển và kiểm thử mà không cần dịch vụ thật. Nhờ đó có thể đổi nhà cung cấp chỉ bằng biến môi trường, ví dụ \texttt{STORAGE\_DRIVER=local} hoặc \texttt{s3}.
-
 \subsubsection{Tác vụ định kỳ}
 
-Tám tác vụ định kỳ chạy trong backend (Bảng~\ref{tab:cron}). Khi backend chạy nhiều bản phía sau bộ cân bằng tải, mỗi tác vụ được bọc bởi decorator \texttt{@ExclusiveJob}: trước khi chạy, tiến trình phải giành được khóa có thời hạn thuê cùng tên trong bảng \texttt{scheduler\_locks}, nên mỗi lượt chỉ một bản xử lý. Nếu không đọc được khóa do lỗi cơ sở dữ liệu, tiến trình bỏ qua lượt đó, vì chạy trùng một tác vụ liên quan đến tiền nguy hiểm hơn chạy trễ một chu kỳ. Các tác vụ đều dùng cập nhật có điều kiện để không xung đột với thao tác đồng thời của người dùng.
+Tám tác vụ định kỳ chạy trong backend (Bảng~\ref{tab:cron}). Mỗi tác vụ được bọc bởi decorator \texttt{@ExclusiveJob}: tiến trình phải giành được khóa có thời hạn thuê trong bảng \texttt{scheduler\_locks}, nên khi backend chạy nhiều bản thì mỗi lượt chỉ một bản xử lý. Nếu không đọc được khóa, tiến trình bỏ qua lượt đó, vì chạy trùng một tác vụ liên quan đến tiền nguy hiểm hơn chạy trễ một chu kỳ.
 
-\begin{table}[H]
-    \centering
-    \small
+\begingroup
+\small
+\begin{longtable}{|P{5.1cm}|P{1.7cm}|L{6.8cm}|}
     \caption{Các tác vụ định kỳ trong backend}
-    \label{tab:cron}
-    \begin{tabularx}{\textwidth}{|P{5.0cm}|P{2.4cm}|Y|}
-        \hline
-        \textbf{Tác vụ} & \textbf{Chu kỳ} & \textbf{Công việc} \\
-        \hline
-        \texttt{campaign.expiry} & 2 phút & Chốt chiến dịch hết hạn thành Thành công hoặc Không đạt \\
-        \hline
-        \texttt{pledge.settlement} & 2 phút & Đạt mục tiêu: chuyển cam kết sang chờ thanh toán, gửi email kèm QR, nhắc trước hạn, hết hạn cam kết quá hạn. Không đạt hoặc bị đình chỉ: giải phóng cam kết, hủy khoản đang chờ trả, mở hồ sơ hoàn cho khoản đã thu \\
-        \hline
-        \texttt{donation.expiry} & 10 phút & Đơn thanh toán quá 30 phút chưa trả chuyển sang Hết hạn \\
-        \hline
-        \texttt{follow.ending-reminders} & 1 giờ & Nhắc người theo dõi khi dự án còn dưới 48 giờ gây quỹ \\
-        \hline
-        \texttt{milestone.overdue} & 1 giờ & Đánh dấu mốc chậm tiến độ và gửi nhắc nhở cho chủ dự án \\
-        \hline
-        \texttt{risk-alert.scan} & 6 giờ & Quét chiến dịch và tài khoản, tạo cảnh báo rủi ro cho quản trị \\
-        \hline
-        \texttt{risk-alert.burst-scan} & 10 phút & Quét nhanh chiến dịch nhận cam kết dồn dập trong một giờ, không chờ tới lượt quét 6 giờ \\
-        \hline
-        \texttt{notification.retention} & 03:00 mỗi ngày & Xóa thông báo quá 90 ngày \\
-        \hline
-    \end{tabularx}
-\end{table}
+    \label{tab:cron} \\
+    \hline
+    \textbf{Tác vụ} & \textbf{Chu kỳ} & \textbf{Công việc} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tác vụ} & \textbf{Chu kỳ} & \textbf{Công việc} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    \texttt{campaign.expiry} & 2 phút & Chốt chiến dịch hết hạn thành Thành công hoặc Không đạt \\
+    \hline
+    \texttt{pledge.settlement} & 2 phút & Đạt mục tiêu: chuyển cam kết sang chờ thanh toán, gửi email kèm QR, nhắc trước hạn, hết hạn cam kết quá hạn. Không đạt hoặc bị đình chỉ: giải phóng cam kết, hủy khoản đang chờ trả, mở hồ sơ hoàn cho khoản đã thu \\
+    \hline
+    \texttt{donation.expiry} & 10 phút & Đơn thanh toán quá 30 phút chưa trả chuyển sang Hết hạn \\
+    \hline
+    \texttt{follow.ending-reminders} & 1 giờ & Nhắc người theo dõi khi dự án còn dưới 48 giờ gây quỹ \\
+    \hline
+    \texttt{milestone.overdue} & 1 giờ & Đánh dấu mốc chậm tiến độ và gửi nhắc nhở cho chủ dự án \\
+    \hline
+    \texttt{risk-alert.scan} & 6 giờ & Quét chiến dịch và tài khoản, tạo cảnh báo rủi ro cho quản trị \\
+    \hline
+    \texttt{risk-alert.burst-scan} & 10 phút & Quét nhanh chiến dịch nhận cam kết dồn dập trong một giờ, không chờ tới lượt quét 6 giờ \\
+    \hline
+    \texttt{notification.retention} & 3 giờ sáng & Xóa thông báo quá 90 ngày \\
+\end{longtable}
+\endgroup
 
 \subsection{Thiết kế cơ sở dữ liệu}
 
@@ -418,41 +414,19 @@ Cơ sở dữ liệu MySQL 8.4 gồm 38 bảng nghiệp vụ với 59 khóa ngo�
 \end{table}
 
 \hinhngang[PK: khóa chính; FK: khóa ngoại; UQ: thuộc chỉ mục duy nhất; NN: NOT NULL. Đầu $\|$ là đúng một, $\circ|$ là không hoặc một, chân chim là nhiều. Bảng migrations của TypeORM không vẽ.]{ERD_GopMam.png}{Sơ đồ ERD vật lý của hệ thống}{fig:erd}
-\hinhtrang{ERD_ChiTiet_1.png}{Chi tiết ERD – nhóm định danh và bảo mật}{fig:erd_ct1}
-\hinhtrang{ERD_ChiTiet_2.png}{Chi tiết ERD – nhóm tổ chức thụ hưởng và chiến dịch}{fig:erd_ct2}
-\hinhtrang{ERD_ChiTiet_3.png}{Chi tiết ERD – nhóm chiến dịch}{fig:erd_ct3}
-\hinhtrang{ERD_ChiTiet_4.png}{Chi tiết ERD – nhóm chiến dịch và tài chính}{fig:erd_ct4}
-\hinhtrang{ERD_ChiTiet_5.png}{Chi tiết ERD – nhóm tài chính và cộng đồng}{fig:erd_ct5}
-\hinhtrang{ERD_ChiTiet_6.png}{Chi tiết ERD – nhóm vận hành, AI và hệ thống}{fig:erd_ct6}
 \sodongang{content/chen}{Mô hình quan hệ lõi theo ký hiệu Chen}{fig:mo_hinh_quan_he}
 \hinhngang[Mỗi lớp \guillemotleft entity\guillemotright{} ánh xạ một bảng cùng tên dạng số nhiều; mọi lớp kế thừa BaseEntity (createdAt, updatedAt được lược bỏ).]{CD01_LopThucThe.png}{Sơ đồ lớp thực thể}{fig:cd01}
-\hinhtrang{CD01_ChiTiet_1.png}{Chi tiết lớp thực thể – tài khoản và bảo mật}{fig:cd01_ct1}
-\hinhtrang{CD01_ChiTiet_2.png}{Chi tiết lớp thực thể – tổ chức, lĩnh vực và hồ sơ chiến dịch}{fig:cd01_ct2}
-\hinhtrang{CD01_ChiTiet_3.png}{Chi tiết lớp thực thể – chiến dịch, mức quà và tiến độ}{fig:cd01_ct3}
-\hinhtrang{CD01_ChiTiet_4.png}{Chi tiết lớp thực thể – tiến độ, tài chính và cộng đồng}{fig:cd01_ct4}
-\hinhtrang{CD01_ChiTiet_5.png}{Chi tiết lớp thực thể – cộng đồng, vận hành và hệ thống}{fig:cd01_ct5}
 \hinhngang{CD02_TangDichVuVaTichHop.png}{Sơ đồ lớp tầng dịch vụ và tích hợp}{fig:cd02}
-\hinhtrang{CD02_ChiTiet_1.png}{Chi tiết lớp dịch vụ – tài khoản, bảo mật và chiến dịch}{fig:cd02_ct1}
-\hinhtrang{CD02_ChiTiet_2.png}{Chi tiết lớp dịch vụ – chiến dịch, tiến độ và cộng đồng}{fig:cd02_ct2}
-\hinhtrang{CD02_ChiTiet_3.png}{Chi tiết lớp dịch vụ – tiến độ, cộng đồng và tài chính}{fig:cd02_ct3}
-\hinhtrang{CD02_ChiTiet_4.png}{Chi tiết lớp dịch vụ – tài chính, tổ chức và quản trị}{fig:cd02_ct4}
-\hinhtrang{CD02_ChiTiet_5.png}{Chi tiết lớp dịch vụ – tổ chức, quản trị và nền tảng}{fig:cd02_ct5}
-\hinhtrang{CD02_ChiTiet_6.png}{Chi tiết lớp dịch vụ – nền tảng và cổng tích hợp}{fig:cd02_ct6}
 
-Sơ đồ ERD vật lý ở Hình~\ref{fig:erd} thể hiện đủ 38 bảng và quan hệ khóa ngoại theo ký hiệu chân chim; mô hình quan hệ lõi theo ký hiệu Chen ở Hình~\ref{fig:mo_hinh_quan_he} gồm 14 thực thể của luồng gây quỹ, ủng hộ, hoàn tiền và giải ngân; sơ đồ lớp thực thể và lớp dịch vụ ở Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02}. Để đọc rõ từng cột và phương thức, mỗi bảng hoặc lớp được tách ra, xếp theo nhóm trên các trang riêng: ERD ở Hình~\ref{fig:erd_ct1}--\ref{fig:erd_ct6}, lớp thực thể ở Hình~\ref{fig:cd01_ct1}--\ref{fig:cd01_ct5} và lớp dịch vụ ở Hình~\ref{fig:cd02_ct1}--\ref{fig:cd02_ct6}.
+Sơ đồ ERD vật lý ở Hình~\ref{fig:erd} thể hiện đủ 38 bảng và quan hệ khóa ngoại theo ký hiệu chân chim; mô hình quan hệ lõi theo ký hiệu Chen ở Hình~\ref{fig:mo_hinh_quan_he} gồm 14 thực thể của luồng gây quỹ; sơ đồ lớp thực thể và lớp dịch vụ ở Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02}. Phần phóng to để đọc rõ từng cột và phương thức được đặt ở Phụ lục: ERD ở Hình~\ref{fig:erd_ct1}--\ref{fig:erd_ct6}, lớp thực thể ở Hình~\ref{fig:cd01_ct1}--\ref{fig:cd01_ct5} và lớp dịch vụ ở Hình~\ref{fig:cd02_ct1}--\ref{fig:cd02_ct6}.
 
-\needspace{8\baselineskip}
-Ngoài khóa ngoại, nhiều quy tắc nghiệp vụ được giữ bằng chỉ mục duy nhất ngay trong cơ sở dữ liệu thay vì chỉ kiểm tra ở tầng ứng dụng: mỗi khoản ủng hộ có khóa idempotency và mã chuyển khoản không trùng, mỗi người chỉ theo dõi một chiến dịch một lần, mỗi tệp chứng từ chỉ gắn vào một báo cáo tiến độ, mỗi chiến dịch chỉ có một hồ sơ sàng lọc và một bản ghi giải ngân. Nhờ vậy, kể cả khi hai yêu cầu đến cùng lúc hoặc có lỗi ở tầng ứng dụng, dữ liệu vẫn không thể rơi vào trạng thái sai như giải ngân hai lần hay dùng lại một chứng từ.
-
-Một số cột và chỉ mục phục vụ riêng cho bảo mật. Cột \path{sessions_revoked_at} của bảng \texttt{users} lưu mốc thu hồi phiên; so sánh mốc này với thời điểm ký token là đủ để vô hiệu mọi phiên cũ mà không cần bảng lưu phiên. Bảng \path{audit_logs} có chỉ mục theo địa chỉ IP và thời gian, giúp phần phân tích rủi ro tìm nhanh các tài khoản khác từng dùng một địa chỉ để nhận ra mạng dùng chung, kể cả khi nhật ký đã tích lũy nhiều bản ghi. Cả hai thay đổi đều không làm tăng số bảng của cơ sở dữ liệu.
-
-Ở giai đoạn cuối, hệ thống được bổ sung hai bảng phục vụ kiểm duyệt. Bảng \path{organization_bank_changes} lưu từng yêu cầu đổi tài khoản nhận tiền của tổ chức, gồm tài khoản cũ, tài khoản mới, văn bản đề nghị, người gửi, người duyệt và số chiến dịch được cập nhật theo. Bảng \path{campaign_risk_scans} ghi thời điểm chấm rủi ro gần nhất của mỗi chiến dịch, để tác vụ quét nhanh chỉ chấm lại những chiến dịch có cam kết mới kể từ lần chấm trước.
+Ngoài khóa ngoại, nhiều quy tắc nghiệp vụ được giữ bằng chỉ mục duy nhất ngay trong cơ sở dữ liệu: mỗi khoản ủng hộ có khóa idempotency và mã chuyển khoản không trùng, mỗi chứng từ chỉ gắn vào một báo cáo tiến độ, mỗi chiến dịch chỉ có một bản ghi giải ngân. Nhờ vậy, kể cả khi hai yêu cầu đến cùng lúc, dữ liệu vẫn không thể rơi vào trạng thái sai như giải ngân hai lần.
 
 \subsection{Thiết kế các mô-đun trí tuệ nhân tạo}
 
 \subsubsection{Nguyên tắc chung}
 
-Ba mô-đun AI chạy trong dịch vụ riêng và tuân theo cùng một hợp đồng: mỗi kết quả trả về kèm \emph{phiên bản mô hình}, \emph{giải thích} và cờ \texttt{fallback} cho biết có dùng phương án dự phòng hay không. Backend gọi AI với thời gian chờ ngắn (3 giây); khi AI lỗi hoặc chậm, backend dùng phương án dự phòng không dùng AI, và chức năng ủng hộ không bao giờ phụ thuộc vào AI. Mô hình được huấn luyện ngoại tuyến trên Google Colab bằng một notebook, sinh ra tệp mô hình (\texttt{.pkl}) cùng tệp chỉ số đánh giá (\texttt{.json}); dịch vụ AI chỉ nạp các tệp này. Bảng~\ref{tab:ai_endpoint} liệt kê các API của dịch vụ AI.
+Ba mô-đun AI chạy trong dịch vụ riêng (Bảng~\ref{tab:ai_endpoint}) và tuân theo cùng một hợp đồng: mỗi kết quả kèm \emph{phiên bản mô hình}, \emph{giải thích} và cờ \texttt{fallback} cho biết có dùng phương án dự phòng hay không. Backend gọi AI với thời gian chờ 3 giây; khi AI lỗi hoặc chậm, backend dùng phương án dự phòng, nên chức năng ủng hộ không bao giờ phụ thuộc vào AI. Mô hình được huấn luyện ngoại tuyến trên Google Colab; dịch vụ AI chỉ nạp tệp kết quả.
 
 \begin{table}[H]
     \centering
@@ -476,7 +450,7 @@ Ba mô-đun AI chạy trong dịch vụ riêng và tuân theo cùng một hợp 
 
 \subsubsection{Dự đoán khả năng thành công}
 
-Bài toán được phát biểu là phân loại nhị phân: với một chiến dịch, ước lượng xác suất chiến dịch đạt mục tiêu khi hết hạn. Vì mục đích là giúp chủ dự án điều chỉnh hồ sơ \emph{trước khi phát hành}, mô hình chỉ dùng các đặc trưng có sẵn lúc tạo chiến dịch, không dùng số tiền đã nhận hay số người ủng hộ (tránh rò rỉ nhãn). Bảng~\ref{tab:dac_trung_du_doan} liệt kê bảy đặc trưng của mô hình đang dùng.
+Bài toán là phân loại nhị phân: ước lượng xác suất một chiến dịch đạt mục tiêu khi hết hạn. Vì mục đích là giúp chủ dự án điều chỉnh hồ sơ \emph{trước khi phát hành}, mô hình chỉ dùng bảy đặc trưng có sẵn lúc tạo chiến dịch (Bảng~\ref{tab:dac_trung_du_doan}), không dùng số tiền đã nhận hay số người ủng hộ để tránh rò rỉ nhãn.
 
 \begin{table}[H]
     \centering
@@ -497,78 +471,56 @@ Bài toán được phát biểu là phân loại nhị phân: với một chi�
         \hline
         \texttt{launch\_month}, \texttt{launch\_weekday} & Tháng và thứ phát hành (theo giờ Việt Nam) \\
         \hline
-        \texttt{owner\_campaign\_count} & Thứ tự của chiến dịch trong các chiến dịch \emph{đã phát hành} của chủ dự án; bản nháp, hồ sơ chờ duyệt hoặc bị từ chối không được tính để tránh tăng điểm bằng cách tạo nhiều bản nháp \\
+        \texttt{owner\_campaign\_count} & Thứ tự của chiến dịch trong các chiến dịch \emph{đã phát hành} của chủ dự án; không tính bản nháp và hồ sơ chưa được duyệt \\
         \hline
     \end{tabularx}
 \end{table}
 
-Mô hình là HistGradientBoosting, trong đó lĩnh vực được khai báo là đặc trưng phân loại. Kết quả được giải thích theo \emph{từng chiến dịch}: với mỗi đặc trưng, dịch vụ thay giá trị hiện tại bằng một lưới giá trị tham chiếu (giữ nguyên các đặc trưng khác), lấy trung bình xác suất trên lưới làm mặt bằng, rồi báo phần chênh lệch giữa xác suất hiện tại và mặt bằng dưới dạng ``+5 điểm'' hoặc ``$-$8 điểm''. Xác suất luôn được hiển thị kèm mức so với tỷ lệ thành công nền của dữ liệu huấn luyện, thay vì đọc như ngưỡng đậu/rớt 50\%. Kết quả dự đoán chỉ hiển thị cho chủ dự án (kèm gợi ý cải thiện) và quản trị viên (nhãn ``chỉ tham khảo''), không công khai để tránh ảnh hưởng tới người ủng hộ. Khi không nạp được mô hình, dịch vụ dùng công thức dự phòng cộng các hiệu chỉnh log-odds đơn giản (mục tiêu, thời hạn) vào tỷ lệ nền (Hình~\ref{fig:sd09}).
+Mô hình là HistGradientBoosting, trong đó lĩnh vực được khai báo là đặc trưng phân loại. Kết quả được giải thích theo \emph{từng chiến dịch}: với mỗi đặc trưng, dịch vụ so xác suất hiện tại với mặt bằng của các giá trị tham chiếu và báo phần chênh lệch dưới dạng ``+5 điểm'' hoặc ``$-$8 điểm''. Xác suất luôn được hiển thị kèm mức so với tỷ lệ thành công nền và chỉ cho chủ dự án, quản trị viên xem. Khi không nạp được mô hình, dịch vụ dùng công thức dự phòng (Hình~\ref{fig:sd09}).
 
-Ngoài mô hình huấn luyện trên bộ dữ liệu công khai, dịch vụ có một lớp tự hiệu chỉnh theo các chiến dịch đã kết thúc trên chính Góp Mầm. Lớp này không huấn luyện lại mô hình mà được tính lại ở mỗi lần dự đoán: backend gửi kèm tối đa 1.000 chiến dịch đã kết thúc gần nhất, gồm đặc trưng lúc phát hành và kết quả đạt hay không, trừ chính chiến dịch đang được dự đoán. Nhờ vậy, một chiến dịch vừa kết thúc có tác dụng ngay ở lần dự đoán sau. Lớp hiệu chỉnh có hai phần.
+Ngoài mô hình gốc, dịch vụ có một lớp tự hiệu chỉnh theo tối đa 1.000 chiến dịch đã kết thúc gần nhất trên chính Góp Mầm, gồm hai phần và không cần huấn luyện lại mô hình.
 
-Phần thứ nhất hiệu chỉnh mức xác suất. Mỗi chiến dịch đã kết thúc được gán một trọng số theo mức giống chiến dịch cần dự đoán: trọng số bằng 1 nếu cùng lĩnh vực và 0,25 nếu khác lĩnh vực, rồi giảm dần theo hàm Gauss của tỷ lệ giữa hai mục tiêu (mục tiêu chênh ba lần thì trọng số còn khoảng 0,61) và của chênh lệch thời hạn. Tổng các trọng số $n$ được xem là số dự án tương tự quy đổi. Gọi $\hat{r}$ là tỷ lệ đạt thực tế có trọng số của các dự án này, có làm trơn Laplace (cộng 0,5 vào tử số và 1 vào mẫu số) để vài dự án không cho ra tỷ lệ 0\% hay 100\%, và $\bar{p}$ là xác suất trung bình mà mô hình gốc đã chấm cho chính các dự án đó. Xác suất $p$ của mô hình gốc được hiệu chỉnh thành $p'$ trên thang log-odds:
+Phần thứ nhất hiệu chỉnh mức xác suất. Mỗi chiến dịch đã kết thúc được gán trọng số theo mức giống chiến dịch cần dự đoán về lĩnh vực (1 nếu cùng, 0,25 nếu khác), mục tiêu và thời hạn (giảm dần theo hàm Gauss). Gọi $n$ là tổng các trọng số, $\hat{r}$ là tỷ lệ đạt thực tế có trọng số đã làm trơn Laplace và $\bar{p}$ là xác suất trung bình mà mô hình gốc chấm cho các dự án đó. Xác suất $p$ được hiệu chỉnh thành $p'$:
 \begin{equation}
     \operatorname{logit} p' = \operatorname{logit} p + \frac{n}{n + 8}\cdot \operatorname{clip}\left(\operatorname{logit}\hat{r} - \operatorname{logit}\bar{p},\; -1{,}5,\; 1{,}5\right)
 \end{equation}
-Hệ số $n/(n+8)$ là mức tin vào dữ liệu Góp Mầm. Khi có tám dự án tương tự quy đổi, dữ liệu nền tảng được tin ngang mô hình gốc; khi có rất ít dữ liệu, dự đoán gần như giữ nguyên; khi có nhiều dự án tương tự, kết quả tiến dần về tỷ lệ thực tế của nền tảng. Giới hạn $\pm 1{,}5$ log-odds ngăn vài dự án cá biệt kéo lệch kết quả. Cách làm này gần với ước lượng Bayes thực nghiệm: mô hình gốc đóng vai trò niềm tin ban đầu, dữ liệu của nền tảng cập nhật dần niềm tin đó. Việc cộng trên thang log-odds thay vì cộng trực tiếp phần trăm giúp xác suất luôn nằm trong khoảng 0--1 và mức điều chỉnh tự nhỏ lại khi xác suất đã gần 0 hoặc 1. Giao diện hiển thị cả xác suất của mô hình gốc lẫn tỷ trọng của dữ liệu Góp Mầm trong kết quả để người xem tự đối chiếu.
-
-Phần thứ hai học thêm ba yếu tố nội dung mà bộ dữ liệu công khai không có: có video, có từ ba ảnh, câu chuyện từ 300 từ. Phần này là hồi quy logistic có phạt ridge với offset là log-odds của mô hình gốc, nghĩa là chỉ học phần chênh lệch mà mô hình gốc chưa giải thích được. Mỗi yếu tố chỉ được học khi có ít nhất 20 chiến dịch đã kết thúc và ít nhất 15 chiến dịch ở mỗi nhóm có và không; tổng ảnh hưởng của nội dung bị chặn trong khoảng $\pm 0{,}75$ log-odds. Cũng dựa trên lớp hiệu chỉnh này, ở bước đặt mục tiêu khi tạo chiến dịch, dịch vụ tính xác suất đã hiệu chỉnh cho từng số ngày gây quỹ đến 60 ngày, làm mượt bằng hàm Gauss có độ lệch chuẩn bảy ngày để loại các ``đáy giả'' ở đúng 30 và 60 ngày (giá trị mặc định mà người tạo trên Kickstarter thường giữ nguyên), rồi gợi ý khoảng thời hạn ngắn nhất có khả năng đạt kém mức tốt nhất không quá hai điểm phần trăm.
+Hệ số $n/(n+8)$ là mức tin vào dữ liệu Góp Mầm, còn giới hạn $\pm 1{,}5$ ngăn vài dự án cá biệt kéo lệch kết quả.
 
 \hinhngang{SD09_DuDoanThanhCong.png}{Sơ đồ tuần tự dự đoán khả năng thành công}{fig:sd09}
+\clearpage
 
-\subsubsection{Phát hiện gian lận}
+Phần thứ hai học thêm ba yếu tố nội dung mà bộ dữ liệu công khai không có: có video, có từ ba ảnh, câu chuyện từ 300 từ. Phần này là hồi quy logistic có phạt ridge với offset là log-odds của mô hình gốc; mỗi yếu tố chỉ được học khi có ít nhất 20 chiến dịch đã kết thúc và ít nhất 15 chiến dịch ở mỗi nhóm, và tổng ảnh hưởng bị chặn trong khoảng $\pm 0{,}75$ log-odds. Dựa trên lớp hiệu chỉnh, dịch vụ còn gợi ý khoảng thời hạn gây quỹ ngắn nhất có khả năng đạt kém mức tốt nhất không quá hai điểm phần trăm.
+
+
+\subsubsection{Phát hiện gian lận}\label{sec:gian_lan}
+
+Điểm rủi ro được tính bằng hai tầng. Tầng \emph{luật nghiệp vụ} gồm các luật cho giao dịch (tần suất ủng hộ, tỷ lệ thanh toán thất bại, độ lệch số tiền, đổi quốc gia IP, tài khoản mới tạo) và các luật cho tính toàn vẹn cam kết (người ủng hộ trùng IP hoặc tài khoản ngân hàng với chủ dự án, nhiều người chung IP, chung thiết bị hoặc cùng dải mạng, tài khoản tạo sẵn từ lâu, cam kết dồn dập, tỷ lệ bỏ cam kết cao). Mỗi luật cho điểm trong $[0, 1]$; điểm luật $r$ là giá trị lớn nhất. Riêng việc nhiều người chung IP chỉ được tính tối đa ở mức Vừa, vì sinh viên cùng ký túc xá hay nhân viên cùng công ty cũng chung một IP. Cách chuẩn hóa địa chỉ được trình bày ở Mục~\ref{sec:thiet_ke_mang}; luồng xử lý cảnh báo ở Hình~\ref{fig:ad11}.
 
 \hinh[width=\textwidth,height=0.85\textheight,keepaspectratio]{AD11_CanhBaoRuiRo.png}{Sơ đồ hoạt động cảnh báo rủi ro}{fig:ad11}
 
-Điểm rủi ro được tính bằng hai tầng. Tầng \emph{luật nghiệp vụ} gồm các luật cho giao dịch (tần suất ủng hộ của một tài khoản trong một giờ, tỷ lệ thanh toán thất bại, thiết bị dùng chung nhiều tài khoản, độ lệch số tiền tính bằng z-score trên thang log, đổi quốc gia IP, tài khoản mới tạo, đổi hồ sơ đột ngột) và các luật cho tính toàn vẹn cam kết (người ủng hộ trùng IP hoặc trùng tài khoản ngân hàng với chủ dự án, nhiều người ủng hộ chung IP, nhiều tài khoản đăng nhập luân phiên trên cùng một thiết bị, nhiều tài khoản tạo sẵn từ lâu nhưng không hoạt động dùng chung IP, tài khoản mới chỉ ủng hộ một chiến dịch, cam kết dồn dập, tỷ lệ bỏ cam kết cao). Mỗi luật cho điểm trong $[0, 1]$; điểm luật $r$ là giá trị lớn nhất. Riêng việc nhiều người dùng chung IP chỉ được tính tối đa ở mức Vừa, vì sinh viên cùng ký túc xá hay nhân viên cùng công ty cũng chung một IP; mức Cao chỉ đạt được khi có thêm dấu hiệu khác như cùng thiết bị, tài khoản tạo sẵn hoặc trùng IP với chủ dự án. Tầng \emph{học máy} là mô hình HistGradientBoosting có giám sát, học trên giao dịch của từng khách hàng; điểm của mô hình được đổi thành phân vị so với phân phối điểm trên tập huấn luyện. Để dùng mô hình đúng như lúc huấn luyện, hệ thống không đưa số liệu gộp của cả chiến dịch vào mô hình mà chấm riêng từng cam kết (tối đa 500 cam kết gần nhất), với đặc trưng tính theo chính người ủng hộ đó: số lần họ đã ủng hộ trên nền tảng, số lần trong một giờ, số tiền lệch so với các lần ủng hộ trước của họ và tuổi tài khoản lúc cam kết. Chiến dịch càng nhiều cam kết thì cam kết đáng ngờ nhất càng dễ rơi vào nhóm rủi ro cao chỉ do ngẫu nhiên, nên điểm mô hình của chiến dịch là $m = p_{\max}^{\,n}$, trong đó $p_{\max}$ là phân vị của cam kết đáng ngờ nhất và $n$ là số cam kết đã chấm; $m$ chính là xác suất để $n$ giao dịch bình thường đều có rủi ro thấp hơn cam kết đó. Điểm cuối cùng:
+Tầng \emph{học máy} là mô hình HistGradientBoosting có giám sát; điểm của mô hình được đổi thành phân vị so với phân phối điểm trên tập huấn luyện. Mô hình chấm riêng từng cam kết (tối đa 500 cam kết gần nhất) với đặc trưng tính theo chính người ủng hộ đó. Chiến dịch càng nhiều cam kết thì cam kết đáng ngờ nhất càng dễ rơi vào nhóm rủi ro cao chỉ do ngẫu nhiên, nên điểm mô hình của chiến dịch là $m = p_{\max}^{\,n}$, trong đó $p_{\max}$ là phân vị của cam kết đáng ngờ nhất và $n$ là số cam kết đã chấm. Điểm cuối cùng được tính theo công thức:
 \begin{equation}
     \text{risk} = \max\left(0{,}75\, r + 0{,}25\, m,\; r\right)
 \end{equation}
-nghĩa là mô hình chỉ có thể nâng điểm chứ không làm giảm mức cảnh báo của một luật rõ ràng. Mức rủi ro là cao khi $\text{risk} \ge 0{,}7$, trung bình khi $\text{risk} \ge 0{,}35$. Lý do cảnh báo chỉ liệt kê các luật có điểm từ 0,3 trở lên, cộng lý do về mô hình khi $m$ thuộc nhóm 10\% rủi ro nhất; lý do này nêu tên người có cam kết đáng ngờ nhất và các đặc trưng mô hình dựa vào nhiều nhất. Mức dựa vào được đo bằng cách lần lượt coi từng đặc trưng là chưa biết rồi chấm lại, đặc trưng làm phân vị giảm nhiều nhất là đặc trưng quan trọng nhất. Mỗi lý do trên giao diện hiển thị phần điểm thực sự đóng góp vào điểm cuối, nên quản trị viên thấy ngay luật nào quyết định mức cảnh báo. Cảnh báo được lưu vào bảng \texttt{risk\_alerts} để quản trị viên xem xét; hệ thống không tự khóa tài khoản hay hủy giao dịch (Hình~\ref{fig:ad11}).
-
-Trước khi so sánh, địa chỉ mạng được chuẩn hóa theo phiên bản IP. Hai địa chỉ IPv4 giống nhau hoặc hai địa chỉ IPv6 cùng tiền tố /64 được coi là cùng một điểm truy cập; cùng dải mạng nghĩa là cùng /24 đối với IPv4 và cùng /48 đối với IPv6. Quốc gia và nhà mạng được tra từ cơ sở dữ liệu DB-IP Lite đặt sẵn trên máy chủ \citep{dbip_lite}. Trên nền đó, Bảng~\ref{tab:luat_mang} nêu ba luật nhận ra những cách che giấu mà việc so từng địa chỉ bỏ sót. Hai luật đầu cần từ năm người cam kết và chỉ tới mức trung bình.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Các luật rủi ro dựa trên phân tích địa chỉ mạng}
-    \label{tab:luat_mang}
-    \begin{tabularx}{\textwidth}{|P{3.0cm}|Y|P{2.6cm}|}
-        \hline
-        \textbf{Dấu hiệu} & \textbf{Điều kiện} & \textbf{Điểm} \\
-        \hline
-        Đổi IP trong cùng dải mạng & Từ 4 người và ít nhất 50\% số người cam kết ở cùng một dải, với từ 2 địa chỉ khác nhau & $0{,}6 \times$ tỷ lệ \\
-        \hline
-        Trung tâm dữ liệu hoặc VPN & Ít nhất 50\% số người cam kết chỉ dùng địa chỉ loại này & $0{,}6 \times$ tỷ lệ \\
-        \hline
-        Chủ dự án đổi quốc gia & Hai quốc gia khác nhau trong vòng 2 giờ, xét 30 ngày gần nhất, bỏ qua địa chỉ trung tâm dữ liệu & Số lần chia 3, tối đa 1 \\
-        \hline
-    \end{tabularx}
-\end{table}
-
-Để giảm báo nhầm, một IPv4 được coi là mạng dùng chung khi thuộc nhà mạng di động nhận ra được theo tên, hoặc khi có ít nhất năm tài khoản không liên quan, tạo từ 30 ngày trước, cũng dùng địa chỉ đó và không ít hơn số người đang bị xét. Địa chỉ dùng chung không được tính điểm, chỉ hiện làm bối cảnh. Không thể chỉ dựa vào ASN vì các nhà mạng lớn dùng chung ASN cho cáp quang và di động.
-
-Để quản trị viên không phải kết luận chỉ từ một nhãn, mỗi tài khoản nghi vấn đi kèm minh chứng: dải mạng, nhà mạng, những người cùng dùng và lần dùng gần nhất; tên ngân hàng và nguồn của số tài khoản bị trùng; các lần chủ dự án đổi quốc gia. Minh chứng chỉ nêu dải mạng và bốn số cuối của tài khoản ngân hàng.
+nghĩa là mô hình chỉ có thể nâng điểm chứ không làm giảm mức cảnh báo của một luật rõ ràng. Mức rủi ro là cao khi $\text{risk} \ge 0{,}7$, trung bình khi $\text{risk} \ge 0{,}35$. Mỗi cảnh báo liệt kê các lý do kèm phần điểm đóng góp vào điểm cuối; hệ thống không tự khóa tài khoản hay hủy giao dịch.
 
 \subsubsection{Gợi ý dự án}
 
-Hệ gợi ý chỉ xếp hạng các chiến dịch đang gây quỹ, còn hạn và không phải của chính người xem. Hành vi của người dùng (xem, tìm kiếm, theo dõi, ủng hộ với trọng số lần lượt 1, 2, 3, 5) được nhân hệ số suy giảm theo thứ tự thời gian $1/(1 + 0{,}05\,i)$ rồi cộng dồn thành vector quan tâm theo lĩnh vực, chuẩn hóa về $[0, 1]$. Điểm của mỗi ứng viên là tổng có trọng số:
+Hệ gợi ý chỉ xếp hạng các chiến dịch đang gây quỹ, còn hạn và không phải của chính người xem. Hành vi của người dùng (xem, tìm kiếm, theo dõi, ủng hộ với trọng số lần lượt 1, 2, 3, 5) được nhân hệ số suy giảm $1/(1 + 0{,}05\,i)$ theo thứ tự thời gian rồi cộng dồn thành vector quan tâm theo lĩnh vực. Mỗi ứng viên được chấm điểm bằng tổng có trọng số sau:
 \begin{equation}
     s = 0{,}20\, q_c + 0{,}15\, \hat{v} + 0{,}10\, \hat{b} + 0{,}05\, \hat{d} + 0{,}10\, \hat{p} + 0{,}35\, \text{sim}(c, H)
 \end{equation}
-trong đó $q_c$ là mức quan tâm tới lĩnh vực $c$ của ứng viên; $\hat{v}, \hat{b}, \hat{d}$ là lượt xem, số người ủng hộ, số ngày còn lại đã chuẩn hóa; $\hat{p}$ là mức hoàn thiện hồ sơ; $\text{sim}(c, H)$ bằng 1 nếu lĩnh vực đã có trong lịch sử của người dùng, ngược lại là độ tương đồng lớn nhất giữa $c$ và các lĩnh vực trong lịch sử. Ma trận tương đồng giữa các lĩnh vực được học từ hành vi quyên góp thật trên DonorsChoose. Mỗi gợi ý kèm lý do, ví dụ ``Người ủng hộ lĩnh vực Giáo dục cũng thường ủng hộ lĩnh vực Y tế''. Hành vi chỉ được ghi khi người dùng bật đồng ý cá nhân hóa; rút lại đồng ý thì lịch sử bị xóa. Khi chưa có dữ liệu hoặc AI lỗi, hệ thống trả danh sách phổ biến (Hình~\ref{fig:sd08}).
+trong đó $q_c$ là mức quan tâm tới lĩnh vực $c$ của ứng viên; $\hat{v}, \hat{b}, \hat{d}$ là lượt xem, số người ủng hộ, số ngày còn lại đã chuẩn hóa; $\hat{p}$ là mức hoàn thiện hồ sơ; $\text{sim}(c, H)$ là độ tương đồng lớn nhất giữa $c$ và các lĩnh vực trong lịch sử, học từ hành vi quyên góp thật trên DonorsChoose. Mỗi gợi ý đều kèm lý do.
 
-Luồng xử lý một yêu cầu gợi ý được trình bày ở Hình~\ref{fig:sd08}. Khi người dùng mở trang chủ hoặc trang khám phá, frontend gọi \texttt{POST /ai/recommend}; mã thông báo đăng nhập là tùy chọn nên khách chưa đăng nhập vẫn nhận được gợi ý. Dịch vụ AI của backend trước hết lấy danh sách ứng viên là các chiến dịch đang gây quỹ. Chỉ khi người dùng đã bật đồng ý cá nhân hóa, backend mới đọc thêm lịch sử hành vi và các lần ủng hộ để dựng hồ sơ sở thích; nếu không, yêu cầu gửi đi chỉ có ứng viên. Backend chuyển yêu cầu qua cổng HTTP tới dịch vụ FastAPI kèm khóa nội bộ và giới hạn thời gian chờ. Nếu dịch vụ AI trả kết quả, backend gắn thông tin chiến dịch vào từng mục đã xếp hạng cùng lý do và phiên bản mô hình. Nếu dịch vụ lỗi hoặc quá thời gian, backend tự xếp hạng theo độ phổ biến với trọng số 1,5 cho số người ủng hộ và 0,7 cho lượt xem, rồi đánh dấu nguồn kết quả là phương án dự phòng. Nhờ vậy trang chủ không bao giờ trống vì sự cố của dịch vụ AI.
+Luồng xử lý được trình bày ở Hình~\ref{fig:sd08}. Backend chỉ đọc lịch sử hành vi khi người dùng đã bật đồng ý cá nhân hóa; rút lại đồng ý thì lịch sử bị xóa. Nếu dịch vụ AI lỗi hoặc quá thời gian, backend tự xếp hạng theo độ phổ biến và đánh dấu nguồn kết quả là phương án dự phòng.
 
 \hinhngang{SD08_GoiYDuAnAI.png}{Sơ đồ tuần tự gợi ý dự án có phương án dự phòng}{fig:sd08}
 
 \subsubsection{Sàng lọc hồ sơ tự động}\label{sec:sang_loc}
 
-Khi chủ dự án gửi duyệt, backend chạy bốn bước kiểm tra bằng luật: đủ thông tin bắt buộc; giấy tờ và xác minh (email chủ dự án, giấy phép tổ chức); nội dung cấm theo từ khóa đã bỏ dấu; và chấm điểm rủi ro 0--100 dựa trên lịch sử chủ dự án (từng bị từ chối, từng có báo cáo vi phạm được xác nhận, từng có chiến dịch thành công). Hồ sơ được xếp mức thấp ($<25$), trung bình ($<55$) hoặc cao. Quản trị viên chọn một trong hai chế độ: duyệt tay tất cả (mặc định, hệ thống chỉ chấm điểm để xếp thứ tự) hoặc tự duyệt hồ sơ rủi ro thấp. Hệ thống không bao giờ tự từ chối.
+Khi chủ dự án gửi duyệt, backend chạy bốn bước kiểm tra bằng luật: đủ thông tin bắt buộc; giấy tờ và xác minh; nội dung cấm theo từ khóa; và chấm điểm rủi ro 0--100 dựa trên lịch sử chủ dự án. Hồ sơ được xếp mức thấp ($<25$), trung bình ($<55$) hoặc cao. Quản trị viên chọn duyệt tay tất cả (mặc định) hoặc tự duyệt hồ sơ rủi ro thấp. Hệ thống không bao giờ tự từ chối.
 
 \subsection{Thiết kế bảo mật}
-
-\subsubsection{Các biện pháp theo lớp}
 
 Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{tab:bao_mat}, đối chiếu với các nhóm rủi ro của OWASP Top 10 \citep{owasp_top10_2021}.
 
@@ -587,7 +539,7 @@ Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{t
     \endhead
     \hline
     \endfoot
-    Xác thực & Mật khẩu băm bcrypt, chính sách mật khẩu mạnh kiểm tra ở cả trình duyệt và máy chủ; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ thu hồi mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; mỗi tài khoản một phiên hoạt động, đăng nhập mới kết thúc phiên cũ; khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút \\
+    Xác thực & Mật khẩu băm bcrypt, chính sách mật khẩu mạnh kiểm tra ở cả trình duyệt và máy chủ; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ thu hồi mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút; mỗi tài khoản chỉ giữ một phiên, đăng nhập ở thiết bị mới sẽ kết thúc phiên cũ \\
     \hline
     Xác minh bổ sung & OTP qua email (header \texttt{X-Step-Up-Token}) trước thao tác nhạy cảm: đổi mật khẩu, khai tài khoản nhận hoàn, đổi tài khoản ngân hàng, gửi yêu cầu đổi tài khoản nhận tiền của tổ chức, xóa tài khoản; phía quản trị: duyệt đổi tài khoản nhận tiền của tổ chức, duyệt hoàn tiền, giải ngân, sao lưu, đổi vai trò và xóa người dùng \\
     \hline
@@ -595,76 +547,99 @@ Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{t
     \hline
     Dữ liệu đầu vào & DTO và \texttt{ValidationPipe}; ORM tham số hóa truy vấn chống SQL injection; HTML mô tả được làm sạch ở máy chủ; JSON-LD nhúng trang được thoát ký tự để chống XSS; kiểm tra loại tệp theo nội dung và dung lượng \\
     \hline
-    Lớp biên & Trên AWS: chỉ nhận TLS 1.2 và 1.3; tường lửa AWS WAF; giới hạn yêu cầu theo IP; bộ cân bằng tải chỉ nhận kết nối từ Cloudflare. Cả hai môi trường chỉ tin \texttt{X-Forwarded-For} từ proxy đã biết \\
-    \hline
     HTTP & \texttt{helmet}; CORS giới hạn nguồn; giới hạn tần suất bằng Redis (tự lùi về bộ nhớ trong khi Redis lỗi); xác thực bằng Bearer token nên không cần chống CSRF dựa trên cookie \\
     \hline
     Thanh toán & IPN SePay xác thực \texttt{X-Secret-Key}, đối chiếu mã chuyển khoản và số tiền; đối soát bằng API tra cứu khi lỡ IPN; idempotency key; cập nhật có điều kiện; giải ngân duy nhất; không lưu thông tin thẻ \\
     \hline
     Dữ liệu cá nhân & Không trả mật khẩu băm ra API; email và số điện thoại chỉ ở API người dùng và quản trị; tài khoản ngân hàng, địa chỉ nhận quà ở bảng riêng; hành vi chỉ ghi khi đồng ý; tệp thống kê xuất ra được ẩn danh \\
     \hline
-    Nội bộ & Mỗi dịch vụ trên AWS có Security Group riêng, Docker chia thành các vùng mạng; AI, Redis và MySQL chỉ nhận kết nối từ backend; Redis trong Docker có mật khẩu; dịch vụ AI yêu cầu header \texttt{X-AI-Key} \\
+    Mạng & TLS 1.2 trở lên; tường lửa ứng dụng và giới hạn tần suất ở lớp biên; mỗi dịch vụ một security group; AI, Redis và MySQL chỉ nhận kết nối từ backend; dịch vụ AI yêu cầu thêm header \texttt{X-AI-Key} \\
     \hline
-    Truy vết & Nhật ký kiểm toán ghi thời điểm, người thực hiện, giá trị trước và sau; mã yêu cầu \texttt{X-Request-ID} đi xuyên suốt; nhật ký tường lửa che token, khóa và tham số URL, không chứa thân yêu cầu \\
+    Truy vết & Nhật ký kiểm toán ghi thời điểm, người thực hiện, giá trị trước và sau; mã yêu cầu \texttt{X-Request-ID} đi xuyên suốt \\
     \hline
     Bí mật & Nằm trong biến môi trường; kho mã nguồn chỉ có \texttt{.env.example} với giá trị giữ chỗ \\
     \hline
 \end{longtable}
 \endgroup
 
-Cơ chế một phiên cho mỗi tài khoản được xây dựng trên mốc thu hồi. Khi đăng nhập bằng mật khẩu hoặc Google thành công, backend ghi mốc thu hồi mới cho tài khoản rồi mới ký cặp token, nên mọi access token và refresh token cấp trước đó đều bị từ chối. Thiết bị cũ nhận mã lỗi \texttt{session\_revoked} ở yêu cầu kế tiếp và hiển thị hộp thoại giải thích, thay vì đưa người dùng về trang đăng nhập mà không rõ lý do. Nhập sai mật khẩu không ảnh hưởng tới phiên đang mở, vì vậy người khác không thể lợi dụng cơ chế này để đăng xuất chủ tài khoản.
+\subsection{Thiết kế mạng và bảo mật hạ tầng}\label{sec:thiet_ke_mang}
 
-\subsubsection{Phân vùng mạng và lớp biên}
+\subsubsection{Phân vùng mạng}
 
-Hệ thống có hai môi trường: Docker Compose để phát triển, kiểm thử và AWS để chạy thật; sơ đồ triển khai ở Hình~\ref{fig:kt03} của Chương 4. Cả hai được phân vùng theo cùng một nguyên tắc: chỉ lớp biên nhận kết nối từ ngoài, và backend là thành phần duy nhất được gọi tới dịch vụ AI, Redis và MySQL. Trên AWS, mỗi dịch vụ có một Security Group riêng. Docker Compose mô phỏng cách chia này bằng các mạng biên, ứng dụng và dữ liệu, cùng một mạng quản trị chỉ mở trên chính máy chủ. Bảng~\ref{tab:ma_tran_mang} cho biết mỗi nguồn được kết nối tới đâu.
+Phần mạng được thiết kế theo nguyên tắc phòng thủ nhiều lớp ở Mục~\ref{sec:ly_thuyet_mang}: mỗi lớp giả định lớp trước nó có thể bị vượt qua. Yêu cầu từ Internet đi qua Cloudflare, tới tường lửa ứng dụng gắn trên bộ cân bằng tải, rồi mới tới frontend hoặc backend (Hình~\ref{fig:kt04}). Mỗi dịch vụ có một security group riêng với các luật ở Bảng~\ref{tab:phan_vung}; nguồn được phép là security group của dịch vụ gọi tới thay vì địa chỉ cố định.
+
+Với cách chia này, kẻ tấn công chiếm được frontend hay dịch vụ AI vẫn không mở được kết nối tới cơ sở dữ liệu. Backend là dịch vụ duy nhất gọi được mọi thành phần nên cũng là nơi tập trung các kiểm tra xác thực, phân quyền và dữ liệu đầu vào.
+
+\hinhngang{KT04_PhanVungMang.png}{Phân vùng mạng và các lớp bảo vệ trên AWS}{fig:kt04}
 
 \begin{table}[H]
     \centering
     \small
-    \caption{Ma trận truy cập giữa các thành phần}
-    \label{tab:ma_tran_mang}
-    \begin{tabularx}{\textwidth}{|P{2.5cm}|Y|Y|Y|P{2.6cm}|P{2.6cm}|}
+    \caption{Luật kết nối của từng vùng mạng}
+    \label{tab:phan_vung}
+    \begin{tabularx}{\textwidth}{|P{2.6cm}|P{1.8cm}|Y|Y|}
         \hline
-        \textbf{Nguồn} & \textbf{Frontend} & \textbf{Backend} & \textbf{AI, Redis, MySQL} & \textbf{Internet, bản Docker} & \textbf{Internet, bản AWS} \\
+        \textbf{Vùng} & \textbf{Cổng vào} & \textbf{Nguồn được phép} & \textbf{Chiều ra} \\
         \hline
-        Người dùng & Qua lớp biên & Qua lớp biên & Không & -- & -- \\
+        Cân bằng tải & 80, 443 & Các dải IP của Cloudflare & Cổng 3000, 4000 trong VPC \\
         \hline
-        Frontend & -- & Có & Không & Có & Chỉ cổng 443 \\
+        Frontend & 3000 & Bộ cân bằng tải & Backend (4000), HTTPS (443) \\
         \hline
-        Backend & Không cần & -- & Có & Có & Có \\
+        Backend & 4000 & Bộ cân bằng tải, frontend & Không giới hạn \\
         \hline
-        Dịch vụ AI & Không & Không cần & Không & Không & Chỉ cổng 443 \\
+        Dịch vụ AI & 8000 & Backend & HTTPS (443) \\
+        \hline
+        Redis & 6379 & Backend & HTTPS (443) \\
+        \hline
+        MySQL & 3306 & Backend & Không có \\
         \hline
     \end{tabularx}
 \end{table}
 
-Nhờ phân vùng, chiếm được frontend hay dịch vụ AI cũng chưa chạm được tới cơ sở dữ liệu. Trên AWS, hai dịch vụ này vẫn cần cổng 443 chiều ra để tải image và ghi nhật ký. Backend gọi được mọi dịch vụ nên là điểm cần được bảo vệ nhất, vì vậy yêu cầu từ Internet phải qua ba lớp trước khi tới backend: Cloudflare, tường lửa AWS WAF và bộ cân bằng tải.
+\subsubsection{Bảo vệ ở lớp biên}
 
-Giới hạn tần suất được đặt ở hai tầng. Tường lửa chặn lưu lượng thô khi một địa chỉ vượt 2.000 yêu cầu trong 60 giây, riêng các đường dẫn xác thực là 100; backend giới hạn chặt hơn theo từng chức năng, ví dụ năm lần đăng nhập mỗi phút. Ngưỡng của tường lửa được đặt rộng vì nhiều người có thể dùng chung một địa chỉ. Do đứng sau Cloudflare, cả hai tầng phải xác định đúng địa chỉ người dùng: tường lửa đếm theo header do Cloudflare ghi, còn backend đọc vị trí thứ hai từ phải của \texttt{X-Forwarded-For}. Cách này chỉ an toàn khi không ai đi vòng qua Cloudflare, nên bộ cân bằng tải chỉ nhận kết nối từ dải địa chỉ của Cloudflare.
+Tường lửa AWS WAF xử lý yêu cầu theo thứ tự trong Bảng~\ref{tab:waf}. Ngưỡng ở lớp này được đặt rộng vì nhiều người có thể dùng chung một địa chỉ; giới hạn chặt theo từng chức năng nằm ở backend.
 
-Tường lửa dùng ba nhóm luật của AWS cho các tấn công phổ biến, các mẫu khai thác đã biết và SQL injection, được tinh chỉnh theo đặc thù của nền tảng. Câu chuyện dự án, bài cập nhật vốn là HTML và trường mật khẩu dễ giống mẫu tấn công, nên ở các đường dẫn này luật quét XSS và SQL injection trong thân yêu cầu chỉ ghi nhận mà không chặn; nội dung đã được backend làm sạch hoặc băm. IPN của SePay và tệp tải lên không qua các nhóm luật, vì IPN được xác thực bằng khóa riêng còn tệp do backend kiểm tra.
+\begingroup
+\small
+\begin{longtable}{|P{0.9cm}|L{4.4cm}|L{6.9cm}|P{1.2cm}|}
+    \caption{Các luật của tường lửa ứng dụng web}
+    \label{tab:waf} \\
+    \hline
+    \textbf{STT} & \textbf{Luật} & \textbf{Điều kiện chặn} & \textbf{Mã} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{STT} & \textbf{Luật} & \textbf{Điều kiện chặn} & \textbf{Mã} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    1 & Giới hạn đăng nhập & Một IP gửi quá 100 yêu cầu trong 60 giây tới nhóm API xác thực & 429 \\
+    \hline
+    2 & Giới hạn chung & Một IP gửi quá 2.000 yêu cầu trong 60 giây & 429 \\
+    \hline
+    3 & Bộ luật Common & XSS, đọc tệp hệ thống, công cụ dò quét & 403 \\
+    \hline
+    4 & Bộ luật Known Bad Inputs & Log4Shell và các mẫu khai thác đã biết & 403 \\
+    \hline
+    5 & Bộ luật SQLi & Chèn mã SQL trong đường dẫn, tham số & 403 \\
+    \hline
+    6 & Chèn mã trong thân yêu cầu & XSS, SQLi trong phần thân, trừ các trường cho phép nhập tự do & 403 \\
+\end{longtable}
+\endgroup
 
-\subsubsection{Giám sát vận hành}
+Ba điểm được tinh chỉnh cho phù hợp với nghiệp vụ. Thứ nhất, sau Cloudflare mọi kết nối đều mang địa chỉ của Cloudflare, nên tường lửa đếm theo header \texttt{CF-Connecting-IP}; header này đáng tin vì security group chỉ cho Cloudflare kết nối vào. Thứ hai, câu chuyện dự án chứa HTML và mật khẩu chứa ký tự bất kỳ, nên hai loại nội dung này được miễn luật quét thân nhưng vẫn chịu các luật còn lại. Thứ ba, thông báo thanh toán của SePay và tệp tải lên không đi qua các bộ luật quét nội dung vì đã có bước kiểm tra riêng ở backend.
 
-Trên AWS, một bảng điều khiển CloudWatch tổng hợp số yêu cầu, tỷ lệ lỗi và thời gian phản hồi ở bộ cân bằng tải, số yêu cầu bị tường lửa chặn theo từng luật, mức dùng CPU của các dịch vụ và tình trạng của MySQL. Bảy cảnh báo bao quát các tình huống: bộ cân bằng tải không chuyển được yêu cầu, backend trả nhiều lỗi, API chậm, có task backend hoặc frontend không khỏe, CPU của MySQL cao và tường lửa chặn nhiều. Cảnh báo được gửi qua email khi quản trị viên khai báo địa chỉ nhận.
+\subsubsection{Phân tích địa chỉ IP để phát hiện tài khoản ảo}
+
+Để phát hiện một người lập nhiều tài khoản cam kết vào cùng chiến dịch, hệ thống so sánh địa chỉ IP của những người cam kết sau khi chuẩn hóa: IPv6 được rút về tiền tố /64, tương ứng một mạng LAN, còn dải mạng lân cận là /24 với IPv4 và /48 với IPv6. Trên dữ liệu này, ba luật được bổ sung vào bộ luật ở Mục~\ref{sec:gian_lan}: luật cùng dải mạng khi ít nhất bốn người, chiếm từ một nửa số người cam kết, dùng các địa chỉ khác nhau trong cùng một dải; luật trung tâm dữ liệu khi từ một nửa số người cam kết chỉ truy cập từ máy chủ thuê hoặc VPN; và luật đổi quốc gia khi chủ dự án đổi quốc gia truy cập trong vòng hai giờ. Hai luật đầu chỉ được tính tối đa 0,6, tức không vượt quá mức Vừa.
+
+Rủi ro lớn nhất của nhóm luật này là báo nhầm những người vô can dùng chung mạng. Một địa chỉ IPv4 vì vậy bị loại khỏi các luật chung IP khi thuộc nhà mạng di động hoặc khi có ít nhất năm tài khoản ngoài cuộc, tạo từ trước đó 30 ngày, cũng từng dùng địa chỉ đó. Quốc gia và số hiệu hệ tự trị được tra trong cơ sở dữ liệu DB-IP Lite \citep{dbip_lite} đặt sẵn trong image của backend, nên địa chỉ IP của người dùng không bị gửi cho bên thứ ba. Mỗi tài khoản nghi vấn đều kèm minh chứng như dải mạng, nhà mạng và những người cùng dùng.
 
 \subsection{Thiết kế giao diện}
 
-Giao diện được thiết kế theo hướng tối giản, tập trung vào thao tác ủng hộ và thông tin minh bạch, tham khảo bố cục của các nền tảng gây quỹ phổ biến. Frontend có 30 trang, mọi chuỗi giao diện có bản tiếng Việt và tiếng Anh, chia thành bốn nhóm:
+Giao diện được thiết kế theo hướng tối giản, tập trung vào thao tác ủng hộ và thông tin minh bạch. Frontend có 30 trang với bản tiếng Việt và tiếng Anh, chia thành bốn nhóm: trang công khai (khám phá, tìm kiếm, chi tiết dự án, hồ sơ người tạo, tổ chức), trang tài khoản, trang dành cho người dùng đã đăng nhập (ủng hộ, biên nhận, tạo chiến dịch, quản lý tổ chức) và trang quản trị gồm 11 mục.
 
-\begin{itemize}
-    \item \textbf{Trang công khai:} trang chủ, khám phá theo lĩnh vực (\path{/du-an}), tìm kiếm (\path{/tim-kiem}), chi tiết dự án (\path{/du-an/[slug]}), hồ sơ người tạo (\path{/nguoi-tao/[id]}), danh bạ và trang tổ chức, bắt đầu gây quỹ, gây quỹ cho tổ chức, liên hệ, chính sách bảo mật, nguồn ảnh.
-    \item \textbf{Trang tài khoản:} đăng nhập, đăng ký, quên và đặt lại mật khẩu, xác minh email, cài đặt tài khoản và thông báo.
-    \item \textbf{Trang người dùng đã đăng nhập:} ủng hộ (\texttt{/du-an/[slug]/ung-ho}), biên nhận, trang của tôi (\texttt{/dashboard}), tạo chiến dịch (\texttt{/tao-chien-dich}), gợi ý cho bạn, đăng ký và quản lý tổ chức.
-    \item \textbf{Trang quản trị:} \texttt{/admin} với 11 mục, một số mục gộp nhiều tab cho gọn.
-\end{itemize}
+Wireframe các trang chính được đặt ở Phụ lục, từ Hình~\ref{fig:w01} đến Hình~\ref{fig:w07}; giao diện đã hiện thực được trình bày ở Chương~\ref{sec:chuong4}.
 
-Wireframe của các trang chính được trình bày từ Hình~\ref{fig:w01} đến Hình~\ref{fig:w07}.
-
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P1.png}{Wireframe trang chủ, phần 1}{fig:w01}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P2.png}{Wireframe trang chủ, phần 2}{fig:w01b}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W02_DanhSachDuAn.png}{Wireframe trang danh sách dự án}{fig:w02}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P1.png}{Wireframe trang chi tiết dự án, phần 1}{fig:w03}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P2.png}{Wireframe trang chi tiết dự án, phần 2}{fig:w03b}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W04_DangNhap.png}{Wireframe trang đăng nhập}{fig:w04}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W07_TaoChienDich.png}{Wireframe trang tạo chiến dịch}{fig:w07}

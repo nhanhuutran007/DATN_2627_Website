@@ -157,7 +157,10 @@ def cd02_groups():
 def heading(text, w):
     img = Image.new("RGB", (w, HEAD_H), "white")
     d = ImageDraw.Draw(img)
-    d.text((4, 10), text, font=FONT, fill=(20, 20, 20))
+    font = FONT  # tiêu đề dài hơn cột thì giảm cỡ chữ cho vừa, không để bị cắt
+    while d.textlength(text, font=font) > w - 8 and font.size > 16:
+        font = font.font_variant(size=font.size - 1)
+    d.text((4, 10 + (FONT.size - font.size) // 2), text, font=font, fill=(20, 20, 20))
     d.line((0, HEAD_H - 6, w, HEAD_H - 6), fill=(150, 150, 150), width=2)
     return img
 

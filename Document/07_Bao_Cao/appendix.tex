@@ -6,7 +6,7 @@
 \setcounter{figure}{0}\renewcommand{\thefigure}{A.\arabic{figure}}
 \setcounter{lstlisting}{0}\renewcommand{\thelstlisting}{A.\arabic{lstlisting}}
 
-Phụ lục bổ sung các nội dung không đưa vào phần chính của báo cáo: trích đoạn mã nguồn tiêu biểu (A.1--A.3), danh sách API chính (A.4), hướng dẫn cài đặt và chạy hệ thống (A.5), danh mục dữ liệu huấn luyện (A.6) và danh mục tài liệu, mã nguồn nộp kèm (A.7).
+Phụ lục bổ sung các nội dung không đưa vào phần chính của báo cáo: trích đoạn mã nguồn tiêu biểu (A.1--A.3), danh sách API chính (A.4), hướng dẫn cài đặt và chạy hệ thống (A.5), danh mục dữ liệu huấn luyện (A.6), danh mục tài liệu, mã nguồn nộp kèm (A.7), sơ đồ chi tiết và wireframe (A.8).
 
 \subsection*{A.1 Xử lý thông báo thanh toán IPN của SePay}
 
@@ -260,6 +260,36 @@ Bảng~\ref{tab:nguon_du_lieu} liệt kê các bộ dữ liệu công khai, các
 \begin{itemize}
     \item \path{frontend/}, \path{backend/}, \path{ai-service/}, \path{infra/}: mã nguồn và hạ tầng.
     \item \path{docs/}: tài liệu kỹ thuật (OpenAPI, cơ sở dữ liệu, kiến trúc, kiểm thử).
-    \item \path{Document/00}--\path{06}: đề cương; tài liệu phân tích (SRS, use case, cơ chế AI); thiết kế (ERD, kiến trúc, wireframe); sơ đồ UML; hướng dẫn sử dụng; bộ 204 test case \path{TESTCASE_GOPMAM.xlsx}; kịch bản thuyết trình.
+    \item \path{Document/00}--\path{06}: đề cương; tài liệu phân tích (đặc tả yêu cầu, use case, cơ chế AI); thiết kế (ERD, kiến trúc, wireframe); sơ đồ UML; hướng dẫn sử dụng; bộ 204 test case \path{TESTCASE_GOPMAM.xlsx}; kịch bản thuyết trình.
     \item \path{ai-service/data/datasets/}: bộ dữ liệu gốc kèm nguồn và giấy phép (nộp riêng do dung lượng lớn).
 \end{itemize}
+
+\subsection*{A.8 Sơ đồ chi tiết và wireframe}
+
+Các hình trong mục này bổ sung cho Chương~\ref{sec:chuong3}. Hình~\ref{fig:erd_ct1} đến Hình~\ref{fig:erd_ct6} phóng to sơ đồ ERD ở Hình~\ref{fig:erd}, mỗi hình gồm một nhóm bảng với đầy đủ cột, kiểu dữ liệu và khóa. Hình~\ref{fig:cd01_ct1} đến Hình~\ref{fig:cd01_ct5} phóng to sơ đồ lớp thực thể ở Hình~\ref{fig:cd01}. Hình~\ref{fig:cd02_ct1} đến Hình~\ref{fig:cd02_ct6} phóng to sơ đồ lớp dịch vụ ở Hình~\ref{fig:cd02}, kèm các phương thức chính của từng lớp. Hình~\ref{fig:w01} đến Hình~\ref{fig:w07} là wireframe các trang chính, bản phác bố cục làm cơ sở cho giao diện đã hiện thực.
+
+\hinhtrang{ERD_ChiTiet_1.png}{Chi tiết ERD – nhóm định danh và bảo mật}{fig:erd_ct1}
+\hinhtrang{ERD_ChiTiet_2.png}{Chi tiết ERD – nhóm tổ chức thụ hưởng và chiến dịch}{fig:erd_ct2}
+\hinhtrang{ERD_ChiTiet_3.png}{Chi tiết ERD – nhóm chiến dịch}{fig:erd_ct3}
+\hinhtrang{ERD_ChiTiet_4.png}{Chi tiết ERD – nhóm chiến dịch và tài chính}{fig:erd_ct4}
+\hinhtrang{ERD_ChiTiet_5.png}{Chi tiết ERD – nhóm tài chính và cộng đồng}{fig:erd_ct5}
+\hinhtrang{ERD_ChiTiet_6.png}{Chi tiết ERD – nhóm vận hành, AI và hệ thống}{fig:erd_ct6}
+\hinhtrang{CD01_ChiTiet_1.png}{Chi tiết lớp thực thể – tài khoản và bảo mật}{fig:cd01_ct1}
+\hinhtrang{CD01_ChiTiet_2.png}{Chi tiết lớp thực thể – tổ chức, lĩnh vực và hồ sơ chiến dịch}{fig:cd01_ct2}
+\hinhtrang{CD01_ChiTiet_3.png}{Chi tiết lớp thực thể – chiến dịch, mức quà và tiến độ}{fig:cd01_ct3}
+\hinhtrang{CD01_ChiTiet_4.png}{Chi tiết lớp thực thể – tiến độ, tài chính và cộng đồng}{fig:cd01_ct4}
+\hinhtrang{CD01_ChiTiet_5.png}{Chi tiết lớp thực thể – cộng đồng, vận hành và hệ thống}{fig:cd01_ct5}
+\hinhtrang{CD02_ChiTiet_1.png}{Chi tiết lớp dịch vụ – tài khoản, bảo mật và chiến dịch}{fig:cd02_ct1}
+\hinhtrang{CD02_ChiTiet_2.png}{Chi tiết lớp dịch vụ – chiến dịch, tiến độ và cộng đồng}{fig:cd02_ct2}
+\hinhtrang{CD02_ChiTiet_3.png}{Chi tiết lớp dịch vụ – tiến độ, cộng đồng và tài chính}{fig:cd02_ct3}
+\hinhtrang{CD02_ChiTiet_4.png}{Chi tiết lớp dịch vụ – tài chính, tổ chức và quản trị}{fig:cd02_ct4}
+\hinhtrang{CD02_ChiTiet_5.png}{Chi tiết lớp dịch vụ – tổ chức, quản trị và nền tảng}{fig:cd02_ct5}
+\hinhtrang{CD02_ChiTiet_6.png}{Chi tiết lớp dịch vụ – nền tảng và cổng tích hợp}{fig:cd02_ct6}
+\clearpage
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P1.png}{Wireframe trang chủ, phần 1}{fig:w01}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P2.png}{Wireframe trang chủ, phần 2}{fig:w01b}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W02_DanhSachDuAn.png}{Wireframe trang danh sách dự án}{fig:w02}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P1.png}{Wireframe trang chi tiết dự án, phần 1}{fig:w03}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P2.png}{Wireframe trang chi tiết dự án, phần 2}{fig:w03b}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W04_DangNhap.png}{Wireframe trang đăng nhập}{fig:w04}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W07_TaoChienDich.png}{Wireframe trang tạo chiến dịch}{fig:w07}

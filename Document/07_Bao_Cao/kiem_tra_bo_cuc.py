@@ -6,7 +6,11 @@ Phát hiện:
   - khoảng trắng lớn giữa trang;
   - dòng cuối đoạn chỉ 1–2 chữ;
   - chú thích hình/bảng dài hơn 1 dòng hoặc có ngoặc;
-  - tham chiếu "??".
+  - tham chiếu "??";
+  - mục lục, danh mục hình, danh mục bảng có mục bị xuống hàng;
+  - danh mục viết tắt, tài liệu tham khảo dài quá 2 trang;
+  - chữ, hình, bảng lấn xuống lề dưới 3 cm;
+  - tổng số trang không tính phụ lục vượt giới hạn.
 
 Chạy:  python kiem_tra_bo_cuc.py [main.pdf]
 """
@@ -21,6 +25,11 @@ import fitz  # PyMuPDF
 PDF = sys.argv[1] if len(sys.argv) > 1 else "main.pdf"
 BODY_SIZE = 13.0
 HEADING_RE = re.compile(r"^(\d+\.\d+(\.\d+)*\.?|CHƯƠNG \d+\.)\s+\S")
+MAX_PAGES = 150  # báo cáo phải DƯỚI số này, không tính phụ lục
+BOTTOM_MARGIN = 85.04  # lề dưới 3 cm, tính bằng pt
+BOTTOM_SLACK = 7  # phần chân chữ và công thức nằm dưới đường cơ sở của dòng cuối
+LISTS = ("MỤC LỤC", "DANH MỤC HÌNH VẼ", "DANH MỤC BẢNG BIỂU")
+PARTS = LISTS + ("DANH MỤC CÁC CHỮ VIẾT TẮT", "TÀI LIỆU THAM KHẢO", "PHỤ LỤC")
 CAPTION_RE = re.compile(r"^(Hình|Bảng) [A-Z0-9]+\.\d+:")
 
 
@@ -56,9 +65,63 @@ def content_bottom(page: fitz.Page, lines: list[dict]) -> float:
     return max(bottoms) if bottoms else 0.0
 
 
+def squash(text: str) -> str:
+    """Bỏ khoảng trắng: chữ có dấu trích từ PDF hay bị dính hoặc tách khoảng."""
+    return re.sub(r"\s+", "", text)
+
+
+def rows_of(lines: list[dict]) -> list[str]:
+    """Gộp các mảnh chữ cùng một hàng thành một chuỗi."""
+    rows: list[list[dict]] = []
+    for line in sorted(lines, key=lambda l: l["y1"]):
+        if rows and abs(rows[-1][0]["y1"] - line["y1"]) < 5:
+            rows[-1].append(line)
+        else:
+            rows.append([line])
+    return [" ".join(l["text"] for l in sorted(r, key=lambda l: l["x0"])) for r in rows]
+
+
+def check_parts(doc: fitz.Document) -> list[tuple[int, str, str]]:
+    """Kiểm tra mục lục, danh mục, TLTK, lề dưới và tổng số trang."""
+    issues = []
+    part = None
+    pages: dict[str, list[int]] = {}
+    for i, page in enumerate(doc):
+        label = page.get_label() or str(i + 1)
+        lines = page_lines(page)
+        title = next((l["text"] for l in lines[:2] if l["size"] > 15.5 and l["bold"]), "")
+        title = next((p for p in PARTS if squash(p) == squash(title)), title)
+        if title in PARTS:
+            part = title
+        elif title and part != "PHỤ LỤC":
+            part = None
+        if part:
+            pages.setdefault(part, []).append(i)
+        if part in LISTS:
+            for row in rows_of([l for l in lines if l["size"] < 15.5]):
+                if not re.search(r"(\d+|[ivxl]+)$", row):
+                    issues.append((i, label, f"{part}: mục bị xuống hàng: “{row[:75]}”"))
+        limit = page.rect.height - BOTTOM_MARGIN + BOTTOM_SLACK
+        bottom = content_bottom(page, lines)
+        if i > 1 and bottom > limit:  # bỏ qua hai trang bìa có khung
+            issues.append((i, label, f"nội dung lấn lề dưới {(bottom - limit + BOTTOM_SLACK) / 28.35:.1f} cm"))
+    for name in ("DANH MỤC CÁC CHỮ VIẾT TẮT", "TÀI LIỆU THAM KHẢO"):
+        found = pages.get(name, [])
+        if not found:
+            issues.append((0, "-", f"không tìm thấy phần {name}"))
+        elif len(found) > 2:
+            issues.append((found[0], doc[found[0]].get_label(), f"{name} dài {len(found)} trang (tối đa 2)"))
+    total = len(doc) - len(pages.get("PHỤ LỤC", []))
+    print(f"Tổng {len(doc)} trang, không tính phụ lục: {total} trang")
+    if total >= MAX_PAGES:
+        issues.append((0, "-", f"{total} trang không tính phụ lục (phải dưới {MAX_PAGES})"))
+    return issues
+
+
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # in được tiếng Việt trên cửa sổ lệnh Windows
     doc = fitz.open(PDF)
-    issues: list[tuple[int, str, str]] = []
+    issues: list[tuple[int, str, str]] = check_parts(doc)
     first_body = None
     for i, page in enumerate(doc):
         if page.get_label() == "1" or (first_body is None and "CHƯƠNG 1." in page.get_text()[:200]):

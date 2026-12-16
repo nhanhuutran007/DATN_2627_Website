@@ -1,11 +1,21 @@
 # BỘ QUY TẮC LÀM BÁO CÁO CUỐI KỲ (DỰ ÁN / KHÓA LUẬN – KHOA CNTT)
 
 > Tổng hợp từ các lần chỉnh sửa báo cáo "Xây dựng Campus Network sử dụng SDN và SD-WAN" (08/11 – 03/12/2026)
-> và báo cáo đồ án tốt nghiệp Góp Mầm (03/12 – 13/12/2026), gồm góp ý của GVHD, yêu cầu của đề cương,
+> và báo cáo đồ án tốt nghiệp Góp Mầm (03/12 – 16/12/2026), gồm góp ý của GVHD, yêu cầu của đề cương,
 > yêu cầu của người làm báo cáo và các lỗi đã gặp. Dùng được cho mọi đề tài.
-> Cách dùng: đọc Phần 1–11 khi viết, chạy **Phần 12 (công cụ kiểm tra)** và **Phần 13 (checklist)** trước mỗi lần xuất PDF/nộp.
+> Cách dùng: đọc Phần 0–11 khi viết, chạy **Phần 12 (công cụ kiểm tra)** và **Phần 13 (checklist)** trước mỗi lần xuất PDF/nộp.
 
 ---
+
+## 0. ĐIỀU QUAN TRỌNG NHẤT: ĐÃ DÙNG QUY TẮC THÌ PHẢI THỎA QUY TẮC
+
+Mỗi khi người làm báo cáo yêu cầu **tham chiếu hoặc sử dụng bộ quy tắc này để chỉnh báo cáo**, người thực hiện (kể cả công cụ AI) phải:
+
+1. Đọc lại toàn bộ file này trước khi sửa, không làm theo trí nhớ.
+2. Thực hiện **đúng mọi quy tắc** có liên quan, không tự bỏ qua hay nới lỏng.
+3. Sau khi sửa, build lại rồi kiểm tra cả báo cáo bằng Phần 12 và Phần 13, không chỉ kiểm tra chỗ vừa sửa.
+4. **Còn vi phạm thì phải sửa tiếp và kiểm tra lại**, lặp tới khi thỏa mọi tiêu chí; không bàn giao bản còn lỗi như thể đã xong.
+5. Quy tắc nào không thể thỏa (hai quy tắc mâu thuẫn, thiếu số liệu, cần người làm quyết định) thì báo rõ quy tắc, vị trí và lý do, không im lặng bỏ qua.
 
 ## 1. Bám đề cương trước khi viết
 
@@ -36,7 +46,9 @@ Nội dung chính – hai cách chia thường dùng:
 | 4 | Kiểm thử – đánh giá – kết luận | Triển khai, kết quả, đánh giá (chức năng, mô hình AI, triển khai), bảng đáp ứng mục tiêu |
 | 5 | — | Kết luận: kết quả đạt được, hạn chế, hướng phát triển, kết luận chung |
 
+- **Báo cáo Góp Mầm phải dưới 150 trang, không tính phụ lục** (theo quy định của khoa, phụ lục không tính vào tổng số trang; bìa, mục lục, nội dung, tài liệu tham khảo vẫn tính). Vượt thì chuyển hình/bảng ít quan trọng sang phụ lục trước, sau đó gộp sơ đồ chi tiết và rút gọn đoạn trùng ý; không thu nhỏ chữ hay lề.
 - **Giới hạn số trang**: hỏi rõ tính theo toàn bộ hay chỉ nội dung chính (ví dụ Ch1–Ch4 ≤ 70 trang). Báo cáo quá dày bị đánh giá kém → chuyển cấu hình dài, log, hình minh chứng phụ sang **Phụ lục**.
+- **Hình/bảng không cần thiết hoặc không quan trọng thì đặt vào Phụ lục**: sơ đồ chi tiết đã có hình tổng quan, ảnh giao diện phụ, bảng liệt kê dài, số liệu trung gian. Giữ ở nội dung chính những hình/bảng mà thiếu thì người đọc không hiểu được thiết kế hoặc không có căn cứ cho kết quả. Khi chuyển: đánh số lại A.1, A.2…, sửa câu dẫn ở nội dung chính thành "xem Hình A.1 ở Phụ lục", và giữ lại ý chính của hình/bảng trong đoạn văn.
 - Phụ lục đánh số A.1, A.2… (trích đoạn mã tiêu biểu, danh sách API, hướng dẫn cài đặt, danh mục dữ liệu, danh mục tài liệu nộp kèm). Bảng/hình/khối lệnh trong phụ lục đánh số A.1, A.2…
 
 ## 3. Định dạng trang (theo template khoa CNTT)
@@ -49,7 +61,9 @@ Nội dung chính – hai cách chia thường dùng:
 | Tiêu đề chương | "CHƯƠNG N. TÊN CHƯƠNG", 16 pt, đậm, **căn giữa**, mỗi chương sang trang mới |
 | Cấp 2 / 3 / 4 | 14 pt đậm / 14 pt đậm nghiêng / 14 pt thường; cách trước-sau 6 pt |
 | Tiêu đề trang mở đầu, danh mục, TLTK, phụ lục | 16 pt, đậm, căn giữa, không đánh số |
-| Mục lục | Cấp 1 đậm "CHƯƠNG N.", cấp 2 thường, cấp 3 nghiêng; có dấu chấm dẫn tới số trang |
+| Mục lục | Cấp 1 đậm "CHƯƠNG N.", cấp 2 thường, cấp 3 nghiêng; có dấu chấm dẫn tới số trang; mỗi mục nằm trên **1 dòng** |
+| Danh mục hình, danh mục bảng | Mỗi mục (số hiệu, tên, dấu chấm dẫn, số trang) nằm trên **1 dòng** |
+| Giới hạn dưới của nội dung | Mọi nội dung, kể cả hình và bảng, kết thúc **trên lề dưới 3 cm**; không lấn xuống gần chân trang |
 | Chữ trong bảng | 12 pt, giãn dòng ~1,15 (thân bài vẫn 1,5) |
 | Khối lệnh/cấu hình | Font mono nhỏ, giãn dòng đơn, có khung, đánh số dòng; khối dài chia **2 cột** hoặc đưa vào phụ lục |
 
@@ -60,9 +74,10 @@ Nội dung chính – hai cách chia thường dùng:
 - **Chú thích bảng đặt TRÊN bảng, chú thích hình đặt DƯỚI hình.**
 - **Tên hình/bảng tối đa 1 dòng**, không có phần trong ngoặc, không ngày tháng, không ghi chú đơn vị → thông tin phụ chuyển vào đoạn văn dẫn hoặc dòng ghi chú nhỏ dưới hình. Sơ đồ tách nhiều phần ghi "…, phần 1", "…, phần 2" (không dùng ngoặc).
 - Mọi hình/bảng đều phải được **nhắc tới trong đoạn văn** ("như Hình 3.2…").
+- **Mỗi mục trong mục lục, danh mục hình, danh mục bảng phải nằm trên cùng một hàng.** Tên vừa 1 dòng ở chỗ chú thích vẫn có thể xuống dòng trong danh mục, vì danh mục còn chứa số hiệu, dấu chấm dẫn và số trang. Lỗi đã gặp: Bảng 4.9 "Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án trên tập kiểm tra" bị rớt chữ "tra" xuống hàng hai. Cách sửa: **rút ngắn chính tên mục/hình/bảng**, đưa phần chi tiết vào đoạn văn dẫn; không thu nhỏ chữ danh mục.
 
 **Vị trí – ưu tiên số một**
-- **Hình/bảng phải nằm trong đúng mục của nó**: xuất hiện *sau* tiêu đề mục chứa nó và *trước* tiêu đề mục kế tiếp. Mục chứa hình/bảng phải trùng với mục có câu dẫn đầu tiên tới nó. Không được đẩy hình/bảng sang mục trước hay mục sau chỉ để lấp trang.
+- **Hình/bảng phải nằm trong đúng mục của nó**: xuất hiện *sau* tiêu đề mục chứa nó và *trước* tiêu đề mục kế tiếp. Mục chứa hình/bảng phải trùng với mục có câu dẫn đầu tiên tới nó. (Ngoại lệ: hình/bảng đã chuyển sang Phụ lục.) Không được đẩy hình/bảng sang mục trước hay mục sau chỉ để lấp trang.
 - Dùng `\FloatBarrier` trước mỗi tiêu đề mục (gói `placeins`) để hình không trôi qua mục khác.
 - Muốn lấp trang thì chỉ **dời hình trong phạm vi mục** (lên trước đoạn văn cuối của chính mục đó), hoặc đổi bảng lớn thành `longtable` (xem Phần 8).
 - **Hình/bảng không được chen vào giữa một đoạn văn** (đoạn đang đọc bị cắt ngang, bảng hiện ở đầu trang sau rồi đoạn mới chạy tiếp). Vì vậy bảng (`table`) và hình thường (`\hinh`, `\hinhchup`) đặt `[H]`: đứng đúng chỗ viết trong nguồn, giữa hai đoạn. Bảng dài không vừa chỗ còn lại thì dùng `longtable` (tự ngắt trang, không để khoảng trống).
@@ -128,7 +143,7 @@ Nội dung chính – hai cách chia thường dùng:
 1. Chỉ liệt kê tài liệu **có được trích dẫn** trong bài; chuẩn trích dẫn thống nhất (ví dụ APA).
 2. Nguồn ưu tiên: RFC, chuẩn kỹ thuật, bài báo khoa học, văn bản pháp luật, tài liệu chính hãng; hạn chế blog.
 3. **Trích dẫn nguyên văn** phải kiểm chứng đúng câu, đúng vị trí (ví dụ "RFC 5798 §1.2", "OpenFlow 1.3.4 tr. 8").
-4. TLTK chia nhóm **Tiếng Việt / Tiếng Anh**, gọn trong 1–2 trang (chữ 11 pt, giãn dòng đơn, không cách giữa các mục); tràn 1–2 mục sang trang thứ ba thì giảm nhẹ khoảng cách dòng, không bỏ tài liệu.
+4. TLTK chia nhóm **Tiếng Việt / Tiếng Anh**, **tối đa 2 trang** (chữ 11 pt, giãn dòng đơn, không cách giữa các mục). Tràn sang trang thứ ba thì giảm nhẹ khoảng cách dòng trước; vẫn tràn thì bỏ nguồn ít quan trọng hoặc trùng ý, đồng thời sửa câu trích dẫn tương ứng trong bài.
 5. Không cố tình chỉnh để thay đổi tỷ lệ trùng lặp (similarity); viết bằng lời của mình và trích nguồn đúng là đủ.
 
 ## 8. Bố cục trang – lỗi hay bị bắt
@@ -144,6 +159,10 @@ Nội dung chính – hai cách chia thường dùng:
 4. Trang cuối chương/cuối tóm tắt thưa ⇒ bổ sung đoạn đúc kết có giá trị, hoặc rút gọn để nội dung dồn lên trang trước.
 - Mỗi lần sửa có thể đẩy trang khác thành trang thưa → **build lại và chạy lại công cụ sau mỗi đợt sửa**, lặp tới khi sạch.
 
+**Nội dung chạm chân trang**
+- Nội dung **không được kéo dài xuống gần chân trang**: chữ, hình, bảng đều phải dừng trên lề dưới 3 cm (trang A4 cao 842 pt thì mép dưới nội dung không quá khoảng 757 pt).
+- Lỗi đã gặp: Bảng 3.3 "Các bước chuyển trạng thái chiến dịch" đặt nguyên khối trên một trang, kéo tới khoảng 824 pt, gần sát mép giấy. Cách sửa: đổi sang `longtable` để bảng tự ngắt trang và lặp dòng tiêu đề, nới cột chữ dài để bớt số dòng, hoặc rút gọn chữ trong ô. Hình quá cao thì giảm chiều cao nhưng chữ vẫn phải đọc được.
+
 **Các lỗi khác**
 - Không có tiêu đề mục **mồ côi** ở cuối trang; không chú thích bị tách khỏi hình/bảng.
 - Không có **dòng cuối đoạn chỉ 1–2 chữ** → bớt/thêm vài chữ trong đoạn (bỏ cụm thừa như "từ trước", gộp vế câu). Số phương trình "(2.3)" hay ký hiệu toán bị công cụ báo là báo nhầm.
@@ -153,8 +172,9 @@ Nội dung chính – hai cách chia thường dùng:
 ## 9. Danh mục chữ viết tắt
 
 - Bảng 2 cột **không kẻ khung, không dòng tiêu đề**, chữ 13 pt, sắp **theo thứ tự chữ cái**, mỗi mục 1 dòng.
+- **Tối đa 2 trang.** Vượt thì bỏ từ viết tắt không dùng hoặc chỉ xuất hiện một lần (viết đầy đủ ngay trong bài), rút ngắn phần nghĩa để mỗi mục còn 1 dòng, rồi mới giảm khoảng cách giữa các dòng.
 - Cột 2: tên đầy đủ tiếng Anh + **nghĩa tiếng Việt trong ngoặc**, ví dụ: `DHCP — Dynamic Host Configuration Protocol (cấp địa chỉ IP động)`.
-- Phải **đủ mọi từ viết tắt xuất hiện trong báo cáo** (rà toàn văn trước khi nộp) và không có mục thừa không dùng.
+- Phải **đủ mọi từ viết tắt còn dùng trong báo cáo** (rà toàn văn trước khi nộp) và không có mục thừa không dùng.
 - Lần đầu dùng một từ viết tắt trong thân bài: viết đầy đủ rồi mới viết tắt.
 
 ## 10. Thư mục nộp
@@ -182,7 +202,7 @@ Nội dung chính – hai cách chia thường dùng:
 
 | Lệnh | Kiểm tra |
 |---|---|
-| `python kiem_tra_bo_cuc.py main.pdf` | Trang lấp dưới 50%, tiêu đề mồ côi, khoảng trắng lớn giữa trang, dòng cuối đoạn 1–2 chữ, chú thích dài hơn 1 dòng hoặc có ngoặc, "??" |
+| `python kiem_tra_bo_cuc.py main.pdf` | Trang lấp dưới 50%, tiêu đề mồ côi, khoảng trắng lớn giữa trang, dòng cuối đoạn 1–2 chữ, chú thích dài hơn 1 dòng hoặc có ngoặc, "??"; mục lục và danh mục có mục bị xuống hàng, danh mục viết tắt hoặc TLTK quá 2 trang, nội dung lấn lề dưới, tổng số trang không tính phụ lục |
 | `python kiem_tra_vi_tri_hinh.py <thư mục build>` | Mỗi hình/bảng nằm dưới đúng tiêu đề mục trong PDF so với mục chứa nó trong nguồn, và so với mục có lời dẫn đầu tiên |
 | `python kiem_tra_chen_doan.py main.pdf` | Hình/bảng chen vào giữa một đoạn văn (phải không còn dòng nào) |
 | `python dong_co_tac_nhan.py <thư mục to> TÊN:doc\|ngang … --co 13.2 --ti-le ti_le.json` | Đặt cỡ tên tác nhân/thành phần đồng đều giữa các sơ đồ (sau `phong_to_so_do.py`); `--xem` chỉ in cỡ hiện tại |
@@ -191,6 +211,8 @@ Nội dung chính – hai cách chia thường dùng:
 | Xem ảnh thu nhỏ các trang (PyMuPDF) | Khoảng trắng bất thường, ảnh mờ, sơ đồ khó đọc, trang tóm tắt/TLTK/phụ bìa đúng số trang |
 
 ## 13. CHECKLIST TRƯỚC KHI NỘP
+
+- [ ] Đã làm đúng Phần 0: mọi vi phạm đã sửa và kiểm tra lại; điểm chưa thỏa được đã báo rõ
 
 **Nội dung**
 - [ ] Tên đề tài khớp đề cương ở bìa, phụ bìa, tóm tắt, abstract, slide, poster
@@ -210,6 +232,7 @@ Nội dung chính – hai cách chia thường dùng:
 - [ ] Tên tác nhân cùng cỡ ở mọi sơ đồ; thư mục `image/` không còn ảnh cũ không dùng
 - [ ] Caption 1 dòng, không ngoặc; bảng caption trên, hình caption dưới
 - [ ] Mọi hình/bảng được nhắc trong văn bản
+- [ ] Hình/bảng không quan trọng đã chuyển sang Phụ lục, câu dẫn và số hiệu đã sửa theo
 - [ ] ERD, sơ đồ lớp, UML, kiến trúc, wireframe khớp hệ thống hiện tại và đọc được khi in
 - [ ] Ảnh chụp là giao diện hiện tại, đã crop, nền sáng, không lộ thông tin nhạy cảm
 - [ ] Bảng cân cột, giá trị ngắn 1 dòng, không so le; bảng lớn dùng longtable
@@ -219,11 +242,13 @@ Nội dung chính – hai cách chia thường dùng:
 - [ ] Tiêu đề chương căn giữa, mục lục đúng 3 cấp
 - [ ] Mọi trang lấp ≥ 50%, không trang trống, không tiêu đề mồ côi, không dòng cuối đoạn 1–2 chữ
 - [ ] Không "??", không tràn lề (Overfull = 0); mục lục/danh mục đúng số trang
-- [ ] Phụ bìa vừa 1 trang; TLTK gọn 2 trang
-- [ ] Nội dung chính trong giới hạn số trang
+- [ ] Mỗi mục trong mục lục, danh mục hình, danh mục bảng nằm trên 1 dòng
+- [ ] Không chữ, hình, bảng nào lấn lề dưới 3 cm
+- [ ] Phụ bìa vừa 1 trang; danh mục viết tắt tối đa 2 trang; TLTK tối đa 2 trang
+- [ ] Báo cáo dưới 150 trang (không tính phụ lục); nội dung chính trong giới hạn của khoa
 
 **Tham khảo – viết tắt**
-- [ ] TLTK chỉ gồm nguồn được trích, chia Việt/Anh, gọn 1–2 trang
+- [ ] TLTK chỉ gồm nguồn được trích, chia Việt/Anh, tối đa 2 trang
 - [ ] Trích dẫn nguyên văn đã kiểm chứng
 - [ ] Danh mục viết tắt đủ, đúng thứ tự chữ cái, có nghĩa tiếng Việt
 

@@ -1,32 +1,32 @@
 \babel@toc {vietnamese}{}\relax 
-\contentsline {table}{\numberline {1.1}{\ignorespaces Phạm vi của đề tài}}{4}{table.1.1}%
-\contentsline {table}{\numberline {2.1}{\ignorespaces So sánh Góp Mầm với các nền tảng gây quỹ hiện có}}{19}{table.2.1}%
-\contentsline {table}{\numberline {3.1}{\ignorespaces Các tác nhân và nhu cầu chính}}{21}{table.caption.4}%
-\contentsline {table}{\numberline {3.2}{\ignorespaces Các nhóm yêu cầu chức năng}}{22}{table.3.2}%
-\contentsline {table}{\numberline {3.3}{\ignorespaces Các bước chuyển trạng thái chiến dịch}}{32}{table.caption.11}%
-\contentsline {table}{\numberline {3.4}{\ignorespaces Công nghệ sử dụng theo từng tầng}}{51}{table.3.4}%
-\contentsline {table}{\numberline {3.5}{\ignorespaces Các module nghiệp vụ của backend}}{54}{table.3.5}%
-\contentsline {table}{\numberline {3.6}{\ignorespaces Các tác vụ định kỳ trong backend}}{56}{table.caption.25}%
-\contentsline {table}{\numberline {3.7}{\ignorespaces Các nhóm thực thể của cơ sở dữ liệu}}{57}{table.caption.26}%
-\contentsline {table}{\numberline {3.8}{\ignorespaces Các API của dịch vụ AI}}{80}{table.caption.48}%
-\contentsline {table}{\numberline {3.9}{\ignorespaces Các đặc trưng của mô hình dự đoán thành công}}{80}{table.caption.49}%
-\contentsline {table}{\numberline {3.10}{\ignorespaces Các luật rủi ro dựa trên phân tích địa chỉ mạng}}{86}{table.caption.52}%
-\contentsline {table}{\numberline {3.11}{\ignorespaces Các biện pháp bảo mật theo lớp}}{89}{table.3.11}%
-\contentsline {table}{\numberline {3.12}{\ignorespaces Ma trận truy cập giữa các thành phần}}{91}{table.caption.54}%
-\contentsline {table}{\numberline {4.1}{\ignorespaces Các dịch vụ trong Docker Compose}}{100}{table.caption.62}%
-\contentsline {table}{\numberline {4.2}{\ignorespaces Quy mô sản phẩm}}{101}{table.caption.63}%
-\contentsline {table}{\numberline {4.3}{\ignorespaces Các bộ dữ liệu dùng để huấn luyện}}{113}{table.caption.79}%
-\contentsline {table}{\numberline {4.4}{\ignorespaces So sánh các cấu hình mô hình dự đoán thành công}}{114}{table.caption.80}%
-\contentsline {table}{\numberline {4.5}{\ignorespaces Mức quan trọng hoán vị của các đặc trưng}}{115}{table.caption.82}%
-\contentsline {table}{\numberline {4.6}{\ignorespaces Đánh giá mô hình dự đoán trên dữ liệu hai nền tảng Việt Nam}}{117}{table.caption.84}%
-\contentsline {table}{\numberline {4.7}{\ignorespaces Kết quả mô hình phát hiện gian lận trên tập kiểm tra}}{121}{table.caption.85}%
-\contentsline {table}{\numberline {4.8}{\ignorespaces Kết quả thử nghiệm mô hình rủi ro lúc duyệt}}{124}{table.caption.86}%
-\contentsline {table}{\numberline {4.9}{\ignorespaces Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án (tập kiểm tra)}}{125}{table.caption.87}%
-\contentsline {table}{\numberline {4.10}{\ignorespaces Kết quả đánh giá gợi ý theo lĩnh vực}}{126}{table.caption.88}%
-\contentsline {table}{\numberline {4.11}{\ignorespaces Kết quả thử kết nối giữa các dịch vụ trên AWS}}{127}{table.caption.89}%
-\contentsline {table}{\numberline {4.12}{\ignorespaces Kết quả kiểm thử lớp biên trên AWS}}{128}{table.caption.90}%
-\contentsline {table}{\numberline {4.13}{\ignorespaces Kết quả các kịch bản kiểm tra luật địa chỉ mạng}}{128}{table.caption.91}%
-\contentsline {table}{\numberline {4.14}{\ignorespaces Tài nguyên AWS được tạo bằng Terraform}}{130}{table.caption.92}%
-\contentsline {table}{\numberline {4.15}{\ignorespaces Mức độ đáp ứng các mục tiêu của đề tài}}{132}{table.4.15}%
-\contentsline {table}{\numberline {A.1}{\ignorespaces Các API chính của backend}}{144}{table.5.1}%
-\contentsline {table}{\numberline {A.2}{\ignorespaces Nguồn và cách dùng các bộ dữ liệu huấn luyện}}{148}{table.caption.95}%
+\contentsline {table}{\numberline {1.1}{\ignorespaces Phạm vi của đề tài}}{3}{table.1.1}%
+\contentsline {table}{\numberline {2.1}{\ignorespaces So sánh Góp Mầm với các nền tảng gây quỹ hiện có}}{15}{table.2.1}%
+\contentsline {table}{\numberline {3.1}{\ignorespaces Các tác nhân và nhu cầu chính}}{17}{table.caption.4}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Các nhóm yêu cầu chức năng}}{18}{table.3.2}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Các bước chuyển trạng thái chiến dịch}}{26}{table.3.3}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Công nghệ sử dụng theo từng tầng}}{46}{table.3.4}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Các module nghiệp vụ của backend}}{47}{table.3.5}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Các tác vụ định kỳ trong backend}}{49}{table.3.6}%
+\contentsline {table}{\numberline {3.7}{\ignorespaces Các nhóm thực thể của cơ sở dữ liệu}}{50}{table.caption.24}%
+\contentsline {table}{\numberline {3.8}{\ignorespaces Các API của dịch vụ AI}}{55}{table.caption.29}%
+\contentsline {table}{\numberline {3.9}{\ignorespaces Các đặc trưng của mô hình dự đoán thành công}}{56}{table.caption.30}%
+\contentsline {table}{\numberline {3.10}{\ignorespaces Các biện pháp bảo mật theo lớp}}{62}{table.3.10}%
+\contentsline {table}{\numberline {3.11}{\ignorespaces Luật kết nối của từng vùng mạng}}{65}{table.caption.35}%
+\contentsline {table}{\numberline {3.12}{\ignorespaces Các luật của tường lửa ứng dụng web}}{65}{table.3.12}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Các dịch vụ trong Docker Compose}}{67}{table.caption.36}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Quy mô sản phẩm}}{68}{table.caption.37}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Các bộ dữ liệu dùng để huấn luyện}}{80}{table.caption.53}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces So sánh các cấu hình mô hình dự đoán thành công}}{81}{table.caption.54}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Mức quan trọng hoán vị của các đặc trưng}}{82}{table.caption.56}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Đánh giá mô hình dự đoán trên dữ liệu hai nền tảng Việt Nam}}{84}{table.caption.58}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Kết quả mô hình phát hiện gian lận trên tập kiểm tra}}{85}{table.caption.59}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces Kết quả thử nghiệm mô hình rủi ro lúc duyệt}}{87}{table.caption.60}%
+\contentsline {table}{\numberline {4.9}{\ignorespaces Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án}}{88}{table.caption.61}%
+\contentsline {table}{\numberline {4.10}{\ignorespaces Kết quả đánh giá gợi ý theo lĩnh vực}}{88}{table.caption.62}%
+\contentsline {table}{\numberline {4.11}{\ignorespaces Tài nguyên AWS được tạo bằng Terraform}}{90}{table.caption.63}%
+\contentsline {table}{\numberline {4.12}{\ignorespaces Kết quả thử kết nối giữa các vùng mạng}}{92}{table.caption.65}%
+\contentsline {table}{\numberline {4.13}{\ignorespaces Kết quả kiểm chứng lớp biên}}{92}{table.caption.66}%
+\contentsline {table}{\numberline {4.14}{\ignorespaces Kết quả chấm các kịch bản dùng chung mạng}}{94}{table.caption.68}%
+\contentsline {table}{\numberline {4.15}{\ignorespaces Mức độ đáp ứng các mục tiêu của đề tài}}{94}{table.4.15}%
+\contentsline {table}{\numberline {A.1}{\ignorespaces Các API chính của backend}}{103}{table.5.1}%
+\contentsline {table}{\numberline {A.2}{\ignorespaces Nguồn và cách dùng các bộ dữ liệu huấn luyện}}{107}{table.caption.70}%

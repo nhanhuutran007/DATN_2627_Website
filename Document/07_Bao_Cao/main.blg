@@ -25,51 +25,54 @@ Reallocating 'wiz_functions' (item size: 4) to 9000 items.
 Reallocating 'singl_function' (item size: 4) to 100 items.
 Database file #1: tailieuthamkhao.bib
 apacite.bst [2013/07/21 v6.03 APA bibliography style]
+Warning--No address in rfc8981_privacy
 Warning--No address in rfc7519_jwt
 Warning--No address in rfc2104_hmac
 Warning--`others' not consistent with 6th ed. of the APA Manual
+Warning--No address in rfc8996_tls
 Warning--No address in rfc6177_ipv6
 Warning--No address in rfc8446_tls13
+Warning--No address in nist_800_207
 Warning--No address in rfc6598_cgnat
 You've used 57 entries,
             6951 wiz_defined-function locations,
-            1563 strings with 20521 characters,
-and the built_in function-call counts, 99489 in all, are:
-= -- 12540
-> -- 876
-< -- 4383
-+ -- 4110
-- -- 164
-* -- 5852
-:= -- 17198
-add.period$ -- 253
+            1555 strings with 19521 characters,
+and the built_in function-call counts, 99946 in all, are:
+= -- 12597
+> -- 921
+< -- 4321
++ -- 4089
+- -- 158
+* -- 5861
+:= -- 17103
+add.period$ -- 256
 call.type$ -- 57
 change.case$ -- 996
 chr.to.int$ -- 0
-cite$ -- 119
-duplicate$ -- 2569
-empty$ -- 4189
-format.name$ -- 1316
-if$ -- 19752
+cite$ -- 122
+duplicate$ -- 2640
+empty$ -- 4228
+format.name$ -- 1380
+if$ -- 19916
 int.to.chr$ -- 0
 int.to.str$ -- 175
 missing$ -- 0
-newline$ -- 1385
+newline$ -- 1384
 num.names$ -- 456
-pop$ -- 3120
+pop$ -- 3057
 preamble$ -- 1
 purify$ -- 228
 quote$ -- 0
-skip$ -- 6021
+skip$ -- 6146
 stack$ -- 0
-substring$ -- 4600
-swap$ -- 1438
-text.length$ -- 225
+substring$ -- 4620
+swap$ -- 1481
+text.length$ -- 240
 text.prefix$ -- 0
 top$ -- 1
 type$ -- 5328
-warning$ -- 6
-while$ -- 468
+warning$ -- 9
+while$ -- 491
 width$ -- 0
-write$ -- 1663
-(There were 6 warnings)
+write$ -- 1684
+(There were 9 warnings)

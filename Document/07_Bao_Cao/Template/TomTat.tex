@@ -8,6 +8,6 @@ Ba mô-đun AI được huấn luyện trên dữ liệu công khai có nhãn th
 
 Giao diện có hai ngôn ngữ tiếng Việt và tiếng Anh, kèm trợ lý hỏi đáp dùng Gemini API; quản trị viên có thể thu hồi duyệt, tạm dừng hoặc đình chỉ chiến dịch kèm mã quy tắc, mỗi quyết định đều có lý do và được ghi nhật ký kiểm toán.
 
-Ứng dụng chạy bằng Docker Compose và đã được triển khai thử trên AWS bằng Terraform với cân bằng tải và tự co giãn 2--4 bản cho frontend và backend. Các dịch vụ được phân vùng mạng để chỉ lớp biên nhận kết nối từ ngoài; bản AWS có tường lửa ứng dụng, giới hạn tần suất và giám sát bằng CloudWatch. Phân tích địa chỉ mạng giúp phát hiện nhóm tài khoản nhân bản và nêu minh chứng cho quản trị viên. Kết quả cho thấy có thể xây dựng một nền tảng gây quỹ minh bạch, truy vết được, trong đó AI chỉ đóng vai trò hỗ trợ con người.
+Ứng dụng chạy bằng Docker Compose và được triển khai trên AWS bằng Terraform với cân bằng tải, tự co giãn 2--4 bản cho frontend và backend. Hạ tầng mạng có nhiều lớp phòng thủ: phân vùng theo từng dịch vụ, tường lửa ứng dụng web, giới hạn tần suất, giám sát tập trung và phân tích địa chỉ IP để phát hiện tài khoản ảo. Phép đo trên hệ thống thật cho thấy tường lửa chặn 7/7 yêu cầu tấn công mẫu, không chặn nhầm yêu cầu nào trong 278 yêu cầu hợp lệ. Kết quả cho thấy có thể xây dựng một nền tảng gây quỹ minh bạch, truy vết được, trong đó AI chỉ hỗ trợ con người.
 
 \newpage

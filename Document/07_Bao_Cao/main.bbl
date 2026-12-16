@@ -100,8 +100,7 @@ comicola}%
   án sáng tạo}.} {{Comicola Crowdfunding -- Gây quỹ cộng đồng cho
   dự án sáng tạo}.}
 \newblock
-\APACrefnote{Truy cập tại: \url{https://crowdfunding.comicola.com/}, ngày
-  truy cập 08/12/2026}
+\APACrefnote{\url{https://crowdfunding.comicola.com/}, truy cập 08/12/2026}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -124,8 +123,7 @@ givenow}%
 \APACrefbtitle {{GiveNow -- Nền tảng gây quỹ trực tuyến}.} {{GiveNow
   -- Nền tảng gây quỹ trực tuyến}.}
 \newblock
-\APACrefnote{Truy cập tại: \url{https://givenow.vn/}, ngày truy cập
-  08/12/2026}
+\APACrefnote{\url{https://givenow.vn/}, truy cập 08/12/2026}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -160,9 +158,9 @@ luat_gddt_2023}%
 }{%
 {\protect \APACyear {2026}}%
 {\protect \APACexlab {{\protect \BCnt {1}}}}}]{%
-aws_ecs_docs}
+aws_sg_docs}
 \APACinsertmetastar {%
-aws_ecs_docs}%
+aws_sg_docs}%
 \begin{APACrefauthors}%
 {Amazon Web Services}.%
 \end{APACrefauthors}%
@@ -170,11 +168,10 @@ aws_ecs_docs}%
 \newblock
 \APACrefYearMonthDay{2026{\protect \BCnt {1}}}{}{}.
 \newblock
-\APACrefbtitle {{Amazon Elastic Container Service Developer Guide}.} {{Amazon
-  Elastic Container Service Developer Guide}.}
+\APACrefbtitle {{Amazon VPC User Guide: Security Groups}.} {{Amazon VPC User
+  Guide: Security Groups}.}
 \newblock
-\APACrefnote{Available at: \url{https://docs.aws.amazon.com/ecs/}, accessed
-  2026-12-03}
+\APACrefnote{\url{https://docs.aws.amazon.com/vpc/}, accessed 2026-12-16}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -194,11 +191,9 @@ aws_waf_docs}%
 \newblock
 \APACrefYearMonthDay{2026{\protect \BCnt {2}}}{}{}.
 \newblock
-\APACrefbtitle {{AWS WAF} Developer Guide.} {{AWS WAF} developer guide.}
+\APACrefbtitle {{AWS WAF Developer Guide}.} {{AWS WAF Developer Guide}.}
 \newblock
-\APACrefnote{Available at:
-  \url{https://docs.aws.amazon.com/waf/latest/developerguide/}, accessed
-  2026-12-16}
+\APACrefnote{\url{https://docs.aws.amazon.com/waf/}, accessed 2026-12-16}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -404,35 +399,9 @@ dbip_lite}%
 \newblock
 \APACrefYearMonthDay{2026}{}{}.
 \newblock
-\APACrefbtitle {{IP} Geolocation Lite Databases.} {{IP} geolocation lite
-  databases.}
+\APACrefbtitle {{DB-IP Lite}.} {{DB-IP Lite}.}
 \newblock
-\APACrefnote{Available at: \url{https://db-ip.com/db/lite.php}, accessed
-  2026-12-16}
-\PrintBackRefs{\CurrentBib}
-
-\bibitem [\protect \citeauthoryear {%
-{Docker Inc.}%
-}{%
-{Docker Inc.}%
-}{%
-{\protect \APACyear {2026}}%
-}]{%
-docker_compose_docs}
-\APACinsertmetastar {%
-docker_compose_docs}%
-\begin{APACrefauthors}%
-{Docker Inc.}%
-\end{APACrefauthors}%
-\unskip\
-\newblock
-\APACrefYearMonthDay{2026}{}{}.
-\newblock
-\APACrefbtitle {{Docker Compose Documentation}.} {{Docker Compose
-  Documentation}.}
-\newblock
-\APACrefnote{Available at: \url{https://docs.docker.com/compose/}, accessed
-  2026-12-03}
+\APACrefnote{\url{https://db-ip.com/db/lite.php}, accessed 2026-12-16}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -452,11 +421,11 @@ kaggle_donorschoose}%
 \newblock
 \APACrefYearMonthDay{2018}{}{}.
 \newblock
-\APACrefbtitle {{Data Science for Good: {DonorsChoose.org} (Kaggle dataset)}.}
-  {{Data Science for Good: {DonorsChoose.org} (Kaggle dataset)}.}
+\APACrefbtitle {{Data Science for Good: {DonorsChoose.org}}.} {{Data Science
+  for Good: {DonorsChoose.org}}.}
 \newblock
-\APACrefnote{Available at:
-  \url{https://www.kaggle.com/datasets/donorschoose/io}, accessed 2026-12-03}
+\APACrefnote{\url{https://www.kaggle.com/datasets/donorschoose/io}, accessed
+  2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -485,8 +454,8 @@ Etter, V.%
   {K}ickstarter campaigns}.{\BBCQ}
 \newblock
 \BIn{} \APACrefbtitle {{Proceedings of the First ACM Conference on Online
-  Social Networks (COSN '13)}} {{Proceedings of the First ACM Conference on
-  Online Social Networks (COSN '13)}}\ (\BPGS\ 177--182).
+  Social Networks}} {{Proceedings of the First ACM Conference on Online Social
+  Networks}}\ (\BPGS\ 177--182).
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -580,9 +549,38 @@ gofundme_guarantee}%
 \newblock
 \APACrefbtitle {{GoFundMe} Giving Guarantee.} {{GoFundMe} giving guarantee.}
 \newblock
-\APACrefnote{Available at:
-  \url{https://www.gofundme.com/c/safety/gofundme-giving-guarantee}, accessed
-  2026-12-03}
+\APACrefnote{\url{https://www.gofundme.com/c/safety/gofundme-giving-guarantee},
+  accessed 2026-12-03}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Gont%
+, Krishnan%
+, Narten%
+\BCBL {}\ \BBA {} Draves%
+}{%
+Gont%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2021}}%
+}]{%
+rfc8981_privacy}
+\APACinsertmetastar {%
+rfc8981_privacy}%
+\begin{APACrefauthors}%
+Gont, F.%
+, Krishnan, S.%
+, Narten, T.%
+\BCBL {}\ \BBA {} Draves, R.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2021}{}{}.
+\newblock
+\APACrefbtitle {Temporary Address Extensions for Stateless Address
+  Autoconfiguration in {IPv6}} {Temporary address extensions for stateless
+  address autoconfiguration in {IPv6}}\ \APACbVolEdTR {}{RFC\ \BNUM\ 8981}.
+\newblock
+\APACaddressInstitution{}{IETF}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -643,33 +641,8 @@ Guo, C.%
   calibration of modern neural networks}.{\BBCQ}
 \newblock
 \BIn{} \APACrefbtitle {{Proceedings of the 34th International Conference on
-  Machine Learning (ICML 2017)}} {{Proceedings of the 34th International
-  Conference on Machine Learning (ICML 2017)}}\ (\BPGS\ 1321--1330).
-\PrintBackRefs{\CurrentBib}
-
-\bibitem [\protect \citeauthoryear {%
-{HashiCorp}%
-}{%
-{HashiCorp}%
-}{%
-{\protect \APACyear {2026}}%
-}]{%
-terraform_docs}
-\APACinsertmetastar {%
-terraform_docs}%
-\begin{APACrefauthors}%
-{HashiCorp}.%
-\end{APACrefauthors}%
-\unskip\
-\newblock
-\APACrefYearMonthDay{2026}{}{}.
-\newblock
-\APACrefbtitle {{Terraform Documentation: {AWS} Provider}.} {{Terraform
-  Documentation: {AWS} Provider}.}
-\newblock
-\APACrefnote{Available at:
-  \url{https://registry.terraform.io/providers/hashicorp/aws/latest/docs},
-  accessed 2026-12-03}
+  Machine Learning}} {{Proceedings of the 34th International Conference on
+  Machine Learning}}\ (\BPGS\ 1321--1330).
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -692,11 +665,10 @@ kaggle_ieee_cis}%
 \newblock
 \APACrefYearMonthDay{2019}{}{}.
 \newblock
-\APACrefbtitle {{IEEE-CIS Fraud Detection (Kaggle competition)}.} {{IEEE-CIS
-  Fraud Detection (Kaggle competition)}.}
+\APACrefbtitle {{IEEE-CIS Fraud Detection}.} {{IEEE-CIS Fraud Detection}.}
 \newblock
-\APACrefnote{Available at: \url{https://www.kaggle.com/c/ieee-fraud-detection},
-  accessed 2026-12-03}
+\APACrefnote{\url{https://www.kaggle.com/c/ieee-fraud-detection}, accessed
+  2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -723,9 +695,7 @@ Jones, M\BPBI B.%
 \APACrefbtitle {{JSON} Web Token ({JWT})} {{JSON} web token ({JWT})}\
   \APACbVolEdTR {}{RFC\ \BNUM\ 7519}.
 \newblock
-\APACaddressInstitution{}{Internet Engineering Task Force}.
-\newblock
-\APACrefnote{Available at: \url{https://www.rfc-editor.org/info/rfc7519}}
+\APACaddressInstitution{}{IETF}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -755,9 +725,9 @@ Ke, G.%
   Decision Tree} {{LightGBM}: A highly efficient gradient boosting decision
   tree}.{\BBCQ}
 \newblock
-\BIn{} \APACrefbtitle {{Advances in Neural Information Processing Systems 30
-  (NIPS 2017)}} {{Advances in Neural Information Processing Systems 30 (NIPS
-  2017)}}\ (\BPGS\ 3146--3154).
+\BIn{} \APACrefbtitle {{Advances in Neural Information Processing Systems 30}}
+  {{Advances in Neural Information Processing Systems 30}}\ (\BPGS\
+  3146--3154).
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -780,8 +750,7 @@ kickstarter_rules}%
 \APACrefbtitle {{Kickstarter Rules and Help Center: All-or-Nothing Funding}.}
   {{Kickstarter Rules and Help Center: All-or-Nothing Funding}.}
 \newblock
-\APACrefnote{Available at: \url{https://www.kickstarter.com/rules}, accessed
-  2026-12-03}
+\APACrefnote{\url{https://www.kickstarter.com/rules}, accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -801,11 +770,10 @@ kaggle_kiva}%
 \newblock
 \APACrefYearMonthDay{2018}{}{}.
 \newblock
-\APACrefbtitle {{Data Science for Good: Kiva Crowdfunding (Kaggle dataset)}.}
-  {{Data Science for Good: Kiva Crowdfunding (Kaggle dataset)}.}
+\APACrefbtitle {{Data Science for Good: Kiva Crowdfunding}.} {{Data Science for
+  Good: Kiva Crowdfunding}.}
 \newblock
-\APACrefnote{Available at:
-  \url{https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding},
+\APACrefnote{\url{https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding},
   accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
@@ -829,7 +797,7 @@ Kleppmann, M.%
 \APACrefbtitle {Designing Data-Intensive Applications} {Designing
   data-intensive applications}.
 \newblock
-\APACaddressPublisher{Sebastopol, CA}{O'Reilly Media}.
+\APACaddressPublisher{}{O'Reilly}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -857,9 +825,7 @@ Krawczyk, H.%
   Keyed-hashing for message authentication}\ \APACbVolEdTR {}{RFC\ \BNUM\
   2104}.
 \newblock
-\APACaddressInstitution{}{Internet Engineering Task Force}.
-\newblock
-\APACrefnote{Available at: \url{https://www.rfc-editor.org/info/rfc2104}}
+\APACaddressInstitution{}{IETF}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -970,9 +936,9 @@ Mitra, T.%
   Phrases that predict success on {K}ickstarter}.{\BBCQ}
 \newblock
 \BIn{} \APACrefbtitle {{Proceedings of the 17th ACM Conference on Computer
-  Supported Cooperative Work and Social Computing (CSCW '14)}} {{Proceedings of
-  the 17th ACM Conference on Computer Supported Cooperative Work and Social
-  Computing (CSCW '14)}}\ (\BPGS\ 49--61).
+  Supported Cooperative Work and Social Computing}} {{Proceedings of the 17th
+  ACM Conference on Computer Supported Cooperative Work and Social Computing}}\
+  (\BPGS\ 49--61).
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -999,6 +965,32 @@ Mollick, E.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
+Moriarty%
+\ \BBA {} Farrell%
+}{%
+Moriarty%
+\ \BBA {} Farrell%
+}{%
+{\protect \APACyear {2021}}%
+}]{%
+rfc8996_tls}
+\APACinsertmetastar {%
+rfc8996_tls}%
+\begin{APACrefauthors}%
+Moriarty, K.%
+\BCBT {}\ \BBA {} Farrell, S.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2021}{}{}.
+\newblock
+\APACrefbtitle {Deprecating {TLS} 1.0 and {TLS} 1.1} {Deprecating {TLS} 1.0 and
+  {TLS} 1.1}\ \APACbVolEdTR {}{RFC\ \BNUM\ 8996}.
+\newblock
+\APACaddressInstitution{}{IETF}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
 Mouillé%
 }{%
 Mouillé%
@@ -1015,12 +1007,10 @@ Mouillé, M.%
 \newblock
 \APACrefYearMonthDay{2018}{}{}.
 \newblock
-\APACrefbtitle {{Kickstarter Projects (Kaggle dataset)}.} {{Kickstarter
-  Projects (Kaggle dataset)}.}
+\APACrefbtitle {{Kickstarter Projects}.} {{Kickstarter Projects}.}
 \newblock
-\APACrefnote{Available at:
-  \url{https://www.kaggle.com/datasets/kemical/kickstarter-projects}, accessed
-  2026-12-03}
+\APACrefnote{\url{https://www.kaggle.com/datasets/kemical/kickstarter-projects},
+  accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1047,9 +1037,7 @@ Narten, T.%
 \APACrefbtitle {{IPv6} Address Assignment to End Sites} {{IPv6} address
   assignment to end sites}\ \APACbVolEdTR {}{RFC\ \BNUM\ 6177}.
 \newblock
-\APACaddressInstitution{}{Internet Engineering Task Force}.
-\newblock
-\APACrefnote{Available at: \url{https://www.rfc-editor.org/info/rfc6177}}
+\APACaddressInstitution{}{IETF}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1071,7 +1059,7 @@ nestjs_docs}%
 \newblock
 \APACrefbtitle {{NestJS} Documentation.} {{NestJS} documentation.}
 \newblock
-\APACrefnote{Available at: \url{https://docs.nestjs.com/}, accessed 2026-12-03}
+\APACrefnote{\url{https://docs.nestjs.com/}, accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1095,7 +1083,7 @@ Newman, S.%
   {Building microservices: Designing fine-grained systems}\ (\PrintOrdinal{2}\
   \BEd).
 \newblock
-\APACaddressPublisher{Sebastopol, CA}{O'Reilly Media}.
+\APACaddressPublisher{}{O'Reilly}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1122,8 +1110,8 @@ Niculescu-Mizil, A.%
   {Predicting good probabilities with supervised learning}.{\BBCQ}
 \newblock
 \BIn{} \APACrefbtitle {{Proceedings of the 22nd International Conference on
-  Machine Learning (ICML '05)}} {{Proceedings of the 22nd International
-  Conference on Machine Learning (ICML '05)}}\ (\BPGS\ 625--632).
+  Machine Learning}} {{Proceedings of the 22nd International Conference on
+  Machine Learning}}\ (\BPGS\ 625--632).
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1143,9 +1131,9 @@ owasp_top10_2021}%
 \newblock
 \APACrefYearMonthDay{2021}{}{}.
 \newblock
-\APACrefbtitle {{OWASP} Top 10: 2021.} {{OWASP} top 10: 2021.}
+\APACrefbtitle {{OWASP} Top 10.} {{OWASP} top 10.}
 \newblock
-\APACrefnote{Available at: \url{https://owasp.org/Top10/}, accessed 2026-12-03}
+\APACrefnote{\url{https://owasp.org/Top10/}, accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1204,11 +1192,8 @@ Perez, B.%
 {\BBOQ}\APACrefatitle {I call {BS}: Fraud Detection in Crowdfunding Campaigns}
   {I call {BS}: Fraud detection in crowdfunding campaigns}.{\BBCQ}
 \newblock
-\BIn{} \APACrefbtitle {{Proceedings of the 14th ACM Web Science Conference
-  (WebSci '22)}.} {{Proceedings of the 14th ACM Web Science Conference (WebSci
-  '22)}.}
-\newblock
-\begin{APACrefDOI} \doi{10.1145/3501247.3531541} \end{APACrefDOI}
+\BIn{} \APACrefbtitle {{Proceedings of the 14th ACM Web Science Conference}.}
+  {{Proceedings of the 14th ACM Web Science Conference}.}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1228,10 +1213,9 @@ Ramírez, S.%
 \newblock
 \APACrefYearMonthDay{2026}{}{}.
 \newblock
-\APACrefbtitle {{FastAPI} Documentation.} {{FastAPI} documentation.}
+\APACrefbtitle {{FastAPI}.} {{FastAPI}.}
 \newblock
-\APACrefnote{Available at: \url{https://fastapi.tiangolo.com/}, accessed
-  2026-12-03}
+\APACrefnote{\url{https://fastapi.tiangolo.com/}, accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1259,11 +1243,8 @@ Reimers, N.%
   BERT}-networks}.{\BBCQ}
 \newblock
 \BIn{} \APACrefbtitle {{Proceedings of the 2019 Conference on Empirical Methods
-  in Natural Language Processing (EMNLP-IJCNLP)}} {{Proceedings of the 2019
-  Conference on Empirical Methods in Natural Language Processing
-  (EMNLP-IJCNLP)}}\ (\BPGS\ 3982--3992).
-\newblock
-\begin{APACrefDOI} \doi{10.18653/v1/D19-1410} \end{APACrefDOI}
+  in Natural Language Processing}} {{Proceedings of the 2019 Conference on
+  Empirical Methods in Natural Language Processing}}\ (\BPGS\ 3982--3992).
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1291,11 +1272,8 @@ Reimers, N.%
   multilingual using knowledge distillation}.{\BBCQ}
 \newblock
 \BIn{} \APACrefbtitle {{Proceedings of the 2020 Conference on Empirical Methods
-  in Natural Language Processing (EMNLP)}} {{Proceedings of the 2020 Conference
-  on Empirical Methods in Natural Language Processing (EMNLP)}}\ (\BPGS\
-  4512--4525).
-\newblock
-\begin{APACrefDOI} \doi{10.18653/v1/2020.emnlp-main.365} \end{APACrefDOI}
+  in Natural Language Processing}} {{Proceedings of the 2020 Conference on
+  Empirical Methods in Natural Language Processing}}\ (\BPGS\ 4512--4525).
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1319,9 +1297,7 @@ Rescorla, E.%
   transport layer security ({TLS}) protocol version 1.3}\ \APACbVolEdTR {}{RFC\
   \BNUM\ 8446}.
 \newblock
-\APACaddressInstitution{}{Internet Engineering Task Force}.
-\newblock
-\APACrefnote{Available at: \url{https://www.rfc-editor.org/info/rfc8446}}
+\APACaddressInstitution{}{IETF}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1348,7 +1324,36 @@ Ricci, F.%
 \APACrefbtitle {Recommender Systems Handbook} {Recommender systems handbook}\
   (\PrintOrdinal{2}\ \BEd).
 \newblock
-\APACaddressPublisher{New York}{Springer}.
+\APACaddressPublisher{}{Springer}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Rose%
+, Borchert%
+, Mitchell%
+\BCBL {}\ \BBA {} Connelly%
+}{%
+Rose%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2020}}%
+}]{%
+nist_800_207}
+\APACinsertmetastar {%
+nist_800_207}%
+\begin{APACrefauthors}%
+Rose, S.%
+, Borchert, O.%
+, Mitchell, S.%
+\BCBL {}\ \BBA {} Connelly, S.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2020}{}{}.
+\newblock
+\APACrefbtitle {Zero Trust Architecture} {Zero trust architecture}\
+  \APACbVolEdTR {}{NIST Special Publication\ \BNUM\ 800-207}.
+\newblock
+\APACaddressInstitution{}{NIST}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1396,36 +1401,10 @@ sepay_docs}%
 \newblock
 \APACrefYearMonthDay{2026}{}{}.
 \newblock
-\APACrefbtitle {{SePay} Payment Gateway Developer Documentation.} {{SePay}
-  payment gateway developer documentation.}
+\APACrefbtitle {{SePay} Developer Documentation.} {{SePay} developer
+  documentation.}
 \newblock
-\APACrefnote{Available at: \url{https://developer.sepay.vn/}, accessed
-  2026-12-03}
-\PrintBackRefs{\CurrentBib}
-
-\bibitem [\protect \citeauthoryear {%
-{TypeORM}%
-}{%
-{TypeORM}%
-}{%
-{\protect \APACyear {2026}}%
-}]{%
-typeorm_docs}
-\APACinsertmetastar {%
-typeorm_docs}%
-\begin{APACrefauthors}%
-{TypeORM}.%
-\end{APACrefauthors}%
-\unskip\
-\newblock
-\APACrefYearMonthDay{2026}{}{}.
-\newblock
-\APACrefbtitle {{TypeORM} Documentation: Migrations.} {{TypeORM} documentation:
-  Migrations.}
-\newblock
-\APACrefnote{Available at:
-  \url{https://typeorm.io/docs/advanced-topics/migrations}, accessed
-  2026-12-03}
+\APACrefnote{\url{https://developer.sepay.vn/}, accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1447,7 +1426,7 @@ nextjs_docs}%
 \newblock
 \APACrefbtitle {{Next.js Documentation}.} {{Next.js Documentation}.}
 \newblock
-\APACrefnote{Available at: \url{https://nextjs.org/docs}, accessed 2026-12-03}
+\APACrefnote{\url{https://nextjs.org/docs}, accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1469,8 +1448,8 @@ webrobots_kickstarter}%
 \newblock
 \APACrefbtitle {{Kickstarter Datasets}.} {{Kickstarter Datasets}.}
 \newblock
-\APACrefnote{Available at: \url{https://webrobots.io/kickstarter-datasets/},
-  accessed 2026-12-03}
+\APACrefnote{\url{https://webrobots.io/kickstarter-datasets/}, accessed
+  2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1502,9 +1481,7 @@ Weil, J.%
   {{IANA}-reserved {IPv4} prefix for shared address space}\ \APACbVolEdTR
   {}{RFC\ \BNUM\ 6598}.
 \newblock
-\APACaddressInstitution{}{Internet Engineering Task Force}.
-\newblock
-\APACrefnote{Available at: \url{https://www.rfc-editor.org/info/rfc6598}}
+\APACaddressInstitution{}{IETF}.
 \PrintBackRefs{\CurrentBib}
 
 \end{thebibliography}

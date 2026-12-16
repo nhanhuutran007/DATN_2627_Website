@@ -2,13 +2,13 @@
 
 \subsection{Lý do chọn đề tài}
 
-Gây quỹ cộng đồng (crowdfunding) là hình thức huy động nguồn lực tài chính từ nhiều cá nhân, mỗi người đóng góp một khoản nhỏ, thông qua một nền tảng trực tuyến. Thay vì phụ thuộc vào một nhà đầu tư hay một nhà tài trợ lớn, chủ dự án trình bày ý tưởng, đặt mục tiêu tài chính và thời hạn, rồi kêu gọi cộng đồng ủng hộ. Mô hình này không chỉ tạo ra nguồn vốn mà còn giúp chủ dự án kiểm chứng nhu cầu thực tế và lan tỏa giá trị xã hội của dự án \citep{mollick2014dynamics,belleflamme2014crowdfunding}. Trên thế giới, các nền tảng như Kickstarter (gây quỹ cho dự án sáng tạo, khởi nghiệp) và GoFundMe (gây quỹ cho cá nhân, xã hội) đã phổ biến.
+Gây quỹ cộng đồng (crowdfunding) là hình thức huy động tài chính từ nhiều cá nhân, mỗi người đóng góp một khoản nhỏ, thông qua một nền tảng trực tuyến. Mô hình này không chỉ tạo ra nguồn vốn mà còn giúp chủ dự án kiểm chứng nhu cầu thực tế và lan tỏa giá trị xã hội của dự án \citep{mollick2014dynamics,belleflamme2014crowdfunding}. Trên thế giới, các nền tảng như Kickstarter (dự án sáng tạo, khởi nghiệp) và GoFundMe (cá nhân, xã hội) đã phổ biến.
 
-Tại Việt Nam, hoạt động quyên góp trực tuyến chủ yếu diễn ra qua mạng xã hội và chuyển khoản trực tiếp vào tài khoản cá nhân. Cách làm này dễ tiếp cận nhưng bộc lộ nhiều hạn chế ở cả phía người ủng hộ, chủ dự án lẫn ban quản trị. Người ủng hộ khó tìm được dự án phù hợp với mối quan tâm khi số lượng lời kêu gọi ngày càng nhiều, và khó kiểm chứng tiền đóng góp được dùng ra sao. Chủ dự án thiếu công cụ để đánh giá chất lượng hồ sơ và khả năng đạt mục tiêu trước khi phát hành, đồng thời thiếu một kênh chuẩn để báo cáo tiến độ và chi tiêu. Ban quản trị nền tảng phải xử lý rủi ro từ thông tin sai lệch, hồ sơ giả mạo và giao dịch bất thường, trong khi không thể kiểm tra thủ công mọi chiến dịch. Hệ quả chung là việc sử dụng quỹ sau khi gây quỹ thường thiếu minh bạch, làm giảm niềm tin của cộng đồng vào hoạt động thiện nguyện và khởi nghiệp nói chung.
+Tại Việt Nam, hoạt động quyên góp trực tuyến chủ yếu diễn ra qua mạng xã hội và chuyển khoản vào tài khoản cá nhân. Người ủng hộ khó tìm được dự án phù hợp và khó kiểm chứng tiền đóng góp được dùng ra sao. Chủ dự án thiếu công cụ đánh giá hồ sơ trước khi phát hành và thiếu một kênh chuẩn để báo cáo tiến độ, chi tiêu. Người quản trị phải đối phó với hồ sơ giả mạo và giao dịch bất thường trong khi không thể kiểm tra thủ công mọi chiến dịch. Hệ quả chung là việc sử dụng quỹ thiếu minh bạch, làm giảm niềm tin của cộng đồng.
 
-Bên cạnh đó, khung pháp lý về vận động, tiếp nhận và sử dụng nguồn đóng góp tự nguyện \citep{nd93_2021}, về giao dịch điện tử \citep{luat_gddt_2023} và về bảo vệ dữ liệu cá nhân \citep{nd13_2023} đặt ra yêu cầu ngày càng rõ về công khai, minh bạch và bảo mật thông tin. Một nền tảng gây quỹ được thiết kế bài bản, có quy trình xét duyệt, sổ cái giao dịch công khai, chứng từ chi tiêu và nhật ký kiểm toán sẽ đáp ứng tốt hơn các yêu cầu này so với việc quyên góp rời rạc.
+Bên cạnh đó, khung pháp lý về vận động, tiếp nhận và sử dụng nguồn đóng góp tự nguyện \citep{nd93_2021}, về giao dịch điện tử \citep{luat_gddt_2023} và về bảo vệ dữ liệu cá nhân \citep{nd13_2023} đặt ra yêu cầu ngày càng rõ về minh bạch và bảo mật thông tin. Một nền tảng có quy trình xét duyệt, sổ cái công khai, chứng từ chi tiêu và nhật ký kiểm toán sẽ đáp ứng các yêu cầu này tốt hơn việc quyên góp rời rạc.
 
-Mặt khác, sự phát triển của học máy cho phép hỗ trợ cả ba nhóm người dùng nói trên: gợi ý dự án phù hợp cho người ủng hộ, ước lượng khả năng thành công để chủ dự án điều chỉnh hồ sơ, và phát hiện giao dịch bất thường để quản trị viên ưu tiên kiểm tra. Các nghiên cứu trên dữ liệu Kickstarter cho thấy khả năng thành công của một chiến dịch có thể dự đoán được một phần từ thông tin có sẵn lúc tạo chiến dịch \citep{etter2013launch,greenberg2013crowdfunding}. Tuy nhiên, AI chỉ nên đóng vai trò hỗ trợ, còn quyết định cuối cùng phải thuộc về con người \citep{amershi2019guidelines}.
+Mặt khác, học máy có thể hỗ trợ cả ba nhóm người dùng nói trên: gợi ý dự án phù hợp cho người ủng hộ, ước lượng khả năng thành công cho chủ dự án và phát hiện giao dịch bất thường cho quản trị viên. Các nghiên cứu trên Kickstarter cho thấy kết quả của một chiến dịch có thể dự đoán được một phần từ thông tin có sẵn lúc tạo \citep{etter2013launch,greenberg2013crowdfunding}. Tuy nhiên, AI chỉ nên đóng vai trò hỗ trợ, còn quyết định cuối cùng phải thuộc về con người \citep{amershi2019guidelines}.
 
 Xuất phát từ những lý do trên, nhóm chọn đề tài ``\detaiday''.
 
@@ -16,21 +16,23 @@ Xuất phát từ những lý do trên, nhóm chọn đề tài ``\detaiday''.
 
 \subsubsection{Mục tiêu tổng quát}
 
-Phân tích, thiết kế và triển khai một hệ thống web gây quỹ cộng đồng hỗ trợ toàn bộ vòng đời của một chiến dịch: khởi tạo, xét duyệt, kêu gọi cam kết ủng hộ, thanh toán khi đạt mục tiêu, giải ngân, cập nhật tiến độ, minh bạch nguồn quỹ và báo cáo. Hệ thống hoạt động theo kiến trúc nhiều thành phần, tích hợp các mô-đun AI độc lập, có dữ liệu truy vết được và kết quả AI đo lường được.
+Phân tích, thiết kế và triển khai một hệ thống web gây quỹ cộng đồng hỗ trợ toàn bộ vòng đời của một chiến dịch: khởi tạo, xét duyệt, kêu gọi cam kết, thanh toán khi đạt mục tiêu, giải ngân, cập nhật tiến độ và báo cáo. Hệ thống tích hợp các mô-đun AI độc lập, có dữ liệu truy vết được và kết quả AI đo lường được.
 
 \subsubsection{Mục tiêu cụ thể}
 
-Trước hết, đề tài xây dựng một cổng thông tin cho phép khách truy cập và người ủng hộ khám phá, tìm kiếm, theo dõi và ủng hộ các dự án xã hội hoặc khởi nghiệp. Song song với đó là không gian quản lý để chủ dự án tạo hồ sơ chiến dịch theo từng bước, gửi xét duyệt, tự phát hành, theo dõi số liệu, đăng bài cập nhật và báo cáo chi tiêu kèm chứng từ; các tổ chức xã hội cũng có thể đăng ký, được xác minh và nhận gây quỹ từ cộng đồng.
+Trước hết, đề tài xây dựng một cổng thông tin để khách truy cập và người ủng hộ khám phá, tìm kiếm, theo dõi và ủng hộ dự án; cùng với đó là không gian quản lý để chủ dự án tạo hồ sơ theo từng bước, gửi duyệt, phát hành, đăng bài cập nhật và báo cáo chi tiêu kèm chứng từ. Các tổ chức xã hội cũng có thể đăng ký, được xác minh và nhận gây quỹ từ cộng đồng.
 
-Về giao dịch, đề tài hiện thực luồng ủng hộ theo mô hình ``tất cả hoặc không'' với cổng thanh toán thật (SePay), bảo đảm tính đúng của giao dịch thông qua chống xử lý trùng, xác thực thông báo thanh toán, đối soát, hoàn tiền và giải ngân. Ở phía vận hành, bảng điều khiển quản trị hỗ trợ xét duyệt chiến dịch và tổ chức, quản lý người dùng, xử lý báo cáo vi phạm, cảnh báo rủi ro, hoàn tiền, giải ngân, cấu hình hệ thống và nhật ký kiểm toán.
+Về giao dịch, đề tài hiện thực luồng ủng hộ theo mô hình ``tất cả hoặc không'' với cổng thanh toán thật (SePay), bảo đảm tính đúng thông qua chống xử lý trùng, xác thực thông báo thanh toán, đối soát, hoàn tiền và giải ngân. Ở phía vận hành, trang quản trị hỗ trợ xét duyệt, quản lý người dùng, xử lý vi phạm, cảnh báo rủi ro, tài chính và nhật ký kiểm toán.
 
-Về trí tuệ nhân tạo, đề tài phát triển ba mô-đun gồm gợi ý dự án, dự đoán xác suất chiến dịch đạt mục tiêu và phát hiện giao dịch bất thường; mỗi mô-đun được huấn luyện trên dữ liệu có nhãn thật, có giải thích kết quả và phương án dự phòng. Cuối cùng, hệ thống được kiểm thử và đánh giá theo tiêu chí phần mềm (đúng chức năng, phân quyền, bảo mật, khả năng triển khai) và tiêu chí mô hình (khả năng xếp hạng, độ tin cậy của xác suất, so sánh với phương án nền), sau đó được đóng gói bằng Docker và triển khai lên AWS có cân bằng tải.
+Về hạ tầng mạng, đề tài thiết kế và kiểm chứng một mô hình triển khai nhiều lớp phòng thủ trên đám mây: phân vùng mạng theo dịch vụ, tường lửa ứng dụng web, giới hạn tần suất, xác định đúng địa chỉ IP của người dùng sau nhiều tầng proxy, giám sát và cảnh báo tập trung.
+
+Về trí tuệ nhân tạo, đề tài phát triển ba mô-đun gồm gợi ý dự án, dự đoán xác suất chiến dịch đạt mục tiêu và phát hiện giao dịch bất thường; mỗi mô-đun được huấn luyện trên dữ liệu có nhãn thật, có giải thích kết quả và phương án dự phòng. Cuối cùng, hệ thống được kiểm thử theo tiêu chí phần mềm và tiêu chí mô hình, đóng gói bằng Docker và triển khai lên AWS có cân bằng tải.
 
 \subsection{Đối tượng và phạm vi nghiên cứu}
 
 \subsubsection{Đối tượng nghiên cứu}
 
-Đối tượng nghiên cứu chính của đề tài là quy trình gây quỹ cộng đồng trực tuyến cho dự án xã hội và khởi nghiệp, đặc biệt là mô hình ``tất cả hoặc không'' (all-or-nothing) cùng các yêu cầu về minh bạch sử dụng quỹ đối với người ủng hộ và cơ quan quản lý. Gắn với quy trình này là dữ liệu chiến dịch, dữ liệu giao dịch và dữ liệu hành vi người dùng, vốn là đầu vào cho các phương pháp học máy được nghiên cứu trong đề tài, gồm bài toán gợi ý, phân loại nhị phân có ước lượng xác suất và phát hiện bất thường. Về kỹ thuật, đề tài nghiên cứu các công nghệ xây dựng ứng dụng web: Next.js, NestJS, FastAPI, MySQL, Redis, Docker, Terraform và AWS.
+Đối tượng nghiên cứu chính là quy trình gây quỹ cộng đồng trực tuyến cho dự án xã hội và khởi nghiệp, đặc biệt là mô hình ``tất cả hoặc không'' (all-or-nothing) cùng yêu cầu minh bạch sử dụng quỹ. Gắn với quy trình này là dữ liệu chiến dịch, giao dịch và hành vi người dùng, đầu vào cho ba bài toán học máy của đề tài. Về kỹ thuật, đề tài nghiên cứu các công nghệ xây dựng ứng dụng web và mạng máy tính: phân vùng mạng trong VPC, tường lửa tầng ứng dụng, mã hóa bằng TLS, dịch địa chỉ mạng và cách cấp địa chỉ IPv4, IPv6 cho thuê bao.
 
 \subsubsection{Phạm vi nghiên cứu}
 
@@ -49,6 +51,8 @@ Phạm vi của đề tài được xác định như Bảng~\ref{tab:pham_vi}.
     \multicolumn{1}{|c|}{\textbf{Trong phạm vi}} & \multicolumn{1}{c|}{\textbf{Ngoài phạm vi}} \\
     \hline
     \endhead
+    \hline
+    \endfoot
     Website responsive trên máy tính và điện thoại, giao diện tiếng Việt và tiếng Anh, tiền tệ VND & Ứng dụng di động native, đa tiền tệ, dịch tự động nội dung do người dùng viết \\
         \hline
         Toàn bộ vòng đời chiến dịch, từ bản nháp đến kết thúc & Đầu tư cổ phần (equity crowdfunding), cho vay ngang hàng \\
@@ -60,38 +64,33 @@ Phạm vi của đề tài được xác định như Bảng~\ref{tab:pham_vi}.
         Xác minh người tạo bằng email, họ tên pháp lý và số điện thoại; xác minh tổ chức bằng giấy phép do quản trị viên đối chiếu & eKYC, tra cứu tự động cơ sở dữ liệu đăng ký của cơ quan nhà nước \\
         \hline
         Ba mô-đun AI hỗ trợ ra quyết định, kiểm duyệt có con người tham gia & AI tự động khóa tài khoản, từ chối hồ sơ hoặc xóa nội dung \\
-        \hline
 \end{longtable}
 \endgroup
 
-Hệ thống phục vụ bốn nhóm người dùng: khách truy cập, người ủng hộ, chủ dự án (cá nhân hoặc người đại diện tổ chức) và quản trị viên. Về phân quyền, hệ thống chỉ có hai vai trò là người dùng và quản trị viên: một tài khoản người dùng có thể đồng thời ủng hộ dự án khác và làm chủ dự án của mình, với điều kiện đã hoàn tất bước xác minh người tạo trước lần gửi duyệt đầu tiên.
+Hệ thống phục vụ bốn nhóm người dùng: khách truy cập, người ủng hộ, chủ dự án (cá nhân hoặc người đại diện tổ chức) và quản trị viên.
 
 \subsection{Phương pháp nghiên cứu}
 
-Đề tài kết hợp bốn nhóm phương pháp. Nhóm phương pháp đầu tiên là nghiên cứu lý thuyết và khảo sát: nhóm tìm hiểu các mô hình gây quỹ cộng đồng qua tài liệu học thuật, đối chiếu với một số nền tảng trong và ngoài nước để chỉ ra điểm còn thiếu so với nhu cầu tại Việt Nam (thanh toán nội địa, xét duyệt, giải trình chi tiêu), từ đó tự xây dựng quy trình nghiệp vụ, xác định tác nhân, yêu cầu chức năng, phi chức năng và đặc tả use case.
+Đề tài kết hợp bốn nhóm phương pháp. Trước hết là nghiên cứu lý thuyết và khảo sát: nhóm tìm hiểu các mô hình gây quỹ cộng đồng qua tài liệu học thuật, đối chiếu với một số nền tảng trong và ngoài nước để xác định yêu cầu.
 
-Hệ thống được phát triển theo mô hình lặp và tăng trưởng, mỗi vòng lặp hoàn thành trọn một nhóm chức năng theo thứ tự cơ sở dữ liệu, API, giao diện, kiểm thử. Việc phân tích thiết kế hướng đối tượng dùng UML, thiết kế cơ sở dữ liệu dùng ERD, thiết kế giao diện dùng wireframe và API được mô tả theo chuẩn OpenAPI. Mã nguồn được quản lý bằng Git; hệ thống được đóng gói bằng Docker và hạ tầng đám mây được mô tả bằng Terraform.
+Tiếp theo, hệ thống được phát triển theo mô hình lặp và tăng trưởng, mỗi vòng lặp hoàn thành trọn một nhóm chức năng. Phần thiết kế dùng UML, ERD và wireframe; API được mô tả theo chuẩn OpenAPI; hệ thống được đóng gói bằng Docker và hạ tầng đám mây được mô tả bằng Terraform.
 
-Đối với các mô hình học máy, nhóm sử dụng các bộ dữ liệu công khai có nhãn thật (Kickstarter, IEEE-CIS Fraud Detection, DonorsChoose, Kiva); tập huấn luyện, tập chọn cấu hình và tập kiểm tra được chia \emph{theo thời gian} để tránh rò rỉ thông tin từ tương lai. Mô hình dự đoán thành công còn được kiểm tra lại trên số liệu chiến dịch thu thập từ hai nền tảng gây quỹ Việt Nam để đánh giá khả năng áp dụng vào bối cảnh trong nước. Mỗi mô hình được so sánh với các phương án nền và đánh giá bằng ROC-AUC, PR-AUC, Brier score, sai số hiệu chuẩn và Hit@K.
+Đối với các mô hình học máy, nhóm dùng các bộ dữ liệu công khai có nhãn thật (Kickstarter, IEEE-CIS Fraud Detection, DonorsChoose, Kiva), chia tập \emph{theo thời gian} để tránh rò rỉ thông tin từ tương lai và so sánh với các phương án nền. Mô hình dự đoán còn được kiểm tra lại trên số liệu của hai nền tảng gây quỹ trong nước.
 
-Cuối cùng, hệ thống được kiểm thử bằng unit test tự động cho backend, frontend và dịch vụ AI, kiểm thử chức năng thủ công cho từng mô-đun, kiểm thử phân quyền theo ma trận endpoint và vai trò, kiểm tra bảo mật, thử tải và triển khai trên Docker Compose và AWS.
+Cuối cùng, hệ thống được kiểm thử tự động và thủ công theo từng mô-đun, kiểm thử phân quyền theo ma trận endpoint và vai trò, kiểm tra bảo mật và kiểm thử triển khai. Phần mạng được kiểm chứng bằng phép đo trên hệ thống đang chạy: thử mở kết nối giữa từng cặp dịch vụ, gửi yêu cầu tấn công mẫu, yêu cầu hợp lệ và yêu cầu dồn dập qua tường lửa.
 
-Đề cương ban đầu dự kiến dùng Java Spring Boot cho backend. Trong quá trình thực hiện, nhóm chuyển sang NestJS để frontend và backend dùng chung hệ sinh thái TypeScript, giảm số ngôn ngữ phải duy trì, trong khi vẫn giữ nguyên ranh giới nghiệp vụ và kiến trúc nhiều lớp. Quyết định này được ghi lại trong bản ghi quyết định kiến trúc ADR-001 của dự án.
+Đề cương ban đầu dự kiến dùng Java Spring Boot cho backend. Trong quá trình thực hiện, nhóm chuyển sang NestJS để frontend và backend dùng chung hệ sinh thái TypeScript, trong khi vẫn giữ nguyên ranh giới nghiệp vụ và kiến trúc nhiều lớp.
 
 \subsection{Ý nghĩa thực tiễn và bố cục báo cáo}
 
 \subsubsection{Ý nghĩa thực tiễn}
 
-Đối với người ủng hộ, Góp Mầm mang lại một kênh ủng hộ an toàn, trong đó người ủng hộ chỉ phải trả tiền khi dự án đạt mục tiêu và theo dõi được tiến độ cùng chứng từ chi tiêu của từng dự án. Chủ dự án và tổ chức xã hội có công cụ trình bày dự án, ước lượng khả năng thành công trước khi phát hành, quản lý mức quà, báo cáo tiến độ và nhận giải ngân ngay trên một giao diện thống nhất. Ban quản trị có quy trình xét duyệt, sàng lọc tự động, cảnh báo rủi ro và nhật ký kiểm toán để kiểm soát chất lượng chiến dịch và ngăn gian lận.
+Đối với người ủng hộ, Góp Mầm mang lại một kênh ủng hộ an toàn: chỉ phải trả tiền khi dự án đạt mục tiêu và theo dõi được tiến độ cùng chứng từ chi tiêu. Chủ dự án và tổ chức xã hội có công cụ trình bày dự án, ước lượng khả năng thành công, báo cáo tiến độ và nhận giải ngân trên một giao diện thống nhất. Ban quản trị có quy trình xét duyệt, cảnh báo rủi ro và nhật ký kiểm toán để ngăn gian lận.
 
-Về mặt học thuật, đề tài minh họa cách đưa mô hình học máy huấn luyện trên dữ liệu công khai vào một hệ thống thực tế theo hướng có trách nhiệm (giải thích được, có phiên bản, có dự phòng, con người quyết định), đồng thời nêu rõ giới hạn khi chuyển mô hình sang bối cảnh Việt Nam.
+Về mặt học thuật, đề tài minh họa cách đưa mô hình học máy huấn luyện trên dữ liệu công khai vào một hệ thống thực tế theo hướng có trách nhiệm, đồng thời nêu rõ giới hạn khi chuyển mô hình sang bối cảnh Việt Nam. Ở góc độ xã hội, nền tảng góp phần chuẩn hóa cách vận động và giải trình nguồn đóng góp tự nguyện theo tinh thần của Nghị định 93/2021/NĐ-CP \citep{nd93_2021}.
 
-Ở góc độ xã hội, nền tảng góp phần chuẩn hóa cách vận động và giải trình nguồn đóng góp tự nguyện theo tinh thần của Nghị định 93/2021/NĐ-CP \citep{nd93_2021}. Mỗi chiến dịch đều qua xét duyệt trước khi công khai, mỗi khoản ủng hộ được ghi vào sổ cái công khai, tách rõ cam kết và tiền đã thu, và mỗi khoản chi phải kèm chứng từ. Nhờ đó người ủng hộ có thể tự kiểm chứng thay vì chỉ dựa vào lời hứa của người kêu gọi, còn các tổ chức xã hội có thêm một kênh tiếp nhận đóng góp minh bạch, với trang công khai riêng và danh sách các chiến dịch đã gây quỹ cho mình.
-
-Về đóng góp cụ thể, đề tài có ba điểm đáng chú ý. Thứ nhất, mô hình tất cả hoặc không, vốn thường được hiện thực bằng cách lưu phương thức thanh toán để trừ tiền về sau, được điều chỉnh cho thói quen chuyển khoản bằng mã QR phổ biến tại Việt Nam: người ủng hộ chỉ cam kết khi chiến dịch đang chạy và chỉ chuyển khoản khi chiến dịch đã đạt mục tiêu, nên nền tảng không phải lưu bất kỳ thông tin thanh toán nào. Thứ hai, các mô-đun AI được đánh giá trên dữ liệu có nhãn thật, chia theo thời gian và so sánh với phương án nền; mỗi kết quả trả về đều kèm lời giải thích và phiên bản mô hình. Thứ ba, mọi quyết định có hệ quả đối với người dùng như khóa tài khoản, từ chối hồ sơ hay hoàn tiền đều do con người thực hiện và được ghi nhật ký, còn AI chỉ giúp sắp xếp thứ tự ưu tiên cần xem xét.
+Về đóng góp cụ thể, đề tài có ba điểm đáng chú ý. Thứ nhất, mô hình tất cả hoặc không, vốn thường được hiện thực bằng cách lưu phương thức thanh toán để trừ tiền về sau, được điều chỉnh cho thói quen chuyển khoản bằng mã QR tại Việt Nam, nên nền tảng không phải lưu bất kỳ thông tin thanh toán nào. Thứ hai, các mô-đun AI được đánh giá trên dữ liệu có nhãn thật và mỗi kết quả đều kèm lời giải thích. Thứ ba, mọi quyết định có hệ quả như khóa tài khoản, từ chối hồ sơ hay hoàn tiền đều do con người thực hiện và được ghi nhật ký.
 
 \subsubsection{Bố cục báo cáo}
 
-Ngoài phần mở đầu, tài liệu tham khảo và phụ lục, báo cáo gồm năm chương. Chương 1 giới thiệu đề tài, gồm lý do chọn đề tài, mục tiêu, đối tượng, phạm vi và phương pháp nghiên cứu. Chương 2 trình bày cơ sở lý thuyết về mô hình gây quỹ cộng đồng, công nghệ xây dựng hệ thống web, bảo mật ứng dụng, các phương pháp học máy và thước đo đánh giá, cùng các nghiên cứu và nền tảng liên quan. Chương 3 phân tích và thiết kế hệ thống, bao gồm tác nhân, yêu cầu, use case, quy trình nghiệp vụ, kiến trúc, cơ sở dữ liệu, thiết kế các mô-đun AI, bảo mật và giao diện người dùng cho từng nhóm tác nhân. Chương 4 trình bày kết quả triển khai, kiểm thử và đánh giá, gồm các chức năng và giao diện đã xây dựng, kết quả huấn luyện mô hình AI, kiểm thử và triển khai. Chương 5 kết luận, nêu các kết quả đạt được, hạn chế và hướng phát triển của đề tài.
-
-Phần phụ lục bổ sung những chi tiết kỹ thuật không đưa vào thân bài để giữ mạch trình bày. Phụ lục trích ba đoạn mã tiêu biểu: xử lý thông báo thanh toán IPN của SePay, khóa tác vụ định kỳ khi chạy nhiều bản backend, và cách tính các yếu tố ảnh hưởng tới dự đoán của từng chiến dịch. Tiếp theo là danh sách các API chính của backend, hướng dẫn cài đặt, chạy kiểm thử và triển khai hệ thống, danh mục các bộ dữ liệu dùng để huấn luyện mô hình, và danh mục tài liệu cùng mã nguồn nộp kèm báo cáo. Các chương được viết theo thứ tự từ vấn đề tới giải pháp: Chương 1 và Chương 2 xác định bài toán và nền tảng lý thuyết, Chương 3 chuyển các yêu cầu thành thiết kế cụ thể, Chương 4 đối chiếu hệ thống đã xây dựng với chính các mục tiêu đặt ra ở Chương 1, còn Chương 5 tổng kết kết quả và hướng làm tiếp.
+Báo cáo gồm năm chương. Chương 1 giới thiệu lý do chọn đề tài, mục tiêu, phạm vi và phương pháp nghiên cứu. Chương 2 trình bày cơ sở lý thuyết và các nghiên cứu, nền tảng liên quan. Chương 3 phân tích và thiết kế hệ thống, từ tác nhân, yêu cầu, quy trình nghiệp vụ đến kiến trúc, cơ sở dữ liệu, mô-đun AI và bảo mật. Chương 4 trình bày kết quả triển khai, huấn luyện mô hình, kiểm thử và đánh giá. Chương 5 kết luận, nêu hạn chế và hướng phát triển. Phần phụ lục gồm mã tiêu biểu, danh sách API, hướng dẫn cài đặt và các sơ đồ chi tiết.
