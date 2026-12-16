@@ -12977,12 +12977,38 @@ html:has(dialog:modal) .admin-sidebar {
   color: var(--navy);
 }
 
-.ledger-pledged {
+.ledger-summary {
+  display: flex;
+  gap: 32px;
+  margin: 0 0 8px;
+}
+
+.ledger-summary dt {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.ledger-summary dd {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.ledger-status {
+  color: var(--text-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ledger-status-completed {
+  color: var(--success);
+}
+
+.ledger-paid-at {
   display: block;
   color: var(--muted);
-  font-family: var(--font-text);
   font-size: 0.74rem;
-  font-weight: 500;
   white-space: nowrap;
 }
 

@@ -7,7 +7,7 @@ import { In, type DataSource, type Repository } from "typeorm";
 import type { AuditService } from "../src/common/audit/audit.service";
 import type { PaymentGateway } from "../src/integrations/payment/payment.gateway";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
-import { DonationsService } from "../src/modules/donations/donations.service";
+import { DonationsService, ledgerPhase } from "../src/modules/donations/donations.service";
 import { COUNTED_DONATION_STATUSES, Donation, DonationStatus } from "../src/modules/donations/entities/donation.entity";
 import { makeNotifierRecorder } from "./helpers/notifications";
 
@@ -37,6 +37,11 @@ function setup(campaignStatus: CampaignStatus | null, donations: Donation[]) {
       findCalls.push(options);
       return [donations, donations.length];
     },
+    sum: async (_column: string, where: { status: unknown }) =>
+      donations
+        .filter((d) => where.status !== DonationStatus.COMPLETED || d.status === DonationStatus.COMPLETED)
+        .reduce((total, d) => total + Number(d.amount), 0),
+    countBy: async () => donations.filter((d) => d.status === DonationStatus.COMPLETED).length,
   } as unknown as Repository<Donation>;
   const campaignRepo = {
     findOneBy: async () =>
@@ -72,6 +77,29 @@ describe("DonationsService.listPublicLedger", () => {
     const ledger = await service.listPublicLedger(CAMPAIGN_ID);
     equal(ledger.items[0]?.status, "pledged");
     equal(ledger.items[1]?.status, "completed");
+    equal(ledger.items[0]?.completedAt, null, "chưa thu thì không có ngày thu");
+    deepEqual(ledger.summary, { phase: "pledging", committedAmount: 100000, collectedAmount: 50000, collectedCount: 1 });
+  });
+
+  it("should report pledge time and collection time separately once payment is requested", async () => {
+    const pledgedAt = new Date("2026-09-20T08:00:00Z");
+    const { service } = setup(CampaignStatus.SUCCESS, [
+      makeDonation({ pledgedAt }),
+      makeDonation({ id: "123e4567-e89b-12d3-a456-4266141740bb", status: DonationStatus.AWAITING_PAYMENT, pledgedAt, completedAt: undefined }),
+    ]);
+    const ledger = await service.listPublicLedger(CAMPAIGN_ID);
+    deepEqual(ledger.items[0]?.pledgedAt, pledgedAt);
+    deepEqual(ledger.items[0]?.completedAt, new Date("2026-09-25T08:00:00Z"));
+    equal(ledger.items[1]?.status, "awaiting_payment");
+    equal(ledger.summary.phase, "collecting");
+  });
+
+  it("should tell which money phase the campaign is in", () => {
+    equal(ledgerPhase(CampaignStatus.PAUSED, 3, 0), "pledging");
+    equal(ledgerPhase(CampaignStatus.ENDED, 3, 2), "collecting");
+    equal(ledgerPhase(CampaignStatus.SUCCESS, 3, 3), "collected");
+    equal(ledgerPhase(CampaignStatus.ENDED, 0, 0), "released");
+    equal(ledgerPhase(CampaignStatus.FAILED, 0, 0), "released");
   });
 
   it("should order by amount when sort=top", async () => {

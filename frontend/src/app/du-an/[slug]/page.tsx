@@ -288,13 +288,13 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
           <div className="detail-protected">
             <button className="protected-badge" type="button" popoverTarget="ung-ho-duoc-bao-ve">
               <Icon name="shield" size={16} />
-              {published ? t("Ủng hộ được bảo vệ") : t("Chỉ ghi nhận giao dịch đã xác nhận")}
+              {published ? t("Ủng hộ được bảo vệ") : t("Chỉ thu tiền khi đạt mục tiêu")}
               <span className="protected-info" aria-hidden="true">i</span>
             </button>
             <div className="protected-pop" id="ung-ho-duoc-bao-ve" popover="auto">
               <ul>
                 {published && <li>{t("Hồ sơ dự án đã được Góp Mầm kiểm duyệt trước khi công khai.")}</li>}
-                <li>{t("Số tiền đã huy động chỉ tính các giao dịch đã được xác nhận.")}</li>
+                <li>{t("Số tiền hiển thị là tổng cam kết. Tiền chỉ được thu khi dự án kết thúc và đạt mục tiêu.")}</li>
               </ul>
             </div>
           </div>
@@ -318,7 +318,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
               <div className="fund-stat">
                 <p className="fund-amount" title={formatVnd(campaign.raised)}>{formatVndCompact(campaign.raised)}</p>
                 <p className="fund-target">
-                  {t("đã ủng hộ trên mục tiêu")} <abbr title={formatVnd(campaign.target)}>{formatVndCompact(campaign.target)}</abbr>
+                  {t("đã cam kết trên mục tiêu")} <abbr title={formatVnd(campaign.target)}>{formatVndCompact(campaign.target)}</abbr>
                   <span className="fund-percent num">{percent}%</span>
                 </p>
               </div>

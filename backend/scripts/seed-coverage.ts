@@ -1,5 +1,6 @@
 import { In, type EntityManager } from "typeorm";
 
+import { normalizeSamplePledges } from "./normalize-sample-pledges";
 import { createSeedDataSource, markVerifiedCreators } from "./seed-data-source";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { CampaignComment, CommentKind, CommentStatus } from "../src/modules/comments/entities/campaign-comment.entity";
@@ -200,11 +201,16 @@ async function main() {
 
     // --- 2. Yêu cầu hoàn tiền đang chờ duyệt -------------------------------------------------
     const refundRepo = manager.getRepository(RefundRequest);
-    const refundTargets = ["Bếp ăn 0 đồng", "Áo ấm và sữa", "Xe lăn và lớp nghề"];
+    // Chỉ dự án đã đạt mục tiêu mới thu tiền, nên chỉ ở đó mới có khoản để hoàn.
+    const refundTargets = await campaignRepo.find({
+      where: { status: CampaignStatus.SUCCESS, isSimulated: false },
+      order: { endDate: "DESC" },
+      take: 3,
+    });
     let refunds = 0;
-    for (const [index, prefix] of refundTargets.entries()) {
+    for (const [index, target] of refundTargets.entries()) {
       const donation = await manager.getRepository(Donation).findOne({
-        where: { campaignId: campaign(prefix).id, status: DonationStatus.COMPLETED },
+        where: { campaignId: target.id, status: DonationStatus.COMPLETED },
         order: { createdAt: "DESC" },
       });
       if (!donation) continue;
@@ -414,6 +420,7 @@ async function main() {
 
   for (const line of log) console.log(line);
   await markVerifiedCreators(dataSource);
+  await normalizeSamplePledges(dataSource);
   await dataSource.destroy();
 }
 

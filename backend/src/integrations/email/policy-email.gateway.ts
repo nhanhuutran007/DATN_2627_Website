@@ -34,6 +34,8 @@ export class PolicyEmailGateway implements EmailGateway {
   ) {}
 
   private async allowed(category: EmailCategory, to: string, detail?: string): Promise<boolean> {
+    // Tài khoản mẫu dùng tên miền dành riêng `.example` (RFC 2606): gửi chỉ bị trả lại, làm giảm uy tín tên miền gửi.
+    if (to.toLowerCase().endsWith(".example")) return false;
     let enabled = true;
     try {
       enabled = await this.policy.isEnabled(category);

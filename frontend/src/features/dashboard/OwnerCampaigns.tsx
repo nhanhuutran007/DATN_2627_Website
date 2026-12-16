@@ -202,7 +202,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
       )}
 
       <div className="owner-stats">
-        <div><small>{t("Đã nhận (đã xác nhận)")}</small><strong className="num">{formatVnd(totals.raised)}</strong></div>
+        <div><small>{t("Đã cam kết")}</small><strong className="num">{formatVnd(totals.raised)}</strong></div>
         <div><small>{t("Lượt ủng hộ")}</small><strong className="num">{totals.backers.toLocaleString("vi-VN")}</strong></div>
         <div><small>{t("Đang gây quỹ")}</small><strong className="num">{totals.active}</strong></div>
         <div><small>{t("Chờ duyệt")}</small><strong className="num">{totals.pending}</strong></div>
@@ -375,7 +375,7 @@ export function OwnerCampaigns({ campaigns, reload }: OwnerCampaignsProps) {
       </ul>
 
       <p className="owner-note">
-        <Icon name="shield" size={15} /> {t("Số tiền và lượt ủng hộ chỉ tính giao dịch đã được cổng thanh toán xác nhận; duyệt, tạm dừng và chỉnh sửa đều được ghi nhật ký.")}
+        <Icon name="shield" size={15} /> {t("Số tiền và lượt ủng hộ tính cả cam kết chưa thu; tiền chỉ được thu khi dự án đạt mục tiêu. Duyệt, tạm dừng và chỉnh sửa đều được ghi nhật ký.")}
       </p>
     </div>
   );

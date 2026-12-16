@@ -85,7 +85,7 @@ const steps = [
 
 const features: Array<{ icon: IconName; title: string; text: string }> = [
   { icon: "shield", title: "Kiểm duyệt hồ sơ", text: "Quản trị viên duyệt, yêu cầu bổ sung hoặc từ chối kèm lý do trước khi dự án được công khai." },
-  { icon: "receipt", title: "Minh bạch dòng tiền", text: "Mỗi khoản ủng hộ đã xác nhận đều hiện trong sổ cái của chiến dịch." },
+  { icon: "receipt", title: "Minh bạch dòng tiền", text: "Mỗi khoản cam kết và khoản đã thu đều hiện trong sổ cái của chiến dịch." },
   { icon: "chart", title: "Theo dõi tiến độ", text: "Kế hoạch chia theo mốc, có ngân sách và báo cáo chi tiêu thực tế." },
   { icon: "compass", title: "AI hỗ trợ có giải thích", text: "Gợi ý dự án và ước lượng khả năng thành công chỉ để tham khảo, không thay con người quyết định." },
 ];
@@ -104,7 +104,7 @@ export default async function Home() {
 
   const statItems: Array<{ icon: IconName; value: string; label: string }> = stats
     ? [
-        { icon: "wallet", value: formatVndShort(stats.totalRaised, await getLocale()), label: t("Đã huy động (đã xác nhận)") },
+        { icon: "wallet", value: formatVndShort(stats.totalRaised, await getLocale()), label: t("Đã được cam kết ủng hộ") },
         { icon: "users", value: stats.totalBackers.toLocaleString("vi-VN"), label: t("Lượt ủng hộ") },
         { icon: "document", value: String(stats.publicCampaigns), label: t("Chiến dịch công khai") },
         { icon: "check", value: String(stats.successfulCampaigns), label: t("Chiến dịch đạt mục tiêu") },

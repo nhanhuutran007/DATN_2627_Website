@@ -147,7 +147,7 @@ export function CampaignPreview(props: CampaignPreviewProps) {
 
           <aside className="panel fund-card campaign-preview-fund" aria-label={t("Tiến độ gây quỹ")}>
             <p className="fund-amount">0&nbsp;₫</p>
-            <p className="fund-target">{t("đã ủng hộ trên mục tiêu")} <b>{props.goalAmount > 0 ? formatVnd(props.goalAmount) : "—"}</b></p>
+            <p className="fund-target">{t("đã cam kết trên mục tiêu")} <b>{props.goalAmount > 0 ? formatVnd(props.goalAmount) : "—"}</b></p>
             <div className="fund-stat-row">
               <div className="fund-stat">
                 <p className="fund-stat-value num">0</p>

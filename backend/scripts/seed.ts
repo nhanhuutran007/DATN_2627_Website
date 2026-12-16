@@ -1,5 +1,6 @@
 import * as bcrypt from "bcryptjs";
 
+import { normalizeSamplePledges } from "./normalize-sample-pledges";
 import { createSeedDataSource, markVerifiedCreators } from "./seed-data-source";
 import { seedOrganizationExtras } from "./seed-org-extras";
 import { User, UserRole } from "../src/modules/users/entities/user.entity";
@@ -505,6 +506,8 @@ async function seed() {
   // Cộng tác viên tổ chức, dự án do tổ chức thực hiện và mức quà tặng.
   await seedOrganizationExtras(dataSource);
   await markVerifiedCreators(dataSource);
+  // Dự án đang gây quỹ chỉ có cam kết; tiền thu sau khi dự án kết thúc và đạt mục tiêu.
+  await normalizeSamplePledges(dataSource);
   await dataSource.destroy();
   console.log("Done!");
 }

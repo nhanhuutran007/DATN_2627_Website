@@ -202,18 +202,29 @@ export type LedgerEntry = {
   amount: number;
   currency: string;
   paymentMethod: string | null;
-  /** `pledged`: đã cam kết, chưa trừ tiền (bản API cũ không có trường này). */
-  status?: "completed" | "pledged";
+  /** Cam kết chưa thu · dự án đã đạt mục tiêu, đang chờ trả · đã thu tiền. */
+  status: "pledged" | "awaiting_payment" | "completed";
   reference: string;
-  completedAt: string;
+  pledgedAt: string;
+  /** null khi chưa thu tiền. */
+  completedAt: string | null;
+};
+
+export type LedgerSummary = {
+  /** Đang nhận cam kết · đang thu tiền · đã thu xong · không đạt nên cam kết đã hủy. */
+  phase: "pledging" | "collecting" | "collected" | "released";
+  committedAmount: number;
+  collectedAmount: number;
+  collectedCount: number;
 };
 
 export type CampaignLedger = {
   items: LedgerEntry[];
   total: number;
+  summary: LedgerSummary;
 };
 
-/** Sổ cái công khai: chỉ giao dịch đã xác nhận, ẩn danh được tôn trọng. */
+/** Sổ cái công khai: cam kết và khoản đã thu, ẩn danh được tôn trọng. */
 export async function fetchCampaignLedger(
   campaignId: string,
   limit = 20,

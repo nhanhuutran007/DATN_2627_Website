@@ -6020,6 +6020,19 @@ components:
       properties:
         total:
           type: integer
+        summary:
+          type: object
+          properties:
+            phase:
+              type: string
+              enum: [pledging, collecting, collected, released]
+            committedAmount:
+              type: number
+              description: Cam kết chưa thu + đã thu
+            collectedAmount:
+              type: number
+            collectedCount:
+              type: integer
         items:
           type: array
           items:
@@ -6041,6 +6054,14 @@ components:
               reference:
                 type: string
                 example: "•••7D6C5B"
+              status:
+                type: string
+                enum: [pledged, awaiting_payment, completed]
+              pledgedAt:
+                type: string
+                format: date-time
               completedAt:
                 type: string
+                nullable: true
+                description: Lúc thu tiền, null khi chưa thu
                 format: date-time

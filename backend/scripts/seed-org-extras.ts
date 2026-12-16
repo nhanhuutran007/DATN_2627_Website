@@ -1,5 +1,6 @@
 import { DataSource, In } from "typeorm";
 
+import { normalizeSamplePledges } from "./normalize-sample-pledges";
 import { createSeedDataSource, markVerifiedCreators } from "./seed-data-source";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { Donation, DonationStatus } from "../src/modules/donations/entities/donation.entity";
@@ -403,6 +404,7 @@ if (require.main === module) {
     .initialize()
     .then(() => seedOrganizationExtras(dataSource))
     .then(() => markVerifiedCreators(dataSource))
+    .then(() => normalizeSamplePledges(dataSource))
     .then(() => dataSource.destroy())
     .then(() => console.log("Done!"))
     .catch((err: unknown) => {

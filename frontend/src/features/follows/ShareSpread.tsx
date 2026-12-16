@@ -66,7 +66,7 @@ export function ShareSpread({ campaignId, title, owner, raised, percent, cover, 
               <b>{percent}%</b>
               <ProgressBar value={percent} />
             </span>
-            <span className="share-preview-raised">{t("Đã nhận {amount}", { amount: formatVndCompact(raised) })}</span>
+            <span className="share-preview-raised">{t("Đã cam kết {amount}", { amount: formatVndCompact(raised) })}</span>
             {open && <span className="share-preview-cta">{t("Ủng hộ ngay!")}</span>}
           </div>
         </div>

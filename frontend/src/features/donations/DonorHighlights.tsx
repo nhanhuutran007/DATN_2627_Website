@@ -18,7 +18,7 @@ type Highlights = { total: number; recent: LedgerEntry | null; top: LedgerEntry 
 type LedgerSort = "recent" | "top";
 
 /**
- * Người ủng hộ gần nhất và lớn nhất (từ sổ cái đã xác nhận) ở thẻ gây quỹ; hai nút
+ * Người ủng hộ gần nhất và lớn nhất (từ sổ cái công khai) ở thẻ gây quỹ; hai nút
  * "Xem tất cả" / "Xem lớn nhất" mở sổ cái giao dịch trong hộp thoại (theo mẫu GoFundMe).
  */
 export function DonorHighlights({ campaignId }: DonorHighlightsProps) {
@@ -57,10 +57,10 @@ export function DonorHighlights({ campaignId }: DonorHighlightsProps) {
     <div className="donor-highlights">
       <p className="donor-highlights-count">
         <span className="donor-highlights-icon" aria-hidden="true"><Icon name="chart" size={16} /></span>
-        <b>{data.total.toLocaleString("vi-VN")}</b> {t("lượt ủng hộ đã xác nhận")}
+        <b>{data.total.toLocaleString("vi-VN")}</b> {t("lượt cam kết ủng hộ")}
       </p>
       <ul>
-        {data.recent && <DonorRow entry={data.recent} note={timeAgo(data.recent.completedAt, locale)} />}
+        {data.recent && <DonorRow entry={data.recent} note={timeAgo(data.recent.pledgedAt, locale)} />}
         {data.top && data.top.id !== data.recent?.id && <DonorRow entry={data.top} note={t("Ủng hộ lớn nhất")} />}
       </ul>
       <div className="donor-highlights-actions">
@@ -82,12 +82,12 @@ export function DonorHighlights({ campaignId }: DonorHighlightsProps) {
         }}
       >
         <div className="share-dialog-head">
-          <h2 id={titleId}>{t("Sổ cái giao dịch ({n})", { n: data.total.toLocaleString("vi-VN") })}</h2>
+          <h2 id={titleId}>{t("Sổ cái ủng hộ ({n})", { n: data.total.toLocaleString("vi-VN") })}</h2>
           <button className="share-dialog-close" type="button" aria-label={t("Đóng")} onClick={() => setSort(null)}>
             <Icon name="x" size={18} />
           </button>
         </div>
-        <div className="ledger-tabs" role="tablist" aria-label={t("Sắp xếp giao dịch")}>
+        <div className="ledger-tabs" role="tablist" aria-label={t("Sắp xếp khoản ủng hộ")}>
           {(["recent", "top"] as LedgerSort[]).map((value) => (
             <button key={value} type="button" role="tab" aria-selected={sort === value} onClick={() => setSort(value)}>
               {value === "recent" ? t("Mới nhất") : t("Lớn nhất")}

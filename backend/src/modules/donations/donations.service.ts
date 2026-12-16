@@ -1629,8 +1629,9 @@ export class DonationsService {
   }
 
   /**
-   * Sổ cái công khai của một chiến dịch: chỉ giao dịch đã được xác nhận, trả
-   * về đối tượng thu gọn (không email, không lời nhắn, mã giao dịch bị che).
+   * Sổ cái công khai của một chiến dịch: mọi khoản đang tính vào tiến độ (cam kết chưa thu và khoản
+   * đã thu), xếp theo lúc cam kết, kèm tổng đã cam kết / đã thu. Đối tượng trả về thu gọn (không email,
+   * không lời nhắn, mã giao dịch bị che).
    * Người chọn ẩn danh hiển thị `donorName = null`. `sort=top`: khoản lớn nhất trước.
    */
   async listPublicLedger(campaignId: string, limit = 20, sort: LedgerSort = "recent"): Promise<PublicLedger> {
@@ -1641,27 +1642,39 @@ export class DonationsService {
 
     const take = Math.min(Math.max(1, limit), 50);
     // Gồm cam kết chưa trừ tiền (đánh dấu `pledged`) — khớp với tiến độ đang hiển thị.
-    const [donations, total] = await this.donationRepo.findAndCount({
-      where: { campaignId, status: In([...COUNTED_DONATION_STATUSES]) },
-      relations: { user: true },
-      order:
-        sort === "top"
-          ? { amount: "DESC", createdAt: "DESC" }
-          : { createdAt: "DESC" },
-      take,
-    });
+    const [[donations, total], committed, collected, collectedCount] = await Promise.all([
+      this.donationRepo.findAndCount({
+        where: { campaignId, status: In([...COUNTED_DONATION_STATUSES]) },
+        relations: { user: true },
+        order:
+          sort === "top"
+            ? { amount: "DESC", createdAt: "DESC" }
+            : { createdAt: "DESC" },
+        take,
+      }),
+      this.donationRepo.sum("amount", { campaignId, status: In([...COUNTED_DONATION_STATUSES]) }),
+      this.donationRepo.sum("amount", { campaignId, status: DonationStatus.COMPLETED }),
+      this.donationRepo.countBy({ campaignId, status: DonationStatus.COMPLETED }),
+    ]);
 
     return {
       total,
+      summary: {
+        phase: ledgerPhase(campaign.status, total, collectedCount),
+        committedAmount: Number(committed ?? 0),
+        collectedAmount: Number(collected ?? 0),
+        collectedCount,
+      },
       items: donations.map((donation) => ({
         id: donation.id,
         donorName: donation.isAnonymous ? null : (donation.user?.name ?? null),
         amount: Number(donation.amount),
         currency: donation.currency,
         paymentMethod: donation.paymentMethod ?? null,
-        status: donation.status === DonationStatus.COMPLETED ? ("completed" as const) : ("pledged" as const),
+        status: ledgerEntryStatus(donation.status),
         reference: maskReference(donation.transactionId ?? donation.id),
-        completedAt: donation.completedAt ?? donation.pledgedAt ?? donation.createdAt,
+        pledgedAt: donation.pledgedAt ?? donation.createdAt,
+        completedAt: donation.status === DonationStatus.COMPLETED ? (donation.completedAt ?? null) : null,
       })),
     };
   }
@@ -1696,7 +1709,7 @@ export class DonationsService {
         donorName: donation.isAnonymous ? null : (donation.user?.name ?? null),
         amount: Number(donation.amount),
         message: (donation.message ?? "").trim(),
-        createdAt: donation.completedAt ?? donation.pledgedAt ?? donation.createdAt,
+        createdAt: donation.pledgedAt ?? donation.createdAt,
       })),
     };
   }
@@ -1719,15 +1732,47 @@ export type PublicLedgerEntry = {
   amount: number;
   currency: string;
   paymentMethod: string | null;
-  /** `pledged`: đã cam kết, chưa trừ tiền (trừ khi chiến dịch đạt mục tiêu). */
-  status: "completed" | "pledged";
+  status: LedgerEntryStatus;
   reference: string;
-  completedAt: Date;
+  /** Lúc cam kết ủng hộ. */
+  pledgedAt: Date;
+  /** Lúc thu được tiền; null khi chưa thu. */
+  completedAt: Date | null;
 };
+
+/**
+ * `pledged`: cam kết, chưa thu (dự án còn gây quỹ) · `awaiting_payment`: dự án đã đạt mục tiêu, đang chờ người
+ * ủng hộ trả · `completed`: đã thu tiền.
+ */
+export type LedgerEntryStatus = "pledged" | "awaiting_payment" | "completed";
+
+function ledgerEntryStatus(status: DonationStatus): LedgerEntryStatus {
+  if (status === DonationStatus.COMPLETED) return "completed";
+  return status === DonationStatus.PLEDGED ? "pledged" : "awaiting_payment";
+}
+
+/**
+ * Giai đoạn tiền của dự án (tất cả hoặc không): `pledging` đang nhận cam kết · `collecting` đạt mục tiêu, đang thu ·
+ * `collected` đã thu xong · `released` không đạt, cam kết đã hủy và không ai bị trừ tiền.
+ */
+export type LedgerPhase = "pledging" | "collecting" | "collected" | "released";
+
+export function ledgerPhase(status: CampaignStatus, total: number, collectedCount: number): LedgerPhase {
+  if (status === CampaignStatus.ACTIVE || status === CampaignStatus.PAUSED) return "pledging";
+  if (status === CampaignStatus.FAILED || total === 0) return "released";
+  return collectedCount < total ? "collecting" : "collected";
+}
 
 export type PublicLedger = {
   items: PublicLedgerEntry[];
   total: number;
+  summary: {
+    phase: LedgerPhase;
+    /** Tổng đang tính vào tiến độ: cam kết chưa thu + đã thu. */
+    committedAmount: number;
+    collectedAmount: number;
+    collectedCount: number;
+  };
 };
 
 export type SupportMessage = {

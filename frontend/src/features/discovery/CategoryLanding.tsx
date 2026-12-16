@@ -15,7 +15,7 @@ const PAGE_SIZE = 9;
 
 const VALUE_PROPS: Array<{ icon: IconName; title: string; text: string }> = [
   { icon: "rocket", title: "Dễ dàng", text: "Ủng hộ nhanh chóng chỉ với vài bước." },
-  { icon: "receipt", title: "Minh bạch", text: "Mọi khoản ủng hộ đã xác nhận đều có trong sổ cái công khai, chi tiêu báo cáo theo từng mốc." },
+  { icon: "receipt", title: "Minh bạch", text: "Mọi khoản cam kết và khoản đã thu đều có trong sổ cái công khai, chi tiêu báo cáo theo từng mốc." },
   { icon: "shield", title: "Đáng tin cậy", text: "Hồ sơ được kiểm duyệt trước khi công khai và ai cũng có thể báo cáo vi phạm." },
 ];
 
