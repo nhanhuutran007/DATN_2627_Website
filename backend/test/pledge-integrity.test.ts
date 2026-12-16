@@ -4,8 +4,8 @@ import { describe, it } from "node:test";
 import { RiskAlertLevel, RiskAlertStatus } from "../src/modules/admin/entities/risk-alert.entity";
 import {
   busiestDistinctWindow,
-  countCountryChanges,
   densestWindow,
+  findCountryChanges,
   integrityRules,
   PledgeIntegrityService,
 } from "../src/modules/admin/pledge-integrity.service";
@@ -28,7 +28,8 @@ function fakeDataSource(data: {
   /** Mốc sớm nhất của từng ngày có hoạt động. */
   activeDays?: Array<{ userId: string; at: Date }>;
   ownerBanks?: string[];
-  backerBanks?: Array<{ userId: string; number: string }>;
+  ownerBankName?: string;
+  backerBanks?: Array<{ userId: string; number: string; bankName?: string; source?: string }>;
   unpaid?: { expired: number; paid: number };
   /** IP → số tài khoản lâu năm không liên quan cùng dùng. */
   outsiders?: Record<string, number>;
@@ -59,7 +60,7 @@ function fakeDataSource(data: {
       // Câu truy vấn trả mới nhất trước.
       if (sql.includes("ORDER BY created_at DESC")) return [...(data.ownerTimeline ?? [])].reverse();
       if (sql.includes("FROM audit_logs")) return data.ips ?? [];
-      if (sql.includes("WHERE user_id = ?")) return (data.ownerBanks ?? []).map((number) => ({ number }));
+      if (sql.includes("WHERE user_id = ?")) return (data.ownerBanks ?? []).map((number) => ({ number, bankName: data.ownerBankName, source: "payout" }));
       if (sql.includes("user_id IN (?)") && sql.includes("user_bank_accounts")) return data.backerBanks ?? [];
       if (sql.includes("payment_requested_at IS NOT NULL")) return [data.unpaid ?? { expired: 0, paid: 0 }];
       return [];
@@ -126,8 +127,9 @@ describe("PledgeIntegrityService.analyze", () => {
         backers: [...backers, real],
         campaignsOf: { real: 4 },
         ips: [
-          { userId: OWNER, ip: "203.113.10.5" },
-          { userId: "clone-1", ip: "203.113.10.5" },
+          { userId: OWNER, ip: "203.113.10.5", at: new Date(NOW.getTime() - DAY) },
+          { userId: OWNER, ip: "203.113.10.5", at: new Date(NOW.getTime() - 3 * DAY) },
+          { userId: "clone-1", ip: "203.113.10.5", at: NOW },
           { userId: "clone-2", ip: "203.113.10.5" },
           { userId: "clone-3", ip: "203.113.10.5" },
           { userId: "real", ip: "14.161.2.3" },
@@ -143,6 +145,20 @@ describe("PledgeIntegrityService.analyze", () => {
     ok(!suspectIds.includes("real"));
     ok(suspectIds.includes("clone-1") && suspectIds.includes("clone-5"));
     ok(result.suspects[0].signals.includes("shared_ip_owner"));
+    const clone = result.suspects.find((s) => s.userId === "clone-1")!;
+    deepEqual(clone.sharedIps, [
+      {
+        range: "203.113.10.0/24",
+        network: null,
+        publicNetwork: false,
+        withOwner: true,
+        ownerLastUsedAt: new Date(NOW.getTime() - DAY),
+        lastUsedAt: NOW,
+        peers: [{ userId: "clone-2", name: "clone-2" }, { userId: "clone-3", name: "clone-3" }],
+      },
+    ]);
+    deepEqual(result.suspects.find((s) => s.userId === "clone-5")!.sharedIps, []);
+    ok(!JSON.stringify(result).includes("203.113.10.5"), "không trả IP cụ thể");
   });
 
   it("trùng tài khoản ngân hàng với chủ dự án", async () => {
@@ -151,12 +167,17 @@ describe("PledgeIntegrityService.analyze", () => {
         backers: [{ userId: "b1", createdAt: new Date(NOW.getTime() - 300 * DAY), firstAt: NOW }],
         campaignsOf: { b1: 3 },
         ownerBanks: ["0123456789"],
-        backerBanks: [{ userId: "b1", number: "0123456789" }],
+        ownerBankName: "VCB",
+        backerBanks: [{ userId: "b1", number: "0123456789", bankName: "VCB", source: "refund" }],
       }),
     );
     const result = await service.analyze(CAMPAIGN_ID, NOW);
     equal(result.features.backers_same_bank_owner, 1);
     deepEqual(result.suspects.map((s) => s.signals), [["same_bank_owner"]]);
+    deepEqual(result.suspects[0].sharedBanks, [
+      { last4: "6789", owner: [{ bankName: "VCB", source: "payout" }], backer: [{ bankName: "VCB", source: "refund" }] },
+    ]);
+    ok(!JSON.stringify(result).includes("0123456789"), "không trả đủ số tài khoản");
   });
 
   it("một laptop nhiều tài khoản tạo sẵn: đăng nhập luân phiên, không hoạt động trước đó → Cao", async () => {
@@ -214,6 +235,9 @@ describe("PledgeIntegrityService.analyze", () => {
     equal(result.features.backers_device_switch_max, 1);
     equal(result.features.backers_shared_ip_dormant_max, 0);
     ok(result.score >= 0.35 && result.score < 0.7, `score ${result.score}`);
+    // Luật chung IP đã bật thì phải nêu được nhóm đó kèm minh chứng, dù mỗi người chỉ có một dấu hiệu.
+    equal(result.suspects.length, 5);
+    ok(result.suspects.every((s) => s.sharedIps.length === 1 && s.sharedIps[0].peers.length === 4 && !s.sharedIps[0].withOwner));
   });
 
   it("mạng dùng chung (wifi ký túc xá, 4G): cùng trình duyệt và tài khoản ít hoạt động cũng không bị tính", async () => {
@@ -334,6 +358,14 @@ describe("dấu hiệu tầng mạng", () => {
     deepEqual(groupsOf(result), ["RULE_SAME_SUBNET_BACKERS"]);
     equal(result.score, 0.6);
     equal(result.suspects.length, 6);
+    // Trả kèm minh chứng: dải nào, bao nhiêu IP, cùng với ai — không lộ IP cụ thể.
+    for (const suspect of result.suspects) {
+      equal(suspect.subnets.length, 1);
+      const [{ range, addresses, peers }] = suspect.subnets;
+      equal(range, "203.113.10.0/24");
+      equal(addresses, 6);
+      deepEqual(peers.map((p) => p.userId).sort(), six.map((b) => b.userId).filter((id) => id !== suspect.userId).sort());
+    }
   });
 
   it("dưới 4 người cùng /24 thì không xét", async () => {
@@ -363,12 +395,13 @@ describe("dấu hiệu tầng mạng", () => {
     equal(mixed.reasons.length, 0);
     equal(flagged.suspects.length, 4);
     equal(flagged.suspects[0].networks[0].country, "US");
+    deepEqual(flagged.suspects[0].hosting, { addresses: 1, lastUsedAt: null });
     equal(mixed.suspects.length, 0);
   });
 
   it("đổi quốc gia: chỉ tính khi quá nhanh, bỏ qua VPN", async () => {
     const hour = 3_600_000;
-    equal(countCountryChanges([{ country: "VN", at: 0 }, { country: "SG", at: hour }, { country: "VN", at: 10 * hour }]), 1);
+    equal(findCountryChanges([{ country: "VN", at: 0 }, { country: "SG", at: hour }, { country: "VN", at: 10 * hour }]).length, 1);
     const at = (h: number) => new Date(NOW.getTime() - h * hour);
     const service = new PledgeIntegrityService(
       fakeDataSource({
@@ -391,6 +424,10 @@ describe("dấu hiệu tầng mạng", () => {
     const result = await service.analyze(CAMPAIGN_ID, NOW);
     equal(result.features.ip_country_changes, 2);
     deepEqual(groupsOf(result), ["RULE_IP_CHANGES"]);
+    deepEqual(
+      result.countryChanges.map(({ from, to }) => [from.network.country, from.at, to.network.country, to.at]),
+      [["SG", at(9), "VN", at(8.5)], ["VN", at(9.8), "SG", at(9)]],
+    );
   });
 
   it("chưa cài GeoIP thì không gửi đặc trưng quốc gia/nhà mạng", async () => {

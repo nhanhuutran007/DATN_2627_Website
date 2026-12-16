@@ -41,6 +41,8 @@ const COUNTRY_LOOKBACK_DAYS = 30;
 const COUNTRY_MAX_EVENTS = 2000;
 /** Số mạng hiển thị cho mỗi tài khoản nghi vấn. */
 const NETWORKS_PER_SUSPECT = 3;
+/** Số lần đổi quốc gia gần nhất nêu ra làm minh chứng. */
+const COUNTRY_CHANGES_SHOWN = 5;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
@@ -66,6 +68,42 @@ const STRONG_SIGNALS: SuspectSignal[] = ["shared_ip_owner", "same_bank_owner"];
 /** Chỉ để admin biết, không đủ để coi là nghi vấn. */
 const INFO_SIGNALS: SuspectSignal[] = ["shared_nat_owner"];
 
+/** Minh chứng cho dấu hiệu "cùng dải mạng": dải nào, bao nhiêu IP, cùng với ai. Không chứa IP cụ thể. */
+export type SuspectSubnet = {
+  /** IPv4 /24 hoặc IPv6 /48, vd. `203.113.10.0/24`. */
+  range: string;
+  /** Số điểm truy cập khác nhau trong dải (IPv4, hoặc tiền tố IPv6 /64). */
+  addresses: number;
+  /** Những người cam kết khác cùng dải (không gồm chính người này). */
+  peers: Array<{ userId: string; name: string }>;
+};
+
+/** Minh chứng cho các dấu hiệu chung IP: một IP (nêu theo dải, không nêu IP cụ thể) và những ai cùng dùng. */
+export type SuspectSharedIp = {
+  range: string;
+  network: IpNetwork | null;
+  /** IP công cộng (4G, wifi chung): chỉ để tham khảo, không tính điểm. */
+  publicNetwork: boolean;
+  /** Chủ dự án cũng dùng IP này. */
+  withOwner: boolean;
+  ownerLastUsedAt: Date | null;
+  lastUsedAt: Date | null;
+  /** Những người cam kết khác cùng dùng (không gồm chính người này). */
+  peers: Array<{ userId: string; name: string }>;
+};
+
+/** Nơi khai báo số tài khoản: hồ sơ cá nhân, nhận giải ngân của dự án, yêu cầu hoàn tiền. */
+export type BankSource = "profile" | "payout" | "refund";
+export type BankUse = { bankName: string | null; source: BankSource };
+/** Minh chứng trùng ngân hàng: chỉ nêu 4 số cuối. */
+export type SuspectSharedBank = { last4: string; owner: BankUse[]; backer: BankUse[] };
+
+/** Một lần chủ dự án đổi quốc gia IP quá nhanh. */
+export type CountryChange = {
+  from: { network: IpNetwork; at: Date };
+  to: { network: IpNetwork; at: Date };
+};
+
 export type PledgeSuspect = {
   userId: string;
   name: string;
@@ -79,6 +117,13 @@ export type PledgeSuspect = {
   signals: SuspectSignal[];
   /** Nhà mạng / quốc gia đã dùng (không trả IP thô); rỗng khi chưa cài dữ liệu GeoIP. */
   networks: IpNetwork[];
+  /** Các dải mạng làm bật `same_subnet`, dải đông người nhất trước; rỗng khi không có dấu hiệu này. */
+  subnets: SuspectSubnet[];
+  /** Các IP dùng chung với chủ dự án hoặc nhóm người cam kết khác; IP chung với chủ dự án trước. */
+  sharedIps: SuspectSharedIp[];
+  /** Chỉ có khi mang dấu hiệu `hosting_ip` (nhà cung cấp xem ở `networks`). */
+  hosting: { addresses: number; lastUsedAt: Date | null } | null;
+  sharedBanks: SuspectSharedBank[];
 };
 
 export type PledgeIntegrity = {
@@ -87,6 +132,8 @@ export type PledgeIntegrity = {
   /** 0-1, cùng thang với dịch vụ AI. */
   score: number;
   suspects: PledgeSuspect[];
+  /** Các lần đổi quốc gia IP của chủ dự án, mới nhất trước; rỗng khi chưa có dữ liệu GeoIP. */
+  countryChanges: CountryChange[];
 };
 
 const ignorePrivateIps = () => process.env.RISK_IGNORE_PRIVATE_IPS !== "false";
@@ -158,14 +205,14 @@ export function integrityRules(f: Record<string, number>): RiskReason[] {
   return reasons.sort((a, b) => b.weight - a.weight);
 }
 
-/** Số lần hai truy cập liên tiếp ở hai quốc gia khác nhau mà cách nhau dưới `windowMs` (theo thứ tự thời gian). */
-export function countCountryChanges(
-  points: ReadonlyArray<{ country: string; at: number }>,
+/** Các cặp truy cập liên tiếp ở hai quốc gia khác nhau mà cách nhau dưới `windowMs` (theo thứ tự thời gian). */
+export function findCountryChanges<T extends { country: string; at: number }>(
+  points: readonly T[],
   windowMs = IMPOSSIBLE_TRAVEL_MS,
-): number {
-  let changes = 0;
+): Array<[T, T]> {
+  const changes: Array<[T, T]> = [];
   for (let i = 1; i < points.length; i += 1) {
-    if (points[i].country !== points[i - 1].country && points[i].at - points[i - 1].at <= windowMs) changes += 1;
+    if (points[i].country !== points[i - 1].country && points[i].at - points[i - 1].at <= windowMs) changes.push([points[i - 1], points[i]]);
   }
   return changes;
 }
@@ -214,6 +261,14 @@ type BackerRow = {
 function distinctNetworks(networks: IpNetwork[]): IpNetwork[] {
   const byKey = new Map(networks.map((network) => [`${network.asn}|${network.country}`, network]));
   return [...byKey.values()].slice(0, NETWORKS_PER_SUSPECT);
+}
+
+type BankRow = { number: string; bankName?: string | null; source: BankSource };
+
+/** Các nơi khai báo một số tài khoản, bỏ dòng trùng. */
+function bankUses(rows: BankRow[], number: string): BankUse[] {
+  const uses = rows.filter((row) => row.number === number).map(({ bankName, source }) => ({ bankName: bankName ?? null, source }));
+  return [...new Map(uses.map((use) => [`${use.source}|${use.bankName}`, use])).values()];
 }
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
@@ -269,18 +324,20 @@ export class PledgeIntegrityService {
         : [],
       n
         ? this.dataSource.query(
-            `SELECT bank_account_number AS number FROM user_bank_accounts WHERE user_id = ?
-             UNION SELECT p.bank_account_number FROM campaign_payout_accounts p
+            `SELECT bank_account_number AS number, bank_name AS bankName, 'profile' AS source
+               FROM user_bank_accounts WHERE user_id = ?
+             UNION SELECT p.bank_account_number, p.bank_name, 'payout' FROM campaign_payout_accounts p
                JOIN campaigns c ON c.id = p.campaign_id WHERE c.owner_id = ?`,
             [ownerId, ownerId],
           )
         : [],
       n
         ? this.dataSource.query(
-            `SELECT user_id AS userId, bank_account_number AS number FROM user_bank_accounts WHERE user_id IN (?)
-             UNION SELECT user_id, bank_account_number FROM refund_requests
+            `SELECT user_id AS userId, bank_account_number AS number, bank_name AS bankName, 'profile' AS source
+               FROM user_bank_accounts WHERE user_id IN (?)
+             UNION SELECT user_id, bank_account_number, bank_name, 'refund' FROM refund_requests
                WHERE user_id IN (?) AND bank_account_number IS NOT NULL
-             UNION SELECT c.owner_id, p.bank_account_number FROM campaign_payout_accounts p
+             UNION SELECT c.owner_id, p.bank_account_number, p.bank_name, 'payout' FROM campaign_payout_accounts p
                JOIN campaigns c ON c.id = p.campaign_id WHERE c.owner_id IN (?)`,
             [ids, ids, ids],
           )
@@ -298,6 +355,12 @@ export class PledgeIntegrityService {
     // Người dùng → điểm truy cập (IPv4 hoặc tiền tố IPv6 /64) → một IP thật để tra dải mạng, nhà mạng.
     const filterIp = ignorePrivateIps();
     const ipsOf = new Map<string, Map<string, string>>();
+    /** `người dùng|điểm truy cập` → lần dùng gần nhất. */
+    const lastUse = new Map<string, number>();
+    const lastUsedAt = (userId: string, point: string) => {
+      const at = lastUse.get(`${userId}|${point}`);
+      return at === undefined ? null : new Date(at);
+    };
     /** Lượt hoạt động của người cam kết theo điểm truy cập + trình duyệt (xấp xỉ một thiết bị). */
     const eventsByDevice = new Map<string, { point: string; events: Array<{ at: number; userId: string }> }>();
     const backerIds = new Set(ids);
@@ -308,6 +371,10 @@ export class PledgeIntegrityService {
       const points = ipsOf.get(row.userId) ?? new Map<string, string>();
       points.set(point, ip);
       ipsOf.set(row.userId, points);
+      if (row.at) {
+        const key = `${row.userId}|${point}`;
+        lastUse.set(key, Math.max(lastUse.get(key) ?? 0, new Date(row.at).getTime()));
+      }
       const agent = row.userAgent?.trim();
       if (agent && row.at && backerIds.has(row.userId)) {
         const key = `${point}\n${agent}`;
@@ -353,10 +420,18 @@ export class PledgeIntegrityService {
       switchMax = Math.max(switchMax, users.length);
       if (users.length >= 3) for (const id of users) switching.add(id);
     }
-    const ownerNumbers = new Set((ownerBanks as Array<{ number: string }>).map((r) => r.number));
-    const sameBank = new Set(
-      (backerBanks as Array<{ userId: string; number: string }>).filter((r) => ownerNumbers.has(r.number)).map((r) => r.userId),
-    );
+    const ownerBankRows = ownerBanks as BankRow[];
+    const ownerNumbers = new Set(ownerBankRows.map((r) => r.number));
+    const sharedBankRows = (backerBanks as Array<BankRow & { userId: string }>).filter((r) => ownerNumbers.has(r.number));
+    const sameBank = new Set(sharedBankRows.map((r) => r.userId));
+    const sharedBanksOf = (userId: string): SuspectSharedBank[] => {
+      const rows = sharedBankRows.filter((r) => r.userId === userId);
+      return [...new Set(rows.map((r) => r.number))].map((number) => ({
+        last4: number.slice(-4),
+        owner: bankUses(ownerBankRows, number),
+        backer: bankUses(rows, number),
+      }));
+    };
 
     const signalsOf = new Map<string, Set<SuspectSignal>>();
     const mark = (id: string, signal: SuspectSignal) => {
@@ -365,8 +440,14 @@ export class PledgeIntegrityService {
       signalsOf.set(id, set);
     };
 
+    const nameOf = new Map(backers.map((b) => [b.userId, b.name]));
+    const peersOf = (users: Iterable<string>, self: string) =>
+      [...users].filter((id) => id !== self).map((id) => ({ userId: id, name: nameOf.get(id) ?? "" }));
+
     let maxGroup = 0;
     let dormantMax = 0;
+    /** Điểm truy cập có nhóm người cam kết làm bật dấu hiệu chung IP / tài khoản tạo sẵn. */
+    const groupPoints = new Set<string>();
     for (const [point, group] of usersByPoint) {
       if (natPoints.has(point)) continue;
       maxGroup = Math.max(maxGroup, group.size);
@@ -374,6 +455,7 @@ export class PledgeIntegrityService {
       const sleepers = [...group].filter((id) => dormant.has(id));
       dormantMax = Math.max(dormantMax, sleepers.length);
       if (sleepers.length >= 2) for (const id of sleepers) mark(id, "dormant");
+      if (group.size >= 3 || sleepers.length >= 2) groupPoints.add(point);
     }
     for (const id of switching) mark(id, "shared_device");
 
@@ -390,10 +472,14 @@ export class PledgeIntegrityService {
       }
     }
     let subnetGroup = 0;
-    for (const { users, points } of subnets.values()) {
+    const subnetsOf = new Map<string, SuspectSubnet[]>();
+    for (const [range, { users, points }] of subnets) {
       if (points.size < 2 || users.size < SUBNET_MIN_GROUP) continue;
       subnetGroup = Math.max(subnetGroup, users.size);
-      for (const id of users) mark(id, "same_subnet");
+      for (const id of users) {
+        mark(id, "same_subnet");
+        subnetsOf.set(id, [...(subnetsOf.get(id) ?? []), { range, addresses: points.size, peers: peersOf(users, id) }]);
+      }
     }
 
     // Người chỉ truy cập từ trung tâm dữ liệu/VPN; thỉnh thoảng bật VPN (có cả mạng thường) thì không tính.
@@ -412,6 +498,31 @@ export class PledgeIntegrityService {
       }
     }
     const countryChanges = ownerId && n ? await this.ownerCountryChanges(ownerId, now) : null;
+
+    const sharedIpsOf = (userId: string): SuspectSharedIp[] =>
+      [...(ipsOf.get(userId) ?? [])]
+        .filter(([point]) => ownerPoints.has(point) || groupPoints.has(point))
+        .map(([point, ip]) => ({
+          range: subnetKey(ip),
+          network: this.intel?.lookup(ip) ?? null,
+          publicNetwork: natPoints.has(point),
+          withOwner: ownerPoints.has(point),
+          ownerLastUsedAt: ownerId ? lastUsedAt(ownerId, point) : null,
+          lastUsedAt: lastUsedAt(userId, point),
+          peers: peersOf(usersByPoint.get(point) ?? [], userId),
+        }))
+        .sort(
+          (a, b) =>
+            Number(a.publicNetwork) - Number(b.publicNetwork) ||
+            Number(b.withOwner) - Number(a.withOwner) ||
+            b.peers.length - a.peers.length,
+        );
+    const hostingOf = (userId: string): PledgeSuspect["hosting"] => {
+      if (!signalsOf.get(userId)?.has("hosting_ip")) return null;
+      const points = [...(ipsOf.get(userId)?.keys() ?? [])];
+      const times = points.flatMap((point) => lastUsedAt(userId, point)?.getTime() ?? []);
+      return { addresses: points.length, lastUsedAt: times.length ? new Date(Math.max(...times)) : null };
+    };
 
     const firstAt = (b: BackerRow) => new Date(b.firstAt).getTime();
     const burst = densestWindow(backers.map(firstAt));
@@ -459,7 +570,7 @@ export class PledgeIntegrityService {
       backers_shared_nat_owner: sharedNatOwner,
       backers_same_subnet_max_group: subnetGroup,
       ...(this.intel?.available ? { backers_hosting_ip: hosting } : {}),
-      ...(countryChanges !== null ? { ip_country_changes: countryChanges } : {}),
+      ...(countryChanges !== null ? { ip_country_changes: countryChanges.length } : {}),
       ...(n
         ? {
             new_account_backer_ratio: round(fresh / n),
@@ -477,6 +588,7 @@ export class PledgeIntegrityService {
     const fired = new Set(reasons.map((reason) => reason.group));
     const sufficient: SuspectSignal[] = [
       ...STRONG_SIGNALS,
+      ...(fired.has("RULE_SHARED_IP_BACKERS") ? (["shared_ip_group"] as const) : []),
       ...(fired.has("RULE_SAME_SUBNET_BACKERS") ? (["same_subnet"] as const) : []),
       ...(fired.has("RULE_HOSTING_IP_BACKERS") ? (["hosting_ip"] as const) : []),
     ];
@@ -492,12 +604,16 @@ export class PledgeIntegrityService {
         status: Number(b.openPledges) > 0 ? "open" : Number(b.expired) > 0 ? "expired" : "paid",
         signals: [...(signalsOf.get(b.userId) ?? [])],
         networks: distinctNetworks(networksOf.get(b.userId) ?? []),
+        subnets: (subnetsOf.get(b.userId) ?? []).sort((x, y) => y.peers.length - x.peers.length),
+        sharedIps: sharedIpsOf(b.userId),
+        hosting: hostingOf(b.userId),
+        sharedBanks: sharedBanksOf(b.userId),
       }))
       // Một tín hiệu đủ mạnh (IP/ngân hàng trùng chủ dự án, hoặc luật tầng mạng đã bật) hoặc từ 2 tín hiệu yếu trở lên.
       .filter((s) => s.signals.some((x) => sufficient.includes(x)) || s.signals.filter((x) => !INFO_SIGNALS.includes(x)).length >= 2)
       .sort((a, b) => b.signals.length - a.signals.length || b.amount - a.amount);
 
-    return { features, reasons, score, suspects };
+    return { features, reasons, score, suspects, countryChanges: (countryChanges ?? []).slice(-COUNTRY_CHANGES_SHOWN).reverse() };
   }
 
   /**
@@ -549,8 +665,8 @@ export class PledgeIntegrityService {
     return shared;
   }
 
-  /** Số lần chủ dự án "đổi quốc gia" quá nhanh trong 30 ngày; null khi chưa có dữ liệu GeoIP. */
-  private async ownerCountryChanges(ownerId: string, now: Date): Promise<number | null> {
+  /** Các lần chủ dự án "đổi quốc gia" quá nhanh trong 30 ngày; null khi chưa có dữ liệu GeoIP. */
+  private async ownerCountryChanges(ownerId: string, now: Date): Promise<CountryChange[] | null> {
     const intel = this.intel;
     if (!intel?.available) return null;
     const rows: Array<{ ip: string; at: Date | string }> = await this.dataSource.query(
@@ -563,9 +679,12 @@ export class PledgeIntegrityService {
       const network = intel.lookup(row.ip);
       // VPN/trung tâm dữ liệu cho biết vị trí máy chủ, không phải vị trí người dùng.
       if (!network?.country || network.kind === "hosting") return [];
-      return [{ country: network.country, at: new Date(row.at).getTime() }];
+      return [{ country: network.country, network, at: new Date(row.at).getTime() }];
     });
-    return countCountryChanges(points);
+    return findCountryChanges(points).map(([from, to]) => ({
+      from: { network: from.network, at: new Date(from.at) },
+      to: { network: to.network, at: new Date(to.at) },
+    }));
   }
 
   /** Chiến dịch đã giải ngân (không cần quét nữa). */

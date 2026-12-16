@@ -193,6 +193,37 @@ export type PledgeSuspect = {
   signals: PledgeSuspectSignal[];
   /** Nhà mạng / quốc gia đã dùng; rỗng khi máy chủ chưa cài dữ liệu GeoIP. */
   networks: SuspectNetwork[];
+  /** Minh chứng cho `same_subnet`: dải mạng, số IP khác nhau và những người cùng dải. */
+  subnets: SuspectSubnet[];
+  /** Minh chứng chung IP (nêu theo dải mạng, không có IP cụ thể). */
+  sharedIps: SuspectSharedIp[];
+  /** Chỉ có khi mang dấu hiệu `hosting_ip`; nhà cung cấp ở `networks`. */
+  hosting: { addresses: number; lastUsedAt: string | null } | null;
+  sharedBanks: SuspectSharedBank[];
+};
+
+export type SuspectSharedIp = {
+  range: string;
+  network: SuspectNetwork | null;
+  publicNetwork: boolean;
+  withOwner: boolean;
+  ownerLastUsedAt: string | null;
+  lastUsedAt: string | null;
+  peers: Array<{ userId: string; name: string }>;
+};
+
+export type BankUse = { bankName: string | null; source: "profile" | "payout" | "refund" };
+export type SuspectSharedBank = { last4: string; owner: BankUse[]; backer: BankUse[] };
+
+export type CountryChange = {
+  from: { network: SuspectNetwork; at: string };
+  to: { network: SuspectNetwork; at: string };
+};
+
+export type SuspectSubnet = {
+  range: string;
+  addresses: number;
+  peers: Array<{ userId: string; name: string }>;
 };
 
 export type SuspectNetwork = {
@@ -207,6 +238,8 @@ export type PledgeIntegrity = {
   reasons: RiskReason[];
   score: number;
   suspects: PledgeSuspect[];
+  /** Các lần chủ dự án đổi quốc gia IP quá nhanh, mới nhất trước. */
+  countryChanges: CountryChange[];
 };
 
 /** Tài khoản nghi là clone cam kết thổi phồng một chiến dịch (tính lại lúc xem). */

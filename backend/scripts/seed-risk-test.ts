@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { DataSource } from "typeorm";
 
 import { createSeedDataSource } from "./seed-data-source";
+import { CampaignPayoutAccount } from "../src/modules/campaigns/entities/campaign-payout-account.entity";
 import { Campaign, CampaignStatus } from "../src/modules/campaigns/entities/campaign.entity";
 import { Donation, DonationStatus } from "../src/modules/donations/entities/donation.entity";
 import { UserBankAccount } from "../src/modules/users/entities/user-bank-account.entity";
@@ -200,18 +201,21 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   // Người ủng hộ riêng, tài khoản cũ, đã ủng hộ một dự án khác: không dính các luật tài khoản clone.
   const ownerN = await makeUser("Chủ dự án Test Mạng", "owner-n", old);
   const history = await makeCampaign(await makeUser("Chủ dự án Test Lịch sử", "owner-h", old), "Lịch sử ủng hộ (không có cảnh báo)", 50_000_000);
-  const makeBackers = async (key: string, count: number, campaign: Campaign, ipOf: (i: number) => string) => {
+  const makeBackers = async (key: string, count: number, campaign: Campaign, ipOf: (i: number) => string): Promise<User[]> => {
+    const users: User[] = [];
     for (let i = 0; i < count; i += 1) {
       const user = await makeUser(`Người ủng hộ ${key} ${i + 1}`, `${key}-${i + 1}`, new Date(now - 200 * DAY_MS));
       await donate(history, user, 100_000, DonationStatus.COMPLETED, new Date(now - (30 + i) * DAY_MS));
       await login(user, ipOf(i), new Date(now - (count - i) * DAY_MS - HOUR_MS));
       await donate(campaign, user, 300_000, DonationStatus.PLEDGED, new Date(now - (count - i) * DAY_MS));
+      users.push(user);
     }
+    return users;
   };
 
-  // 7. Sáu người cam kết đổi IP liên tục nhưng cùng dải /24.
+  // 7. Sáu người cam kết đổi IP liên tục nhưng cùng dải /24 (dải thật của VNPT để GeoIP tra được nhà mạng).
   const subnet = await makeCampaign(ownerN, "Đổi IP trong cùng dải mạng", 50_000_000);
-  await makeBackers("subnet", 6, subnet, (i) => `198.51.100.${10 + i * 7}`);
+  await makeBackers("subnet", 6, subnet, (i) => `14.161.30.${10 + i * 7}`);
 
   // 8. Wifi ký túc xá: chủ dự án và 4 người cam kết chung IP, nhưng 8 tài khoản lâu năm không liên quan cũng dùng
   //    IP này. Trước đây bị mức Cao; nay không được có cảnh báo.
@@ -236,6 +240,72 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
     await login(ownerT, ip, new Date(now - DAY_MS - minutes * 60_000));
   }
   ruleScenarios.push(history, subnet, dorm, hosting, travel);
+
+  // Kịch bản "Minh chứng": xem từng dòng minh chứng trong hộp thoại "Tài khoản nghi vấn", và các trường hợp
+  // gần giống nhưng không được cảnh báo. Mỗi kịch bản một chủ dự án để dấu hiệu không lẫn nhau.
+  const evidence = async (key: string, title: string): Promise<[User, Campaign]> => {
+    const owner = await makeUser(`Chủ dự án ${key.toUpperCase()}`, `owner-${key}`, old);
+    const campaign = await makeCampaign(owner, `${key.toUpperCase()}: ${title}`, 50_000_000);
+    ruleScenarios.push(campaign);
+    return [owner, campaign];
+  };
+  /** Mỗi người một dải mạng khác nhau của VNPT: không dính luật nào. */
+  const homeIpOf = (i: number) => `113.${170 + i}.1.20`;
+
+  // MC1. Một người cam kết chung IP với chủ dự án, GeoIP tra được nhà mạng.
+  const [mc1Owner, mc1] = await evidence("mc1", "Chung IP với chủ dự án, có tên nhà mạng");
+  await login(mc1Owner, "14.161.40.5", new Date(now - 2 * DAY_MS));
+  await makeBackers("mc1", 5, mc1, (i) => (i === 0 ? "14.161.40.5" : homeIpOf(i)));
+
+  // MC2. Năm tài khoản cũ chung một IP, không liên quan tới chủ dự án.
+  const [, mc2] = await evidence("mc2", "Nhóm 5 tài khoản cũ chung một IP");
+  await makeBackers("mc2", 5, mc2, () => "14.161.41.9");
+
+  // MC3. Trùng số tài khoản nhưng KHÁC ngân hàng: hệ thống chỉ so số, admin nhìn minh chứng để loại trừ.
+  const [mc3Owner, mc3] = await evidence("mc3", "Trùng số tài khoản nhưng khác ngân hàng");
+  const payoutRepo = ds.getRepository(CampaignPayoutAccount);
+  await payoutRepo.save(
+    payoutRepo.create({ campaignId: mc3.id, bankName: "Techcombank", bankAccountNumber: "19031234564321", bankAccountName: "CHU DU AN MC3", updatedBy: mc3Owner.id }),
+  );
+  const [mc3Backer] = await makeBackers("mc3", 5, mc3, homeIpOf);
+  await bankRepo.save(bankRepo.create({ userId: mc3Backer.id, bankName: "Vietcombank", bankAccountNumber: "19031234564321", bankAccountName: "NGUOI UNG HO MC3" }));
+
+  // MC4. Năm tài khoản mới dùng wifi công cộng cùng chủ dự án (8 người ngoài cũng dùng): dòng chung IP phải ghi "không tính điểm".
+  const [mc4Owner, mc4] = await evidence("mc4", "Tài khoản mới trên wifi công cộng chung với chủ dự án");
+  const cafeIp = "14.161.42.7";
+  await login(mc4Owner, cafeIp, new Date(now - 4 * DAY_MS));
+  for (let i = 1; i <= 8; i += 1) {
+    await login(await makeUser(`Khách quán cà phê ${i}`, `cafe-${i}`, new Date(now - 200 * DAY_MS)), cafeIp, new Date(now - i * DAY_MS));
+  }
+  for (let i = 1; i <= 5; i += 1) {
+    const pledgeAt = new Date(now - i * DAY_MS);
+    const fresh = await makeUser(`Người ủng hộ mc4 ${i}`, `mc4-${i}`, new Date(pledgeAt.getTime() - 2 * HOUR_MS));
+    await login(fresh, cafeIp, new Date(pledgeAt.getTime() - HOUR_MS));
+    await donate(mc4, fresh, 500_000, DonationStatus.PLEDGED, pledgeAt);
+  }
+
+  // MC5. Năm người dùng IPv6 khác tiền tố /64 nhưng cùng dải /48.
+  const [, mc5] = await evidence("mc5", "Cùng dải mạng IPv6");
+  await makeBackers("mc5", 5, mc5, (i) => `2001:ee0:4f00:${i + 1}::10`);
+
+  // MC6. Chủ dự án đổi quốc gia 6 lần: hộp thoại chỉ nêu 5 lần gần nhất.
+  const [mc6Owner, mc6] = await evidence("mc6", "Đổi quốc gia IP 6 lần liên tiếp");
+  await makeBackers("mc6", 5, mc6, homeIpOf);
+  for (let i = 0; i < 7; i += 1) {
+    await login(mc6Owner, i % 2 === 0 ? "14.161.2.3" : "73.162.1.1", new Date(now - DAY_MS - (7 - i) * 30 * 60_000));
+  }
+
+  // MC7. Có dùng VPN nhưng cũng dùng mạng nhà: không được cảnh báo.
+  const [, mc7] = await evidence("mc7", "Thỉnh thoảng bật VPN (không được cảnh báo)");
+  for (const [i, user] of (await makeBackers("mc7", 6, mc7, (index) => `165.22.${50 + index * 5}.20`)).entries()) {
+    await login(user, homeIpOf(i), new Date(now - 20 * DAY_MS));
+  }
+
+  // MC8. Chủ dự án đi công tác: hai quốc gia cách nhau 10 giờ, đủ thời gian bay.
+  const [mc8Owner, mc8] = await evidence("mc8", "Đi nước ngoài bình thường (không được cảnh báo)");
+  await makeBackers("mc8", 5, mc8, homeIpOf);
+  await login(mc8Owner, "14.161.2.3", new Date(now - 3 * DAY_MS));
+  await login(mc8Owner, "73.162.1.1", new Date(now - 3 * DAY_MS + 10 * HOUR_MS));
   }
 
   // 11. Kịch bản tổng hợp để phân tích (tên như chiến dịch thật): chủ dự án mới 12 ngày dựng 8 tài khoản clone.
@@ -328,6 +398,13 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
     console.log("  - Chung wifi ký túc xá ...... không có cảnh báo (IP dùng chung)");
     console.log("  - Trung tâm dữ liệu ......... Vừa  · Nhiều người cam kết truy cập từ trung tâm dữ liệu hoặc VPN (cần GeoIP)");
     console.log("  - Đổi quốc gia IP ........... Vừa  · Thay đổi quốc gia IP bất thường (cần GeoIP)");
+    console.log("  - MC1 ....................... Vừa  · chung IP với chủ dự án: 1 người, có tên VNPT");
+    console.log("  - MC2 ....................... Vừa  · nhóm chung IP: 5 người, mỗi thẻ nêu 4 người còn lại");
+    console.log("  - MC3 ....................... Cao  · trùng số ••••4321: Techcombank (nhận giải ngân) và Vietcombank (hồ sơ cá nhân)");
+    console.log("  - MC4 ....................... Cao  · tài khoản mới; dòng chung IP công cộng ghi không tính điểm");
+    console.log("  - MC5 ....................... Vừa  · cùng dải IPv6 /48");
+    console.log("  - MC6 ....................... Cao  · đổi quốc gia 6 lần, hộp thoại nêu 5 lần gần nhất");
+    console.log("  - MC7, MC8 .................. không có cảnh báo từ dấu hiệu mạng");
   }
   console.log("  - Bếp cơm 0 đồng ............ Cao  · chung IP với chủ dự án + nhóm chung IP + mẫu clone + dồn dập + tài khoản mới");
   console.log("  - Thay mái lớp học .......... Vừa  · 1 người cam kết chung IP với chủ dự án (0,5)");

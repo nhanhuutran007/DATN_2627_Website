@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Icon } from "@/components/ui/Icon";
-import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type PledgeSuspectSignal, type SuspectNetwork } from "@/lib/api/admin";
+import { fetchPledgeSuspects, voidSuspectPledges, type PledgeIntegrity, type BankUse, type PledgeSuspect, type PledgeSuspectSignal, type SuspectNetwork } from "@/lib/api/admin";
 import { formatDateTime, formatDay, formatVnd } from "@/lib/format";
 import { riskReasonText } from "@/features/admin/riskReasons";
 import { useLocale, useT } from "@/lib/i18n/client";
@@ -31,6 +31,89 @@ const STRONG: PledgeSuspectSignal[] = ["shared_ip_owner", "same_bank_owner"];
 function networkText({ org, asn, country }: SuspectNetwork): string {
   const detail = [asn === null ? null : `AS${asn}`, country].filter(Boolean).join(", ");
   return org ? `${org}${detail ? ` (${detail})` : ""}` : detail;
+}
+
+/** Số tên nêu ra trong mỗi dòng minh chứng; còn lại gộp thành "+N". */
+const PEERS_SHOWN = 3;
+
+const BANK_SOURCE_LABEL: Record<BankUse["source"], string> = {
+  profile: "hồ sơ cá nhân",
+  payout: "nhận giải ngân",
+  refund: "yêu cầu hoàn tiền",
+};
+
+function peerNames(peers: Array<{ name: string }>): string {
+  const rest = peers.length - PEERS_SHOWN;
+  return peers.slice(0, PEERS_SHOWN).map((peer) => peer.name).join(", ") + (rest > 0 ? ` +${rest}` : "");
+}
+
+/** Minh chứng của từng nhãn: chung IP, cùng dải mạng, trung tâm dữ liệu, trùng ngân hàng. */
+function SuspectEvidence({ suspect }: { suspect: PledgeSuspect }) {
+  const t = useT();
+  const time = (value: string | null) => (value ? formatDateTime(value) : "—");
+  const bankUses = (uses: BankUse[]) =>
+    uses.map(({ bankName, source }) => [bankName, `(${t(BANK_SOURCE_LABEL[source])})`].filter(Boolean).join(" ")).join(", ");
+  const lines: Array<{ key: string; text: string; title?: string }> = [];
+
+  suspect.sharedBanks.forEach((bank, index) =>
+    lines.push({
+      key: `bank-${index}`,
+      text: t("Trùng số tài khoản ••••{last4}: chủ dự án {owner}; người này {backer}.", {
+        last4: bank.last4,
+        owner: bankUses(bank.owner),
+        backer: bankUses(bank.backer),
+      }),
+    }),
+  );
+  suspect.sharedIps.forEach((ip, index) => {
+    const place = ip.network ? `${ip.range}, ${networkText(ip.network)}` : ip.range;
+    if (ip.withOwner) {
+      const values = { place, owner: time(ip.ownerLastUsedAt), backer: time(ip.lastUsedAt) };
+      lines.push({
+        key: `owner-${index}`,
+        text: ip.publicNetwork
+          ? t("Chung một IP công cộng (dải {place}) với chủ dự án, không tính điểm. Lần dùng gần nhất: chủ dự án {owner}, người này {backer}.", values)
+          : t("Chung một IP (dải {place}) với chủ dự án. Lần dùng gần nhất: chủ dự án {owner}, người này {backer}.", values),
+      });
+    }
+    if (ip.peers.length > 0 && !ip.publicNetwork) {
+      lines.push({
+        key: `group-${index}`,
+        text: t("Chung một IP (dải {place}) với {count} người cam kết khác: {names}.", { place, count: ip.peers.length, names: peerNames(ip.peers) }),
+        title: ip.peers.map((peer) => peer.name).join(", "),
+      });
+    }
+  });
+  for (const { range, addresses, peers } of suspect.subnets) {
+    lines.push({
+      key: `subnet-${range}`,
+      text: t("Dải mạng {range}: {people} người cam kết, {addresses} IP khác nhau. Cùng dải với {names}.", {
+        range,
+        people: peers.length + 1,
+        addresses,
+        names: peerNames(peers),
+      }),
+      title: peers.map((peer) => peer.name).join(", "),
+    });
+  }
+  if (suspect.hosting) {
+    lines.push({
+      key: "hosting",
+      text: t("Cả {count} IP đã dùng đều của trung tâm dữ liệu / VPN: {networks}. Lần gần nhất: {at}.", {
+        count: suspect.hosting.addresses,
+        networks: suspect.networks.map(networkText).join(" · "),
+        at: time(suspect.hosting.lastUsedAt),
+      }),
+    });
+  }
+  if (lines.length === 0) return null;
+  return (
+    <ul className="suspect-evidence" aria-label={t("Minh chứng")}>
+      {lines.map(({ key, text, title }) => (
+        <li key={key} title={title}>{text}</li>
+      ))}
+    </ul>
+  );
 }
 
 const STATUS_LABEL = { open: "Đang cam kết", expired: "Đã bỏ (hết hạn)", paid: "Đã thanh toán" } as const;
@@ -169,6 +252,18 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
                     <li key={reason.group}>{riskReasonText(reason, t, locale)}</li>
                   ))}
                 </ul>
+                {data.countryChanges.length > 0 && (
+                  <>
+                    <p className="suspect-meta">{t("Các lần chủ dự án đổi quốc gia IP gần nhất:")}</p>
+                    <ul className="suspect-evidence">
+                      {data.countryChanges.map(({ from, to }) => (
+                        <li key={`${from.at}-${to.at}`}>
+                          {networkText(from.network)} {formatDateTime(from.at)} → {networkText(to.network)} {formatDateTime(to.at)}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </section>
             )}
 
@@ -203,7 +298,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
                         <p className="suspect-meta">
                           {t("Tài khoản tạo ngày")} {formatDay(suspect.accountCreatedAt)}
                         </p>
-                        {suspect.networks.length > 0 && (
+                        {suspect.networks.length > 0 && !suspect.hosting && (
                           <p className="suspect-meta">
                             {t("Mạng đã dùng:")} {suspect.networks.map(networkText).join(" · ")}
                           </p>
@@ -215,6 +310,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
                             </span>
                           ))}
                         </div>
+                        <SuspectEvidence suspect={suspect} />
                       </div>
                     </li>
                   ))}
@@ -222,7 +318,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
               )}
             </section>
 
-            {data.suspects.some((suspect) => suspect.networks.length > 0) && (
+            {(data.countryChanges.length > 0 || data.suspects.some((suspect) => suspect.networks.length > 0)) && (
               <p className="table-muted">
                 {t("Dữ liệu quốc gia và nhà mạng:")} <a href="https://db-ip.com" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a>
               </p>
