@@ -54,6 +54,13 @@ async function clean(ds: DataSource): Promise<void> {
   await run(`DELETE FROM risk_alerts WHERE entity_id IN (?)`, [ids]);
   await run(`DELETE FROM donations WHERE campaign_id IN (?) OR user_id IN (?)`, [campaignIds.length ? campaignIds : none, userIds.length ? userIds : none]);
   await run(`DELETE FROM campaign_risk_scans WHERE campaign_id IN (?)`, [campaignIds.length ? campaignIds : none]);
+  // Dữ liệu phát sinh khi có người mở xem dự án test: khóa ngoại chặn xóa nếu không dọn trước.
+  for (const table of ["behavior_events", "campaign_payout_accounts"]) {
+    await run(`DELETE FROM ${table} WHERE campaign_id IN (?)`, [campaignIds.length ? campaignIds : none]);
+  }
+  for (const table of ["behavior_events", "notifications"]) {
+    await run(`DELETE FROM ${table} WHERE user_id IN (?)`, [userIds.length ? userIds : none]);
+  }
   await run(`DELETE FROM campaigns WHERE id IN (?)`, [campaignIds.length ? campaignIds : none]);
   await run(`DELETE FROM audit_logs WHERE user_id IN (?) OR entity_id IN (?)`, [userIds.length ? userIds : none, ids]);
   await run(`DELETE FROM user_bank_accounts WHERE user_id IN (?)`, [userIds.length ? userIds : none]);
@@ -200,7 +207,7 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   // mạng/quốc gia nên dùng IP thật của DigitalOcean, VNPT và Comcast (không gắn với người dùng nào).
   // Người ủng hộ riêng, tài khoản cũ, đã ủng hộ một dự án khác: không dính các luật tài khoản clone.
   const ownerN = await makeUser("Chủ dự án Test Mạng", "owner-n", old);
-  const history = await makeCampaign(await makeUser("Chủ dự án Test Lịch sử", "owner-h", old), "Lịch sử ủng hộ (không có cảnh báo)", 50_000_000);
+  const history = await makeCampaign(await makeUser("Chủ dự án Test Lịch sử", "owner-h", old), "Lịch sử ủng hộ (dự án phụ)", 50_000_000);
   const makeBackers = async (key: string, count: number, campaign: Campaign, ipOf: (i: number) => string): Promise<User[]> => {
     const users: User[] = [];
     for (let i = 0; i < count; i += 1) {
@@ -249,13 +256,14 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
     ruleScenarios.push(campaign);
     return [owner, campaign];
   };
-  /** Mỗi người một dải mạng khác nhau của VNPT: không dính luật nào. */
-  const homeIpOf = (i: number) => `113.${170 + i}.1.20`;
+  /** Mỗi lần gọi một dải mạng VNPT khác nhau, không lặp giữa các kịch bản (mọi người đều ủng hộ dự án "Lịch sử"). */
+  let homeCount = 0;
+  const nextHomeIp = () => `113.170.${(homeCount += 1)}.20`;
 
   // MC1. Một người cam kết chung IP với chủ dự án, GeoIP tra được nhà mạng.
   const [mc1Owner, mc1] = await evidence("mc1", "Chung IP với chủ dự án, có tên nhà mạng");
   await login(mc1Owner, "14.161.40.5", new Date(now - 2 * DAY_MS));
-  await makeBackers("mc1", 5, mc1, (i) => (i === 0 ? "14.161.40.5" : homeIpOf(i)));
+  await makeBackers("mc1", 5, mc1, (i) => (i === 0 ? "14.161.40.5" : nextHomeIp()));
 
   // MC2. Năm tài khoản cũ chung một IP, không liên quan tới chủ dự án.
   const [, mc2] = await evidence("mc2", "Nhóm 5 tài khoản cũ chung một IP");
@@ -267,7 +275,7 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   await payoutRepo.save(
     payoutRepo.create({ campaignId: mc3.id, bankName: "Techcombank", bankAccountNumber: "19031234564321", bankAccountName: "CHU DU AN MC3", updatedBy: mc3Owner.id }),
   );
-  const [mc3Backer] = await makeBackers("mc3", 5, mc3, homeIpOf);
+  const [mc3Backer] = await makeBackers("mc3", 5, mc3, nextHomeIp);
   await bankRepo.save(bankRepo.create({ userId: mc3Backer.id, bankName: "Vietcombank", bankAccountNumber: "19031234564321", bankAccountName: "NGUOI UNG HO MC3" }));
 
   // MC4. Năm tài khoản mới dùng wifi công cộng cùng chủ dự án (8 người ngoài cũng dùng): dòng chung IP phải ghi "không tính điểm".
@@ -290,7 +298,7 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
 
   // MC6. Chủ dự án đổi quốc gia 6 lần: hộp thoại chỉ nêu 5 lần gần nhất.
   const [mc6Owner, mc6] = await evidence("mc6", "Đổi quốc gia IP 6 lần liên tiếp");
-  await makeBackers("mc6", 5, mc6, homeIpOf);
+  await makeBackers("mc6", 5, mc6, nextHomeIp);
   for (let i = 0; i < 7; i += 1) {
     await login(mc6Owner, i % 2 === 0 ? "14.161.2.3" : "73.162.1.1", new Date(now - DAY_MS - (7 - i) * 30 * 60_000));
   }
@@ -298,12 +306,12 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   // MC7. Có dùng VPN nhưng cũng dùng mạng nhà: không được cảnh báo.
   const [, mc7] = await evidence("mc7", "Thỉnh thoảng bật VPN (không được cảnh báo)");
   for (const [i, user] of (await makeBackers("mc7", 6, mc7, (index) => `165.22.${50 + index * 5}.20`)).entries()) {
-    await login(user, homeIpOf(i), new Date(now - 20 * DAY_MS));
+    await login(user, nextHomeIp(), new Date(now - 20 * DAY_MS));
   }
 
   // MC8. Chủ dự án đi công tác: hai quốc gia cách nhau 10 giờ, đủ thời gian bay.
   const [mc8Owner, mc8] = await evidence("mc8", "Đi nước ngoài bình thường (không được cảnh báo)");
-  await makeBackers("mc8", 5, mc8, homeIpOf);
+  await makeBackers("mc8", 5, mc8, nextHomeIp);
   await login(mc8Owner, "14.161.2.3", new Date(now - 3 * DAY_MS));
   await login(mc8Owner, "73.162.1.1", new Date(now - 3 * DAY_MS + 10 * HOUR_MS));
   }
