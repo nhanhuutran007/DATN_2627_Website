@@ -47,7 +47,7 @@ Quy ước chung cho mọi bảng (không nhắc lại ở từng mục):
 - `failed_login_count` (INT, NOT NULL): Số lần đăng nhập sai liên tiếp, mặc định 0
 - `locked_until` (DATETIME): Khóa đăng nhập tạm thời tới thời điểm này
 - `password_changed_at` (DATETIME): JWT phát hành trước thời điểm này bị từ chối
-- `sessions_revoked_at` (DATETIME): Thời điểm "đăng xuất khỏi mọi thiết bị"
+- `sessions_revoked_at` (DATETIME): JWT phát hành trước thời điểm này bị từ chối (đăng nhập ở thiết bị khác, "đăng xuất khỏi mọi thiết bị", bị khóa)
 - `ai_tracking_consent` (TINYINT(1), NOT NULL): Đồng ý ghi nhận hành vi cho gợi ý AI, mặc định 0
 - `ai_consent_updated_at` (DATETIME): Lần cuối thay đổi lựa chọn đồng ý; NULL = chưa từng quyết định
 

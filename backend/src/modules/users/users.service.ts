@@ -46,6 +46,14 @@ export function isUserLocked(user: User, now = new Date()): boolean {
   return Boolean(user.lockedUntil && new Date(user.lockedUntil).getTime() > now.getTime());
 }
 
+/**
+ * Mốc vô hiệu JWT, cắt xuống tròn giây. Cột DATETIME không giữ mili giây và MySQL làm tròn LÊN từ 0,5 giây, nên để
+ * nguyên thì token cấp ngay sau đó (`iat` tính bằng giây, làm tròn xuống) có thể bị coi là cũ hơn mốc.
+ */
+function sessionCutoffNow(): Date {
+  return new Date(Math.floor(Date.now() / 1000) * 1000);
+}
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -248,7 +256,7 @@ export class UsersService {
   /** Đặt mật khẩu mới, gỡ khóa đăng nhập và vô hiệu mọi JWT đã phát hành. */
   async setPassword(user: User, passwordHash: string): Promise<User> {
     user.passwordHash = passwordHash;
-    user.passwordChangedAt = new Date();
+    user.passwordChangedAt = sessionCutoffNow();
     user.failedLoginCount = 0;
     user.lockedUntil = null;
     return this.userRepo.save(user);
@@ -261,7 +269,7 @@ export class UsersService {
 
   /** Vô hiệu mọi JWT đã phát hành cho tài khoản ("đăng xuất khỏi mọi thiết bị"). */
   async revokeAllSessions(user: User): Promise<Date> {
-    const now = new Date();
+    const now = sessionCutoffNow();
     await this.userRepo.update({ id: user.id }, { sessionsRevokedAt: now });
     user.sessionsRevokedAt = now;
     return now;

@@ -50,9 +50,9 @@ export const PLEDGE_INTEGRITY_GROUPS: ReadonlySet<string> = new Set([
   "RULE_UNPAID_PLEDGES",
 ]);
 
-/** Cảnh báo có nguyên nhân thuộc nhóm tài khoản clone thì mới có danh sách tài khoản nghi vấn để xem. */
+/** Cảnh báo có nguyên nhân thuộc nhóm tài khoản clone, hoặc chủ dự án đổi quốc gia IP, thì có minh chứng để xem. */
 export function hasPledgeIntegrityReason(reasons: ReadonlyArray<{ group: string }> | null | undefined): boolean {
-  return (reasons ?? []).some((reason) => PLEDGE_INTEGRITY_GROUPS.has(reason.group));
+  return (reasons ?? []).some((reason) => PLEDGE_INTEGRITY_GROUPS.has(reason.group) || reason.group === "RULE_IP_CHANGES");
 }
 
 const ML_CLASSIFIER = /^Mô hình học máy xếp vào nhóm (\d+)% rủi ro cao nhất$/;

@@ -33,6 +33,9 @@ export class ApiError extends Error {
 }
 
 export const AUTH_EVENT = "gopmam:auth";
+/** Máy chủ đã thu hồi phiên này (đăng nhập ở thiết bị khác, đổi mật khẩu…); `SessionEndedNotice` báo cho người dùng. */
+export const SESSION_REVOKED_EVENT = "gopmam:session-revoked";
+const SESSION_REVOKED_CODE = "session_revoked";
 
 const PUBLIC_API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
@@ -124,6 +127,14 @@ export function clearSession(): void {
   clearStorage(REFRESH_TOKEN_KEY);
   clearStorage(USER_KEY);
   emitAuthChange();
+}
+
+/** Phiên không làm mới được nữa: xóa phiên, báo lý do nếu do máy chủ thu hồi. */
+function endSession(code: string | undefined): void {
+  const revoked = hasSession() && (code === SESSION_REVOKED_CODE || refreshErrorCode === SESSION_REVOKED_CODE);
+  refreshErrorCode = undefined;
+  clearSession();
+  if (revoked) window.dispatchEvent(new CustomEvent(SESSION_REVOKED_EVENT));
 }
 
 type ErrorPayload = {
@@ -224,6 +235,8 @@ async function parseBody(response: Response): Promise<unknown> {
  * phải chờ chung một lượt đổi token thay vì mỗi request tự gửi token cũ lên.
  */
 let refreshInFlight: Promise<boolean> | null = null;
+/** Mã lỗi của lần đổi token thất bại gần nhất. */
+let refreshErrorCode: string | undefined;
 
 function refreshAccessToken(): Promise<boolean> {
   refreshInFlight ??= requestNewTokens().finally(() => {
@@ -241,6 +254,7 @@ async function requestNewTokens(): Promise<boolean> {
 }
 
 async function postRefresh(refreshToken: string): Promise<boolean> {
+  refreshErrorCode = undefined;
   try {
     const response = await fetch(`${apiBaseUrl()}/auth/refresh`, {
       method: "POST",
@@ -250,7 +264,10 @@ async function postRefresh(refreshToken: string): Promise<boolean> {
       },
       body: JSON.stringify({ refreshToken }),
     });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      refreshErrorCode = ((await parseBody(response)) as ErrorPayload | undefined)?.code;
+      return false;
+    }
     const payload = (await parseBody(response)) as { accessToken: string; refreshToken: string };
     writeStorage(ACCESS_TOKEN_KEY, payload.accessToken);
     writeStorage(REFRESH_TOKEN_KEY, payload.refreshToken);
@@ -285,10 +302,12 @@ export async function apiFetch<T>(
     if (refreshed) {
       return apiFetch<T>(path, options, true, false);
     }
-    clearSession();
   }
 
   const payload = await parseBody(response);
+  if (response.status === 401 && withAuth && retry) {
+    endSession((payload as ErrorPayload | undefined)?.code);
+  }
   if (!response.ok) {
     const errorPayload = (payload ?? null) as ErrorPayload | null;
     const stepUpToken = withAuth ? await stepUpRetryToken(response, errorPayload, headers) : null;
@@ -344,7 +363,7 @@ export function apiUpload<T>(
           apiUpload<T>(path, body, onProgress, signal, false).then(resolve, reject);
           return;
         }
-        clearSession();
+        endSession((payload as ErrorPayload | null)?.code);
       }
       if (xhr.status < 200 || xhr.status >= 300) {
         const errorPayload = payload as ErrorPayload | null;

@@ -10003,6 +10003,27 @@ html:has(dialog:modal) .admin-sidebar {
   margin-top: 8px;
 }
 
+.suspect-evidence {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Hộp minh chứng nằm trong thẻ .suspect-list li nên phải bỏ khung của thẻ. */
+.suspect-evidence li,
+.suspect-list .suspect-evidence li {
+  display: block;
+  padding: 0 0 0 10px;
+  color: var(--muted);
+  border: 0;
+  border-left: 2px solid var(--line);
+  border-radius: 0;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
 .suspect-actions {
   display: flex;
   flex-wrap: wrap;

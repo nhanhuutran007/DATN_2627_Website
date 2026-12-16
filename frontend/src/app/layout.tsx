@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { DialogProvider } from "@/components/ui/DialogProvider";
 import { AiConsentBanner } from "@/features/ai-consent/AiConsentBanner";
+import { SessionEndedNotice } from "@/features/auth/SessionEndedNotice";
 import { StepUpDialog } from "@/features/auth/StepUpDialog";
 import { PrivacyNotice } from "@/features/privacy/PrivacyNotice";
 import { FaqChat } from "@/features/support/FaqChat";
@@ -78,6 +79,7 @@ export default async function RootLayout({
             <FaqChat />
           </ChromeGate>
           <StepUpDialog />
+          <SessionEndedNotice />
           <PrivacyNotice />
           <RouteTransition />
           <Suspense fallback={null}>
