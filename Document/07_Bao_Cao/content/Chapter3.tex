@@ -276,13 +276,13 @@ Bảng~\ref{tab:cong_nghe} tóm tắt công nghệ dùng ở từng tầng của
 
 \subsubsection{Kiến trúc backend}
 
-Backend tổ chức theo 20 module nghiệp vụ (Bảng~\ref{tab:module_backend}), mỗi module theo các lớp Controller $\rightarrow$ Service $\rightarrow$ Repository $\rightarrow$ Entity (Hình~\ref{fig:kt02}). Các tích hợp bên ngoài được gọi qua interface có sẵn bản giả lập, nên có thể kiểm thử mà không cần dịch vụ thật và đổi nhà cung cấp chỉ bằng biến môi trường.
+Backend tổ chức theo 21 module nghiệp vụ (Bảng~\ref{tab:module_backend}), mỗi module theo các lớp Controller $\rightarrow$ Service $\rightarrow$ Repository $\rightarrow$ Entity (Hình~\ref{fig:kt02}). Các tích hợp bên ngoài được gọi qua interface có sẵn bản giả lập, nên có thể kiểm thử mà không cần dịch vụ thật và đổi nhà cung cấp chỉ bằng biến môi trường.
 
 \hinhngang{KT02_PhanLopBackend.png}{Kiến trúc phân lớp của backend}{fig:kt02}
 
 \begingroup
 \small
-\begin{longtable}{|P{3.0cm}|L{11.0cm}|}
+\begin{longtable}{|P{3.5cm}|L{10.5cm}|}
     \caption{Các module nghiệp vụ của backend}
     \label{tab:module_backend} \\
     \hline
@@ -297,7 +297,7 @@ Backend tổ chức theo 20 module nghiệp vụ (Bảng~\ref{tab:module_backend
     \endfoot
     \texttt{auth} & Đăng ký, đăng nhập, làm mới phiên, xác minh email, đặt lại mật khẩu, OTP cho thao tác nhạy cảm \\
     \hline
-    \texttt{users} & Hồ sơ, thông tin liên hệ công khai, xác minh người tạo, tài khoản ngân hàng mặc định, khóa/mở và xóa tài khoản (ẩn danh hóa) \\
+    \texttt{users} & Hồ sơ, xác minh người tạo, tài khoản ngân hàng, khóa và xóa tài khoản (ẩn danh hóa) \\
     \hline
     \texttt{campaigns} & Vòng đời chiến dịch, ma trận trạng thái, sàng lọc hồ sơ, tài khoản nhận tiền, thống kê lượt xem \\
     \hline
@@ -307,15 +307,15 @@ Backend tổ chức theo 20 module nghiệp vụ (Bảng~\ref{tab:module_backend
     \hline
     \texttt{donations} & Cam kết ủng hộ, idempotency, tất toán, IPN SePay, đối soát, hết hạn đơn, sổ cái công khai \\
     \hline
-    \texttt{finance} & Hồ sơ hoàn tiền và duyệt hoàn, giải ngân, báo cáo đối soát, tính lại số liệu từ sổ, xuất CSV \\
+    \texttt{finance} & Hoàn tiền, giải ngân, đối soát, tính lại số liệu từ sổ, xuất CSV \\
     \hline
     \texttt{rewards} & Mức quà, món quà kèm theo, hạn chọn quà, người nhận quà \\
     \hline
-    \texttt{progress} & Mốc tiến độ, báo cáo chi tiêu kèm chứng từ, lịch sử thay đổi kế hoạch, điểm minh bạch \\
+    \texttt{progress} & Mốc tiến độ, chi tiêu kèm chứng từ, điểm minh bạch \\
     \hline
-    \texttt{posts} & Bài cập nhật đánh số, công khai hoặc chỉ người ủng hộ, lượt thích \\
+    \texttt{posts} & Bài cập nhật công khai hoặc chỉ cho người ủng hộ \\
     \hline
-    \texttt{organizations} & Hồ sơ và xác minh tổ chức, cộng tác viên và phân quyền, đổi người đại diện, yêu cầu đổi tài khoản nhận tiền \\
+    \texttt{organizations} & Xác minh tổ chức, cộng tác viên, người đại diện \\
     \hline
     \texttt{comments} & Bình luận, hỏi đáp theo luồng \\
     \hline
@@ -329,7 +329,9 @@ Backend tổ chức theo 20 module nghiệp vụ (Bảng~\ref{tab:module_backend
     \hline
     \texttt{ai} & Gọi dịch vụ AI: gợi ý, dự đoán; ghi hành vi khi được đồng ý \\
     \hline
-    \texttt{admin} & Tổng quan, cảnh báo rủi ro, quản lý người dùng, nhật ký, sao lưu \\
+    \texttt{admin} & Tổng quan, cảnh báo rủi ro, người dùng, nhật ký, sao lưu \\
+    \hline
+    \texttt{network-security} & Phát hiện tấn công mạng, chặn địa chỉ IP có thời hạn \\
     \hline
     \texttt{support} & Liên hệ hỗ trợ, trợ lý hỏi đáp Gemini, cấu hình email \\
     \hline
@@ -340,7 +342,7 @@ Backend tổ chức theo 20 module nghiệp vụ (Bảng~\ref{tab:module_backend
 
 \subsubsection{Tác vụ định kỳ}
 
-Tám tác vụ định kỳ chạy trong backend (Bảng~\ref{tab:cron}). Mỗi tác vụ được bọc bởi decorator \texttt{@ExclusiveJob}: tiến trình phải giành được khóa có thời hạn thuê trong bảng \texttt{scheduler\_locks}, nên khi backend chạy nhiều bản thì mỗi lượt chỉ một bản xử lý. Nếu không đọc được khóa, tiến trình bỏ qua lượt đó, vì chạy trùng một tác vụ liên quan đến tiền nguy hiểm hơn chạy trễ một chu kỳ.
+Chín tác vụ định kỳ chạy trong backend (Bảng~\ref{tab:cron}). Mỗi tác vụ được bọc bởi decorator \texttt{@ExclusiveJob}: tiến trình phải giành được khóa có thời hạn thuê trong bảng \texttt{scheduler\_locks}, nên khi backend chạy nhiều bản thì mỗi lượt chỉ một bản xử lý. Nếu không đọc được khóa, tiến trình bỏ qua lượt đó, vì chạy trùng một tác vụ liên quan đến tiền nguy hiểm hơn chạy trễ một chu kỳ.
 
 \begingroup
 \small
@@ -371,13 +373,15 @@ Tám tác vụ định kỳ chạy trong backend (Bảng~\ref{tab:cron}). Mỗi 
     \hline
     \texttt{risk-alert.burst-scan} & 10 phút & Quét nhanh chiến dịch nhận cam kết dồn dập trong một giờ, không chờ tới lượt quét 6 giờ \\
     \hline
+    \texttt{network-security.scan} & 2 phút & Quét nhật ký mạng, tường lửa và đăng nhập; đồng bộ danh sách IP bị chặn \\
+    \hline
     \texttt{notification.retention} & 3 giờ sáng & Xóa thông báo quá 90 ngày \\
 \end{longtable}
 \endgroup
 
 \subsection{Thiết kế cơ sở dữ liệu}
 
-Cơ sở dữ liệu MySQL 8.4 gồm 38 bảng nghiệp vụ với 59 khóa ngoại, chia thành bảy nhóm (Bảng~\ref{tab:nhom_thuc_the}). Thiết kế tuân theo các nguyên tắc:
+Cơ sở dữ liệu MySQL 8.4 gồm 40 bảng nghiệp vụ với 59 khóa ngoại, chia thành bảy nhóm (Bảng~\ref{tab:nhom_thuc_the}). Thiết kế tuân theo các nguyên tắc:
 
 \begin{itemize}
     \item Khóa chính dạng UUID, tránh lộ số lượng bản ghi và dễ gộp dữ liệu.
@@ -406,7 +410,7 @@ Cơ sở dữ liệu MySQL 8.4 gồm 38 bảng nghiệp vụ với 59 khóa ngo�
         \hline
         Cộng đồng & campaign\_posts, campaign\_post\_likes, campaign\_comments, campaign\_faqs, campaign\_follows \\
         \hline
-        Kiểm duyệt và rủi ro & reports, risk\_alerts, campaign\_risk\_scans \\
+        Kiểm duyệt và rủi ro & reports, risk\_alerts, campaign\_risk\_scans, network\_alerts, network\_blocks \\
         \hline
         AI và hệ thống & behavior\_events, notifications, audit\_logs, platform\_settings, scheduler\_locks \\
         \hline
@@ -418,7 +422,7 @@ Cơ sở dữ liệu MySQL 8.4 gồm 38 bảng nghiệp vụ với 59 khóa ngo�
 \hinhngang[Mỗi lớp \guillemotleft entity\guillemotright{} ánh xạ một bảng cùng tên dạng số nhiều; mọi lớp kế thừa BaseEntity (createdAt, updatedAt được lược bỏ).]{CD01_LopThucThe.png}{Sơ đồ lớp thực thể}{fig:cd01}
 \hinhngang{CD02_TangDichVuVaTichHop.png}{Sơ đồ lớp tầng dịch vụ và tích hợp}{fig:cd02}
 
-Sơ đồ ERD vật lý ở Hình~\ref{fig:erd} thể hiện đủ 38 bảng và quan hệ khóa ngoại theo ký hiệu chân chim; mô hình quan hệ lõi theo ký hiệu Chen ở Hình~\ref{fig:mo_hinh_quan_he} gồm 14 thực thể của luồng gây quỹ; sơ đồ lớp thực thể và lớp dịch vụ ở Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02}. Phần phóng to để đọc rõ từng cột và phương thức được đặt ở Phụ lục: ERD ở Hình~\ref{fig:erd_ct1}--\ref{fig:erd_ct6}, lớp thực thể ở Hình~\ref{fig:cd01_ct1}--\ref{fig:cd01_ct5} và lớp dịch vụ ở Hình~\ref{fig:cd02_ct1}--\ref{fig:cd02_ct6}.
+Sơ đồ ERD vật lý ở Hình~\ref{fig:erd} thể hiện đủ 40 bảng và quan hệ khóa ngoại theo ký hiệu chân chim; mô hình quan hệ lõi theo ký hiệu Chen ở Hình~\ref{fig:mo_hinh_quan_he} gồm 14 thực thể của luồng gây quỹ; sơ đồ lớp thực thể và lớp dịch vụ ở Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02}. Phần phóng to để đọc rõ từng cột và phương thức được đặt ở Phụ lục: ERD ở Hình~\ref{fig:erd_ct1}--\ref{fig:erd_ct6}, lớp thực thể ở Hình~\ref{fig:cd01_ct1}--\ref{fig:cd01_ct5} và lớp dịch vụ ở Hình~\ref{fig:cd02_ct1}--\ref{fig:cd02_ct6}.
 
 Ngoài khóa ngoại, nhiều quy tắc nghiệp vụ được giữ bằng chỉ mục duy nhất ngay trong cơ sở dữ liệu: mỗi khoản ủng hộ có khóa idempotency và mã chuyển khoản không trùng, mỗi chứng từ chỉ gắn vào một báo cáo tiến độ, mỗi chiến dịch chỉ có một bản ghi giải ngân. Nhờ vậy, kể cả khi hai yêu cầu đến cùng lúc, dữ liệu vẫn không thể rơi vào trạng thái sai như giải ngân hai lần.
 
@@ -480,14 +484,15 @@ Mô hình là HistGradientBoosting, trong đó lĩnh vực được khai báo l�
 
 Ngoài mô hình gốc, dịch vụ có một lớp tự hiệu chỉnh theo tối đa 1.000 chiến dịch đã kết thúc gần nhất trên chính Góp Mầm, gồm hai phần và không cần huấn luyện lại mô hình.
 
+\hinhngang{SD09_DuDoanThanhCong.png}{Sơ đồ tuần tự dự đoán khả năng thành công}{fig:sd09}
+\clearpage
+
 Phần thứ nhất hiệu chỉnh mức xác suất. Mỗi chiến dịch đã kết thúc được gán trọng số theo mức giống chiến dịch cần dự đoán về lĩnh vực (1 nếu cùng, 0,25 nếu khác), mục tiêu và thời hạn (giảm dần theo hàm Gauss). Gọi $n$ là tổng các trọng số, $\hat{r}$ là tỷ lệ đạt thực tế có trọng số đã làm trơn Laplace và $\bar{p}$ là xác suất trung bình mà mô hình gốc chấm cho các dự án đó. Xác suất $p$ được hiệu chỉnh thành $p'$:
 \begin{equation}
     \operatorname{logit} p' = \operatorname{logit} p + \frac{n}{n + 8}\cdot \operatorname{clip}\left(\operatorname{logit}\hat{r} - \operatorname{logit}\bar{p},\; -1{,}5,\; 1{,}5\right)
 \end{equation}
 Hệ số $n/(n+8)$ là mức tin vào dữ liệu Góp Mầm, còn giới hạn $\pm 1{,}5$ ngăn vài dự án cá biệt kéo lệch kết quả.
 
-\hinhngang{SD09_DuDoanThanhCong.png}{Sơ đồ tuần tự dự đoán khả năng thành công}{fig:sd09}
-\clearpage
 
 Phần thứ hai học thêm ba yếu tố nội dung mà bộ dữ liệu công khai không có: có video, có từ ba ảnh, câu chuyện từ 300 từ. Phần này là hồi quy logistic có phạt ridge với offset là log-odds của mô hình gốc; mỗi yếu tố chỉ được học khi có ít nhất 20 chiến dịch đã kết thúc và ít nhất 15 chiến dịch ở mỗi nhóm, và tổng ảnh hưởng bị chặn trong khoảng $\pm 0{,}75$ log-odds. Dựa trên lớp hiệu chỉnh, dịch vụ còn gợi ý khoảng thời hạn gây quỹ ngắn nhất có khả năng đạt kém mức tốt nhất không quá hai điểm phần trăm.
 
@@ -566,11 +571,13 @@ Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{t
 
 \subsubsection{Phân vùng mạng}
 
-Phần mạng được thiết kế theo nguyên tắc phòng thủ nhiều lớp ở Mục~\ref{sec:ly_thuyet_mang}: mỗi lớp giả định lớp trước nó có thể bị vượt qua. Yêu cầu từ Internet đi qua Cloudflare, tới tường lửa ứng dụng gắn trên bộ cân bằng tải, rồi mới tới frontend hoặc backend (Hình~\ref{fig:kt04}). Mỗi dịch vụ có một security group riêng với các luật ở Bảng~\ref{tab:phan_vung}; nguồn được phép là security group của dịch vụ gọi tới thay vì địa chỉ cố định.
+Phần mạng được thiết kế theo nguyên tắc phòng thủ nhiều lớp ở Mục~\ref{sec:ly_thuyet_mang}: mỗi lớp giả định lớp trước nó có thể bị vượt qua. Như Hình~\ref{fig:kt04}, yêu cầu từ Internet đi qua Cloudflare, tới tường lửa gắn trên bộ cân bằng tải, rồi mới tới frontend hoặc backend. \hinhngang{KT04_PhanVungMang.png}{Phân vùng mạng và các lớp bảo vệ trên AWS}{fig:kt04}
+
+Mạng riêng ảo chia thành ba tầng, mỗi tầng có một subnet ở mỗi vùng sẵn sàng. Tầng công khai chỉ chứa bộ cân bằng tải và NAT Gateway. Tầng ứng dụng chứa các container, không có địa chỉ IP công khai và chỉ ra Internet qua NAT Gateway. Tầng dữ liệu chứa MySQL, bảng định tuyến không có tuyến nào ra Internet.
+
+Mỗi dịch vụ có một security group riêng với các luật ở Bảng~\ref{tab:phan_vung}; nguồn được phép là security group của dịch vụ gọi tới thay vì địa chỉ cố định. Tầng dữ liệu còn có network ACL chỉ nhận cổng 3306 từ tầng ứng dụng. Cơ sở dữ liệu vì vậy được bảo vệ bằng ba lớp độc lập là định tuyến, network ACL và security group, nên sai sót ở một lớp chưa đủ để lộ dữ liệu.
 
 Với cách chia này, kẻ tấn công chiếm được frontend hay dịch vụ AI vẫn không mở được kết nối tới cơ sở dữ liệu. Backend là dịch vụ duy nhất gọi được mọi thành phần nên cũng là nơi tập trung các kiểm tra xác thực, phân quyền và dữ liệu đầu vào.
-
-\hinhngang{KT04_PhanVungMang.png}{Phân vùng mạng và các lớp bảo vệ trên AWS}{fig:kt04}
 
 \begin{table}[H]
     \centering
@@ -615,31 +622,66 @@ Tường lửa AWS WAF xử lý yêu cầu theo thứ tự trong Bảng~\ref{tab
     \endhead
     \hline
     \endfoot
-    1 & Giới hạn đăng nhập & Một IP gửi quá 100 yêu cầu trong 60 giây tới nhóm API xác thực & 429 \\
+    1 & IP bị chặn & Địa chỉ do quản trị viên chặn có thời hạn & 403 \\
     \hline
-    2 & Giới hạn chung & Một IP gửi quá 2.000 yêu cầu trong 60 giây & 429 \\
+    2 & Giới hạn đăng nhập & Một IP gửi quá 100 yêu cầu trong 60 giây tới nhóm API xác thực & 429 \\
     \hline
-    3 & Bộ luật Common & XSS, đọc tệp hệ thống, công cụ dò quét & 403 \\
+    3 & Giới hạn chung & Một IP gửi quá 2.000 yêu cầu trong 60 giây & 429 \\
     \hline
-    4 & Bộ luật Known Bad Inputs & Log4Shell và các mẫu khai thác đã biết & 403 \\
+    4 & Bộ luật Common & XSS, đọc tệp hệ thống, công cụ dò quét & 403 \\
     \hline
-    5 & Bộ luật SQLi & Chèn mã SQL trong đường dẫn, tham số & 403 \\
+    5 & Bộ luật Known Bad Inputs & Log4Shell và các mẫu khai thác đã biết & 403 \\
     \hline
-    6 & Chèn mã trong thân yêu cầu & XSS, SQLi trong phần thân, trừ các trường cho phép nhập tự do & 403 \\
+    6 & Bộ luật SQLi & Chèn mã SQL trong đường dẫn, tham số & 403 \\
+    \hline
+    7 & Chèn mã trong thân yêu cầu & XSS, SQLi trong phần thân, trừ các trường cho phép nhập tự do & 403 \\
 \end{longtable}
 \endgroup
 
 Ba điểm được tinh chỉnh cho phù hợp với nghiệp vụ. Thứ nhất, sau Cloudflare mọi kết nối đều mang địa chỉ của Cloudflare, nên tường lửa đếm theo header \texttt{CF-Connecting-IP}; header này đáng tin vì security group chỉ cho Cloudflare kết nối vào. Thứ hai, câu chuyện dự án chứa HTML và mật khẩu chứa ký tự bất kỳ, nên hai loại nội dung này được miễn luật quét thân nhưng vẫn chịu các luật còn lại. Thứ ba, thông báo thanh toán của SePay và tệp tải lên không đi qua các bộ luật quét nội dung vì đã có bước kiểm tra riêng ở backend.
 
+\subsubsection{Phát hiện và ngăn chặn tấn công}\label{sec:phat_hien_tan_cong}
+
+Tường lửa xử lý từng yêu cầu riêng lẻ nên không cho biết một nguồn đang tấn công có hệ thống hay không. Module \texttt{network-security} bổ sung phần này: cứ hai phút, backend đọc lại 15 phút nhật ký gần nhất và gom sự kiện theo địa chỉ nguồn. Mỗi loại nhật ký chỉ thấy một phần. VPC Flow Logs thấy mọi kết nối ở tầng mạng, nhưng phía sau Cloudflare không thấy địa chỉ người dùng; nhật ký tường lửa và nhật ký đăng nhập có địa chỉ người dùng nhưng không thấy các kết nối không phải HTTP. Các luật được nêu ở Bảng~\ref{tab:luat_tan_cong}.
+
+\begingroup
+\small
+\begin{longtable}{|L{3.4cm}|L{2.8cm}|L{5.2cm}|P{2.0cm}|}
+    \caption{Các luật phát hiện tấn công mạng}
+    \label{tab:luat_tan_cong} \\
+    \hline
+    \textbf{Dấu hiệu} & \textbf{Nguồn} & \textbf{Điều kiện trong 15 phút} & \textbf{Mức} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Dấu hiệu} & \textbf{Nguồn} & \textbf{Điều kiện trong 15 phút} & \textbf{Mức} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    Quét cổng & Flow Logs & Một IP bên ngoài thử từ 15 cổng & Thấp \\
+    \hline
+    Kết nối trái phép nội bộ & Flow Logs & Một máy nội bộ thử từ 2 đích bị cấm hoặc từ 5 gói SYN bị từ chối & Cao \\
+    \hline
+    Dò mật khẩu & Đăng nhập & Từ 10 lần sai; từ 15 lần trên 5 tài khoản & Vừa; Cao \\
+    \hline
+    Tấn công web & Tường lửa & Từ 5 yêu cầu bị chặn; từ 20 yêu cầu & Vừa; Cao \\
+    \hline
+    Gửi dồn dập & Tường lửa & Vượt giới hạn chung; từ 500 yêu cầu bị chặn & Vừa; Cao \\
+\end{longtable}
+\endgroup
+
+Hệ thống không tự chặn, vì một địa chỉ IPv4 có thể là của cả một ký túc xá. Quản trị viên xem minh chứng và số tài khoản thật cùng dùng địa chỉ đó, rồi chọn thời hạn 1 giờ, 24 giờ hoặc 7 ngày, nhập lý do và xác nhận bằng mã OTP. Lệnh chặn được lưu trong cơ sở dữ liệu trước khi chuyển sang danh sách IP của tường lửa; tác vụ định kỳ đối chiếu lại hai nơi nên lệnh hết hạn được tự gỡ. Không thể chặn địa chỉ mà quản trị viên đang dùng, và đường nhận thông báo của SePay không chịu tác động của lệnh chặn. Backend chỉ được cấp quyền đọc hai nhóm nhật ký và sửa danh sách này.
+
 \subsubsection{Phân tích địa chỉ IP để phát hiện tài khoản ảo}
 
 Để phát hiện một người lập nhiều tài khoản cam kết vào cùng chiến dịch, hệ thống so sánh địa chỉ IP của những người cam kết sau khi chuẩn hóa: IPv6 được rút về tiền tố /64, tương ứng một mạng LAN, còn dải mạng lân cận là /24 với IPv4 và /48 với IPv6. Trên dữ liệu này, ba luật được bổ sung vào bộ luật ở Mục~\ref{sec:gian_lan}: luật cùng dải mạng khi ít nhất bốn người, chiếm từ một nửa số người cam kết, dùng các địa chỉ khác nhau trong cùng một dải; luật trung tâm dữ liệu khi từ một nửa số người cam kết chỉ truy cập từ máy chủ thuê hoặc VPN; và luật đổi quốc gia khi chủ dự án đổi quốc gia truy cập trong vòng hai giờ. Hai luật đầu chỉ được tính tối đa 0,6, tức không vượt quá mức Vừa.
 
-Rủi ro lớn nhất của nhóm luật này là báo nhầm những người vô can dùng chung mạng. Một địa chỉ IPv4 vì vậy bị loại khỏi các luật chung IP khi thuộc nhà mạng di động hoặc khi có ít nhất năm tài khoản ngoài cuộc, tạo từ trước đó 30 ngày, cũng từng dùng địa chỉ đó. Quốc gia và số hiệu hệ tự trị được tra trong cơ sở dữ liệu DB-IP Lite \citep{dbip_lite} đặt sẵn trong image của backend, nên địa chỉ IP của người dùng không bị gửi cho bên thứ ba. Mỗi tài khoản nghi vấn đều kèm minh chứng như dải mạng, nhà mạng và những người cùng dùng.
+Rủi ro lớn nhất của nhóm luật này là báo nhầm những người vô can dùng chung mạng. Một địa chỉ IPv4 vì vậy bị loại khỏi các luật chung IP khi thuộc nhà mạng di động hoặc khi có ít nhất năm tài khoản ngoài cuộc, tạo từ trước đó 30 ngày, cũng từng dùng địa chỉ đó. Quốc gia và số hiệu hệ tự trị được tra trong cơ sở dữ liệu DB-IP Lite \citep{dbip_lite} đặt sẵn trong image của backend, nên địa chỉ IP của người dùng không bị gửi cho bên thứ ba. Mỗi tài khoản nghi vấn đều kèm minh chứng.
 
 \subsection{Thiết kế giao diện}
 
-Giao diện được thiết kế theo hướng tối giản, tập trung vào thao tác ủng hộ và thông tin minh bạch. Frontend có 30 trang với bản tiếng Việt và tiếng Anh, chia thành bốn nhóm: trang công khai (khám phá, tìm kiếm, chi tiết dự án, hồ sơ người tạo, tổ chức), trang tài khoản, trang dành cho người dùng đã đăng nhập (ủng hộ, biên nhận, tạo chiến dịch, quản lý tổ chức) và trang quản trị gồm 11 mục.
+Giao diện tối giản, tập trung vào thao tác ủng hộ và thông tin minh bạch. Frontend có 30 trang với bản tiếng Việt và tiếng Anh, chia thành bốn nhóm: trang công khai (khám phá, tìm kiếm, chi tiết dự án, hồ sơ người tạo, tổ chức), trang tài khoản, trang dành cho người dùng đã đăng nhập (ủng hộ, biên nhận, tạo chiến dịch, quản lý tổ chức) và trang quản trị gồm 11 mục.
 
-Wireframe các trang chính được đặt ở Phụ lục, từ Hình~\ref{fig:w01} đến Hình~\ref{fig:w07}; giao diện đã hiện thực được trình bày ở Chương~\ref{sec:chuong4}.
+Wireframe các trang chính nằm ở Phụ lục, từ Hình~\ref{fig:w01} đến Hình~\ref{fig:w07}.
 

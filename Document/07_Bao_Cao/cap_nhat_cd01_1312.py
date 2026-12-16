@@ -10,7 +10,9 @@ CD = os.path.join(os.path.dirname(HERE), "03_SoDoUML", "04_ClassDiagram", "CD01_
 BASE, ROWH, GAP = 72, 14, 34
 SKIP = {"created_at", "updated_at"}
 NEW = {"organization_bank_changes": ("OrganizationBankChange", "organizations"),
-       "campaign_risk_scans": ("CampaignRiskScan", "risk_alerts")}  # lớp mới, đặt cùng cột với bảng thứ hai
+       "campaign_risk_scans": ("CampaignRiskScan", "risk_alerts"),
+       "network_alerts": ("NetworkAlert", "audit_logs"),
+       "network_blocks": ("NetworkBlock", "audit_logs")}  # lớp mới, đặt cùng cột với bảng thứ hai
 
 cols, fks, uniq, pk = defaultdict(list), [], defaultdict(set), defaultdict(set)
 for line in open(sys.argv[1], encoding="utf-8"):

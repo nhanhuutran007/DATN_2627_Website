@@ -58,7 +58,7 @@ by_name = {v["name"]: k for k, v in tables.items()}
 
 # bảng mới: đặt cuối cột của nhóm phù hợp
 nid = max(int(m) for m in re.findall(r'id="c(\d+)"', s)) + 1
-NEW = {"organization_bank_changes": 1070, "campaign_risk_scans": 1520}
+NEW = {"organization_bank_changes": 1070, "campaign_risk_scans": 1520, "network_alerts": 3320, "network_blocks": 3320}
 for t, x in NEW.items():
     if t not in by_name:
         cid = f"c{nid}"; nid += 1

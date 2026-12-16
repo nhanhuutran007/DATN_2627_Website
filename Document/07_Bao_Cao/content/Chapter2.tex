@@ -78,6 +78,8 @@ Trong một mạng phẳng, khi một máy bị chiếm quyền, kẻ tấn côn
 
 Trên AWS, mạng riêng ảo VPC là một miền địa chỉ IP tách biệt, còn \textbf{security group} là tường lửa có trạng thái (stateful) gắn vào từng giao diện mạng: mặc định chặn mọi kết nối vào và chỉ chấp nhận các luật cho phép theo giao thức, cổng, nguồn \citep{aws_sg_docs}. Nguồn của luật có thể là một security group khác, nên chính sách vẫn đúng khi các bản của dịch vụ được thay thế và đổi địa chỉ.
 
+Ở mức mạng con, kiến trúc ba tầng đặt bộ cân bằng tải, ứng dụng và cơ sở dữ liệu vào các subnet có bảng định tuyến riêng. Máy ở subnet riêng ra Internet qua NAT Gateway nên bên ngoài không thể chủ động kết nối vào. Network ACL là tường lửa không trạng thái (stateless) ở biên subnet, bổ sung cho security group. VPC Flow Logs ghi siêu dữ liệu của các luồng IP, gồm địa chỉ, cổng, cờ TCP và kết quả cho phép hay từ chối, nhờ đó phát hiện được hành vi quét cổng hoặc di chuyển ngang mà không cần đọc nội dung gói tin.
+
 \subsubsection{Tường lửa ứng dụng web và giới hạn tần suất}
 
 Tường lửa ở tầng mạng chỉ nhìn thấy địa chỉ và cổng. \textbf{Tường lửa ứng dụng web} (WAF) đọc nội dung HTTP ở tầng 7 rồi đối chiếu với các mẫu tấn công đã biết \citep{aws_waf_docs}. Vì hoạt động theo mẫu, WAF có thể chặn nhầm hoặc bỏ sót, nên chỉ là lớp bổ sung cho việc kiểm tra dữ liệu đầu vào ở máy chủ. Kỹ thuật đi kèm là giới hạn tần suất: đếm số yêu cầu của mỗi nguồn trong một cửa sổ thời gian và từ chối phần vượt ngưỡng bằng mã 429.

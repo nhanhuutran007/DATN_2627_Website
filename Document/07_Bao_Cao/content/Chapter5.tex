@@ -8,9 +8,9 @@ Về nghiệp vụ, nền tảng hiện thực mô hình ``tất cả hoặc kh�
 
 Về minh bạch, số liệu quỹ được tính từ từng khoản ủng hộ và hiển thị qua sổ cái công khai, tách riêng số đã cam kết và số đã thu. Mỗi khoản chi phải kèm chứng từ và tổng chi không vượt số đã thu; thay đổi kế hoạch được lưu lịch sử công khai.
 
-Về kỹ thuật, hệ thống gồm ba thành phần (Next.js, NestJS, FastAPI) với 20 module nghiệp vụ và 38 bảng dữ liệu. Tính đúng của giao dịch được bảo đảm bằng khóa idempotency, cập nhật có điều kiện, xác thực IPN và đối soát; tám tác vụ định kỳ dùng khóa phân tán để chạy an toàn trên nhiều bản backend.
+Về kỹ thuật, hệ thống gồm ba thành phần (Next.js, NestJS, FastAPI) với 21 module nghiệp vụ và 40 bảng dữ liệu. Tính đúng của giao dịch được bảo đảm bằng khóa idempotency, cập nhật có điều kiện, xác thực IPN và đối soát; chín tác vụ định kỳ dùng khóa phân tán để chạy an toàn trên nhiều bản backend.
 
-Về mạng và hạ tầng, từng lớp bảo vệ được kiểm chứng bằng phép đo trên AWS: chỉ backend kết nối được tới cơ sở dữ liệu; tường lửa chặn toàn bộ yêu cầu tấn công mẫu mà không chặn nhầm nội dung hợp lệ đã thử, và giới hạn được một nguồn gửi dồn dập. Địa chỉ IP của người dùng được xác định đúng phía sau nhiều tầng proxy và được phân tích để phát hiện nhóm tài khoản ảo, có loại trừ các mạng dùng chung.
+Về mạng và hạ tầng, từng lớp bảo vệ được kiểm chứng bằng phép đo trên AWS: cơ sở dữ liệu nằm ở tầng không có tuyến ra Internet và chỉ backend kết nối được; tường lửa chặn toàn bộ yêu cầu tấn công mẫu mà không chặn nhầm nội dung hợp lệ đã thử, và giới hạn được một nguồn gửi dồn dập. Từ nhật ký mạng, tường lửa và đăng nhập, hệ thống nhận ra cả năm kịch bản tấn công diễn tập trong khoảng ba phút để quản trị viên quyết định chặn. Địa chỉ IP của người dùng được xác định đúng phía sau nhiều tầng proxy và được phân tích để phát hiện nhóm tài khoản ảo.
 
 Về trí tuệ nhân tạo, mô hình dự đoán thành công đạt ROC-AUC 0,856 trên 334.567 dự án Kickstarter; mô hình phát hiện gian lận đạt ROC-AUC 0,718 và tập trung gian lận vào nhóm rủi ro cao nhất gấp khoảng 2,6 lần ngẫu nhiên. Mọi kết quả AI đều kèm giải thích, phiên bản mô hình và phương án dự phòng. Cuối cùng, hệ thống chạy được bằng Docker Compose và trên AWS với cân bằng tải, tự co giãn từ 2 đến 4 bản cho frontend và backend.
 
@@ -20,7 +20,7 @@ Hạn chế lớn nhất nằm ở dữ liệu AI. Các mô hình học từ d�
 
 Về thanh toán, SePay không có API chi tiền nên hoàn tiền và giải ngân phải chuyển khoản thủ công rồi ghi mã giao dịch; hệ thống cũng chưa có ký quỹ và giải ngân từng phần theo mốc tiến độ. Về xác minh, giấy phép tổ chức do quản trị viên đối chiếu, cơ chế chống trùng ảnh giấy phép chỉ so khớp từng byte, còn chủ dự án chưa được xác minh bằng eKYC.
 
-Ngoài ra, hệ thống chưa có kiểm thử đầu -- cuối tự động. Về mạng, các task nằm ở public subnet để tránh chi phí NAT Gateway nên việc ngăn truy cập phụ thuộc vào security group; việc chống tấn công từ chối dịch vụ phân tán dựa vào Cloudflare; ngưỡng của các luật phân tích IP được đặt theo kinh nghiệm và có thể bị vượt qua bằng proxy dân cư. Về vận hành, Redis và dịch vụ AI trên AWS chỉ chạy một bản, chưa có hàng đợi thông điệp, và mô hình AI vẫn phải huấn luyện lại thủ công.
+Ngoài ra, hệ thống chưa có kiểm thử đầu -- cuối tự động. Về mạng, hệ thống chỉ có một NAT Gateway để giảm chi phí, nên khi vùng chứa nó gặp sự cố, backend không gọi được cổng thanh toán và email; việc chống tấn công từ chối dịch vụ phân tán dựa vào Cloudflare; ngưỡng của các luật phát hiện tấn công và phân tích IP được đặt theo kinh nghiệm, mới thử bằng kịch bản tự tạo và có thể bị vượt qua. Frontend quá tải khi có khoảng 100 người dùng đồng thời trên hai container. Về vận hành, Redis và dịch vụ AI trên AWS chỉ chạy một bản, chưa có hàng đợi thông điệp, và mô hình AI vẫn phải huấn luyện lại thủ công.
 
 \subsection{Hướng phát triển}
 
@@ -28,10 +28,10 @@ Trước hết, nhóm hướng tới tích hợp cổng thanh toán có API chi 
 
 Đối với AI, khi nền tảng tích lũy đủ dữ liệu thật, mô hình dự đoán sẽ được huấn luyện lại trên dữ liệu Góp Mầm kèm theo dõi trôi dữ liệu. Với phát hiện gian lận, các cảnh báo đã được quản trị viên xác nhận hoặc bỏ qua chính là nhãn phù hợp nhất để huấn luyện lại mô hình và hiệu chỉnh hệ số của các luật. Mô hình chấm tên dự án bằng vector ngữ nghĩa có thể được huấn luyện lại với nhãn từ các hồ sơ bị từ chối và mở rộng sang phần mô tả; nhóm cũng dự kiến đề nghị \citet{perez2022callbs} chia sẻ bộ dữ liệu đã gán nhãn.
 
-Về kiểm thử và vận hành, nhóm dự kiến bổ sung kiểm thử đầu -- cuối tự động và tích hợp liên tục, chuyển các dịch vụ vào private subnet và thu thập VPC Flow Logs để hiệu chỉnh ngưỡng của các luật IP. Nền tảng cũng có thể mở rộng sang ứng dụng di động và đa tiền tệ.
+Về kiểm thử và vận hành, nhóm dự kiến bổ sung kiểm thử đầu -- cuối tự động và tích hợp liên tục, lưu đệm trang chủ để giảm tải cho frontend, và tích lũy nhật ký tấn công thật để hiệu chỉnh ngưỡng.
 
 \subsection{Kết luận chung}
 
-Qua quá trình thực hiện, nhóm rút ra rằng phần khó nhất của một nền tảng gây quỹ không nằm ở giao diện mà ở các tình huống biên của dòng tiền và quyền hạn: cam kết bị bỏ dở, khoản chuyển đến muộn sau khi đã giải ngân, chiến dịch bị đình chỉ khi đã đạt mục tiêu hay tổ chức bị thu hồi khi đang gây quỹ. Tương tự, một mô hình có chỉ số tốt trên dữ liệu nước ngoài vẫn cần được kiểm tra lại trên dữ liệu trong nước.
+Qua quá trình thực hiện, nhóm rút ra rằng phần khó nhất của một nền tảng gây quỹ không nằm ở giao diện mà ở các tình huống biên của dòng tiền và quyền hạn: cam kết bị bỏ dở, khoản chuyển đến muộn sau khi đã giải ngân, chiến dịch bị đình chỉ khi đã đạt mục tiêu hay tổ chức bị thu hồi khi đang gây quỹ. Một mô hình tốt trên dữ liệu nước ngoài cũng cần được kiểm tra lại trên dữ liệu trong nước.
 
-Đề tài cho thấy có thể xây dựng một nền tảng gây quỹ cộng đồng minh bạch, truy vết được: tiền chỉ được thu khi dự án đạt mục tiêu, mọi con số sinh từ các khoản ủng hộ được ghi nhận, còn AI hỗ trợ mà con người giữ quyền quyết định. Khi có thêm API chi hộ, eKYC và dữ liệu thật, Góp Mầm có thể trở thành một kênh gây quỹ đáng tin cậy cho các dự án xã hội và khởi nghiệp tại Việt Nam.
+Đề tài cho thấy có thể xây dựng một nền tảng gây quỹ cộng đồng minh bạch, truy vết được: tiền chỉ được thu khi dự án đạt mục tiêu, mọi con số sinh từ các khoản ủng hộ được ghi nhận, còn AI hỗ trợ mà con người giữ quyền quyết định. Với API chi hộ, eKYC và dữ liệu thật, Góp Mầm có thể trở thành kênh gây quỹ đáng tin cậy.

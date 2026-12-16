@@ -24,7 +24,7 @@ Trước hết, đề tài xây dựng một cổng thông tin để khách truy
 
 Về giao dịch, đề tài hiện thực luồng ủng hộ theo mô hình ``tất cả hoặc không'' với cổng thanh toán thật (SePay), bảo đảm tính đúng thông qua chống xử lý trùng, xác thực thông báo thanh toán, đối soát, hoàn tiền và giải ngân. Ở phía vận hành, trang quản trị hỗ trợ xét duyệt, quản lý người dùng, xử lý vi phạm, cảnh báo rủi ro, tài chính và nhật ký kiểm toán.
 
-Về hạ tầng mạng, đề tài thiết kế và kiểm chứng một mô hình triển khai nhiều lớp phòng thủ trên đám mây: phân vùng mạng theo dịch vụ, tường lửa ứng dụng web, giới hạn tần suất, xác định đúng địa chỉ IP của người dùng sau nhiều tầng proxy, giám sát và cảnh báo tập trung.
+Về hạ tầng mạng, đề tài thiết kế và kiểm chứng một mô hình triển khai nhiều lớp phòng thủ trên đám mây: mạng ba tầng phân vùng theo dịch vụ, tường lửa ứng dụng web, giới hạn tần suất, xác định đúng địa chỉ IP của người dùng sau nhiều tầng proxy, phát hiện tấn công từ nhật ký mạng và hỗ trợ quản trị viên ngăn chặn.
 
 Về trí tuệ nhân tạo, đề tài phát triển ba mô-đun gồm gợi ý dự án, dự đoán xác suất chiến dịch đạt mục tiêu và phát hiện giao dịch bất thường; mỗi mô-đun được huấn luyện trên dữ liệu có nhãn thật, có giải thích kết quả và phương án dự phòng. Cuối cùng, hệ thống được kiểm thử theo tiêu chí phần mềm và tiêu chí mô hình, đóng gói bằng Docker và triển khai lên AWS có cân bằng tải.
 
@@ -77,7 +77,7 @@ Tiếp theo, hệ thống được phát triển theo mô hình lặp và tăng 
 
 Đối với các mô hình học máy, nhóm dùng các bộ dữ liệu công khai có nhãn thật (Kickstarter, IEEE-CIS Fraud Detection, DonorsChoose, Kiva), chia tập \emph{theo thời gian} để tránh rò rỉ thông tin từ tương lai và so sánh với các phương án nền. Mô hình dự đoán còn được kiểm tra lại trên số liệu của hai nền tảng gây quỹ trong nước.
 
-Cuối cùng, hệ thống được kiểm thử tự động và thủ công theo từng mô-đun, kiểm thử phân quyền theo ma trận endpoint và vai trò, kiểm tra bảo mật và kiểm thử triển khai. Phần mạng được kiểm chứng bằng phép đo trên hệ thống đang chạy: thử mở kết nối giữa từng cặp dịch vụ, gửi yêu cầu tấn công mẫu, yêu cầu hợp lệ và yêu cầu dồn dập qua tường lửa.
+Cuối cùng, hệ thống được kiểm thử tự động và thủ công theo từng mô-đun, kiểm thử phân quyền theo ma trận endpoint và vai trò, kiểm tra bảo mật và kiểm thử triển khai. Phần mạng được kiểm chứng bằng phép đo trên hệ thống đang chạy: thử mở kết nối giữa từng cặp dịch vụ, gửi yêu cầu tấn công mẫu, yêu cầu hợp lệ và yêu cầu dồn dập qua tường lửa, diễn tập tấn công có kiểm soát để đo thời gian phát hiện, đồng thời đo hiệu năng và khả năng chịu lỗi dưới tải.
 
 Đề cương ban đầu dự kiến dùng Java Spring Boot cho backend. Trong quá trình thực hiện, nhóm chuyển sang NestJS để frontend và backend dùng chung hệ sinh thái TypeScript, trong khi vẫn giữ nguyên ranh giới nghiệp vụ và kiến trúc nhiều lớp.
 
