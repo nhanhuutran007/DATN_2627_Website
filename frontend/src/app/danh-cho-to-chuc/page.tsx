@@ -114,7 +114,10 @@ export default async function ForOrganizationsPage() {
       <section className="start-hero" aria-labelledby="org-title">
         <div className="container start-hero-inner">
           <div className="start-hero-copy">
-            <h1 id="org-title">{t("Mở rộng tầm ảnh hưởng của tổ chức bạn")}</h1>
+            <h1 id="org-title">{t("Mở rộng tầm ảnh hưởng của tổ chức bạn")
+              // Khoảng trắng không ngắt: giữ trọn cụm từ khi xuống dòng.
+              .replace("tầm ảnh hưởng", "tầm\u00a0ảnh\u00a0hưởng")
+              .replace("của tổ chức bạn", "của\u00a0tổ\u00a0chức\u00a0bạn")}</h1>
             <p>
               {t("Đăng ký trang tổ chức miễn phí để được xác minh, nhận gây quỹ từ cộng đồng và cho người ủng hộ thấy rõ từng đồng được dùng vào đâu.")}
             </p>
