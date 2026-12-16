@@ -34,9 +34,14 @@ output "backend_task_definition" {
   value       = "${aws_ecs_task_definition.backend.family}:${aws_ecs_task_definition.backend.revision}"
 }
 
-output "public_subnet_ids" {
-  description = "Subnet public cho ECS task"
-  value       = [aws_subnet.public_1.id, aws_subnet.public_2.id]
+output "app_subnet_ids" {
+  description = "Subnet riêng của các ECS task (không có IP công khai, ra ngoài qua NAT)"
+  value       = local.app_subnet_ids
+}
+
+output "nat_public_ip" {
+  description = "IP mà hệ thống dùng khi gọi ra ngoài (khai báo ở dịch vụ cần allowlist)"
+  value       = aws_eip.nat.public_ip
 }
 
 output "backend_security_group_id" {

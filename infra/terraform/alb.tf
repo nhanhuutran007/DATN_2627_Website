@@ -3,9 +3,12 @@ resource "aws_lb" "main" {
   internal           = false
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb_sg.id]
-  subnets            = [aws_subnet.public_1.id, aws_subnet.public_2.id]
+  subnets            = local.public_subnet_ids
 
   enable_deletion_protection = false
+
+  # Subnet phải có đường ra Internet trước khi ALB đặt nút vào
+  depends_on = [aws_route_table_association.public]
 
   tags = {
     Name = "${var.project_name}-alb"

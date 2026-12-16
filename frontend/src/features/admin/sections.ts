@@ -52,6 +52,10 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
 export type AdminTab = { slug: string; label: string; icon: IconName };
 
 export const SECTION_TABS: Record<string, AdminTab[]> = {
+  "rui-ro": [
+    { slug: "gian-lan", label: "Gian lận ủng hộ", icon: "sparkles" },
+    { slug: "an-ninh-mang", label: "An ninh mạng", icon: "shield" },
+  ],
   "bao-cao": [
     { slug: "vi-pham", label: "Báo cáo vi phạm", icon: "flag" },
     { slug: "binh-luan", label: "Bình luận", icon: "message" },

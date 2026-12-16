@@ -87,6 +87,8 @@ export type AdminNavCounts = {
   pendingOrganizations: number;
   /** Chiến dịch tạm dừng quá `STALE_PAUSE_DAYS` ngày: cam kết của người ủng hộ đang treo, cần cho tiếp tục hoặc đình chỉ. */
   stalePausedCampaigns: number;
+  /** Cảnh báo an ninh mạng chưa xử lý, từ mức vừa trở lên (quét cổng chỉ để biết, không nhắc). */
+  openNetworkAlerts: number;
   /** Chiến dịch có số ghi trên chiến dịch lệch với tổng giao dịch thành công (lũy kế). */
   ledgerMismatches: number;
   /** Ngày từ lần sao lưu gần nhất; null nếu chưa từng sao lưu. */
@@ -134,6 +136,7 @@ export class AdminService {
       pendingOrganizations,
       stalePausedCampaigns,
       ledgerMismatches,
+      openNetworkAlerts,
       lastBackupRows,
     ] = await Promise.all([
       count("SELECT COUNT(*) AS n FROM `campaigns` WHERE `status` = 'pending'"),
@@ -163,12 +166,14 @@ export class AdminService {
         // mysql2 trải mảng thành danh sách cho `IN (?)`; dùng chung định nghĩa với trang Đối soát.
         [[...COUNTED_DONATION_STATUSES]],
       ),
+      count("SELECT COUNT(*) AS n FROM `network_alerts` WHERE `status` = 'open' AND `level` <> 'low'"),
       this.userRepo.manager.query(
         "SELECT `created_at` AS createdAt FROM `audit_logs` WHERE `action` = 'backup.export' ORDER BY `created_at` DESC LIMIT 1",
       ) as Promise<Array<{ createdAt: Date | string }>>,
     ]);
     const lastBackup = lastBackupRows[0]?.createdAt;
     return {
+      openNetworkAlerts,
       pendingCampaigns,
       openRisks,
       openReports,

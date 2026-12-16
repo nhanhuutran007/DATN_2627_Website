@@ -33,6 +33,7 @@ const ACTION_LABELS: Record<string, string> = {
   admin_users: "đổi vai trò hoặc xóa tài khoản",
   organization_bank: "gửi yêu cầu đổi tài khoản ngân hàng của tổ chức",
   admin_organization_bank: "duyệt đổi tài khoản ngân hàng của tổ chức",
+  admin_network: "chặn một địa chỉ IP ở tường lửa",
 };
 
 const RESEND_SECONDS = 60;

@@ -79,8 +79,8 @@ function Push-Images {
 function Invoke-BackendTask {
   param([string[]]$Command, [string]$Label)
   $out = Get-TfOutputs
-  $subnets = ($out.public_subnet_ids.value -join ",")
-  $network = "awsvpcConfiguration={subnets=[$subnets],securityGroups=[$($out.backend_security_group_id.value)],assignPublicIp=ENABLED}"
+  $subnets = ($out.app_subnet_ids.value -join ",")
+  $network = "awsvpcConfiguration={subnets=[$subnets],securityGroups=[$($out.backend_security_group_id.value)],assignPublicIp=DISABLED}"
   $overrides = @{ containerOverrides = @(@{ name = "backend"; command = $Command }) } | ConvertTo-Json -Depth 5 -Compress
   $overridesFile = Join-Path $env:TEMP "gopmam-task-overrides.json"
   # aws CLI đọc file:// dạng UTF-8 không BOM

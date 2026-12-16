@@ -32,8 +32,32 @@ locals {
   # Đếm trên cửa sổ 60 giây. Đặt rộng vì cả phòng có thể chung một IP (wifi hội trường, CGNAT 4G); giới hạn chặt theo
   # từng chức năng nằm ở backend (@RateLimit).
   waf_rate_rules = {
-    RateLimitAuth = { priority = 0, limit = var.waf_rate_limit_auth, path = "/api/v1/auth/" }
-    RateLimitAll  = { priority = 1, limit = var.waf_rate_limit, path = "/" }
+    RateLimitAuth = { priority = 1, limit = var.waf_rate_limit_auth, path = "/api/v1/auth/" }
+    RateLimitAll  = { priority = 2, limit = var.waf_rate_limit, path = "/" }
+  }
+}
+
+# Máy đang đo tải (infra/scripts/load-test.mjs) không bị tính vào giới hạn tần suất; các luật chặn tấn công vẫn áp dụng.
+resource "aws_wafv2_ip_set" "exempt" {
+  name               = "${var.project_name}-rate-exempt"
+  description        = "Load-test client excluded from rate limits, normally empty"
+  scope              = "REGIONAL"
+  ip_address_version = "IPV4"
+  addresses          = var.waf_exempt_ips
+}
+
+# IP quản trị viên chặn từ trang Cảnh báo rủi ro. Backend cập nhật nội dung (bảng network_blocks là nguồn chuẩn), nên
+# Terraform chỉ tạo danh sách rỗng và không ghi đè.
+resource "aws_wafv2_ip_set" "blocked" {
+  for_each           = { IPV4 = "v4", IPV6 = "v6" }
+  name               = "${var.project_name}-blocked-${each.value}"
+  description        = "Addresses blocked by an administrator, managed by the backend"
+  scope              = "REGIONAL"
+  ip_address_version = each.key
+  addresses          = []
+
+  lifecycle {
+    ignore_changes = [addresses]
   }
 }
 
@@ -64,6 +88,70 @@ resource "aws_wafv2_web_acl" "main" {
       error      = "Too Many Requests"
       message    = "Too many requests, please try again later"
     })
+  }
+
+  # Chạy trước mọi luật khác. Trừ đường nhận IPN của SePay (đã xác thực bằng khóa bí mật) để lệnh chặn không bao giờ làm
+  # mất thông báo thanh toán. Luôn chặn kể cả khi waf_block = false, vì đây là quyết định của quản trị viên.
+  rule {
+    name     = "AdminBlockedIps"
+    priority = 0
+
+    action {
+      block {
+        custom_response {
+          response_code            = 403
+          custom_response_body_key = "blocked"
+        }
+      }
+    }
+
+    statement {
+      and_statement {
+        statement {
+          or_statement {
+            dynamic "statement" {
+              for_each = aws_wafv2_ip_set.blocked
+              content {
+                ip_set_reference_statement {
+                  arn = statement.value.arn
+                  dynamic "ip_set_forwarded_ip_config" {
+                    for_each = local.behind_cloudflare ? [1] : []
+                    content {
+                      header_name       = "CF-Connecting-IP"
+                      fallback_behavior = "NO_MATCH"
+                      position          = "FIRST"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        statement {
+          not_statement {
+            statement {
+              byte_match_statement {
+                search_string         = "/api/v1/payments/sepay/ipn"
+                positional_constraint = "EXACTLY"
+                field_to_match {
+                  uri_path {}
+                }
+                text_transformation {
+                  priority = 0
+                  type     = "NONE"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "AdminBlockedIps"
+      sampled_requests_enabled   = false
+    }
   }
 
   dynamic "rule" {
@@ -105,15 +193,36 @@ resource "aws_wafv2_web_acl" "main" {
           }
 
           scope_down_statement {
-            byte_match_statement {
-              search_string         = rule.value.path
-              positional_constraint = "STARTS_WITH"
-              field_to_match {
-                uri_path {}
+            and_statement {
+              statement {
+                byte_match_statement {
+                  search_string         = rule.value.path
+                  positional_constraint = "STARTS_WITH"
+                  field_to_match {
+                    uri_path {}
+                  }
+                  text_transformation {
+                    priority = 0
+                    type     = "NONE"
+                  }
+                }
               }
-              text_transformation {
-                priority = 0
-                type     = "NONE"
+              statement {
+                not_statement {
+                  statement {
+                    ip_set_reference_statement {
+                      arn = aws_wafv2_ip_set.exempt.arn
+                      dynamic "ip_set_forwarded_ip_config" {
+                        for_each = local.behind_cloudflare ? [1] : []
+                        content {
+                          header_name       = "CF-Connecting-IP"
+                          fallback_behavior = "NO_MATCH"
+                          position          = "FIRST"
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }

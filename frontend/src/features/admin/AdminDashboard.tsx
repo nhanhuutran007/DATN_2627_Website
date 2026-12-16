@@ -15,6 +15,7 @@ import { BackupManager } from "@/features/admin/BackupManager";
 import { SupportContactManager } from "@/features/admin/SupportContactManager";
 import { EmailSettingsManager } from "@/features/admin/EmailSettingsManager";
 import { SectionTabBar, useSectionTab, type TabBadge } from "@/features/admin/AdminTabs";
+import { NetworkSecurityPanel } from "@/features/admin/NetworkSecurityPanel";
 import { OrganizationBankChangeReview } from "@/features/admin/OrganizationBankChangeReview";
 import { OrganizationReview } from "@/features/admin/OrganizationReview";
 import { AdminFinance } from "@/features/admin/AdminFinance";
@@ -160,7 +161,7 @@ function navBadge(slug: string, counts: AdminNavCounts | null, t: Translator): N
     case "to-chuc":
       return numeric(counts.pendingOrganizations, t("hồ sơ tổ chức chờ xác minh"));
     case "rui-ro":
-      return numeric(counts.openRisks, t("cảnh báo rủi ro chưa xử lý"));
+      return numeric(counts.openRisks + counts.openNetworkAlerts, t("cảnh báo rủi ro chưa xử lý"));
     case "bao-cao":
       return numeric(counts.openReports + counts.reportedComments, t("báo cáo vi phạm và bình luận bị báo cáo cần xử lý"));
     case "giao-dich":
@@ -185,6 +186,11 @@ function tabBadges(section: string, counts: AdminNavCounts | null, t: Translator
   const numeric = (value: number, title: string): TabBadge =>
     value > 0 ? { text: value > 99 ? "99+" : String(value), title: `${value} ${title}` } : null;
   switch (section) {
+    case "rui-ro":
+      return {
+        "gian-lan": numeric(counts.openRisks, t("cảnh báo rủi ro chưa xử lý")),
+        "an-ninh-mang": numeric(counts.openNetworkAlerts, t("cảnh báo an ninh mạng chưa xử lý")),
+      };
     case "bao-cao":
       return {
         "vi-pham": numeric(counts.openReports, t("báo cáo vi phạm cần xử lý")),
@@ -1844,7 +1850,9 @@ export function AdminDashboard() {
             />
           )}
 
-          {view === "rui-ro" && (
+          {showing("rui-ro", "an-ninh-mang") && <NetworkSecurityPanel onChanged={refreshNavCounts} />}
+
+          {showing("rui-ro", "gian-lan") && (
           <section className="admin-card risk-card" id="rui-ro">
             <div className="card-heading">
               <div><p className="eyebrow">Human-in-the-loop · AI</p><h2>{countTitle(riskPaging.total === 1 ? t("1 cảnh báo") : t("{n} cảnh báo", countN(riskPaging.total)), riskFilter.status, RISK_COUNT_LABEL, t)}</h2></div>

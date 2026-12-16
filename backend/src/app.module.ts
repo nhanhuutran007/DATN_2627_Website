@@ -20,6 +20,7 @@ import { HealthModule } from "./modules/health/health.module";
 import { MediaModule } from "./modules/media/media.module";
 import { SupportModule } from "./modules/support/support.module";
 import { ModerationModule } from "./modules/moderation/moderation.module";
+import { NetworkSecurityModule } from "./modules/network-security/network-security.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { OrganizationsModule } from "./modules/organizations/organizations.module";
 import { PostsModule } from "./modules/posts/posts.module";
@@ -56,6 +57,7 @@ import { UsersModule } from "./modules/users/users.module";
     FinanceModule,
     MediaModule,
     NotificationsModule,
+    NetworkSecurityModule,
     HealthModule,
     SupportModule,
   ],

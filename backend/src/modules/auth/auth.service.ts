@@ -106,6 +106,12 @@ export class AuthService {
   async login(dto: LoginDto): Promise<TokenResponseDto> {
     const user = await this.usersService.findByEmail(dto.email);
     if (!user) {
+      // Không lưu email đã nhập; chỉ cần IP để nhận ra việc dò nhiều email (network-security).
+      await this.auditService.record({
+        action: "auth.login.failed",
+        entity: "user",
+        newValues: { reason: "unknown-email" },
+      });
       throw new UnauthorizedException("Invalid credentials");
     }
 

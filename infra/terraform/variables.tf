@@ -234,6 +234,12 @@ variable "waf_rate_limit_auth" {
   default     = 100
 }
 
+variable "waf_exempt_ips" {
+  description = "IPv4 (dạng a.b.c.d/32) của máy đo tải, không bị giới hạn tần suất. Chỉ đặt trong lúc đo rồi để trống"
+  type        = list(string)
+  default     = []
+}
+
 variable "alb_extra_cidrs" {
   description = "CIDR được vào thẳng ALB ngoài Cloudflare; chỉ dùng tạm khi kiểm thử trước lúc sửa DNS (vd. [\"203.0.113.5/32\"])"
   type        = list(string)

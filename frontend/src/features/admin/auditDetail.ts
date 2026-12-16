@@ -48,6 +48,7 @@ const STATUS_BY_ENTITY: Record<string, Record<string, string>> = {
   refund_request: REFUND_STATUS_LABEL,
   report: REPORT_STATUS_LABEL,
   risk_alert: RISK_STATUS_TEXT,
+  network_alert: RISK_STATUS_TEXT,
   campaign_comment: COMMENT_STATUS_TEXT,
   organization: ORGANIZATION_STATUS_TEXT,
 };
@@ -55,6 +56,7 @@ const STATUS_BY_ENTITY: Record<string, Record<string, string>> = {
 /** Mã lý do / nguồn do hệ thống ghi (không phải chữ người dùng nhập). */
 export const AUDIT_CODE_TEXT: Record<string, string> = {
   "invalid-password": "Sai mật khẩu",
+  "unknown-email": "Email chưa có tài khoản",
   "invalid-current-password": "Sai mật khẩu hiện tại",
   banned: "Tài khoản đã bị khóa",
   locked: "Tạm khóa do sai mật khẩu nhiều lần",
@@ -186,7 +188,7 @@ const GO_USERS = { section: "nguoi-dung", label: "Mở trang Người dùng" };
 export const AUDIT_GUIDANCE: Record<string, AuditGuidance> = {
   "auth.login.failed": {
     tone: "info",
-    text: "Nhập sai mật khẩu một lần là bình thường. Nếu cùng tài khoản hoặc cùng IP sai nhiều lần liên tiếp, có thể là dò mật khẩu — bấm tên người thực hiện để lọc và cân nhắc khóa tài khoản.",
+    text: "Nhập sai mật khẩu một lần là bình thường. Nếu cùng tài khoản hoặc cùng IP sai nhiều lần liên tiếp, có thể là dò mật khẩu; hệ thống sẽ báo ở Cảnh báo rủi ro, mục An ninh mạng.",
   },
   "auth.login.blocked": {
     tone: "warning",

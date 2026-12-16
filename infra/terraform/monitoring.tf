@@ -48,7 +48,7 @@ locals {
     }
   }
 
-  waf_rule_names = concat(keys(local.waf_rate_rules), keys(local.waf_managed_groups), ["BodyInjection"])
+  waf_rule_names = concat(keys(local.waf_rate_rules), keys(local.waf_managed_groups), ["BodyInjection", "AdminBlockedIps"])
 
   # Biểu đồ của bảng điều khiển, xếp 2 cột theo thứ tự khai báo.
   dashboard_widgets = [

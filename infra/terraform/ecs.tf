@@ -37,6 +37,11 @@ locals {
     { name = "STORAGE_DRIVER", value = "s3" },
     { name = "S3_BUCKET", value = aws_s3_bucket.media.bucket },
     { name = "S3_REGION", value = var.aws_region },
+    # Phát hiện tấn công: đọc nhật ký mạng và tường lửa, cập nhật danh sách IP bị chặn (flow_logs.tf)
+    { name = "NETSEC_FLOW_LOG_GROUP", value = aws_cloudwatch_log_group.flow.name },
+    { name = "NETSEC_WAF_LOG_GROUP", value = aws_cloudwatch_log_group.waf.name },
+    { name = "NETSEC_IPV4_SET", value = "${aws_wafv2_ip_set.blocked["IPV4"].id}|${aws_wafv2_ip_set.blocked["IPV4"].name}" },
+    { name = "NETSEC_IPV6_SET", value = "${aws_wafv2_ip_set.blocked["IPV6"].id}|${aws_wafv2_ip_set.blocked["IPV6"].name}" },
     # Backend đọc DB_* (backend/src/config/database.config.ts), không đọc DATABASE_URL
     { name = "DB_HOST", value = aws_db_instance.mysql.address },
     { name = "DB_PORT", value = tostring(aws_db_instance.mysql.port) },
@@ -158,14 +163,17 @@ resource "aws_ecs_service" "redis" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = [aws_subnet.public_1.id, aws_subnet.public_2.id]
+    subnets          = local.app_subnet_ids
     security_groups  = [aws_security_group.redis_sg.id]
-    assign_public_ip = true # Quan trọng để pull image mà không cần NAT Gateway
+    assign_public_ip = false # kéo image và gọi ra ngoài qua NAT Gateway (vpc.tf)
   }
 
   service_registries {
     registry_arn = aws_service_discovery_service.internal["redis"].arn
   }
+
+  # Task cần đường ra NAT mới kéo được image
+  depends_on = [aws_route_table_association.app]
 }
 
 # --- AI Service Task (chỉ nội bộ, backend gọi qua Cloud Map + X-AI-Key) ---
@@ -208,14 +216,16 @@ resource "aws_ecs_service" "ai_service" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = [aws_subnet.public_1.id, aws_subnet.public_2.id]
+    subnets          = local.app_subnet_ids
     security_groups  = [aws_security_group.ai_sg.id]
-    assign_public_ip = true
+    assign_public_ip = false
   }
 
   service_registries {
     registry_arn = aws_service_discovery_service.internal["ai"].arn
   }
+
+  depends_on = [aws_route_table_association.app]
 }
 
 # --- Backend Task ---
@@ -266,9 +276,9 @@ resource "aws_ecs_service" "backend" {
   }
 
   network_configuration {
-    subnets          = [aws_subnet.public_1.id, aws_subnet.public_2.id]
+    subnets          = local.app_subnet_ids
     security_groups  = [aws_security_group.backend_sg.id]
-    assign_public_ip = true
+    assign_public_ip = false
   }
 
   load_balancer {
@@ -341,9 +351,9 @@ resource "aws_ecs_service" "frontend" {
   }
 
   network_configuration {
-    subnets          = [aws_subnet.public_1.id, aws_subnet.public_2.id]
+    subnets          = local.app_subnet_ids
     security_groups  = [aws_security_group.frontend_sg.id]
-    assign_public_ip = true
+    assign_public_ip = false
   }
 
   load_balancer {

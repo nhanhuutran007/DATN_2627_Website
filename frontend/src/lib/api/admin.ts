@@ -380,6 +380,7 @@ export async function setRiskStatus(id: string, status: RiskStatus, notes?: stri
 export type AdminNavCounts = {
   pendingCampaigns: number;
   openRisks: number;
+  openNetworkAlerts: number;
   openReports: number;
   reportedComments: number;
   stalePendingSepay: number;

@@ -17210,6 +17210,10 @@ html:has(dialog:modal) .admin-sidebar {
   line-height: 1.55;
 }
 
+.risk-card > .email-warning {
+  margin: 0 0 14px;
+}
+
 .email-category-list {
   display: grid;
   margin: 0;

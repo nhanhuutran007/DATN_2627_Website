@@ -7,7 +7,7 @@ export const AUDIT_ACTION_GROUPS = {
   account: ["user."],
   finance: ["donation.", "refund.", "finance."],
   content: ["campaign.", "category.", "comment.", "milestone", "reward_tier.", "report.", "media.", "risk_alert."],
-  system: ["backup.", "admin."],
+  system: ["backup.", "admin.", "network."],
 } as const;
 export type AuditActionGroup = keyof typeof AUDIT_ACTION_GROUPS;
 

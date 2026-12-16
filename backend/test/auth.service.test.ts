@@ -178,6 +178,10 @@ describe("AuthService", () => {
         .catch((err) => {
           equal(err.status, 401);
         });
+      // Ghi để nhận ra dò nhiều email, nhưng không lưu email đã nhập.
+      deepEqual(audit.entries, [
+        { action: "auth.login.failed", entity: "user", newValues: { reason: "unknown-email" } },
+      ]);
     });
 
     it("should throw ForbiddenException when account is banned", async () => {

@@ -15,7 +15,7 @@ const GROUP_PREFIXES: Array<[AuditGroup, string[]]> = [
   ["account", ["user."]],
   ["finance", ["donation.", "refund.", "finance."]],
   ["content", ["campaign.", "category.", "comment.", "milestone", "reward_tier.", "report.", "media.", "risk_alert."]],
-  ["system", ["backup.", "admin."]],
+  ["system", ["backup.", "admin.", "network."]],
 ];
 
 export function auditGroup(action: string): AuditGroup | null {
@@ -113,6 +113,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "report.create": "Báo cáo vi phạm",
   "report.review": "Xử lý báo cáo vi phạm",
   "risk_alert.generate": "Quét cảnh báo rủi ro",
+  "network.alert.close": "Xử lý cảnh báo an ninh mạng",
+  "network.block.create": "Chặn IP ở tường lửa",
+  "network.block.lift": "Gỡ chặn IP",
   "risk_alert.status.update": "Xử lý cảnh báo rủi ro",
   "media.upload": "Tải ảnh lên",
   "backup.export": "Tải bản sao lưu",
@@ -168,6 +171,8 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   reward_tier: "Mức quà",
   report: "Báo cáo vi phạm",
   risk_alert: "Cảnh báo rủi ro",
+  network_alert: "Cảnh báo an ninh mạng",
+  network_block: "IP bị chặn",
   media_file: "Ảnh tải lên",
   export: "Xuất dữ liệu",
   system: "Hệ thống",

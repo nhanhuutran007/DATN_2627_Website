@@ -109,6 +109,9 @@ Mở `http://<alb_dns_name>` trên trình duyệt.
 - **ALB (:80, hoặc :443 khi `enable_https`)**: `/api/v1/*` → backend, còn lại → frontend. AI service **không** mở ra ALB.
 - **Cloud Map (`gopmam.local`)**: backend gọi `ai.gopmam.local:8000` (kèm header `X-AI-Key`) và `redis.gopmam.local:6379`; SSR của frontend gọi `backend.gopmam.local:4000`.
 - **RDS MySQL 8.4** private, bắt buộc TLS; backend xác minh chứng chỉ bằng CA bundle của RDS đóng sẵn trong image (`DB_SSL=true`).
+- **Mạng ba tầng** (`vpc.tf`): subnet công khai chỉ có ALB và NAT Gateway, subnet ứng dụng chứa các task không có IP công khai, subnet dữ liệu chứa MySQL và không có tuyến Internet. NAT Gateway tốn khoảng 1,4 USD/ngày cộng IP công khai.
+- **Phát hiện tấn công** (`flow_logs.tf`, `waf.tf`): backend đọc VPC Flow Logs và nhật ký WAF, quản trị viên chặn IP qua IP set `gopmam-blocked-*`; Terraform không ghi đè nội dung danh sách này.
+- **Đo tải**: đặt `waf_exempt_ips = ["<IPv4 máy đo>/32"]` rồi apply, chạy `infra/scripts/load-test.mjs`, đo xong thì xóa và apply lại.
 - **Phân vùng mạng** (`security_groups.tf`): mỗi dịch vụ một security group. AI, Redis và MySQL chỉ nhận kết nối từ backend; frontend không chạm được ba dịch vụ này. Khi dùng tên miền riêng, ALB chỉ nhận kết nối từ dải IP của Cloudflare.
 - **Tường lửa** (`waf.tf`): AWS WAF gắn vào ALB, gồm bộ luật Common, Known Bad Inputs, SQLi của AWS và giới hạn yêu cầu theo IP (`waf_rate_limit`, `waf_rate_limit_auth`, mỗi 60 giây). Nghi chặn nhầm: đặt `waf_block = false` (chỉ ghi nhận) rồi xem `aws logs tail aws-waf-logs-gopmam --follow`.
 - **Giám sát** (`monitoring.tf`): `terraform output dashboard_url` mở bảng CloudWatch; 7 cảnh báo, gửi email nếu đặt `alarm_email` (phải bấm xác nhận trong thư AWS gửi).
@@ -141,7 +144,8 @@ Xóa mọi thứ trừ 3 kho ECR (image ~0,3 GB, khoảng vài cent/tháng) đ�
 ```powershell
 terraform plan -destroy -out=destroy.tfplan -target="aws_vpc.main" -target="aws_ecs_cluster.main" `
   -target="aws_iam_role.ecs_task_execution_role" -target="aws_cloudwatch_log_group.service" -target="aws_db_instance.mysql" `
-  -target="aws_wafv2_web_acl.main" -target="aws_cloudwatch_log_group.waf" -target="aws_cloudwatch_dashboard.main" -target="aws_sns_topic.alarms"
+  -target="aws_wafv2_web_acl.main" -target="aws_wafv2_ip_set.blocked" -target="aws_wafv2_ip_set.exempt" `
+  -target="aws_eip.nat" -target="aws_iam_role.flow_logs" -target="aws_cloudwatch_log_group.flow" -target="aws_cloudwatch_log_group.waf" -target="aws_cloudwatch_dashboard.main" -target="aws_sns_topic.alarms"
 terraform apply destroy.tfplan    # kiểm tra plan không có aws_ecr_repository rồi mới apply
 Remove-Item destroy.tfplan        # plan chứa secret
 ```

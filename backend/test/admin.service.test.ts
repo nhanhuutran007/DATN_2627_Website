@@ -340,6 +340,7 @@ describe("AdminService", () => {
           if (sql.includes("`organizations`")) return [{ n: 7 }];
           if (sql.includes("COUNT(DISTINCT")) return [{ n: 2 }];
           if (sql.includes("`risk_alerts`")) return [{ n: 16 }];
+          if (sql.includes("`network_alerts`")) return [{ n: 6 }];
           if (sql.includes("LEFT JOIN")) return [{ n: 1 }];
           if (sql.includes("`payment_method` = 'sepay'")) return [{ n: 3 }];
           if (sql.includes("`reports`")) return [{ n: 1 }];
@@ -350,6 +351,7 @@ describe("AdminService", () => {
       deepEqual(await service.navCounts(now), {
         pendingCampaigns: 5,
         openRisks: 16,
+        openNetworkAlerts: 6,
         openReports: 1,
         reportedComments: 2,
         stalePendingSepay: 3,
