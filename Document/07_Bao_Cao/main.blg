@@ -27,45 +27,49 @@ Database file #1: tailieuthamkhao.bib
 apacite.bst [2013/07/21 v6.03 APA bibliography style]
 Warning--No address in rfc7519_jwt
 Warning--No address in rfc2104_hmac
-You've used 44 entries,
+Warning--`others' not consistent with 6th ed. of the APA Manual
+Warning--No address in rfc6177_ipv6
+Warning--No address in rfc8446_tls13
+Warning--No address in rfc6598_cgnat
+You've used 57 entries,
             6951 wiz_defined-function locations,
-            1497 strings with 18177 characters,
-and the built_in function-call counts, 75168 in all, are:
-= -- 9469
-> -- 648
-< -- 3278
-+ -- 3067
-- -- 127
-* -- 4372
-:= -- 12997
-add.period$ -- 192
-call.type$ -- 44
-change.case$ -- 756
+            1563 strings with 20521 characters,
+and the built_in function-call counts, 99489 in all, are:
+= -- 12540
+> -- 876
+< -- 4383
++ -- 4110
+- -- 164
+* -- 5852
+:= -- 17198
+add.period$ -- 253
+call.type$ -- 57
+change.case$ -- 996
 chr.to.int$ -- 0
-cite$ -- 90
-duplicate$ -- 1934
-empty$ -- 3201
-format.name$ -- 978
-if$ -- 14943
+cite$ -- 119
+duplicate$ -- 2569
+empty$ -- 4189
+format.name$ -- 1316
+if$ -- 19752
 int.to.chr$ -- 0
-int.to.str$ -- 132
+int.to.str$ -- 175
 missing$ -- 0
-newline$ -- 1050
-num.names$ -- 352
-pop$ -- 2381
+newline$ -- 1385
+num.names$ -- 456
+pop$ -- 3120
 preamble$ -- 1
-purify$ -- 176
+purify$ -- 228
 quote$ -- 0
-skip$ -- 4603
+skip$ -- 6021
 stack$ -- 0
-substring$ -- 3426
-swap$ -- 1090
-text.length$ -- 165
+substring$ -- 4600
+swap$ -- 1438
+text.length$ -- 225
 text.prefix$ -- 0
 top$ -- 1
-type$ -- 4096
-warning$ -- 2
-while$ -- 349
+type$ -- 5328
+warning$ -- 6
+while$ -- 468
 width$ -- 0
-write$ -- 1248
-(There were 2 warnings)
+write$ -- 1663
+(There were 6 warnings)

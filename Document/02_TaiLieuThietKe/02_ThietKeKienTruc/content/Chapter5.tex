@@ -4,7 +4,7 @@ Hệ thống có hai môi trường chạy dùng chung một bộ Docker image: 
 
 \subsection{Triển khai bằng Docker Compose}
 
-File \texttt{infra/compose.yaml} khởi động bảy dịch vụ (Bảng~\ref{tab:compose}), chạy bằng lệnh \texttt{docker compose --env-file .env -f infra/compose.yaml up -d}. Migration không tự chạy khi build lại; sau khi cập nhật mã cần chạy \texttt{npm run migration:run} trong container backend. Sơ đồ triển khai của cả hai môi trường ở Hình~\ref{fig:trien_khai_aws}. Thứ tự khởi động dựa trên healthcheck: MySQL, Redis và dịch vụ AI sẵn sàng trước, sau đó tới backend, frontend và cuối cùng là Nginx.
+File \texttt{infra/compose.yaml} khởi động bảy dịch vụ (Bảng~\ref{tab:compose}), chạy bằng lệnh \texttt{docker compose --env-file .env -f infra/compose.yaml up -d}. Migration không tự chạy khi build lại; sau khi cập nhật mã cần chạy \texttt{npm run migration:run} trong container backend. Sơ đồ triển khai của cả hai môi trường ở Hình~\ref{fig:trien_khai_aws}. Thứ tự khởi động dựa trên healthcheck: MySQL, Redis và dịch vụ AI sẵn sàng trước, sau đó tới backend, frontend và cuối cùng là Nginx. Chỉ cổng của Nginx mở ra ngoài; cổng của các dịch vụ khác trong bảng chỉ mở trên \texttt{127.0.0.1} khi thêm \texttt{infra/compose.dev.yaml}. HTTPS, tường lửa và giám sát chỉ có ở bản AWS.
 
 \begin{table}[htbp]
     \centering
@@ -15,7 +15,7 @@ File \texttt{infra/compose.yaml} khởi động bảy dịch vụ (Bảng~\ref{t
         \hline
         \textbf{Dịch vụ} & \textbf{Image / build} & \textbf{Cổng} & \textbf{Ghi chú} \\
         \hline
-        \texttt{nginx} & nginx:1.27-alpine & 8080 $\rightarrow$ 80 & \texttt{/} $\rightarrow$ frontend, \texttt{/api/} $\rightarrow$ backend, \texttt{/ai/} $\rightarrow$ AI; giới hạn 10 MB, riêng khôi phục sao lưu 200 MB \\
+        \texttt{nginx} & nginx:1.27-alpine & 8080 $\rightarrow$ 80 & \texttt{/} $\rightarrow$ frontend, \texttt{/api/} $\rightarrow$ backend; giới hạn 10 MB, riêng khôi phục sao lưu 200 MB \\
         \hline
         \texttt{frontend} & \texttt{frontend/Dockerfile} & 3000 & Healthcheck \texttt{/api/health} \\
         \hline

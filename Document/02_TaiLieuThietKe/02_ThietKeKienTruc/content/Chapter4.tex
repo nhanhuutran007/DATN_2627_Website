@@ -194,7 +194,7 @@ Mọi kiểm tra quyền và trạng thái tiền đều nằm ở backend. Các
     \textbf{Lớp} & \textbf{Biện pháp} \\
     \hline
     \endhead
-    Xác thực & Mật khẩu băm bcrypt; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ vô hiệu mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút \\
+    Xác thực & Mật khẩu băm bcrypt; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ vô hiệu mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; mỗi tài khoản một phiên hoạt động, đăng nhập mới kết thúc phiên cũ (\texttt{session\_revoked}); khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút \\
     \hline
     Xác minh bổ sung & Mã OTP qua email (\texttt{StepUpGuard}, header \texttt{X-Step-Up-Token}) trước thao tác nhạy cảm: đổi mật khẩu, yêu cầu hoàn tiền, đổi tài khoản ngân hàng mặc định, đổi tài khoản nhận tiền của chiến dịch, xóa tài khoản; phía quản trị viên: duyệt hoàn tiền, sao lưu, quản lý người dùng, giải ngân \\
     \hline
@@ -202,11 +202,11 @@ Mọi kiểm tra quyền và trạng thái tiền đều nằm ở backend. Các
     \hline
     Dữ liệu đầu vào & DTO và \texttt{ValidationPipe}; ORM tham số hóa truy vấn chống SQL injection; HTML mô tả được làm sạch ở máy chủ; kiểm tra loại và dung lượng ảnh tải lên \\
     \hline
-    HTTP & \texttt{helmet}; CORS giới hạn nguồn qua \texttt{CORS\_ORIGINS}; \texttt{trust proxy} theo số lớp proxy; giới hạn tần suất bằng Redis \\
+    HTTP & \texttt{helmet}; CORS giới hạn nguồn qua \texttt{CORS\_ORIGINS}; chỉ tin \texttt{X-Forwarded-For} từ proxy đã khai báo (\texttt{TRUSTED\_PROXIES}), trên AWS theo số lớp proxy; trên AWS có TLS 1.2/1.3, tường lửa AWS WAF và giới hạn tần suất theo IP, backend giới hạn tiếp bằng Redis \\
     \hline
     Thanh toán & IPN SePay xác thực khóa \texttt{X-Secret-Key}, đối chiếu mã chuyển khoản và số tiền, tra cứu lại đơn khi lỡ IPN; giải ngân đúng một lần (UNIQUE) và chặn hoàn tiền sau giải ngân; idempotency key; cập nhật có điều kiện chống xử lý trùng; không lưu thông tin thẻ \\
     \hline
-    Nội bộ & Dịch vụ AI yêu cầu header \texttt{X-AI-Key}, so sánh hằng thời gian; trên AWS chỉ load balancer được gọi vào các task \\
+    Nội bộ & Dịch vụ AI yêu cầu header \texttt{X-AI-Key}, so sánh hằng thời gian; AI, Redis và MySQL chỉ nhận kết nối từ backend (Docker chia vùng mạng, AWS mỗi dịch vụ một security group); trên AWS chỉ load balancer được gọi vào các task \\
     \hline
     Dữ liệu cá nhân & Không trả \texttt{passwordHash} ra API; email, số điện thoại chỉ ở nhóm \texttt{user:private}; tài khoản ngân hàng và địa chỉ nhận quà ở bảng riêng; tài khoản xóa được ẩn danh hóa, chỉ giữ định danh dạng băm; ảnh giấy phép tổ chức không lộ ra API công khai; hành vi chỉ được ghi khi người dùng đồng ý, rút lại thì xóa; file thống kê xuất ra đã ẩn danh \\
     \hline

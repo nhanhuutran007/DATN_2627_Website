@@ -129,7 +129,7 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
     \endhead
     \hline
     \endfoot
-    POST & \path{/auth/register}, \path{/auth/login} & Đăng ký, đăng nhập; giới hạn tần suất, khóa tạm khi sai nhiều lần \\
+    POST & \path{/auth/register}, \path{/auth/login} & Đăng ký, đăng nhập; giới hạn tần suất, khóa tạm khi sai nhiều lần; đăng nhập mới kết thúc phiên ở thiết bị cũ \\
     \hline
     POST & \path{/auth/google} & Đăng nhập bằng Google (xác minh ID token ở máy chủ) \\
     \hline
@@ -205,13 +205,15 @@ docker compose -f infra/compose.yaml exec backend npm run seed
 # Truy cap: http://localhost:8080  (API: http://localhost:8080/api/v1)
 \end{lstlisting}
 
-Các biến môi trường quan trọng: \path{JWT_ACCESS_SECRET}, \path{JWT_REFRESH_SECRET} (khóa ký token); \path{SEPAY_ENV}, \path{SEPAY_MERCHANT_ID}, \path{SEPAY_SECRET_KEY} (cổng thanh toán, để trống thì tắt); \path{SMTP_HOST} (để trống thì email chỉ ghi log); \path{GOOGLE_CLIENT_ID} (để trống thì ẩn đăng nhập Google); \path{STORAGE_DRIVER} (\texttt{local} hoặc \texttt{s3}); \path{AI_SERVICE_URL}, \path{AI_API_KEY}; \path{CHATBOT_API_KEY} (khóa Gemini API, để trống thì tắt trợ lý hỏi đáp). Khai báo URL IPN \path{https://<tên miền>/api/v1/payments/sepay/ipn} trên trang quản lý của SePay.
+Các biến môi trường quan trọng: \path{JWT_ACCESS_SECRET}, \path{JWT_REFRESH_SECRET} (khóa ký token); \path{SEPAY_ENV}, \path{SEPAY_MERCHANT_ID}, \path{SEPAY_SECRET_KEY} (cổng thanh toán, để trống thì tắt); \path{SMTP_HOST} (để trống thì email chỉ ghi log); \path{GOOGLE_CLIENT_ID} (để trống thì ẩn đăng nhập Google); \path{STORAGE_DRIVER} (\texttt{local} hoặc \texttt{s3}); \path{AI_SERVICE_URL}, \path{AI_API_KEY}; \path{CHATBOT_API_KEY} (khóa Gemini API, để trống thì tắt trợ lý hỏi đáp); \path{TRUSTED_PROXIES}, \path{TRUST_PROXY_HOPS} (proxy được tin); \path{REDIS_PASSWORD}. Khai báo URL IPN \path{https://<tên miền>/api/v1/payments/sepay/ipn} trên trang quản lý của SePay.
 
 \begin{lstlisting}[style=customcode, language=bash, caption={Chạy kiểm thử}, label={lst:test}]
 npm run check                              # typecheck + lint + unit test backend, frontend
 npm run build                              # build backend va frontend
 python -m pytest -q ai-service             # test dich vu AI
 cd backend && npm run test:coverage        # unit test backend kem do phu ma
+node infra/scripts/verify-network.mjs      # phan vung mang, gia mao X-Forwarded-For
+node infra/scripts/verify-aws.mjs https://<ten mien>   # TLS, tuong lua tren AWS
 \end{lstlisting}
 
 \begin{lstlisting}[style=customcode, language=bash, caption={Triển khai lên AWS bằng Terraform}, label={lst:aws}]

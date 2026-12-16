@@ -80,6 +80,55 @@ nd52_2024}%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
+{Comicola}%
+}{%
+{Comicola}%
+}{%
+{\protect \APACyear {2026}}%
+}]{%
+comicola}
+\APACinsertmetastar {%
+comicola}%
+\begin{APACrefauthors}%
+{Comicola}.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2026}{}{}.
+\newblock
+\APACrefbtitle {{Comicola Crowdfunding -- Gây quỹ cộng đồng cho dự
+  án sáng tạo}.} {{Comicola Crowdfunding -- Gây quỹ cộng đồng cho
+  dự án sáng tạo}.}
+\newblock
+\APACrefnote{Truy cập tại: \url{https://crowdfunding.comicola.com/}, ngày
+  truy cập 08/12/2026}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+{GiveNow}%
+}{%
+{GiveNow}%
+}{%
+{\protect \APACyear {2026}}%
+}]{%
+givenow}
+\APACinsertmetastar {%
+givenow}%
+\begin{APACrefauthors}%
+{GiveNow}.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2026}{}{}.
+\newblock
+\APACrefbtitle {{GiveNow -- Nền tảng gây quỹ trực tuyến}.} {{GiveNow
+  -- Nền tảng gây quỹ trực tuyến}.}
+\newblock
+\APACrefnote{Truy cập tại: \url{https://givenow.vn/}, ngày truy cập
+  08/12/2026}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
 {Quốc hội}%
 }{%
 {Quốc hội}%
@@ -110,7 +159,7 @@ luat_gddt_2023}%
 {Amazon Web Services}%
 }{%
 {\protect \APACyear {2026}}%
-}]{%
+{\protect \APACexlab {{\protect \BCnt {1}}}}}]{%
 aws_ecs_docs}
 \APACinsertmetastar {%
 aws_ecs_docs}%
@@ -119,13 +168,37 @@ aws_ecs_docs}%
 \end{APACrefauthors}%
 \unskip\
 \newblock
-\APACrefYearMonthDay{2026}{}{}.
+\APACrefYearMonthDay{2026{\protect \BCnt {1}}}{}{}.
 \newblock
 \APACrefbtitle {{Amazon Elastic Container Service Developer Guide}.} {{Amazon
   Elastic Container Service Developer Guide}.}
 \newblock
 \APACrefnote{Available at: \url{https://docs.aws.amazon.com/ecs/}, accessed
   2026-12-03}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+{Amazon Web Services}%
+}{%
+{Amazon Web Services}%
+}{%
+{\protect \APACyear {2026}}%
+{\protect \APACexlab {{\protect \BCnt {2}}}}}]{%
+aws_waf_docs}
+\APACinsertmetastar {%
+aws_waf_docs}%
+\begin{APACrefauthors}%
+{Amazon Web Services}.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2026{\protect \BCnt {2}}}{}{}.
+\newblock
+\APACrefbtitle {{AWS WAF} Developer Guide.} {{AWS WAF} developer guide.}
+\newblock
+\APACrefnote{Available at:
+  \url{https://docs.aws.amazon.com/waf/latest/developerguide/}, accessed
+  2026-12-16}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -260,6 +333,35 @@ Brier, G\BPBI W.%
 
 \bibitem [\protect \citeauthoryear {%
 Cumming%
+, Hornuf%
+, Karami%
+\BCBL {}\ \BBA {} Schweizer%
+}{%
+Cumming%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2023}}%
+}]{%
+cumming2023fraudfunding}
+\APACinsertmetastar {%
+cumming2023fraudfunding}%
+\begin{APACrefauthors}%
+Cumming, D\BPBI J.%
+, Hornuf, L.%
+, Karami, M.%
+\BCBL {}\ \BBA {} Schweizer, D.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2023}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {Disentangling Crowdfunding from Fraudfunding}
+  {Disentangling crowdfunding from fraudfunding}.{\BBCQ}
+\newblock
+\APACjournalVolNumPages{Journal of Business Ethics}{182}{4}{1103--1128}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Cumming%
 , Leboeuf%
 \BCBL {}\ \BBA {} Schwienbacher%
 }{%
@@ -283,6 +385,30 @@ Cumming, D\BPBI J.%
   {Crowdfunding models: Keep-it-all vs. all-or-nothing}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Financial Management}{49}{2}{331--360}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+{DB-IP}%
+}{%
+{DB-IP}%
+}{%
+{\protect \APACyear {2026}}%
+}]{%
+dbip_lite}
+\APACinsertmetastar {%
+dbip_lite}%
+\begin{APACrefauthors}%
+{DB-IP}.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2026}{}{}.
+\newblock
+\APACrefbtitle {{IP} Geolocation Lite Databases.} {{IP} geolocation lite
+  databases.}
+\newblock
+\APACrefnote{Available at: \url{https://db-ip.com/db/lite.php}, accessed
+  2026-12-16}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -737,6 +863,34 @@ Krawczyk, H.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
+Lee%
+, Shafqat%
+\BCBL {}\ \BBA {} Kim%
+}{%
+Lee%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2022}}%
+}]{%
+lee2022backers}
+\APACinsertmetastar {%
+lee2022backers}%
+\begin{APACrefauthors}%
+Lee, S.%
+, Shafqat, W.%
+\BCBL {}\ \BBA {} Kim, H\BHBI C.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2022}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {Backers Beware: Characteristics and Detection of
+  Fraudulent Crowdfunding Campaigns} {Backers beware: Characteristics and
+  detection of fraudulent crowdfunding campaigns}.{\BBCQ}
+\newblock
+\APACjournalVolNumPages{Sensors}{22}{19}{7677}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
 Liu%
 , Ting%
 \BCBL {}\ \BBA {} Zhou%
@@ -762,6 +916,33 @@ Liu, F\BPBI T.%
 \BIn{} \APACrefbtitle {{Proceedings of the 8th IEEE International Conference on
   Data Mining}} {{Proceedings of the 8th IEEE International Conference on Data
   Mining}}\ (\BPGS\ 413--422).
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Machado%
+\ \protect \BOthers {.}}{%
+Machado%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2024}}%
+}]{%
+machado2024review}
+\APACinsertmetastar {%
+machado2024review}%
+\begin{APACrefauthors}%
+Machado, M.%
+\BCBT {}\ \BOthersPeriod {.}
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2024}{}{}.
+\newblock
+\APACrefbtitle {Crowdfunding Fraud Detection: A Systematic Review Highlights
+  {AI} and Blockchain using Topic Modeling.} {Crowdfunding fraud detection: A
+  systematic review highlights {AI} and blockchain using topic modeling.}
+\newblock
+\APAChowpublished {SSRN preprint}.
+\newblock
+\begin{APACrefDOI} \doi{10.2139/ssrn.4948895} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -840,6 +1021,35 @@ Mouillé, M.%
 \APACrefnote{Available at:
   \url{https://www.kaggle.com/datasets/kemical/kickstarter-projects}, accessed
   2026-12-03}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Narten%
+, Huston%
+\BCBL {}\ \BBA {} Roberts%
+}{%
+Narten%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2011}}%
+}]{%
+rfc6177_ipv6}
+\APACinsertmetastar {%
+rfc6177_ipv6}%
+\begin{APACrefauthors}%
+Narten, T.%
+, Huston, G.%
+\BCBL {}\ \BBA {} Roberts, L.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2011}{}{}.
+\newblock
+\APACrefbtitle {{IPv6} Address Assignment to End Sites} {{IPv6} address
+  assignment to end sites}\ \APACbVolEdTR {}{RFC\ \BNUM\ 6177}.
+\newblock
+\APACaddressInstitution{}{Internet Engineering Task Force}.
+\newblock
+\APACrefnote{Available at: \url{https://www.rfc-editor.org/info/rfc6177}}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -969,6 +1179,39 @@ Pedregosa, F.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
+Perez%
+, Machado%
+, Andrews%
+\BCBL {}\ \BBA {} Kourtellis%
+}{%
+Perez%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2022}}%
+}]{%
+perez2022callbs}
+\APACinsertmetastar {%
+perez2022callbs}%
+\begin{APACrefauthors}%
+Perez, B.%
+, Machado, S\BPBI R.%
+, Andrews, J\BPBI T\BPBI A.%
+\BCBL {}\ \BBA {} Kourtellis, N.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2022}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {I call {BS}: Fraud Detection in Crowdfunding Campaigns}
+  {I call {BS}: Fraud detection in crowdfunding campaigns}.{\BBCQ}
+\newblock
+\BIn{} \APACrefbtitle {{Proceedings of the 14th ACM Web Science Conference
+  (WebSci '22)}.} {{Proceedings of the 14th ACM Web Science Conference (WebSci
+  '22)}.}
+\newblock
+\begin{APACrefDOI} \doi{10.1145/3501247.3531541} \end{APACrefDOI}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
 Ramírez%
 }{%
 Ramírez%
@@ -989,6 +1232,96 @@ Ramírez, S.%
 \newblock
 \APACrefnote{Available at: \url{https://fastapi.tiangolo.com/}, accessed
   2026-12-03}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Reimers%
+\ \BBA {} Gurevych%
+}{%
+Reimers%
+\ \BBA {} Gurevych%
+}{%
+{\protect \APACyear {2019}}%
+}]{%
+reimers2019sbert}
+\APACinsertmetastar {%
+reimers2019sbert}%
+\begin{APACrefauthors}%
+Reimers, N.%
+\BCBT {}\ \BBA {} Gurevych, I.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2019}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {{Sentence-BERT}: Sentence Embeddings using {Siamese
+  BERT}-Networks} {{Sentence-BERT}: Sentence embeddings using {Siamese
+  BERT}-networks}.{\BBCQ}
+\newblock
+\BIn{} \APACrefbtitle {{Proceedings of the 2019 Conference on Empirical Methods
+  in Natural Language Processing (EMNLP-IJCNLP)}} {{Proceedings of the 2019
+  Conference on Empirical Methods in Natural Language Processing
+  (EMNLP-IJCNLP)}}\ (\BPGS\ 3982--3992).
+\newblock
+\begin{APACrefDOI} \doi{10.18653/v1/D19-1410} \end{APACrefDOI}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Reimers%
+\ \BBA {} Gurevych%
+}{%
+Reimers%
+\ \BBA {} Gurevych%
+}{%
+{\protect \APACyear {2020}}%
+}]{%
+reimers2020multilingual}
+\APACinsertmetastar {%
+reimers2020multilingual}%
+\begin{APACrefauthors}%
+Reimers, N.%
+\BCBT {}\ \BBA {} Gurevych, I.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2020}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {Making Monolingual Sentence Embeddings Multilingual
+  using Knowledge Distillation} {Making monolingual sentence embeddings
+  multilingual using knowledge distillation}.{\BBCQ}
+\newblock
+\BIn{} \APACrefbtitle {{Proceedings of the 2020 Conference on Empirical Methods
+  in Natural Language Processing (EMNLP)}} {{Proceedings of the 2020 Conference
+  on Empirical Methods in Natural Language Processing (EMNLP)}}\ (\BPGS\
+  4512--4525).
+\newblock
+\begin{APACrefDOI} \doi{10.18653/v1/2020.emnlp-main.365} \end{APACrefDOI}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Rescorla%
+}{%
+Rescorla%
+}{%
+{\protect \APACyear {2018}}%
+}]{%
+rfc8446_tls13}
+\APACinsertmetastar {%
+rfc8446_tls13}%
+\begin{APACrefauthors}%
+Rescorla, E.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2018}{}{}.
+\newblock
+\APACrefbtitle {The Transport Layer Security ({TLS}) Protocol Version 1.3} {The
+  transport layer security ({TLS}) protocol version 1.3}\ \APACbVolEdTR {}{RFC\
+  \BNUM\ 8446}.
+\newblock
+\APACaddressInstitution{}{Internet Engineering Task Force}.
+\newblock
+\APACrefnote{Available at: \url{https://www.rfc-editor.org/info/rfc8446}}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1138,6 +1471,40 @@ webrobots_kickstarter}%
 \newblock
 \APACrefnote{Available at: \url{https://webrobots.io/kickstarter-datasets/},
   accessed 2026-12-03}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Weil%
+, Kuarsingh%
+, Donley%
+, Liljenstolpe%
+\BCBL {}\ \BBA {} Azinger%
+}{%
+Weil%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2012}}%
+}]{%
+rfc6598_cgnat}
+\APACinsertmetastar {%
+rfc6598_cgnat}%
+\begin{APACrefauthors}%
+Weil, J.%
+, Kuarsingh, V.%
+, Donley, C.%
+, Liljenstolpe, C.%
+\BCBL {}\ \BBA {} Azinger, M.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2012}{}{}.
+\newblock
+\APACrefbtitle {{IANA}-Reserved {IPv4} Prefix for Shared Address Space}
+  {{IANA}-reserved {IPv4} prefix for shared address space}\ \APACbVolEdTR
+  {}{RFC\ \BNUM\ 6598}.
+\newblock
+\APACaddressInstitution{}{Internet Engineering Task Force}.
+\newblock
+\APACrefnote{Available at: \url{https://www.rfc-editor.org/info/rfc6598}}
 \PrintBackRefs{\CurrentBib}
 
 \end{thebibliography}

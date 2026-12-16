@@ -49,7 +49,7 @@ Mọi khóa chính là UUID dạng CHAR(36) do ứng dụng sinh, trừ các ngo
     \hline
     \texttt{password\_\allowbreak{}changed\_\allowbreak{}at} & DATETIME &  & JWT phát hành trước thời điểm này bị từ chối \\
     \hline
-    \texttt{sessions\_\allowbreak{}revoked\_\allowbreak{}at} & DATETIME &  & Thời điểm đăng xuất khỏi mọi thiết bị \\
+    \texttt{sessions\_\allowbreak{}revoked\_\allowbreak{}at} & DATETIME &  & Mốc thu hồi phiên, đặt khi đăng nhập mới hoặc đăng xuất mọi thiết bị; token ký trước mốc bị từ chối \\
     \hline
     \texttt{ai\_\allowbreak{}tracking\_\allowbreak{}consent} & TINYINT(1) & NOT NULL & Đồng ý ghi nhận hành vi cho gợi ý AI, mặc định 0 \\
     \hline

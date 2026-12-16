@@ -52,7 +52,7 @@ Yêu cầu chức năng được nhóm theo phân hệ như Bảng~\ref{tab:yeu_
     \endhead
     \hline
     \endfoot
-    F01 & Tài khoản và phân quyền & Đăng ký, đăng nhập bằng email hoặc Google, xác minh email, quên và đổi mật khẩu; phân quyền theo vai trò và quyền sở hữu; refresh token xoay vòng; đăng xuất khỏi một hoặc mọi thiết bị; OTP qua email cho thao tác nhạy cảm; xác minh người tạo trước khi gửi duyệt; cài đặt thông báo; giao diện tiếng Việt và tiếng Anh; xóa tài khoản \\
+    F01 & Tài khoản và phân quyền & Đăng ký, đăng nhập bằng email hoặc Google, xác minh email, quên và đổi mật khẩu; phân quyền theo vai trò và quyền sở hữu; refresh token xoay vòng; mỗi tài khoản chỉ có một phiên hoạt động, thiết bị cũ được báo lý do bị đăng xuất; OTP qua email cho thao tác nhạy cảm; xác minh người tạo trước khi gửi duyệt; cài đặt thông báo; giao diện tiếng Việt và tiếng Anh; xóa tài khoản \\
     \hline
     F02 & Chiến dịch & Tạo chiến dịch 8 bước (bắt đầu và chọn đối tượng thụ hưởng, giới thiệu kèm ảnh và video, câu chuyện, mục tiêu và thời hạn, kế hoạch sử dụng vốn theo mốc, mức quà, tài khoản nhận tiền, kiểm tra và gửi duyệt); hồ sơ người tạo công khai; vòng đời theo ma trận trạng thái; chủ dự án tự phát hành (thời gian gây quỹ 7--60 ngày) hoặc tự hủy; bảng số liệu (lượt xem, chuyển đổi, người theo dõi) \\
     \hline
@@ -68,7 +68,7 @@ Yêu cầu chức năng được nhóm theo phân hệ như Bảng~\ref{tab:yeu_
     \hline
     F08 & Kiểm duyệt & Báo cáo vi phạm chiến dịch và bình luận; hàng đợi xử lý của quản trị viên; bắt buộc ghi chú kết luận; tạm dừng, đình chỉ chiến dịch hoặc ẩn bình luận; thu hồi duyệt; dẫn chiếu mã quy tắc bị vi phạm; khóa tài khoản kéo theo tạm dừng các chiến dịch của người đó \\
     \hline
-    F09 & Quản trị & Tổng quan thống kê; sàng lọc hồ sơ tự động; quản lý người dùng, lĩnh vực, dự án nổi bật; cảnh báo rủi ro, dò tài khoản nhân bản; nhật ký thao tác; xuất thống kê ẩn danh; cấu hình email, liên hệ, chế độ duyệt; sao lưu và khôi phục \\
+    F09 & Quản trị & Tổng quan thống kê; sàng lọc hồ sơ tự động; quản lý người dùng, lĩnh vực, dự án nổi bật; cảnh báo rủi ro, dò tài khoản nhân bản kèm minh chứng cho từng dấu hiệu; nhật ký thao tác; xuất thống kê ẩn danh; cấu hình email, liên hệ, chế độ duyệt; sao lưu và khôi phục \\
     \hline
     F10 & Trí tuệ nhân tạo & Gợi ý dự án; dự đoán khả năng thành công kèm giải thích; chấm điểm rủi ro gian lận; ghi nhận hành vi chỉ khi người dùng đồng ý \\
     \hline
@@ -78,12 +78,12 @@ Yêu cầu chức năng được nhóm theo phân hệ như Bảng~\ref{tab:yeu_
 \subsubsection{Yêu cầu phi chức năng}
 
 \begin{itemize}
-    \item \textbf{Bảo mật:} mật khẩu băm bcrypt; kiểm tra quyền ở máy chủ; xác thực thông báo thanh toán; không lưu thông tin thẻ; giới hạn tần suất các API nhạy cảm; không lộ dữ liệu cá nhân qua API công khai.
-    \item \textbf{Tính đúng dữ liệu tiền:} mỗi giao dịch được ghi nhận đúng một lần; số liệu quỹ chỉ tính từ giao dịch đã xác minh; mọi thay đổi quan trọng có nhật ký kiểm toán (thời điểm, người thực hiện, giá trị trước và sau).
+    \item \textbf{Bảo mật:} mật khẩu băm bcrypt; kiểm tra quyền ở máy chủ; xác thực thông báo thanh toán; không lưu thông tin thẻ; giới hạn tần suất các API nhạy cảm; không lộ dữ liệu cá nhân qua API công khai; chỉ lớp biên nhận kết nối từ ngoài, đường truyền công khai được mã hóa bằng TLS.
+    \item \textbf{Tính đúng dữ liệu tiền:} mỗi giao dịch được ghi nhận đúng một lần; số liệu quỹ tính từ bản ghi ủng hộ, tách số đã cam kết và số đã thu; mọi thay đổi quan trọng có nhật ký kiểm toán (thời điểm, người thực hiện, giá trị trước và sau).
     \item \textbf{Tính sẵn sàng:} sự cố của dịch vụ AI hoặc Redis không làm gián đoạn chức năng ủng hộ; tác vụ định kỳ chỉ chạy một lần mỗi lượt dù có nhiều backend.
     \item \textbf{Khả năng mở rộng:} backend và frontend không lưu trạng thái phiên, chạy được nhiều bản phía sau bộ cân bằng tải.
     \item \textbf{Khả dụng:} giao diện tiếng Việt và tiếng Anh, responsive trên máy tính và điện thoại, có trạng thái đang tải, rỗng, lỗi rõ ràng.
-    \item \textbf{Khả năng bảo trì:} mã nguồn chia theo module nghiệp vụ; tích hợp bên ngoài qua interface; lược đồ dữ liệu chỉ thay đổi qua migration có hoàn tác.
+    \item \textbf{Khả năng bảo trì:} hệ thống có số liệu vận hành và cảnh báo để phát hiện sự cố; mã nguồn chia theo module nghiệp vụ; tích hợp bên ngoài qua interface; lược đồ dữ liệu chỉ thay đổi qua migration có hoàn tác.
 \end{itemize}
 
 \subsection{Mô hình use case}
@@ -183,7 +183,7 @@ Giải ngân bị chặn trong ba trường hợp: chiến dịch còn đang tro
 
 \subsubsection{Minh bạch tiến độ và chi tiêu}
 
-Chủ dự án lập kế hoạch các mốc (tên, hạn, ngân sách, kết quả đầu ra). Mỗi báo cáo chi tiêu phải kèm ít nhất một ảnh chứng từ do chính chủ dự án tải lên, mỗi chứng từ chỉ dùng một lần, và tổng chi không được vượt số tiền đã thu. Sau khi phát hành, mọi thay đổi hạn hoặc ngân sách của mốc phải ghi lý do, được lưu thành lịch sử công khai và thông báo cho người ủng hộ. Tác vụ \texttt{milestone.overdue} đánh dấu mốc chậm tiến độ và nhắc chủ dự án (Hình~\ref{fig:ad08}).
+Chủ dự án lập kế hoạch các mốc (tên, hạn, ngân sách, kết quả đầu ra). Hạn các mốc phải tăng dần và nằm sau ngày kết thúc gây quỹ, vì tới lúc đó dự án mới nhận được tiền; nếu việc chờ duyệt làm ngày kết thúc phải lùi khi phát hành thì các mốc lùi theo đúng số ngày đó. Mỗi báo cáo chi tiêu phải kèm ít nhất một ảnh chứng từ do chính chủ dự án tải lên, mỗi chứng từ chỉ dùng một lần, và tổng chi không được vượt số tiền đã thu. Sau khi phát hành, mọi thay đổi hạn hoặc ngân sách của mốc phải ghi lý do, được lưu thành lịch sử công khai và thông báo cho người ủng hộ. Tác vụ \texttt{milestone.overdue} đánh dấu mốc chậm tiến độ và nhắc chủ dự án (Hình~\ref{fig:ad08}).
 
 Mỗi mốc được hiển thị công khai với một trong bốn tình trạng: đã hoàn thành, đúng tiến độ, quá hạn, hoặc quá hạn nhưng đã có giải trình. Hệ thống chỉ nhắc nhở mà không tự xử phạt khi mốc chậm, vì nguyên nhân chậm có thể chính đáng; điều quan trọng là người ủng hộ thấy được việc chậm và lời giải trình đi kèm. Các thay đổi kế hoạch sau khi phát hành được lưu thành lịch sử riêng, ghi rõ giá trị trước, giá trị sau và lý do, nên chủ dự án không thể âm thầm dời hạn hay tăng ngân sách của một mốc. Mốc đã công bố cũng không được xóa, chỉ có thể điều chỉnh kèm giải trình.
 
@@ -206,7 +206,7 @@ Quyết định về tổ chức kéo theo các chiến dịch mang danh tổ ch
 
 Người đại diện có thể mời cộng tác viên qua email và cấp riêng từng quyền: sửa hồ sơ tổ chức, đăng bài cập nhật, báo cáo tiến độ và quản lý mức quà. Chỉ người đại diện và các cộng tác viên đang hoạt động mới được tạo chiến dịch cho tổ chức; người ngoài bị chặn ở cả bước tạo, sửa và gửi duyệt. Với chiến dịch do cộng tác viên tạo, sau khi được quản trị viên duyệt, chỉ người đại diện mới được phát hành hoặc bật trang sắp ra mắt, vì việc mở gây quỹ đứng tên tổ chức là cam kết của chính tổ chức đó trước cộng đồng.
 
-Ở phía công khai, chỉ tổ chức đã xác minh mới có trang riêng trong danh bạ, hiển thị sứ mệnh, thông tin pháp lý cơ bản, số tiền đã huy động tính từ giao dịch đã xác nhận và các chiến dịch gây quỹ cho tổ chức. Nhãn ``Gây quỹ cho \ldots'' trên thẻ dự án chỉ hiện khi tổ chức vẫn còn ở trạng thái đã xác minh; nếu tổ chức bị tạm ngưng, nhãn tự biến mất mà không cần sửa từng chiến dịch.
+Ở phía công khai, chỉ tổ chức đã xác minh mới có trang riêng trong danh bạ, hiển thị sứ mệnh, thông tin pháp lý cơ bản, số tiền đã huy động và các chiến dịch gây quỹ cho tổ chức. Nhãn ``Gây quỹ cho \ldots'' trên thẻ dự án chỉ hiện khi tổ chức vẫn còn ở trạng thái đã xác minh; nếu tổ chức bị tạm ngưng, nhãn tự biến mất mà không cần sửa từng chiến dịch.
 
 \subsection{Kiến trúc hệ thống}
 
@@ -225,7 +225,7 @@ Hệ thống gồm ba thành phần ứng dụng độc lập giao tiếp qua RE
 
 Nguyên tắc xuyên suốt là \emph{nghiệp vụ và trạng thái tiền chỉ nằm ở backend}: frontend chỉ ẩn hoặc hiện giao diện và không được tin cậy; AI chỉ hỗ trợ và luôn có phương án dự phòng.
 
-Bên cạnh ba thành phần ứng dụng, hệ thống dùng ba thành phần lưu trữ. MySQL là nguồn dữ liệu duy nhất cho nghiệp vụ và tiền; Redis giữ bộ đếm giới hạn tần suất dùng chung cho mọi bản backend; tệp ảnh (ảnh bìa, chứng từ, giấy phép) được lưu trên đĩa khi chạy cục bộ hoặc trên Amazon S3 khi triển khai. Reverse proxy Nginx chuyển các đường dẫn \texttt{/api/} tới backend và các đường dẫn còn lại tới frontend, nên trình duyệt chỉ làm việc với một tên miền duy nhất. Khi render phía máy chủ, frontend gọi thẳng backend qua mạng nội bộ thay vì đi vòng qua proxy.
+Bên cạnh ba thành phần ứng dụng, hệ thống dùng ba thành phần lưu trữ. MySQL là nguồn dữ liệu duy nhất cho nghiệp vụ và tiền; Redis giữ bộ đếm giới hạn tần suất dùng chung cho mọi bản backend; tệp ảnh (ảnh bìa, chứng từ, giấy phép) được lưu trên đĩa khi chạy cục bộ hoặc trên Amazon S3 khi triển khai. Reverse proxy Nginx chuyển các đường dẫn \texttt{/api/} tới backend và các đường dẫn còn lại tới frontend, nên trình duyệt chỉ làm việc với một tên miền duy nhất; trên AWS, vai trò này do bộ cân bằng tải đảm nhận, kèm mã hóa TLS và tường lửa. Khi render phía máy chủ, frontend gọi thẳng backend qua mạng nội bộ thay vì đi vòng qua proxy.
 
 Các hệ thống bên ngoài chỉ giao tiếp với backend: cổng SePay gửi thông báo thanh toán tới một endpoint riêng có xác thực khóa bí mật, dịch vụ email gửi mã OTP và thông báo, đăng nhập Google được xác minh mã thông báo ở máy chủ, còn trợ lý hỏi đáp gửi câu hỏi tới Gemini API từ backend để khóa API không bao giờ xuống trình duyệt. Cách bố trí này giúp mỗi thành phần có thể khởi động lại, mở rộng hoặc thay thế độc lập: dịch vụ AI ngừng chạy thì backend tự chuyển sang phương án dự phòng, còn Redis lỗi thì bộ đếm tạm chuyển về bộ nhớ trong của từng tiến trình.
 
@@ -266,7 +266,13 @@ Bảng~\ref{tab:cong_nghe} tóm tắt công nghệ dùng ở từng tầng của
     \hline
     Trợ lý hỏi đáp & Gemini API (mô hình chính và mô hình dự phòng) & Trả lời câu hỏi tự do về cách dùng nền tảng; không cấu hình khóa API thì trợ lý tự tắt \\
     \hline
-    Hạ tầng & Docker Compose, Nginx, Terraform, AWS (ALB, ECS Fargate, RDS, S3, ECR) & Cùng một bộ image chạy từ máy cá nhân tới đám mây; hạ tầng mô tả bằng mã \\
+    Lớp biên & Nginx; trên AWS là Cloudflare, ALB và AWS WAF & Một điểm vào duy nhất; TLS, tường lửa và giới hạn tần suất là dịch vụ có sẵn nên không phải tự vận hành \\
+    \hline
+    Giám sát & Amazon CloudWatch & Nhận sẵn số liệu của các dịch vụ AWS, có bảng điều khiển và cảnh báo \\
+    \hline
+    Phân tích IP & DB-IP Lite & Tra quốc gia và nhà mạng ngoại tuyến nên IP người dùng không gửi cho bên thứ ba \\
+    \hline
+    Hạ tầng & Docker Compose, Terraform, AWS (ECS Fargate, RDS, S3, ECR) & Cùng một bộ image chạy từ máy cá nhân tới đám mây; hạ tầng mô tả bằng mã \\
     \hline
     Tài liệu API & OpenAPI 3 & Hợp đồng API thống nhất giữa frontend và backend \\
     \hline
@@ -294,7 +300,7 @@ Backend tổ chức theo module nghiệp vụ, mỗi module theo các lớp Cont
     \endhead
     \hline
     \endfoot
-    \texttt{auth} & Đăng ký, đăng nhập JWT, refresh token xoay vòng, đăng nhập Google, xác minh email, đặt lại mật khẩu, OTP thao tác nhạy cảm \\
+    \texttt{auth} & Đăng ký, đăng nhập JWT, refresh token xoay vòng, một phiên cho mỗi tài khoản, đăng nhập Google, xác minh email, đặt lại mật khẩu, OTP thao tác nhạy cảm \\
     \hline
     \texttt{users} & Hồ sơ, thông tin liên hệ công khai, xác minh người tạo, tài khoản ngân hàng mặc định, khóa/mở và xóa tài khoản (ẩn danh hóa) \\
     \hline
@@ -336,6 +342,8 @@ Backend tổ chức theo module nghiệp vụ, mỗi module theo các lớp Cont
     \hline
 \end{longtable}
 \endgroup
+
+Những phần dùng chung như kiểm tra quyền, giới hạn tần suất theo chức năng, chuẩn hóa và tra cứu địa chỉ IP, nhật ký kiểm toán và khóa tác vụ định kỳ nằm trong thư mục \texttt{common/}, nên mọi module áp dụng cùng một cách xử lý.
 
 Các tích hợp bên ngoài (thanh toán, email, lưu trữ, đăng nhập Google, AI) nằm trong thư mục \texttt{integrations/} dưới dạng interface, mỗi interface có ít nhất một bản giả lập để phát triển và kiểm thử mà không cần dịch vụ thật. Nhờ đó có thể đổi nhà cung cấp chỉ bằng biến môi trường, ví dụ \texttt{STORAGE\_DRIVER=local} hoặc \texttt{s3}.
 
@@ -380,7 +388,7 @@ Cơ sở dữ liệu MySQL 8.4 gồm 38 bảng nghiệp vụ với 59 khóa ngo�
     \item Xóa mềm cho dữ liệu quan trọng; tài khoản bị xóa được ẩn danh hóa, chỉ giữ định danh dạng băm để chống tạo lại tài khoản lạm dụng.
     \item Lược đồ chỉ thay đổi qua migration có thứ tự và có hàm hoàn tác, không dùng chế độ tự đồng bộ của ORM.
     \item Dữ liệu nhạy cảm (tài khoản ngân hàng, địa chỉ nhận quà) tách bảng riêng quan hệ một -- một để không lộ qua API công khai.
-    \item Số liệu quỹ không lưu thành bộ đếm do người dùng nhập mà tính từ bảng \texttt{donations} theo trạng thái đã xác minh.
+    \item Số liệu quỹ không lưu thành bộ đếm do người dùng nhập mà tính từ bảng \texttt{donations} theo trạng thái, tách khoản cam kết và khoản đã thu.
 \end{itemize}
 
 \begin{table}[H]
@@ -433,7 +441,10 @@ Cơ sở dữ liệu MySQL 8.4 gồm 38 bảng nghiệp vụ với 59 khóa ngo�
 
 Sơ đồ ERD vật lý ở Hình~\ref{fig:erd} thể hiện đủ 38 bảng và quan hệ khóa ngoại theo ký hiệu chân chim; mô hình quan hệ lõi theo ký hiệu Chen ở Hình~\ref{fig:mo_hinh_quan_he} gồm 14 thực thể của luồng gây quỹ, ủng hộ, hoàn tiền và giải ngân; sơ đồ lớp thực thể và lớp dịch vụ ở Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02}. Để đọc rõ từng cột và phương thức, mỗi bảng hoặc lớp được tách ra, xếp theo nhóm trên các trang riêng: ERD ở Hình~\ref{fig:erd_ct1}--\ref{fig:erd_ct6}, lớp thực thể ở Hình~\ref{fig:cd01_ct1}--\ref{fig:cd01_ct5} và lớp dịch vụ ở Hình~\ref{fig:cd02_ct1}--\ref{fig:cd02_ct6}.
 
+\needspace{8\baselineskip}
 Ngoài khóa ngoại, nhiều quy tắc nghiệp vụ được giữ bằng chỉ mục duy nhất ngay trong cơ sở dữ liệu thay vì chỉ kiểm tra ở tầng ứng dụng: mỗi khoản ủng hộ có khóa idempotency và mã chuyển khoản không trùng, mỗi người chỉ theo dõi một chiến dịch một lần, mỗi tệp chứng từ chỉ gắn vào một báo cáo tiến độ, mỗi chiến dịch chỉ có một hồ sơ sàng lọc và một bản ghi giải ngân. Nhờ vậy, kể cả khi hai yêu cầu đến cùng lúc hoặc có lỗi ở tầng ứng dụng, dữ liệu vẫn không thể rơi vào trạng thái sai như giải ngân hai lần hay dùng lại một chứng từ.
+
+Một số cột và chỉ mục phục vụ riêng cho bảo mật. Cột \path{sessions_revoked_at} của bảng \texttt{users} lưu mốc thu hồi phiên; so sánh mốc này với thời điểm ký token là đủ để vô hiệu mọi phiên cũ mà không cần bảng lưu phiên. Bảng \path{audit_logs} có chỉ mục theo địa chỉ IP và thời gian, giúp phần phân tích rủi ro tìm nhanh các tài khoản khác từng dùng một địa chỉ để nhận ra mạng dùng chung, kể cả khi nhật ký đã tích lũy nhiều bản ghi. Cả hai thay đổi đều không làm tăng số bảng của cơ sở dữ liệu.
 
 Ở giai đoạn cuối, hệ thống được bổ sung hai bảng phục vụ kiểm duyệt. Bảng \path{organization_bank_changes} lưu từng yêu cầu đổi tài khoản nhận tiền của tổ chức, gồm tài khoản cũ, tài khoản mới, văn bản đề nghị, người gửi, người duyệt và số chiến dịch được cập nhật theo. Bảng \path{campaign_risk_scans} ghi thời điểm chấm rủi ro gần nhất của mỗi chiến dịch, để tác vụ quét nhanh chỉ chấm lại những chiến dịch có cam kết mới kể từ lần chấm trước.
 
@@ -515,6 +526,30 @@ Phần thứ hai học thêm ba yếu tố nội dung mà bộ dữ liệu công
 \end{equation}
 nghĩa là mô hình chỉ có thể nâng điểm chứ không làm giảm mức cảnh báo của một luật rõ ràng. Mức rủi ro là cao khi $\text{risk} \ge 0{,}7$, trung bình khi $\text{risk} \ge 0{,}35$. Lý do cảnh báo chỉ liệt kê các luật có điểm từ 0,3 trở lên, cộng lý do về mô hình khi $m$ thuộc nhóm 10\% rủi ro nhất; lý do này nêu tên người có cam kết đáng ngờ nhất và các đặc trưng mô hình dựa vào nhiều nhất. Mức dựa vào được đo bằng cách lần lượt coi từng đặc trưng là chưa biết rồi chấm lại, đặc trưng làm phân vị giảm nhiều nhất là đặc trưng quan trọng nhất. Mỗi lý do trên giao diện hiển thị phần điểm thực sự đóng góp vào điểm cuối, nên quản trị viên thấy ngay luật nào quyết định mức cảnh báo. Cảnh báo được lưu vào bảng \texttt{risk\_alerts} để quản trị viên xem xét; hệ thống không tự khóa tài khoản hay hủy giao dịch (Hình~\ref{fig:ad11}).
 
+Trước khi so sánh, địa chỉ mạng được chuẩn hóa theo phiên bản IP. Hai địa chỉ IPv4 giống nhau hoặc hai địa chỉ IPv6 cùng tiền tố /64 được coi là cùng một điểm truy cập; cùng dải mạng nghĩa là cùng /24 đối với IPv4 và cùng /48 đối với IPv6. Quốc gia và nhà mạng được tra từ cơ sở dữ liệu DB-IP Lite đặt sẵn trên máy chủ \citep{dbip_lite}. Trên nền đó, Bảng~\ref{tab:luat_mang} nêu ba luật nhận ra những cách che giấu mà việc so từng địa chỉ bỏ sót. Hai luật đầu cần từ năm người cam kết và chỉ tới mức trung bình.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Các luật rủi ro dựa trên phân tích địa chỉ mạng}
+    \label{tab:luat_mang}
+    \begin{tabularx}{\textwidth}{|P{3.0cm}|Y|P{2.6cm}|}
+        \hline
+        \textbf{Dấu hiệu} & \textbf{Điều kiện} & \textbf{Điểm} \\
+        \hline
+        Đổi IP trong cùng dải mạng & Từ 4 người và ít nhất 50\% số người cam kết ở cùng một dải, với từ 2 địa chỉ khác nhau & $0{,}6 \times$ tỷ lệ \\
+        \hline
+        Trung tâm dữ liệu hoặc VPN & Ít nhất 50\% số người cam kết chỉ dùng địa chỉ loại này & $0{,}6 \times$ tỷ lệ \\
+        \hline
+        Chủ dự án đổi quốc gia & Hai quốc gia khác nhau trong vòng 2 giờ, xét 30 ngày gần nhất, bỏ qua địa chỉ trung tâm dữ liệu & Số lần chia 3, tối đa 1 \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Để giảm báo nhầm, một IPv4 được coi là mạng dùng chung khi thuộc nhà mạng di động nhận ra được theo tên, hoặc khi có ít nhất năm tài khoản không liên quan, tạo từ 30 ngày trước, cũng dùng địa chỉ đó và không ít hơn số người đang bị xét. Địa chỉ dùng chung không được tính điểm, chỉ hiện làm bối cảnh. Không thể chỉ dựa vào ASN vì các nhà mạng lớn dùng chung ASN cho cáp quang và di động.
+
+Để quản trị viên không phải kết luận chỉ từ một nhãn, mỗi tài khoản nghi vấn đi kèm minh chứng: dải mạng, nhà mạng, những người cùng dùng và lần dùng gần nhất; tên ngân hàng và nguồn của số tài khoản bị trùng; các lần chủ dự án đổi quốc gia. Minh chứng chỉ nêu dải mạng và bốn số cuối của tài khoản ngân hàng.
+
 \subsubsection{Gợi ý dự án}
 
 Hệ gợi ý chỉ xếp hạng các chiến dịch đang gây quỹ, còn hạn và không phải của chính người xem. Hành vi của người dùng (xem, tìm kiếm, theo dõi, ủng hộ với trọng số lần lượt 1, 2, 3, 5) được nhân hệ số suy giảm theo thứ tự thời gian $1/(1 + 0{,}05\,i)$ rồi cộng dồn thành vector quan tâm theo lĩnh vực, chuẩn hóa về $[0, 1]$. Điểm của mỗi ứng viên là tổng có trọng số:
@@ -523,7 +558,7 @@ Hệ gợi ý chỉ xếp hạng các chiến dịch đang gây quỹ, còn hạ
 \end{equation}
 trong đó $q_c$ là mức quan tâm tới lĩnh vực $c$ của ứng viên; $\hat{v}, \hat{b}, \hat{d}$ là lượt xem, số người ủng hộ, số ngày còn lại đã chuẩn hóa; $\hat{p}$ là mức hoàn thiện hồ sơ; $\text{sim}(c, H)$ bằng 1 nếu lĩnh vực đã có trong lịch sử của người dùng, ngược lại là độ tương đồng lớn nhất giữa $c$ và các lĩnh vực trong lịch sử. Ma trận tương đồng giữa các lĩnh vực được học từ hành vi quyên góp thật trên DonorsChoose. Mỗi gợi ý kèm lý do, ví dụ ``Người ủng hộ lĩnh vực Giáo dục cũng thường ủng hộ lĩnh vực Y tế''. Hành vi chỉ được ghi khi người dùng bật đồng ý cá nhân hóa; rút lại đồng ý thì lịch sử bị xóa. Khi chưa có dữ liệu hoặc AI lỗi, hệ thống trả danh sách phổ biến (Hình~\ref{fig:sd08}).
 
-Luồng xử lý một yêu cầu gợi ý được trình bày ở Hình~\ref{fig:sd08}. Khi người dùng mở trang chủ hoặc trang khám phá, frontend gọi \texttt{POST /ai/recommend}; mã thông báo đăng nhập là tùy chọn nên khách chưa đăng nhập vẫn nhận được gợi ý. Dịch vụ AI của backend trước hết lấy danh sách ứng viên là các chiến dịch đang gây quỹ. Chỉ khi người dùng đã bật đồng ý cá nhân hóa, backend mới đọc thêm lịch sử hành vi và các lần ủng hộ để dựng hồ sơ sở thích; nếu không, yêu cầu gửi đi chỉ có ứng viên. Backend chuyển yêu cầu qua cổng HTTP tới dịch vụ FastAPI kèm khóa nội bộ và giới hạn thời gian chờ. Nếu dịch vụ AI trả kết quả, backend gắn thông tin chiến dịch vào từng mục đã xếp hạng cùng lý do và phiên bản mô hình. Nếu dịch vụ lỗi hoặc quá thời gian, backend tự xếp hạng theo độ phổ biến với trọng số 1,5 cho số người ủng hộ và 0,7 cho lượt xem, rồi đánh dấu nguồn kết quả là phương án dự phòng. Nhờ vậy trang chủ không bao giờ trống vì sự cố của dịch vụ AI, và giao diện biết được danh sách đang hiển thị đến từ mô hình hay từ phương án dự phòng.
+Luồng xử lý một yêu cầu gợi ý được trình bày ở Hình~\ref{fig:sd08}. Khi người dùng mở trang chủ hoặc trang khám phá, frontend gọi \texttt{POST /ai/recommend}; mã thông báo đăng nhập là tùy chọn nên khách chưa đăng nhập vẫn nhận được gợi ý. Dịch vụ AI của backend trước hết lấy danh sách ứng viên là các chiến dịch đang gây quỹ. Chỉ khi người dùng đã bật đồng ý cá nhân hóa, backend mới đọc thêm lịch sử hành vi và các lần ủng hộ để dựng hồ sơ sở thích; nếu không, yêu cầu gửi đi chỉ có ứng viên. Backend chuyển yêu cầu qua cổng HTTP tới dịch vụ FastAPI kèm khóa nội bộ và giới hạn thời gian chờ. Nếu dịch vụ AI trả kết quả, backend gắn thông tin chiến dịch vào từng mục đã xếp hạng cùng lý do và phiên bản mô hình. Nếu dịch vụ lỗi hoặc quá thời gian, backend tự xếp hạng theo độ phổ biến với trọng số 1,5 cho số người ủng hộ và 0,7 cho lượt xem, rồi đánh dấu nguồn kết quả là phương án dự phòng. Nhờ vậy trang chủ không bao giờ trống vì sự cố của dịch vụ AI.
 
 \hinhngang{SD08_GoiYDuAnAI.png}{Sơ đồ tuần tự gợi ý dự án có phương án dự phòng}{fig:sd08}
 
@@ -532,6 +567,8 @@ Luồng xử lý một yêu cầu gợi ý được trình bày ở Hình~\ref{f
 Khi chủ dự án gửi duyệt, backend chạy bốn bước kiểm tra bằng luật: đủ thông tin bắt buộc; giấy tờ và xác minh (email chủ dự án, giấy phép tổ chức); nội dung cấm theo từ khóa đã bỏ dấu; và chấm điểm rủi ro 0--100 dựa trên lịch sử chủ dự án (từng bị từ chối, từng có báo cáo vi phạm được xác nhận, từng có chiến dịch thành công). Hồ sơ được xếp mức thấp ($<25$), trung bình ($<55$) hoặc cao. Quản trị viên chọn một trong hai chế độ: duyệt tay tất cả (mặc định, hệ thống chỉ chấm điểm để xếp thứ tự) hoặc tự duyệt hồ sơ rủi ro thấp. Hệ thống không bao giờ tự từ chối.
 
 \subsection{Thiết kế bảo mật}
+
+\subsubsection{Các biện pháp theo lớp}
 
 Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{tab:bao_mat}, đối chiếu với các nhóm rủi ro của OWASP Top 10 \citep{owasp_top10_2021}.
 
@@ -550,7 +587,7 @@ Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{t
     \endhead
     \hline
     \endfoot
-    Xác thực & Mật khẩu băm bcrypt, chính sách mật khẩu mạnh kiểm tra ở cả trình duyệt và máy chủ; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ thu hồi mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút \\
+    Xác thực & Mật khẩu băm bcrypt, chính sách mật khẩu mạnh kiểm tra ở cả trình duyệt và máy chủ; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ thu hồi mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; mỗi tài khoản một phiên hoạt động, đăng nhập mới kết thúc phiên cũ; khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút \\
     \hline
     Xác minh bổ sung & OTP qua email (header \texttt{X-Step-Up-Token}) trước thao tác nhạy cảm: đổi mật khẩu, khai tài khoản nhận hoàn, đổi tài khoản ngân hàng, gửi yêu cầu đổi tài khoản nhận tiền của tổ chức, xóa tài khoản; phía quản trị: duyệt đổi tài khoản nhận tiền của tổ chức, duyệt hoàn tiền, giải ngân, sao lưu, đổi vai trò và xóa người dùng \\
     \hline
@@ -558,20 +595,58 @@ Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{t
     \hline
     Dữ liệu đầu vào & DTO và \texttt{ValidationPipe}; ORM tham số hóa truy vấn chống SQL injection; HTML mô tả được làm sạch ở máy chủ; JSON-LD nhúng trang được thoát ký tự để chống XSS; kiểm tra loại tệp theo nội dung và dung lượng \\
     \hline
+    Lớp biên & Trên AWS: chỉ nhận TLS 1.2 và 1.3; tường lửa AWS WAF; giới hạn yêu cầu theo IP; bộ cân bằng tải chỉ nhận kết nối từ Cloudflare. Cả hai môi trường chỉ tin \texttt{X-Forwarded-For} từ proxy đã biết \\
+    \hline
     HTTP & \texttt{helmet}; CORS giới hạn nguồn; giới hạn tần suất bằng Redis (tự lùi về bộ nhớ trong khi Redis lỗi); xác thực bằng Bearer token nên không cần chống CSRF dựa trên cookie \\
     \hline
     Thanh toán & IPN SePay xác thực \texttt{X-Secret-Key}, đối chiếu mã chuyển khoản và số tiền; đối soát bằng API tra cứu khi lỡ IPN; idempotency key; cập nhật có điều kiện; giải ngân duy nhất; không lưu thông tin thẻ \\
     \hline
     Dữ liệu cá nhân & Không trả mật khẩu băm ra API; email và số điện thoại chỉ ở API người dùng và quản trị; tài khoản ngân hàng, địa chỉ nhận quà ở bảng riêng; hành vi chỉ ghi khi đồng ý; tệp thống kê xuất ra được ẩn danh \\
     \hline
-    Nội bộ & Dịch vụ AI yêu cầu header \texttt{X-AI-Key}; trên AWS chỉ bộ cân bằng tải được gọi vào các task, chỉ các task được gọi vào RDS \\
+    Nội bộ & Mỗi dịch vụ trên AWS có Security Group riêng, Docker chia thành các vùng mạng; AI, Redis và MySQL chỉ nhận kết nối từ backend; Redis trong Docker có mật khẩu; dịch vụ AI yêu cầu header \texttt{X-AI-Key} \\
     \hline
-    Truy vết & Nhật ký kiểm toán ghi thời điểm, người thực hiện, giá trị trước và sau; mã yêu cầu \texttt{X-Request-ID} đi xuyên suốt \\
+    Truy vết & Nhật ký kiểm toán ghi thời điểm, người thực hiện, giá trị trước và sau; mã yêu cầu \texttt{X-Request-ID} đi xuyên suốt; nhật ký tường lửa che token, khóa và tham số URL, không chứa thân yêu cầu \\
     \hline
     Bí mật & Nằm trong biến môi trường; kho mã nguồn chỉ có \texttt{.env.example} với giá trị giữ chỗ \\
     \hline
 \end{longtable}
 \endgroup
+
+Cơ chế một phiên cho mỗi tài khoản được xây dựng trên mốc thu hồi. Khi đăng nhập bằng mật khẩu hoặc Google thành công, backend ghi mốc thu hồi mới cho tài khoản rồi mới ký cặp token, nên mọi access token và refresh token cấp trước đó đều bị từ chối. Thiết bị cũ nhận mã lỗi \texttt{session\_revoked} ở yêu cầu kế tiếp và hiển thị hộp thoại giải thích, thay vì đưa người dùng về trang đăng nhập mà không rõ lý do. Nhập sai mật khẩu không ảnh hưởng tới phiên đang mở, vì vậy người khác không thể lợi dụng cơ chế này để đăng xuất chủ tài khoản.
+
+\subsubsection{Phân vùng mạng và lớp biên}
+
+Hệ thống có hai môi trường: Docker Compose để phát triển, kiểm thử và AWS để chạy thật; sơ đồ triển khai ở Hình~\ref{fig:kt03} của Chương 4. Cả hai được phân vùng theo cùng một nguyên tắc: chỉ lớp biên nhận kết nối từ ngoài, và backend là thành phần duy nhất được gọi tới dịch vụ AI, Redis và MySQL. Trên AWS, mỗi dịch vụ có một Security Group riêng. Docker Compose mô phỏng cách chia này bằng các mạng biên, ứng dụng và dữ liệu, cùng một mạng quản trị chỉ mở trên chính máy chủ. Bảng~\ref{tab:ma_tran_mang} cho biết mỗi nguồn được kết nối tới đâu.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Ma trận truy cập giữa các thành phần}
+    \label{tab:ma_tran_mang}
+    \begin{tabularx}{\textwidth}{|P{2.5cm}|Y|Y|Y|P{2.6cm}|P{2.6cm}|}
+        \hline
+        \textbf{Nguồn} & \textbf{Frontend} & \textbf{Backend} & \textbf{AI, Redis, MySQL} & \textbf{Internet, bản Docker} & \textbf{Internet, bản AWS} \\
+        \hline
+        Người dùng & Qua lớp biên & Qua lớp biên & Không & -- & -- \\
+        \hline
+        Frontend & -- & Có & Không & Có & Chỉ cổng 443 \\
+        \hline
+        Backend & Không cần & -- & Có & Có & Có \\
+        \hline
+        Dịch vụ AI & Không & Không cần & Không & Không & Chỉ cổng 443 \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Nhờ phân vùng, chiếm được frontend hay dịch vụ AI cũng chưa chạm được tới cơ sở dữ liệu. Trên AWS, hai dịch vụ này vẫn cần cổng 443 chiều ra để tải image và ghi nhật ký. Backend gọi được mọi dịch vụ nên là điểm cần được bảo vệ nhất, vì vậy yêu cầu từ Internet phải qua ba lớp trước khi tới backend: Cloudflare, tường lửa AWS WAF và bộ cân bằng tải.
+
+Giới hạn tần suất được đặt ở hai tầng. Tường lửa chặn lưu lượng thô khi một địa chỉ vượt 2.000 yêu cầu trong 60 giây, riêng các đường dẫn xác thực là 100; backend giới hạn chặt hơn theo từng chức năng, ví dụ năm lần đăng nhập mỗi phút. Ngưỡng của tường lửa được đặt rộng vì nhiều người có thể dùng chung một địa chỉ. Do đứng sau Cloudflare, cả hai tầng phải xác định đúng địa chỉ người dùng: tường lửa đếm theo header do Cloudflare ghi, còn backend đọc vị trí thứ hai từ phải của \texttt{X-Forwarded-For}. Cách này chỉ an toàn khi không ai đi vòng qua Cloudflare, nên bộ cân bằng tải chỉ nhận kết nối từ dải địa chỉ của Cloudflare.
+
+Tường lửa dùng ba nhóm luật của AWS cho các tấn công phổ biến, các mẫu khai thác đã biết và SQL injection, được tinh chỉnh theo đặc thù của nền tảng. Câu chuyện dự án, bài cập nhật vốn là HTML và trường mật khẩu dễ giống mẫu tấn công, nên ở các đường dẫn này luật quét XSS và SQL injection trong thân yêu cầu chỉ ghi nhận mà không chặn; nội dung đã được backend làm sạch hoặc băm. IPN của SePay và tệp tải lên không qua các nhóm luật, vì IPN được xác thực bằng khóa riêng còn tệp do backend kiểm tra.
+
+\subsubsection{Giám sát vận hành}
+
+Trên AWS, một bảng điều khiển CloudWatch tổng hợp số yêu cầu, tỷ lệ lỗi và thời gian phản hồi ở bộ cân bằng tải, số yêu cầu bị tường lửa chặn theo từng luật, mức dùng CPU của các dịch vụ và tình trạng của MySQL. Bảy cảnh báo bao quát các tình huống: bộ cân bằng tải không chuyển được yêu cầu, backend trả nhiều lỗi, API chậm, có task backend hoặc frontend không khỏe, CPU của MySQL cao và tường lửa chặn nhiều. Cảnh báo được gửi qua email khi quản trị viên khai báo địa chỉ nhận.
 
 \subsection{Thiết kế giao diện}
 

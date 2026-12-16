@@ -27,16 +27,18 @@ Hệ thống được phát triển trên Windows 11, mã nguồn quản lý b�
         \hline
         \texttt{mysql} & mysql:8.4 & 3307 & Volume dữ liệu riêng \\
         \hline
-        \texttt{redis} & redis:7-alpine & 6379 & Bộ đếm giới hạn tần suất \\
+        \texttt{redis} & redis:7-alpine & 6379 & Bộ đếm giới hạn tần suất, có mật khẩu \\
         \hline
         \texttt{phpmyadmin} & phpmyadmin & 8888 & Quản trị CSDL khi phát triển, chỉ mở ở \texttt{127.0.0.1} \\
         \hline
     \end{tabularx}
 \end{table}
 
+Chỉ cổng của Nginx được mở ra ngoài. Cổng của các dịch vụ còn lại trong Bảng~\ref{tab:compose} là cổng nội bộ hoặc cổng dùng khi phát triển, chỉ mở trên \texttt{127.0.0.1} khi bật thêm tệp cấu hình dành cho lập trình viên.
+
 \subsubsection{Quy mô sản phẩm}
 
-Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 13/12/2026.
+Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 16/12/2026.
 
 \begin{table}[H]
     \centering
@@ -75,7 +77,7 @@ Các ảnh giao diện trong mục này được chụp trên bản chạy bằn
 \hinhchup{ui-trang-chu.jpg}{Giao diện trang chủ}{fig:ui_trang_chu}
 \hinhchup{ui-tim-kiem.jpg}{Giao diện tìm kiếm và lọc dự án}{fig:ui_tim_kiem}
 
-\textbf{Trang chi tiết dự án} trên màn hình rộng chia ba cột: mục lục bên trái, nội dung ở giữa (câu chuyện, bài cập nhật, kế hoạch và ngân sách, nhật ký tiến độ và chi tiêu kèm chứng từ, người tổ chức và đơn vị thụ hưởng, lời động viên, hỏi đáp, câu hỏi thường gặp) và thẻ gây quỹ dính bên phải với thanh tiến độ, số người ủng hộ, số ngày còn lại, sổ cái giao dịch và các mức quà (Hình~\ref{fig:ui_chi_tiet}). Mỗi chiến dịch có \emph{điểm minh bạch} 0--100 tính từ dữ liệu giải trình công khai, kèm giải thích theo tiêu chí.
+\textbf{Trang chi tiết dự án} trên màn hình rộng chia ba cột: mục lục bên trái, nội dung ở giữa (câu chuyện, bài cập nhật, kế hoạch và ngân sách, nhật ký tiến độ và chi tiêu kèm chứng từ, người tổ chức và đơn vị thụ hưởng, lời động viên, hỏi đáp, câu hỏi thường gặp) và thẻ gây quỹ dính bên phải với thanh tiến độ, số người ủng hộ, số ngày còn lại, sổ cái ủng hộ và các mức quà (Hình~\ref{fig:ui_chi_tiet}). Sổ cái ghi từng khoản là đang cam kết, chờ thanh toán hay đã thu, kèm tổng số. Mỗi chiến dịch có \emph{điểm minh bạch} 0--100 tính từ dữ liệu giải trình công khai, kèm giải thích theo tiêu chí.
 
 \hinhchup{ui-chi-tiet-du-an.jpg}{Giao diện trang chi tiết dự án}{fig:ui_chi_tiet}
 
@@ -97,17 +99,18 @@ Sau khi được duyệt, chủ dự án bấm \textbf{Phát hành} để chiế
 
 \subsubsection{Phân hệ tổ chức thụ hưởng}
 
-Tổ chức đăng ký hồ sơ (tên, loại hình, số giấy phép, ảnh giấy phép, sứ mệnh, liên hệ) và theo dõi trạng thái xét duyệt. Tổ chức đã xác minh có trang công khai với sứ mệnh, thông tin pháp lý, số tiền đã huy động tính từ giao dịch đã xác nhận, các chiến dịch gây quỹ cho tổ chức và đội ngũ cộng tác viên. Người đại diện mời cộng tác viên bằng email và gán từng quyền: sửa hồ sơ, đăng cập nhật, báo cáo tiến độ, quản lý mức quà, tạo chiến dịch cho tổ chức (Hình~\ref{fig:ui_to_chuc}). Khi cần đổi tài khoản nhận tiền, người đại diện gửi yêu cầu kèm OTP và văn bản đề nghị; trang quản lý tổ chức hiển thị trạng thái yêu cầu và cho phép hủy khi nhập nhầm.
+Tổ chức đăng ký hồ sơ (tên, loại hình, số giấy phép, ảnh giấy phép, sứ mệnh, liên hệ) và theo dõi trạng thái xét duyệt. Tổ chức đã xác minh có trang công khai với sứ mệnh, thông tin pháp lý, số tiền đã huy động, các chiến dịch gây quỹ cho tổ chức và đội ngũ cộng tác viên. Người đại diện mời cộng tác viên bằng email và gán từng quyền: sửa hồ sơ, đăng cập nhật, báo cáo tiến độ, quản lý mức quà, tạo chiến dịch cho tổ chức (Hình~\ref{fig:ui_to_chuc}). Khi cần đổi tài khoản nhận tiền, người đại diện gửi yêu cầu kèm OTP và văn bản đề nghị; trang quản lý tổ chức hiển thị trạng thái yêu cầu và cho phép hủy khi nhập nhầm.
 
 \hinhchup{ui-trang-to-chuc.jpg}{Giao diện trang tổ chức thụ hưởng}{fig:ui_to_chuc}
 
 \subsubsection{Phân hệ quản trị}
 
-Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia ba nhóm trên thanh điều hướng, kèm số việc đang chờ ở từng mục: tổng quan; nhóm kiểm duyệt (duyệt chiến dịch, xác minh tổ chức, cảnh báo rủi ro, báo cáo và bình luận); nhóm tài chính (giao dịch, hoàn tiền và giải ngân, đối soát); nhóm hệ thống (người dùng, cài đặt gồm lĩnh vực, email, liên hệ hỗ trợ, sao lưu; nhật ký thao tác). Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động theo từng bước, điểm rủi ro, nhãn ``Quá 48 giờ'' khi quá hạn cam kết phản hồi, và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}). Hộp quyết định buộc chọn mã quy tắc khi từ chối hoặc đình chỉ và ghi chú từ 10 ký tự; với chiến dịch đang gây quỹ, quản trị viên có thêm các thao tác tạm dừng, kết thúc sớm và đình chỉ, còn chiến dịch đã duyệt chưa phát hành có thao tác thu hồi duyệt. Khóa một tài khoản từ mục người dùng sẽ tạm dừng ngay các chiến dịch đang gây quỹ của người đó, và nếu người đó đại diện tổ chức thì tổ chức cũng bị tạm ngưng. Cảnh báo rủi ro được xếp theo điểm, kèm lý do và nguồn chấm là kết hợp luật với mô hình hoặc chỉ luật (Hình~\ref{fig:ui_admin_rui_ro}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền, đổi vai trò, sao lưu và khôi phục đều yêu cầu OTP và được ghi nhật ký kiểm toán; nhật ký chỉ được ghi thêm, không thể sửa hay xóa (Hình~\ref{fig:ui_admin_nhat_ky}).
+Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia ba nhóm trên thanh điều hướng, kèm số việc đang chờ ở từng mục: tổng quan; nhóm kiểm duyệt (duyệt chiến dịch, xác minh tổ chức, cảnh báo rủi ro, báo cáo và bình luận); nhóm tài chính (giao dịch, hoàn tiền và giải ngân, đối soát); nhóm hệ thống (người dùng, cài đặt gồm lĩnh vực, email, liên hệ hỗ trợ, sao lưu; nhật ký thao tác). Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động theo từng bước, điểm rủi ro, nhãn ``Quá 48 giờ'' khi quá hạn cam kết phản hồi, và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}). Hộp quyết định buộc chọn mã quy tắc khi từ chối hoặc đình chỉ và ghi chú từ 10 ký tự; với chiến dịch đang gây quỹ, quản trị viên có thêm các thao tác tạm dừng, kết thúc sớm và đình chỉ, còn chiến dịch đã duyệt chưa phát hành có thao tác thu hồi duyệt. Khóa một tài khoản từ mục người dùng sẽ tạm dừng ngay các chiến dịch đang gây quỹ của người đó, và nếu người đó đại diện tổ chức thì tổ chức cũng bị tạm ngưng. Cảnh báo rủi ro được xếp theo điểm, kèm lý do và nguồn chấm là kết hợp luật với mô hình hoặc chỉ luật (Hình~\ref{fig:ui_admin_rui_ro}). Từ một cảnh báo về cam kết, quản trị viên mở được danh sách tài khoản nghi vấn; dưới mỗi nhãn là minh chứng cụ thể, chẳng hạn dải mạng, số người và số địa chỉ khác nhau trong dải cùng tên những người liên quan (Hình~\ref{fig:ui_admin_minh_chung}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền, đổi vai trò, sao lưu và khôi phục đều yêu cầu OTP và được ghi nhật ký kiểm toán; nhật ký chỉ được ghi thêm, không thể sửa hay xóa (Hình~\ref{fig:ui_admin_nhat_ky}).
 
 \hinhchup{ui-admin-tong-quan.png}{Giao diện tổng quan quản trị}{fig:ui_admin_tong_quan}
 \hinhchup{ui-admin-xet-duyet.png}{Giao diện xét duyệt chiến dịch kèm kết quả sàng lọc tự động}{fig:ui_admin_duyet}
 \hinhchup{ui-admin-canh-bao.png}{Giao diện cảnh báo rủi ro}{fig:ui_admin_rui_ro}
+\hinhchup[0.66\textwidth]{ui-admin-minh-chung.png}{Danh sách tài khoản nghi vấn kèm minh chứng}{fig:ui_admin_minh_chung}
 \hinhchup{ui-admin-giai-ngan.png}{Giao diện giải ngân cho chủ dự án}{fig:ui_admin_giai_ngan}
 \hinhchup{ui-admin-nhat-ky.png}{Giao diện nhật ký thao tác}{fig:ui_admin_nhat_ky}
 
@@ -381,13 +384,101 @@ Kết quả cho thấy cá nhân hóa theo lĩnh vực chỉ ngang với mốc `
 
 \subsection{Kiểm thử phân quyền và bảo mật}
 
-Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn nhóm người dùng (khách, người dùng thường, chủ dự án đã xác minh người tạo, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Qua đợt kiểm thử, API thay đổi trạng thái chiến dịch được bổ sung kiểm tra vai trò quản trị viên để người dùng thường nhận 403 thay vì lỗi kiểm tra dữ liệu. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD nhúng vào trang được thoát ký tự \texttt{<} để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối với mã 401; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm sau 5 lần đăng nhập sai.
+\subsubsection{Phân quyền và xác thực}
+
+Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn nhóm người dùng (khách, người dùng thường, chủ dự án đã xác minh người tạo, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Qua đợt kiểm thử, API thay đổi trạng thái chiến dịch được bổ sung kiểm tra vai trò quản trị viên để người dùng thường nhận 403 thay vì lỗi kiểm tra dữ liệu. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD nhúng vào trang được thoát ký tự \texttt{<} để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối với mã 401; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm sau 5 lần đăng nhập sai. Với cơ chế một phiên cho mỗi tài khoản, nhóm đăng nhập liên tiếp bốn lần vào cùng một tài khoản: sau mỗi lần, thiết bị mới hoạt động bình thường, còn cả access token và refresh token của thiết bị trước đều bị từ chối với mã 401.
+
+\subsubsection{Phân vùng mạng và lớp biên}
+
+Trên AWS, nhóm chạy một task tạm trong từng Security Group rồi thử mở kết nối TCP tới các dịch vụ khác. Kết quả ở Bảng~\ref{tab:kt_phan_vung} khớp với ma trận thiết kế.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả thử kết nối giữa các dịch vụ trên AWS}
+    \label{tab:kt_phan_vung}
+    \begin{tabularx}{\textwidth}{|P{2.4cm}|Y|Y|Y|Y|Y|Y|}
+        \hline
+        \textbf{Nguồn} & \textbf{Backend} & \textbf{AI} & \textbf{Redis} & \textbf{MySQL} & \textbf{Internet cổng 443} & \textbf{Internet cổng 80} \\
+        \hline
+        Frontend & Mở & Chặn & Chặn & Chặn & Mở & Chặn \\
+        \hline
+        Backend & -- & Mở & Mở & Mở & Mở & Mở \\
+        \hline
+        Dịch vụ AI & Chặn & -- & Chặn & Chặn & Mở & Chặn \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Trên Docker Compose, tập lệnh kiểm tra cũng xác nhận frontend không kết nối được tới MySQL, Redis và dịch vụ AI, còn dịch vụ AI không ra được Internet. Phép thử giả mạo địa chỉ cho thấy rõ tác dụng của việc chỉ tin proxy đã biết. Trước đó, khi gọi thẳng vào backend và đổi \texttt{X-Forwarded-For} ở mỗi yêu cầu, cả 14 lần thử đều vượt được giới hạn 10 lần mỗi phút; sau khi sửa, yêu cầu bị chặn từ lần thứ 11. Với bản AWS, không thể kết nối thẳng vào bộ cân bằng tải mà bỏ qua Cloudflare.
+
+Lớp biên trên AWS được đo bằng cách tạm mở bộ cân bằng tải cho máy kiểm thử trước khi trỏ tên miền, nên Bảng~\ref{tab:kt_mang} chưa tính phần Cloudflare.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả kiểm thử lớp biên trên AWS}
+    \label{tab:kt_mang}
+    \begin{tabularx}{\textwidth}{|Y|L{6.6cm}|}
+        \hline
+        \textbf{Phép thử} & \textbf{Kết quả} \\
+        \hline
+        Kết nối bằng TLS 1.3 và 1.2 & Chấp nhận \\
+        \hline
+        Kết nối bằng TLS 1.1 và 1.0 & Từ chối \\
+        \hline
+        7 yêu cầu tấn công mẫu: SQL injection, XSS, đọc tệp, Log4Shell, dò quét & Chặn cả 7 \\
+        \hline
+        139 đoạn văn bản hợp lệ, mỗi đoạn gửi tới 2 API & Không yêu cầu nào trong 278 yêu cầu bị chặn nhầm \\
+        \hline
+        Một địa chỉ gửi dồn 11.950 yêu cầu trong 90 giây & Chặn 8.042 yêu cầu, không có lỗi 5xx \\
+        \hline
+        Địa chỉ khác truy cập ngay sau đó & Bình thường \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Trong phép thử dồn yêu cầu, tường lửa bắt đầu chặn sau 28 giây vì phải đếm đủ trên cửa sổ 60 giây; phần lưu lượng lọt qua trong khoảng này vẫn được backend xử lý mà không phát sinh lỗi máy chủ. Cảnh báo tường lửa chặn nhiều trên CloudWatch cũng đã bật đúng. Bảy mẫu tấn công chỉ là các trường hợp điển hình, vì vậy kết quả này không đại diện cho tỷ lệ chặn trong thực tế.
+
+\subsubsection{Kiểm thử các luật phân tích địa chỉ mạng}
+
+Các luật ở Bảng~\ref{tab:luat_mang} được kiểm tra bằng những chiến dịch dựng sẵn, mỗi chiến dịch mô phỏng một tình huống. Bảng~\ref{tab:kt_luat_mang} gồm cả tình huống gian lận và tình huống hợp lệ dễ bị báo nhầm.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả các kịch bản kiểm tra luật địa chỉ mạng}
+    \label{tab:kt_luat_mang}
+    \begin{tabularx}{\textwidth}{|Y|P{3.6cm}|}
+        \hline
+        \textbf{Kịch bản} & \textbf{Kết quả} \\
+        \hline
+        6 người dùng 6 địa chỉ trong cùng một dải IPv4 & Trung bình, 0,60 \\
+        \hline
+        5 người dùng các địa chỉ IPv6 khác nhau trong cùng /48 & Trung bình, 0,60 \\
+        \hline
+        6 người chỉ truy cập từ trung tâm dữ liệu & Trung bình, 0,60 \\
+        \hline
+        Chủ dự án đổi quốc gia hai lần trong một giờ & Trung bình, 0,67 \\
+        \hline
+        8 tài khoản nhân bản, 3 tài khoản chung IP với chủ dự án & Cao, 1,00 \\
+        \hline
+        Chủ dự án và 4 người dùng chung wifi ký túc xá & Không cảnh báo \\
+        \hline
+        Người ủng hộ thỉnh thoảng bật VPN & Không cảnh báo \\
+        \hline
+        Chủ dự án ra nước ngoài, hai lần truy cập cách nhau 10 giờ & Không cảnh báo \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Đáng chú ý là trường hợp ký túc xá: trước khi có quy tắc nhận ra mạng dùng chung, tình huống này bị chấm mức cao với điểm 1,00. Các kịch bản chỉ chứng minh luật hoạt động đúng thiết kế; tỷ lệ phát hiện và báo nhầm trên dữ liệu thật chưa đo được vì chưa có dữ liệu gán nhãn.
 
 \subsection{Triển khai}
 
 \subsubsection{Triển khai bằng Docker Compose}
 
-Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up}; migration và dữ liệu mẫu chạy bằng các lệnh riêng trong container backend. Bản chạy bằng Docker đã được thử với cổng SePay ở cả môi trường sandbox và production (tiền thật): IPN từ SePay được chuyển vào máy cá nhân qua đường hầm, hệ thống ghi nhận đúng khoản thanh toán, đối soát được đơn bị lỡ IPN và từ chối IPN thiếu khóa bí mật.
+Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up}; migration và dữ liệu mẫu chạy bằng các lệnh riêng trong container backend. Môi trường này phục vụ phát triển và kiểm thử nên không có HTTPS, tường lửa và giám sát; các lớp đó thuộc bản AWS. Bản chạy bằng Docker đã được thử với cổng SePay ở cả môi trường sandbox và production (tiền thật): IPN từ SePay được chuyển vào máy cá nhân qua đường hầm, hệ thống ghi nhận đúng khoản thanh toán, đối soát được đơn bị lỡ IPN và từ chối IPN thiếu khóa bí mật.
 
 \subsubsection{Triển khai trên AWS}
 
@@ -402,9 +493,9 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
         \hline
         \textbf{Tài nguyên} & \textbf{Cấu hình} \\
         \hline
-        VPC & 2 public subnet trên 2 vùng sẵn sàng; bỏ NAT Gateway để giảm chi phí; Security Group chặn truy cập vào \\
+        VPC & 2 public subnet trên 2 vùng sẵn sàng; bỏ NAT Gateway để giảm chi phí; mỗi dịch vụ một Security Group \\
         \hline
-        Application Load Balancer & HTTPS (ACM); \texttt{/api/v1/*} tới backend, còn lại frontend \\
+        Application Load Balancer & HTTPS (ACM), chỉ nhận từ Cloudflare; \texttt{/api/v1/*} tới backend, còn lại frontend \\
         \hline
         ECS Fargate & Frontend, backend: 2--4 task; AI, Redis: mỗi loại 1 task \\
         \hline
@@ -414,15 +505,19 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
         \hline
         RDS & MySQL 8.4, \texttt{db.t4g.micro}, SSL, không mở công khai \\
         \hline
-        S3, ECR, CloudWatch & Ảnh mã hóa, chặn công khai; 3 kho image; log tập trung \\
+        AWS WAF & 3 nhóm luật của AWS, giới hạn yêu cầu theo IP; gắn vào ALB \\
+        \hline
+        CloudWatch & Log tập trung, bảng điều khiển, 7 cảnh báo \\
+        \hline
+        S3, ECR & Ảnh mã hóa, chặn công khai; 3 kho image \\
         \hline
     \end{tabularx}
 \end{table}
 
+Hệ thống đã được triển khai thử thành công: hai task frontend và hai task backend khỏe trên hai vùng sẵn sàng, tên miền chạy qua HTTPS, các luồng đăng nhập, dự đoán AI, gợi ý, chấm điểm gian lận, tổ chức và thanh toán SePay hoạt động. Khi không dùng, có thể hủy hạ tầng để tiết kiệm chi phí rồi dựng lại.
+
 \hinhngang{KT03_TrienKhai.png}{Mô hình triển khai bằng Docker Compose và trên AWS}{fig:kt03}
 \clearpage
-
-Hệ thống đã được triển khai thử thành công: hai task frontend và hai task backend khỏe trên hai vùng sẵn sàng, tên miền chạy qua HTTPS, các luồng đăng nhập, dự đoán AI, gợi ý, chấm điểm gian lận, tổ chức và thanh toán SePay hoạt động. Hạ tầng được hủy sau kiểm thử để tiết kiệm chi phí và dựng lại được bằng Terraform.
 
 \subsection{Đánh giá mức độ đáp ứng mục tiêu}
 
@@ -430,7 +525,7 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
 
 \begingroup
 \small
-\begin{longtable}{|P{0.8cm}|L{4.2cm}|L{6.1cm}|P{2.6cm}|}
+\begin{longtable}{|P{0.8cm}|L{3.6cm}|L{7.0cm}|P{2.3cm}|}
     \caption{Mức độ đáp ứng các mục tiêu của đề tài}
     \label{tab:dap_ung_muc_tieu} \\
     \hline
@@ -443,7 +538,7 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \endhead
     \hline
     \endfoot
-    1 & Cổng khám phá, tìm kiếm, theo dõi, ủng hộ & Trang chủ, khám phá, tìm kiếm có lọc ở máy chủ, chi tiết dự án, theo dõi, chia sẻ, bình luận, lời động viên & Hoàn thành \\
+    1 & Cổng khám phá, tìm kiếm, theo dõi, ủng hộ & Trang chủ, tìm kiếm có lọc ở máy chủ, chi tiết dự án, theo dõi, chia sẻ, bình luận, lời động viên & Hoàn thành \\
     \hline
     2 & Không gian chủ dự án và tổ chức & Xác minh người tạo, trình tạo 8 bước, phát hành, hồ sơ người tạo, số liệu, mức quà, bài cập nhật, tiến độ kèm chứng từ; xác minh tổ chức, cộng tác viên, đổi tài khoản nhận tiền có duyệt & Hoàn thành \\
     \hline
@@ -453,9 +548,9 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \hline
     5 & Ba mô-đun AI có giải thích, dự phòng & Dự đoán ROC-AUC 0,856; gian lận 0,718; gợi ý Hit@2 0,722; đều có giải thích, phiên bản, dự phòng & Hoàn thành \\
     \hline
-    6 & Đóng gói và triển khai đám mây & Docker Compose 7 dịch vụ; AWS bằng Terraform, cân bằng tải và tự co giãn 2--4 task & Hoàn thành \\
+    6 & Đóng gói và triển khai đám mây & Docker Compose 7 dịch vụ; AWS bằng Terraform, cân bằng tải, tự co giãn, tường lửa, giám sát & Hoàn thành \\
     \hline
 \end{longtable}
 \endgroup
 
-Nhìn chung, các chức năng đề ra đều chạy được trên Docker lẫn AWS. Hạn chế chính là mô-đun gợi ý mới ngang mốc ``phổ biến nhất'' vì dữ liệu huấn luyện chưa có hành vi người dùng thật, là cơ sở cho hướng phát triển ở Chương~5.
+Các chức năng nghiệp vụ đều chạy được trên Docker lẫn AWS. Hạn chế chính là mô-đun gợi ý mới ngang mốc ``phổ biến nhất'' do thiếu dữ liệu hành vi thật.
