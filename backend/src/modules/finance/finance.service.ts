@@ -15,7 +15,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Between, DataSource, FindOptionsWhere, In, Like, Repository } from "typeorm";
 
 import { AuditService, truncateForAudit } from "../../common/audit/audit.service";
-import { rangeFilter, vnDateRange, vnDayEnd, vnDayStart } from "../../common/query/range";
+import { rangeFilter, vnDateRange, vnDay, vnDayEnd, vnDayStart } from "../../common/query/range";
 import type { PaymentGateway } from "../../integrations/payment/payment.gateway";
 import { CampaignDisbursement } from "../campaigns/entities/campaign-disbursement.entity";
 import { Campaign } from "../campaigns/entities/campaign.entity";
@@ -81,11 +81,6 @@ function money(value: number): string {
 /** Mã giả danh ổn định cho người ủng hộ trong file xuất (không lộ tên/email). */
 export function pseudonym(userId: string): string {
   return `NUH-${createHash("sha256").update(userId).digest("hex").slice(0, 10).toUpperCase()}`;
-}
-
-/** Ngày theo giờ Việt Nam (UTC+7), `yyyy-mm-dd`. */
-export function vnDay(date: Date): string {
-  return new Date(date.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
 }
 
 /**

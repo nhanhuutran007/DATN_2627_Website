@@ -265,13 +265,14 @@ describe("ProgressService", () => {
 
     it("should notify backers and reset the overdue reminder when rescheduling", async () => {
       repos.mockMilestone.overdueNotifiedAt = new Date();
+      const targetDate = new Date(Date.now() + 30 * 86_400_000).toISOString();
       const milestone = await service.updateMilestone(
         MILESTONE_ID,
-        { targetDate: "2026-12-01T00:00:00.000Z", changeReason: "Nhà cung cấp giao hàng chậm hai tuần" },
+        { targetDate, changeReason: "Nhà cung cấp giao hàng chậm hai tuần" },
         makeUser(),
       );
       equal(milestone.overdueNotifiedAt, null);
-      equal(repos.savedRevisions[0].newValues.targetDate, "2026-12-01T00:00:00.000Z");
+      equal(repos.savedRevisions[0].newValues.targetDate, targetDate);
       equal(notifier.followerNotices.length, 1);
       equal(notifier.followerNotices[0].base.type, "milestone_rescheduled");
       ok(notifier.followerNotices[0].base.message.includes("Nhà cung cấp giao hàng chậm hai tuần"));
@@ -689,6 +690,38 @@ describe("ProgressService", () => {
         ),
         BadRequestException,
       );
+    });
+
+    /** 23:59:59 giờ Việt Nam của ngày cách hôm nay `days` ngày (đúng giá trị giao diện gửi lên). */
+    const endOfVnDay = (days: number) =>
+      `${new Date(Date.now() + 7 * 3_600_000 + days * DAY).toISOString().slice(0, 10)}T23:59:59+07:00`;
+
+    it("should reject a milestone due today but accept one due tomorrow", async () => {
+      repos.milestoneRepo.find = async () => [];
+      await rejects(
+        service.createMilestone(CAMPAIGN_ID, { title: "Hôm nay", targetDate: endOfVnDay(0) }, makeUser()),
+        BadRequestException,
+      );
+      const milestone = await service.createMilestone(CAMPAIGN_ID, { title: "Ngày mai", targetDate: endOfVnDay(1) }, makeUser());
+      equal(milestone.title, "Ngày mai");
+    });
+
+    it("should reject two milestones due on the same day, even at different times", async () => {
+      repos.mockMilestone.targetDate = new Date(endOfVnDay(10).replace("23:59:59", "08:00:00"));
+      const create = (days: number) =>
+        service.createMilestone(CAMPAIGN_ID, { title: "Mốc 2", sortOrder: 2, targetDate: endOfVnDay(days) }, makeUser());
+      await rejects(create(10), BadRequestException);
+      equal((await create(11)).title, "Mốc 2");
+    });
+
+    it("should reject rescheduling a milestone to today or the past", async () => {
+      repos.mockMilestone.targetDate = new Date(endOfVnDay(10));
+      for (const days of [0, -5]) {
+        await rejects(
+          service.updateMilestone(MILESTONE_ID, { targetDate: endOfVnDay(days), changeReason: "Đổi hạn do thời tiết xấu" }, makeUser()),
+          BadRequestException,
+        );
+      }
     });
 
     it("should reject moving an earlier milestone after a later one", async () => {

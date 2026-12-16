@@ -64,7 +64,7 @@ export function PublishCampaignPanel({ campaign, onPublished, onCancel }: Props)
         {daysLeft >= 7 ? (
           <> {t("Dự án gây quỹ đến hết ngày")} <b>{formatDay(campaign.endDate)}</b> {t("như bạn đã chọn lúc tạo.")}</>
         ) : (
-          <> {t("Ngày kết thúc bạn chọn đã gần, nên khi phát hành sẽ được dời để giữ đủ số ngày gây quỹ đã dự định.")}</>
+          <> {t("Ngày kết thúc bạn chọn đã gần, nên khi phát hành sẽ được dời để giữ đủ số ngày gây quỹ đã dự định; hạn các mốc dời theo.")}</>
         )}
       </p>
       <div className="prelaunch-toggle">

@@ -936,7 +936,8 @@ paths:
         thay); dự án gây quỹ cho tổ chức thì chỉ người đại diện tổ chức phát hành,
         và bị chặn (409) khi tổ chức đang bị tạm ngưng. `startDate` = thời điểm
         phát hành; ngày kết thúc phải còn 7–60 ngày, có thể gửi `endDate` mới khi
-        ngày cũ không còn hợp lệ. Trước khi phát hành chiến dịch không công khai.
+        ngày cũ không còn hợp lệ. Ngày kết thúc bị lùi thì hạn các mốc lùi theo
+        đúng số ngày đó. Trước khi phát hành chiến dịch không công khai.
         Ghi audit `campaign.publish`.
       security:
         - bearerAuth: []
@@ -5169,6 +5170,7 @@ components:
         targetDate:
           type: string
           format: date-time
+          description: Phải sau ngày hôm nay và sau hạn của mốc trước; hồ sơ chưa duyệt còn phải sau ngày kết thúc gây quỹ (theo ngày, giờ Việt Nam)
         budget:
           type: number
           minimum: 0
@@ -5195,6 +5197,7 @@ components:
         targetDate:
           type: string
           format: date-time
+          description: Phải sau ngày hôm nay và sau hạn của mốc trước; hồ sơ chưa duyệt còn phải sau ngày kết thúc gây quỹ (theo ngày, giờ Việt Nam)
         budget:
           type: number
           minimum: 0

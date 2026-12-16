@@ -177,11 +177,18 @@ function deadlineAfter(days: number) {
   return value > maxDeadline() ? maxDeadline() : value;
 }
 
-/** Hạn sớm nhất cho mốc thứ `index`: không ở quá khứ và không sớm hơn hạn của mốc trước. */
-function minMilestoneDate(milestones: DraftMilestone[], index: number) {
-  const previous = milestones.slice(0, index).map((m) => m.deadline).filter(Boolean).pop();
-  const today = toDateInput(new Date());
-  return previous && previous > today ? previous : today;
+/** Ngày liền sau `value` (yyyy-mm-dd). */
+function nextDay(value: string) {
+  const d = new Date(`${value}T00:00:00`);
+  d.setDate(d.getDate() + 1);
+  return toDateInput(d);
+}
+
+/** Hạn sớm nhất cho mốc thứ `index`: sau hôm nay, sau ngày kết thúc gây quỹ và sau hạn của mốc trước. */
+function minMilestoneDate(milestones: DraftMilestone[], index: number, fundingEnd: string) {
+  const previous = milestones.slice(0, index).map((m) => m.deadline).filter(Boolean).pop() ?? "";
+  // Chuỗi yyyy-mm-dd so sánh được theo thứ tự chữ.
+  return nextDay([toDateInput(new Date()), fundingEnd, previous].sort().pop() as string);
 }
 
 /** Gợi ý tên cho các mốc mặc định (chỉ là chữ mờ, không tính là đã nhập). */
@@ -192,16 +199,19 @@ const milestoneHasContent = (m: DraftMilestone) => Boolean(m.title.trim() || m.d
 /** Mốc đã đặt tên: chỉ những mốc này được lưu và tính vào "Số mốc". */
 const namedMilestones = (milestones: DraftMilestone[]) => milestones.filter((m) => m.title.trim());
 
-function validateMilestones(milestones: DraftMilestone[], t: Translator): string {
+function validateMilestones(milestones: DraftMilestone[], fundingEnd: string, t: Translator): string {
   const today = toDateInput(new Date());
   let previous: { label: string; deadline: string } | null = null;
   for (const [index, m] of milestones.entries()) {
     const label = t("Mốc {n}", { n: index + 1 });
     if (!m.title.trim() && milestoneHasContent(m)) return t("{label}: vui lòng nhập tên mốc (hoặc xóa mốc này).", { label });
     if (!m.deadline) continue;
-    if (m.deadline < today) return t("Hạn hoàn thành của {label} không được ở quá khứ.", { label });
-    if (previous && m.deadline < previous.deadline) {
-      return t("Hạn của {label} phải từ ngày hạn của {previous} trở về sau.", { label, previous: previous.label });
+    if (m.deadline <= today) return t("Hạn hoàn thành của {label} phải sau ngày hôm nay.", { label });
+    if (fundingEnd && m.deadline <= fundingEnd) {
+      return t("Hạn của {label} phải sau ngày kết thúc gây quỹ ({date}), vì tới lúc đó dự án mới nhận được tiền.", { label, date: formatDay(fundingEnd) });
+    }
+    if (previous && m.deadline <= previous.deadline) {
+      return t("Hạn của {label} phải sau ngày hạn của {previous}.", { label, previous: previous.label });
     }
     previous = { label, deadline: m.deadline };
   }
@@ -546,7 +556,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
     if (index === STEP_PLAN) {
       const { budget } = budgetFieldErrors();
       if (budget && !forDraft) return budget;
-      return validateMilestones(milestones, t);
+      return validateMilestones(milestones, draft.deadline, t);
     }
     if (index === STEP_REWARDS) return validateTiers(tiers, { deadline: draft.deadline, requireDelivery: true }, t);
     if (index === STEP_PAYOUT) {
@@ -966,7 +976,12 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                   </div>
                   <div className="create-q">
                     <span className="create-q-label">{t("Các mốc thực hiện")}</span>
-                    <p>{t("Mỗi mốc là một đầu ra kiểm chứng được, kèm hạn và ngân sách.")}</p>
+                    <p>
+                      {t("Mỗi mốc là một đầu ra kiểm chứng được, kèm hạn và ngân sách.")}{" "}
+                      {draft.deadline
+                        ? t("Hạn phải sau ngày kết thúc gây quỹ ({date}), mốc sau muộn hơn mốc trước.", { date: formatDay(draft.deadline) })
+                        : t("Hạn phải sau ngày kết thúc gây quỹ, mốc sau muộn hơn mốc trước.")}
+                    </p>
                   </div>
                   <div className="form">
                     {milestones.map((milestone, index) => (
@@ -983,7 +998,7 @@ export function CampaignWizard({ initialCategory, initialOrganization, editId }:
                           </label>
                           <label className="field field-span-2">
                             <span>{t("Hạn hoàn thành")}</span>
-                            <input type="date" min={minMilestoneDate(milestones, index)} value={milestone.deadline} onChange={(e) => updateMilestone(index, "deadline", e.target.value)} />
+                            <input type="date" min={minMilestoneDate(milestones, index, draft.deadline)} value={milestone.deadline} onChange={(e) => updateMilestone(index, "deadline", e.target.value)} />
                           </label>
                           <label className="field field-span-2">
                             <span>{t("Ngân sách (VNĐ)")}</span>

@@ -14,6 +14,11 @@ export function rangeFilter(min: number | undefined, max: number | undefined, la
   return undefined;
 }
 
+/** Ngày theo giờ Việt Nam (UTC+7), `yyyy-mm-dd`. */
+export function vnDay(date: Date): string {
+  return new Date(date.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+}
+
 /** Đầu ngày / cuối ngày theo giờ Việt Nam (UTC+7) của chuỗi "yyyy-mm-dd" admin chọn trên lịch. */
 export function vnDayStart(day: string): Date {
   return new Date(`${day.slice(0, 10)}T00:00:00.000+07:00`);

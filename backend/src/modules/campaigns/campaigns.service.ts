@@ -22,6 +22,7 @@ import { NotificationType } from "../notifications/entities/notification.entity"
 import { NotificationsService } from "../notifications/notifications.service";
 import { Organization, OrganizationStatus, isOrganizationHalted } from "../organizations/entities/organization.entity";
 import { OrganizationAccessService } from "../organizations/organization-access.service";
+import { Milestone } from "../progress/entities/milestone.entity";
 import { AutomationSettingsService } from "../support/automation-settings.service";
 import { User, UserRole, UserStatus } from "../users/entities/user.entity";
 import { assertVerifiedCreator } from "../users/creator-verification";
@@ -34,6 +35,7 @@ import {
   publishDurationProblem,
   publishEndDate,
 } from "./campaign-duration";
+import { milestoneScheduleProblem, shiftMilestones } from "./campaign-milestones";
 import { campaignStatusNotifications } from "./campaign-notifications";
 import { isPrelaunch } from "./campaign-prelaunch";
 import { CampaignScreeningService, type ScreeningView } from "./campaign-screening.service";
@@ -214,6 +216,9 @@ export class CampaignsService {
     @Optional()
     @Inject(OrganizationAccessService)
     private readonly access: OrganizationAccessService | null = null,
+    @Optional()
+    @InjectRepository(Milestone)
+    private readonly milestoneRepo: Repository<Milestone> | null = null,
   ) {}
 
   async findAll(
@@ -551,6 +556,10 @@ export class CampaignsService {
     // Ngày kết thúc phải cách hôm nay 7–60 ngày (chủ dự án tự dự trù thời gian chờ duyệt).
     this.assertDraftDuration(campaign.endDate);
 
+    // Ngày kết thúc có thể đã đổi sau khi lập mốc nên kiểm tra lại cả kế hoạch tại đây.
+    const scheduleProblem = milestoneScheduleProblem(campaign.milestones ?? [], new Date(campaign.endDate));
+    if (scheduleProblem) throw new BadRequestException(scheduleProblem);
+
     // Như Kickstarter: phải khai báo nơi nhận tiền trước khi gửi duyệt, để khi thành công admin giải ngân được ngay.
     if (this.payoutRepo && (await this.payoutRepo.count({ where: { campaignId: campaign.id } })) === 0) {
       throw new BadRequestException("Vui lòng khai báo tài khoản ngân hàng nhận tiền trước khi gửi duyệt.");
@@ -667,7 +676,8 @@ export class CampaignsService {
   /**
    * Chủ dự án phát hành chiến dịch đã được duyệt (approved → active). Thời gian gây quỹ tính từ lúc
    * này: `startDate` = bây giờ, ngày kết thúc phải còn 7–60 ngày. Ngày kết thúc lấy từ lúc tạo; nếu
-   * duyệt lâu làm ngày đó còn dưới 7 ngày thì tự dời, giữ số ngày gây quỹ đã dự định (`publishEndDate`).
+   * duyệt lâu làm ngày đó còn dưới 7 ngày thì tự dời, giữ số ngày gây quỹ đã dự định (`publishEndDate`),
+   * hạn các mốc dời theo đúng số ngày đó (`shiftMilestones`).
    * Chỉ chủ dự án — admin duyệt nhưng không phát hành thay.
    */
   async publish(id: string, currentUser: User, endDate?: string): Promise<Campaign> {
@@ -697,6 +707,11 @@ export class CampaignsService {
     if (!result.affected) {
       throw new ConflictException("Chiến dịch vừa được phát hành hoặc đổi trạng thái");
     }
+    const { days: milestoneShiftDays, moved } = shiftMilestones(campaign.milestones ?? [], new Date(previous.endDate), nextEnd);
+    if (moved.length > 0 && this.milestoneRepo) {
+      for (const milestone of moved) milestone.overdueNotifiedAt = null;
+      await this.milestoneRepo.save(moved);
+    }
     const saved = Object.assign(campaign, { status: CampaignStatus.ACTIVE, startDate: now, endDate: nextEnd });
     await this.auditService.record({
       userId: currentUser.id,
@@ -704,8 +719,25 @@ export class CampaignsService {
       entity: "campaign",
       entityId: saved.id,
       oldValues: previous,
-      newValues: { status: saved.status, startDate: now, endDate: nextEnd },
+      newValues: {
+        status: saved.status,
+        startDate: now,
+        endDate: nextEnd,
+        ...(milestoneShiftDays > 0 ? { milestoneShiftDays } : {}),
+      },
     });
+    if (milestoneShiftDays > 0) {
+      await this.notificationsService
+        .notify({
+          userId: saved.ownerId,
+          type: NotificationType.SYSTEM,
+          title: "Hạn các mốc đã được dời",
+          message: `Khi phát hành "${saved.title}", hạn các mốc được lùi ${milestoneShiftDays} ngày để luôn sau ngày kết thúc gây quỹ. Bạn có thể xem lại trong kế hoạch dự án.`,
+          link: `/du-an/${saved.id}#ke-hoach`,
+          relatedId: saved.id,
+        })
+        .catch(() => undefined);
+    }
     // Người đại diện phát hành dự án do cộng tác viên tạo: báo cho người tạo.
     if (saved.ownerId !== currentUser.id) {
       const notices = campaignStatusNotifications(saved, CampaignStatus.APPROVED, CampaignStatus.ACTIVE);

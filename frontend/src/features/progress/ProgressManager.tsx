@@ -224,6 +224,13 @@ function toDateInput(value: string | null | undefined): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** Hạn mới sớm nhất của mốc: ngày mai. */
+function tomorrowInput(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return toDateInput(date.toISOString());
+}
+
 type RescheduleFormProps = {
   milestone: ApiMilestone;
   onDone: () => void;
@@ -241,20 +248,22 @@ function RescheduleForm({ milestone, onDone, onCancel }: RescheduleFormProps) {
   const [error, setError] = useState("");
 
   const budget = Number(budgetText.replace(/\D/g, "")) || 0;
-  const today = toDateInput(new Date().toISOString());
+  const tomorrow = tomorrowInput();
+  const originalDate = toDateInput(milestone.targetDate);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     if (!date) return setError(t("Chọn hạn mới."));
-    if (date < today) return setError(t("Hạn mới không được ở trong quá khứ."));
+    // Giữ nguyên hạn cũ để chỉ đổi ngân sách thì được, đặt hạn mới phải từ ngày mai.
+    if (date !== originalDate && date < tomorrow) return setError(t("Hạn mới phải sau ngày hôm nay."));
     if (reason.trim().length < CHANGE_REASON_MIN) return setError(t("Lý do cần ít nhất {CHANGE_REASON_MIN} ký tự.", { CHANGE_REASON_MIN }));
     setBusy(true);
     setError("");
     try {
       await updateMilestone(milestone.id, {
         // Cuối ngày theo giờ Việt Nam: mốc chỉ tính quá hạn khi đã hết ngày hạn.
-        targetDate: `${date}T23:59:59+07:00`,
+        ...(date !== originalDate ? { targetDate: `${date}T23:59:59+07:00` } : {}),
         ...(budget > 0 ? { budget } : {}),
         changeReason: reason.trim(),
       });
@@ -271,7 +280,7 @@ function RescheduleForm({ milestone, onDone, onCancel }: RescheduleFormProps) {
       <div className="progress-form-row">
         <label className="field">
           <span>{t("Hạn mới")}</span>
-          <input type="date" min={today} value={date} onChange={(event) => setDate(event.target.value)} />
+          <input type="date" min={tomorrow} value={date} onChange={(event) => setDate(event.target.value)} />
         </label>
         <label className="field">
           <span>{t("Ngân sách (₫)")}</span>

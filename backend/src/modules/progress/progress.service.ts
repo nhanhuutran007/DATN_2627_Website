@@ -11,6 +11,8 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 
 import { AuditService, truncateForAudit } from "../../common/audit/audit.service";
+import { vnDay } from "../../common/query/range";
+import { milestoneBeforeFundingEnd } from "../campaigns/campaign-milestones";
 import { closedWithoutReachingGoal } from "../campaigns/campaign-outcome";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import { Donation, DonationStatus } from "../donations/entities/donation.entity";
@@ -166,9 +168,7 @@ export class ProgressService {
 
     const sortOrder = dto.sortOrder ?? (await this.nextSortOrder(campaignId));
     if (dto.targetDate) {
-      if (new Date(dto.targetDate).getTime() < Date.now()) {
-        throw new BadRequestException("Hạn hoàn thành của mốc không được ở quá khứ.");
-      }
+      this.assertDeadlineAllowed(campaign, new Date(dto.targetDate));
       await this.assertChronological(campaignId, { sortOrder, targetDate: new Date(dto.targetDate) });
     }
     const milestone = this.milestoneRepo.create({
@@ -239,6 +239,9 @@ export class ProgressService {
       const targetDate = "targetDate" in newValues
         ? (newValues.targetDate ? new Date(newValues.targetDate) : undefined)
         : milestone.targetDate;
+      // Giữ nguyên ngày hạn cũ (kể cả đã tới hạn) thì không coi là đặt hạn mới.
+      const dayChanged = targetDate && (!milestone.targetDate || vnDay(targetDate) !== vnDay(new Date(milestone.targetDate)));
+      if (dayChanged) this.assertDeadlineAllowed(campaign, targetDate);
       await this.assertChronological(milestone.campaignId, {
         id: milestone.id,
         sortOrder: sortChanged ? sortOrder : milestone.sortOrder,
@@ -592,7 +595,20 @@ export class ProgressService {
   }
 
   /**
-   * Hạn các mốc phải theo đúng thứ tự: mốc sau không được có hạn sớm hơn mốc trước.
+   * Hạn mới của mốc sớm nhất là ngày mai (giờ Việt Nam); hồ sơ chưa duyệt thì còn phải sau ngày kết thúc gây
+   * quỹ. Dự án đã duyệt/phát hành không áp quy tắc sau để kế hoạch lập từ trước vẫn sửa được.
+   */
+  private assertDeadlineAllowed(campaign: Campaign, targetDate: Date): void {
+    if (vnDay(targetDate) <= vnDay(new Date())) {
+      throw new BadRequestException("Hạn hoàn thành của mốc phải sau ngày hôm nay.");
+    }
+    if (REPORTABLE_STATUSES.includes(campaign.status)) return;
+    const problem = milestoneBeforeFundingEnd(targetDate, new Date(campaign.endDate));
+    if (problem) throw new BadRequestException(problem);
+  }
+
+  /**
+   * Hạn các mốc phải tăng dần theo ngày (giờ Việt Nam): mốc sau muộn hơn mốc trước ít nhất một ngày.
    * Mốc chưa đặt hạn được bỏ qua.
    */
   private async assertChronological(
@@ -600,19 +616,19 @@ export class ProgressService {
     candidate: { id?: string; sortOrder: number; targetDate?: Date | null },
   ): Promise<void> {
     if (!candidate.targetDate) return;
-    const time = new Date(candidate.targetDate).getTime();
+    const day = vnDay(new Date(candidate.targetDate));
     const others = await this.milestoneRepo.find({ where: { campaignId } });
     for (const other of others) {
       if (other.id === candidate.id || !other.targetDate) continue;
-      const otherTime = new Date(other.targetDate).getTime();
-      if (other.sortOrder < candidate.sortOrder && otherTime > time) {
+      const otherDay = vnDay(new Date(other.targetDate));
+      if (other.sortOrder < candidate.sortOrder && otherDay >= day) {
         throw new BadRequestException(
-          `Hạn của mốc này phải từ ngày hạn của mốc "${other.title}" trở về sau.`,
+          `Hạn của mốc này phải sau ngày hạn của mốc "${other.title}".`,
         );
       }
-      if (other.sortOrder > candidate.sortOrder && otherTime < time) {
+      if (other.sortOrder > candidate.sortOrder && otherDay <= day) {
         throw new BadRequestException(
-          `Hạn của mốc này phải trước hoặc bằng hạn của mốc "${other.title}".`,
+          `Hạn của mốc này phải trước ngày hạn của mốc "${other.title}".`,
         );
       }
     }
