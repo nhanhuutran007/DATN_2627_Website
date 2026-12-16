@@ -470,7 +470,8 @@ Hạ tầng được mô tả dưới dạng mã (Infrastructure as Code) tại 
 - **Application Load Balancer** định tuyến theo đường dẫn và chia tải cho frontend/backend: mỗi service chạy 2 task trên 2 vùng sẵn sàng, tự co giãn tới 4 task theo CPU và số request (`autoscaling.tf`); job định kỳ của backend chỉ chạy ở 1 task mỗi lượt nhờ bảng khóa `scheduler_locks`.
 - **Amazon RDS** cho MySQL 8 (lớp `t4g.micro`).
 - **Amazon ECR** lưu Docker image.
-- _Tối ưu chi phí:_ task Fargate đặt trong public subnet để không cần NAT Gateway, inbound bị khóa bằng Security Group (chỉ ALB được gọi vào).
+- **AWS WAF** chặn tấn công và giới hạn tần suất ở load balancer; **CloudWatch** theo dõi, cảnh báo và giữ nhật ký.
+- _Tối ưu chi phí:_ task Fargate đặt trong public subnet để không cần NAT Gateway, inbound bị khóa bằng security group riêng của từng dịch vụ (frontend và backend nhận từ ALB; AI, Redis, MySQL chỉ nhận từ backend).
 
 ```bash
 cd infra/terraform
@@ -656,8 +657,14 @@ DATN_2627_Website/
   - Chiến dịch: thu hồi duyệt, tạm dừng có bù thời gian (cam kết vẫn rút/đổi được khi tạm dừng), đình chỉ kèm mã quy tắc hủy mọi cam kết và hoàn khoản đã thu, kể cả dự án đã thành công nhưng chưa giải ngân (khoản chờ thanh toán tự hủy, tiền chuyển muộn tự mở hồ sơ hoàn).
   - Tổ chức: tạm ngưng kéo theo tạm dừng dự án, **thu hồi xác minh** vĩnh viễn (đình chỉ dự án đang gây quỹ, từ chối hồ sơ chưa phát hành), quản trị viên đổi người đại diện.
   - Khóa tài khoản (tay hoặc tự động vì bỏ cam kết) tạm dừng dự án của người đó, tạm ngưng tổ chức họ đại diện và gỡ trang "Sắp ra mắt"; thanh điều hướng quản trị nhắc chiến dịch tạm dừng quá 7 ngày.
+- Bảo mật mạng và giám sát trên AWS (16/12/2026, không có migration mới), đã chạy tại gopmam.com:
+  - **AWS WAF** gắn vào load balancer: chặn SQL injection, XSS, đọc file hệ thống và giới hạn yêu cầu theo IP; mỗi dịch vụ một **security group** (AI, Redis, MySQL chỉ nhận kết nối từ backend; load balancer chỉ nhận từ Cloudflare); bảng **CloudWatch** 8 biểu đồ và 7 cảnh báo. Thay cho ModSecurity và Prometheus/Grafana vốn chỉ chạy được ở Docker. Kiểm tra lại bằng `node infra/scripts/verify-aws.mjs https://gopmam.com`.
+  - Phân tích IP người ủng hộ theo dải mạng, nhà mạng và quốc gia (GeoIP đóng sẵn trong image backend); hộp thoại "Tài khoản nghi vấn" nêu minh chứng chung IP, cùng dải mạng, trung tâm dữ liệu/VPN, trùng ngân hàng và các lần đổi quốc gia.
+  - Mỗi tài khoản chỉ giữ một phiên đăng nhập; thiết bị cũ được báo lý do bị đăng xuất.
+  - Giao dịch SePay thật trên AWS được xác nhận qua IPN: cam kết → dự án đạt mục tiêu → quét QR → "Đã thu".
+- Sổ cái theo luồng cam kết trước, thu tiền sau (16/12/2026): tách tổng **Đã cam kết** và **Đã thu**, mỗi khoản có trạng thái và ngày thu; `npm run seed:pledges` đưa dữ liệu mẫu cũ về đúng luồng (mỗi người một cam kết cho mỗi dự án).
 
-_Cập nhật lần cuối: 12/12/2026._
+_Cập nhật lần cuối: 16/12/2026._
 
 ### 15.2. Hạn chế
 
