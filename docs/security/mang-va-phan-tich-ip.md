@@ -200,18 +200,19 @@ IPN của SePay không bị ảnh hưởng bởi lệnh chặn. Backend chỉ c�
 
 Chạy bằng `infra/scripts/attack-drill.mjs`, chỉ nhắm vào hệ thống này:
 
-| Kịch bản | Kết quả | Từ sự kiện đầu tới cảnh báo |
-| --- | --- | --- |
-| 25 yêu cầu SQL injection | Tấn công web, Cao | 18 giây |
-| Quét 60 cổng vào ALB | Quét cổng, Thấp; 60/60 cổng bị chặn | 190 giây |
-| Giả frontend bị chiếm, thử MySQL, Redis, SSH | Kết nối trái phép, Cao; 3/3 bị chặn | 137 giây |
-| 20 lần đăng nhập sai trong 4 phút | Dò mật khẩu, Cao | 134 giây |
-| 7.137 yêu cầu trong 75 giây | Gửi dồn dập, Cao; chặn 3.875 | 80 giây |
-| Truy cập thường: 60 lượt, 3 lần gõ sai mật khẩu | không cảnh báo | – |
+| Kịch bản | Kết quả | Lần 1 | Lần 2 |
+| --- | --- | --- | --- |
+| 25 yêu cầu SQL injection | Tấn công web, Cao | 18 giây | 52 giây |
+| Quét 60 cổng vào ALB | Quét cổng, Thấp; 60/60 cổng bị chặn | 190 giây | 86 giây |
+| Giả frontend bị chiếm, thử MySQL, Redis, SSH | Kết nối trái phép, Cao; 3/3 bị chặn | 137 giây | 53 giây |
+| 20 lần đăng nhập sai trong 4 phút | Dò mật khẩu, Cao | 134 giây | 168 giây |
+| 7.137 và 7.034 yêu cầu trong 75 giây | Gửi dồn dập, Cao; chặn 3.875 và 3.576 | 80 giây | 99 giây |
+| Truy cập thường: 60 lượt, 3 lần gõ sai mật khẩu | không cảnh báo | – | – |
 
 Thêm một địa chỉ vào IP set có hiệu lực ổn định sau khoảng 15 giây (thử bằng quyền của task backend, chưa thử qua giao diện và
 OTP trên AWS; luồng đó đã thử ở local). Nhật ký tới chậm: WAF trung vị 12 giây, Flow Logs trung vị 47 giây và tối đa
-100 giây. Mỗi kịch bản chỉ chạy một lần, nên kết quả cho biết luật hoạt động đúng, chưa phải tỷ lệ phát hiện. Chưa dùng mô hình
+100 giây. Thời gian trong bảng tính từ lúc bắt đầu kịch bản tới lúc tạo cảnh báo. Trong lúc thử, hệ thống còn phát hiện các lượt quét
+cổng thật từ Internet (mức Thấp). Mỗi kịch bản chạy hai lần, nên kết quả cho biết luật hoạt động đúng, chưa phải tỷ lệ phát hiện. Chưa dùng mô hình
 học máy vì chưa có đủ nhật ký tấn công thật để huấn luyện và so sánh.
 
 ## 7. Hiệu năng và chịu lỗi
@@ -229,7 +230,7 @@ cầu; số liệu gốc ở `docs/testing/network/`.
 - Thêm hai tầng mạng không làm chậm thấy được; chênh lệch nằm trong dao động giữa hai lần đo.
 - Điểm nghẽn là CPU của frontend (0,25 vCPU, lên 100% khi dựng trang chủ), không phải mạng: API vẫn có p95 khoảng 20 ms ở ALB.
 - **Tự co giãn:** với 60 người dùng liên tục, frontend tăng từ 2 lên 4 task sau khoảng 6 phút, CPU từ khoảng 90% còn 52%.
-- **Mất một task:** tắt lần lượt một task backend và một task frontend khi có 25 người dùng, 0/6.257 yêu cầu lỗi, đủ lại 2 task
+- **Mất một task:** tắt lần lượt một task backend và một task frontend khi có 25 người dùng, lần 1 không lỗi (6.257 yêu cầu), lần 2 lỗi 1/4.384 (một 502), đủ lại 2 task
   trong khoảng một phút. ECS tắt có trình tự, nên chưa đại diện cho việc hỏng đột ngột cả một vùng.
 - **Thuật toán chia tải** (50 người dùng, 2 lượt xen kẽ): p95 của round robin 4,34 và 4,47 giây, của least outstanding requests
   3,74 và 4,11 giây. Hệ thống dùng cách thứ hai.

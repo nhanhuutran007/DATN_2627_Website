@@ -473,28 +473,28 @@ Hình~\ref{fig:cw_tuong_lua} là biểu đồ của CloudWatch trong lúc gửi 
 
 \subsubsection{Giám sát và phát hiện tấn công}
 
-Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng năm kịch bản tấn công và một kịch bản truy cập bình thường, chỉ nhắm vào hệ thống của đề tài (Bảng~\ref{tab:do_tan_cong}). Cả năm kịch bản đều bị phát hiện đúng loại, kịch bản bình thường không gây báo nhầm. Thời gian phát hiện phụ thuộc chu kỳ quét hai phút và độ trễ của nhật ký: trung vị là 12 giây với tường lửa và 47 giây với Flow Logs. Khi thêm một địa chỉ vào danh sách chặn, tường lửa từ chối hoàn toàn địa chỉ đó sau khoảng 15 giây; tác vụ định kỳ gỡ địa chỉ không còn lệnh chặn hiệu lực. Mỗi kịch bản chỉ chạy một lần nên kết quả xác nhận cơ chế hoạt động, chưa phải tỷ lệ phát hiện thực tế.
+Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng năm kịch bản tấn công và một kịch bản truy cập bình thường, chỉ nhắm vào hệ thống của đề tài (Bảng~\ref{tab:do_tan_cong}). Trong cả hai lần chạy, năm kịch bản đều bị phát hiện đúng loại và kịch bản bình thường không gây báo nhầm. Thời gian phát hiện phụ thuộc chu kỳ quét hai phút và độ trễ của nhật ký: trung vị là 12 giây với tường lửa và 47 giây với Flow Logs. Khi thêm một địa chỉ vào danh sách chặn, tường lửa từ chối hoàn toàn địa chỉ đó sau khoảng 15 giây; tác vụ định kỳ gỡ địa chỉ không còn lệnh chặn hiệu lực. Hệ thống còn nhận ra các lượt quét cổng thật từ Internet trong lúc thử. Kết quả này chưa phải tỷ lệ phát hiện thực tế.
 
 \begin{table}[H]
     \centering
     \small
     \caption{Kết quả diễn tập phát hiện tấn công}
     \label{tab:do_tan_cong}
-    \begin{tabularx}{\textwidth}{|Y|P{4.6cm}|P{2.6cm}|}
+    \begin{tabularx}{\textwidth}{|Y|P{4.4cm}|P{1.8cm}|P{1.8cm}|}
         \hline
-        \textbf{Kịch bản} & \textbf{Cảnh báo} & \textbf{Thời gian} \\
+        \textbf{Kịch bản} & \textbf{Cảnh báo} & \textbf{Lần 1} & \textbf{Lần 2} \\
         \hline
-        25 yêu cầu chèn mã SQL & Tấn công web, Cao & 18 giây \\
+        25 yêu cầu chèn mã SQL & Tấn công web, Cao & 18 giây & 52 giây \\
         \hline
-        Quét 60 cổng của bộ cân bằng tải & Quét cổng, Thấp & 190 giây \\
+        Quét 60 cổng của bộ cân bằng tải & Quét cổng, Thấp & 190 giây & 86 giây \\
         \hline
-        Từ vùng frontend thử MySQL, Redis, SSH & Kết nối trái phép, Cao & 137 giây \\
+        Từ vùng frontend thử MySQL, Redis, SSH & Kết nối trái phép, Cao & 137 giây & 53 giây \\
         \hline
-        20 lần đăng nhập sai trong 4 phút & Dò mật khẩu, Cao & 134 giây \\
+        20 lần đăng nhập sai trong 4 phút & Dò mật khẩu, Cao & 134 giây & 168 giây \\
         \hline
-        7.137 yêu cầu trong 75 giây & Gửi dồn dập, Cao & 80 giây \\
+        Hơn 7.000 yêu cầu trong 75 giây & Gửi dồn dập, Cao & 80 giây & 99 giây \\
         \hline
-        60 lượt xem trang, 3 lần gõ sai mật khẩu & Không cảnh báo & -- \\
+        60 lượt xem trang, 3 lần gõ sai mật khẩu & Không cảnh báo & -- & -- \\
         \hline
     \end{tabularx}
 \end{table}
@@ -525,7 +525,7 @@ Hiệu năng được đo từ một máy tại Việt Nam qua Cloudflare, mỗi
     \end{tabularx}
 \end{table}
 
-Thời gian phản hồi tăng nhanh từ 100 người dùng vì CPU của frontend đạt 100\% khi dựng trang chủ, mỗi container chỉ có 0,25 vCPU; backend và cơ sở dữ liệu vẫn còn dư. Khi bật tự co giãn và giữ 60 người dùng liên tục, frontend tăng từ hai lên bốn container sau khoảng sáu phút, CPU giảm từ khoảng 90\% còn 52\%. Khi tắt lần lượt một container backend và một container frontend trong lúc có 25 người dùng, không yêu cầu nào trong 6.257 yêu cầu bị lỗi và hệ thống đủ lại số container sau khoảng một phút. Đây là dừng có trình tự, chưa phải mất cả một vùng.
+Thời gian phản hồi tăng nhanh từ 100 người dùng vì CPU của frontend đạt 100\% khi dựng trang chủ, mỗi container chỉ có 0,25 vCPU; backend và cơ sở dữ liệu vẫn còn dư. Khi bật tự co giãn và giữ 60 người dùng liên tục, frontend tăng từ hai lên bốn container sau khoảng sáu phút, CPU giảm từ khoảng 90\% còn 52\%. Khi tắt lần lượt một container backend và một container frontend trong lúc có 25 người dùng, qua hai lần thử chỉ 1 trong 10.641 yêu cầu bị lỗi và hệ thống đủ lại số container sau khoảng một phút. Đây là dừng có trình tự, chưa phải mất cả một vùng.
 
 \subsubsection{Phát hiện tài khoản ảo qua địa chỉ IP}
 

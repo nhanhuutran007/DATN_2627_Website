@@ -52,7 +52,7 @@ Thư mục \texttt{infra/terraform/} mô tả hạ tầng tại vùng \texttt{ap
         \hline
         \textbf{Tài nguyên} & \textbf{Cấu hình} \\
         \hline
-        VPC & 2 public subnet trên 2 vùng sẵn sàng, Internet Gateway; không dùng NAT Gateway để tiết kiệm chi phí \\
+        VPC & Ba tầng trên 2 vùng sẵn sàng: công khai (ALB, NAT Gateway), ứng dụng (container, không có IP công khai) và dữ liệu (RDS, không có tuyến ra Internet, thêm network ACL). Một NAT Gateway dùng chung để giảm chi phí; truy cập S3 qua gateway endpoint \\
         \hline
         Application Load Balancer & HTTP và HTTPS (chứng chỉ ACM); \texttt{/api/v1/*} chuyển tới backend, còn lại tới frontend \\
         \hline
@@ -68,9 +68,11 @@ Thư mục \texttt{infra/terraform/} mô tả hạ tầng tại vùng \texttt{ap
         \hline
         ECR & 3 kho image: frontend, backend, ai-service \\
         \hline
-        CloudWatch & Log group cho các task \\
+        AWS WAF & Danh sách IP bị chặn, giới hạn tần suất theo IP, lọc SQL injection, XSS và đầu vào độc hại trước load balancer \\
         \hline
-        Security Group & Chỉ load balancer được gọi vào các task; chỉ các task được gọi vào RDS \\
+        CloudWatch & Nhật ký của các task, tường lửa và VPC Flow Logs; bảng điều khiển và cảnh báo gửi qua SNS \\
+        \hline
+        Security Group & Mỗi dịch vụ một nhóm: load balancer chỉ nhận dải IP của Cloudflare; frontend và backend chỉ nhận từ load balancer (backend nhận thêm từ frontend); AI, Redis và RDS chỉ nhận từ backend \\
         \hline
     \end{tabularx}
 \end{table}

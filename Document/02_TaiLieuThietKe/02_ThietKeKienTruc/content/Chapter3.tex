@@ -174,7 +174,7 @@ Mã nguồn backend nằm trong \texttt{backend/src/} (Bảng~\ref{tab:backend_d
         \hline
         \texttt{app.module.ts} & Module gốc, khai báo mọi module nghiệp vụ và kết nối cơ sở dữ liệu \\
         \hline
-        \texttt{modules/} & 20 module nghiệp vụ (Bảng~\ref{tab:module_backend}) \\
+        \texttt{modules/} & 21 module nghiệp vụ (Bảng~\ref{tab:module_backend}) \\
         \hline
         \texttt{common/} & Thành phần dùng chung: nhật ký kiểm toán, giới hạn tần suất, decorator, filter, interceptor, validator \\
         \hline
@@ -215,7 +215,7 @@ Guard dùng chung cho mọi module nằm trong \texttt{modules/auth/guards/}: \t
 
 \subsubsection{Các module nghiệp vụ}
 
-Backend gồm 20 module, trách nhiệm của từng module được nêu trong Bảng~\ref{tab:module_backend}.
+Backend gồm 21 module, trách nhiệm của từng module được nêu trong Bảng~\ref{tab:module_backend}.
 
 \begin{longtable}{|P{3.2cm}|p{10.6cm}|}
     \caption{Các module nghiệp vụ của backend}
@@ -240,7 +240,7 @@ Backend gồm 20 module, trách nhiệm của từng module được nêu trong 
     \hline
     \texttt{donations} & Cam kết ủng hộ với idempotency key, giới hạn số lần bỏ cam kết, tất toán khi chiến dịch đạt mục tiêu (job \texttt{pledge.settlement}), nhận IPN SePay, hết hạn đơn (\texttt{donation.expiry}), sổ cái công khai \\
     \hline
-    \texttt{finance} & Hoàn tiền (tự hoàn theo cấu hình, job \texttt{finance.auto-refund}), giải ngân một lần cho chủ dự án, biên nhận, xuất CSV \\
+    \texttt{finance} & Hoàn tiền (tự hoàn theo cấu hình), giải ngân một lần cho chủ dự án, biên nhận, xuất CSV \\
     \hline
     \texttt{rewards} & Mức quà, món quà kèm theo, hạn chọn quà và danh sách người nhận quà \\
     \hline
@@ -262,7 +262,9 @@ Backend gồm 20 module, trách nhiệm của từng module được nêu trong 
     \hline
     \texttt{ai} & Gợi ý dự án, dự đoán khả năng thành công, ghi hành vi khi người dùng đồng ý \\
     \hline
-    \texttt{admin} & Dashboard, cảnh báo rủi ro (job \texttt{risk-alert.scan}), cam kết ảo, dự án nổi bật, quản lý người dùng, sao lưu và khôi phục dữ liệu \\
+    \texttt{admin} & Dashboard, cảnh báo rủi ro (job \texttt{risk-alert.scan}, \texttt{risk-alert.burst-scan}), cam kết ảo, dự án nổi bật, quản lý người dùng, sao lưu và khôi phục dữ liệu \\
+    \hline
+    \texttt{network-}\newline\texttt{security} & Phát hiện tấn công từ nhật ký tường lửa, Flow Logs và nhật ký đăng nhập (job \texttt{network-security.scan}); quản trị viên xác nhận bằng OTP mới chặn IP, lệnh chặn có thời hạn \\
     \hline
     \texttt{support} & Liên hệ, cấu hình email theo loại, chế độ duyệt và tự hoàn tiền (\texttt{platform\_settings}) \\
     \hline
