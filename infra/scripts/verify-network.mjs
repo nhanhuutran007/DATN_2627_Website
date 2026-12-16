@@ -9,9 +9,8 @@ import { connect } from "node:net";
 const host = process.argv[2] ?? "127.0.0.1";
 const httpPort = Number(process.env.HTTP_PORT ?? 8080);
 const project = process.env.COMPOSE_PROJECT ?? "crowdfunding-platform";
-// Máy chủ thật đã ép HTTPS thì đặt BASE_URL=https://tên-miền
 const base = process.env.BASE_URL ?? `http://${host}:${httpPort}`;
-const closedPorts = { 3000: "frontend", 4000: "backend", 8000: "AI", 8081: "stub_status", 3307: "MySQL", 3306: "MySQL", 6379: "Redis", 9090: "Prometheus", 9464: "số liệu backend" };
+const closedPorts = { 3000: "frontend", 4000: "backend", 8000: "AI", 3307: "MySQL", 3306: "MySQL", 6379: "Redis" };
 let failures = 0;
 
 function report(ok, text) {

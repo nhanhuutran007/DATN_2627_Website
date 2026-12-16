@@ -1,5 +1,5 @@
-// Tải cơ sở dữ liệu quốc gia và nhà mạng (ASN) của IP vào infra/geoip/ để backend tra ngoại tuyến.
-//   node infra/scripts/download-geoip.mjs
+// Tải cơ sở dữ liệu quốc gia và nhà mạng (ASN) của IP vào backend/geoip/ để backend tra ngoại tuyến.
+//   node backend/scripts/download-geoip.mjs        (Dockerfile cũng chạy bước này khi build image)
 // Nguồn: DB-IP Lite (https://db-ip.com/db/lite.php), giấy phép CC BY 4.0 — trang hiển thị dữ liệu phải ghi nguồn.
 // Phát hành đầu mỗi tháng; tải xong cần khởi động lại backend. Dùng được GeoLite2 nếu đặt đúng tên file.
 import { mkdir, rename, writeFile } from "node:fs/promises";

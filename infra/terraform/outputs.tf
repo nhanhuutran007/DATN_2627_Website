@@ -39,9 +39,9 @@ output "public_subnet_ids" {
   value       = [aws_subnet.public_1.id, aws_subnet.public_2.id]
 }
 
-output "ecs_tasks_security_group_id" {
-  description = "Security group của ECS task"
-  value       = aws_security_group.ecs_tasks_sg.id
+output "backend_security_group_id" {
+  description = "Security group của backend (chạy migration/seed)"
+  value       = aws_security_group.backend_sg.id
 }
 
 output "public_url" {
@@ -70,4 +70,9 @@ output "acm_certificate_status" {
 output "media_bucket" {
   description = "Bucket S3 chứa ảnh người dùng tải lên"
   value       = aws_s3_bucket.media.bucket
+}
+
+output "dashboard_url" {
+  description = "Bảng giám sát CloudWatch"
+  value       = "https://${var.aws_region}.console.aws.amazon.com/cloudwatch/home?region=${var.aws_region}#dashboards/dashboard/${aws_cloudwatch_dashboard.main.dashboard_name}"
 }

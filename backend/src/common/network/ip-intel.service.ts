@@ -72,7 +72,7 @@ export function classifyNetwork(asn: number | null, org: string | null): Network
 /**
  * Tra quốc gia và nhà mạng của IP bằng cơ sở dữ liệu MMDB đặt sẵn trên máy chủ: không gửi IP của người dùng
  * cho bên thứ ba. Thư mục `GEOIP_DB_DIR` chứa `country.mmdb` và `asn.mmdb` (DB-IP Lite tải bằng
- * `infra/scripts/download-geoip.mjs`, hoặc GeoLite2 cùng cấu trúc). Thiếu file thì `available` = false và các
+ * `backend/scripts/download-geoip.mjs`, hoặc GeoLite2 cùng cấu trúc). Thiếu file thì `available` = false và các
  * luật cần dữ liệu này tự tắt.
  */
 @Injectable()

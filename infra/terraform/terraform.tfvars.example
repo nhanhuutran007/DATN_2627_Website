@@ -27,3 +27,6 @@ sepay_ipn_secret  = ""
 google_client_id = ""
 # Trợ lý AI hộp hỗ trợ (Gemini API key, lấy ở Google AI Studio); để trống = chỉ dùng bộ hỏi đáp có sẵn
 chatbot_api_key = ""
+# Lớp biên và giám sát (tùy chọn)
+# waf_block   = true # false = tường lửa chỉ ghi nhận, dùng khi dò chặn nhầm
+# alarm_email = "ban@example.com" # nhận cảnh báo CloudWatch

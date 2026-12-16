@@ -9,6 +9,13 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
+# Quốc gia và nhà mạng của IP cho các luật rủi ro (DB-IP Lite, CC BY 4.0). Không tải được thì image vẫn build, hai luật
+# cần dữ liệu này tự tắt. Docker giữ bản đã tải trong cache: lấy bản tháng mới bằng `docker build --no-cache-filter geoip`.
+FROM node:22-alpine AS geoip
+WORKDIR /app
+COPY scripts/download-geoip.mjs ./scripts/
+RUN mkdir -p geoip && (node scripts/download-geoip.mjs || echo "Bỏ qua dữ liệu GeoIP")
+
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
@@ -25,6 +32,8 @@ COPY --from=builder --chown=nestjs:nodejs /app/database ./database
 COPY --from=builder --chown=nestjs:nodejs /app/scripts ./scripts
 # CA bundle của Amazon RDS, dùng với DB_SSL=true + DB_SSL_CA_PATH
 ADD --chown=nestjs:nodejs https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem ./certs/rds-global-bundle.pem
+COPY --from=geoip --chown=nestjs:nodejs /app/geoip ./geoip
+ENV GEOIP_DB_DIR=/app/geoip
 # Ảnh tải lên khi STORAGE_DRIVER=local (Docker mount volume vào đây; AWS dùng S3)
 RUN mkdir -p /app/uploads && chown nestjs:nodejs /app/uploads
 USER nestjs

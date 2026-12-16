@@ -20,6 +20,7 @@
     "seed": "ts-node scripts/seed.ts",
     "seed:extras": "ts-node scripts/seed-org-extras.ts",
     "seed:ai-history": "ts-node scripts/seed-ai-history.ts",
+    "seed:pledges": "ts-node scripts/normalize-sample-pledges.ts",
     "seed:coverage": "ts-node scripts/seed-coverage.ts",
     "seed:risk-test": "ts-node scripts/seed-risk-test.ts",
     "sign-webhook": "ts-node scripts/sign-webhook.ts"
@@ -46,7 +47,6 @@
     "nodemailer": "^10.0.12",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
-    "prom-client": "^15.1.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "sanitize-html": "2.17.7",

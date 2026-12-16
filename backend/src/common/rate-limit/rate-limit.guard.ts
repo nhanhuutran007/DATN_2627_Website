@@ -12,7 +12,6 @@ import {
   RATE_LIMIT_META,
   type RateLimitOptions,
 } from "./rate-limit.decorator";
-import { rateLimitRejections } from "../metrics/metrics";
 import { RateLimiterService } from "./rate-limiter.service";
 
 @Injectable()
@@ -49,7 +48,6 @@ export class RateLimitGuard implements CanActivate {
     };
 
     if (!decision.allowed) {
-      rateLimitRejections.inc({ scope: options.keyPrefix ?? "rl" });
       throw new HttpException(
         {
           statusCode: HttpStatus.TOO_MANY_REQUESTS,

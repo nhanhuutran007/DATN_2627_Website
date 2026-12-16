@@ -1,73 +1,57 @@
 # Bảo mật mạng: phân vùng, lớp biên, giám sát và phân tích IP
 
-## 1. Phân vùng mạng
+Hệ thống có hai môi trường: Docker Compose để phát triển và kiểm thử, AWS để chạy thật. Phân vùng mạng và các luật IP có ở cả
+hai; tường lửa, HTTPS và giám sát chỉ có ở AWS.
 
-Chỉ Nginx nhận kết nối từ ngoài. Các vùng là mạng bridge riêng của Docker (`infra/compose.yaml`).
+## 1. Phân vùng mạng
 
 ```mermaid
 flowchart LR
-    I((Internet)) -->|HTTPS 8443 / HTTP 8080| N
-    subgraph edge["Vùng biên – edge 172.28.10.0/24"]
-        N[Nginx + ModSecurity<br/>172.28.10.10]
+    I((Internet)) -->|HTTPS| C[Cloudflare]
+    C -->|HTTPS, chỉ IP Cloudflare| W[AWS WAF + ALB]
+    subgraph vpc["VPC, mỗi dịch vụ một security group"]
         F[Frontend :3000]
         B[Backend :4000]
-    end
-    subgraph app["Vùng ứng dụng – app (internal)"]
-        A[AI service :8000]
-    end
-    subgraph data["Vùng dữ liệu – data (internal)"]
-        M[(MySQL :3306)]
+        A[AI :8000]
         R[(Redis :6379)]
+        M[(MySQL :3306)]
     end
-    subgraph mgmt["Vùng quản trị – mgmt (127.0.0.1)"]
-        P[phpMyAdmin]
-    end
-    N --> F
-    N --> B
+    W --> F
+    W -->|/api/v1| B
     F -->|SSR| B
     B --> A
-    B --> M
     B --> R
-    P --> M
+    B --> M
 ```
 
-Ma trận truy cập (✔ cho phép, ✘ chặn):
+### Kết quả đo trên AWS (16/12/2026)
 
-| Từ \ Đến | Nginx | Frontend | Backend | AI | MySQL | Redis | Internet |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Internet | ✔ | ✘ | ✘ | ✘ | ✘ | ✘ | – |
-| Nginx, Frontend | ✔ | ✔ | ✔ | ✘ | ✘ | ✘ | ✔ |
-| Backend | ✔ | ✔ | – | ✔ | ✔ | ✔ | ✔ (SMTP, SePay, Google) |
-| AI | ✘ | ✘ | ✔ | – | ✘ | ✘ | ✘ |
-| MySQL, Redis | ✘ | ✘ | ✔ | ✘ | ✔ | ✔ | ✘ |
+Chạy một task tạm trong từng security group rồi thử mở kết nối TCP (✔ mở được, ✘ bị chặn):
 
-- `internal: true` bỏ đường ra Internet và không cho mở cổng: chiếm được dịch vụ AI cũng không gửi dữ liệu ra ngoài được.
-- Backend nối cả ba vùng nên là điểm cần bảo vệ nhất; Docker không lọc theo cổng bên trong một vùng.
-- Redis có mật khẩu (`REDIS_PASSWORD`). Trên AWS, security group trong `infra/terraform` đảm nhận vai trò tương tự.
+| Từ \ Đến | Backend | AI | Redis | MySQL | Internet :443 | Internet :80 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Frontend | ✔ | ✘ | ✘ | ✘ | ✔ | ✘ |
+| Backend | – | ✔ | ✔ | ✔ | ✔ | ✔ |
+| AI | ✘ | – | ✘ | ✘ | ✔ | ✘ |
+
+- Chiếm được frontend hay dịch vụ AI cũng không chạm được cơ sở dữ liệu. Cổng 443 chiều ra cần để kéo image và ghi log.
+- Backend gọi được mọi dịch vụ nên là điểm cần bảo vệ nhất.
+- MySQL không có quy tắc chiều ra và không có địa chỉ công khai.
+
+Docker Compose mô phỏng cách chia này bằng các mạng `edge`, `app`, `data` (`infra/compose.yaml`), chỉ Nginx mở cổng. Kiểm tra:
+`node infra/scripts/verify-network.mjs`.
 
 ## 2. Chống giả mạo `X-Forwarded-For`
 
-Header `X-Forwarded-For` do bên gửi tự ghi, nên chỉ được tin khi gói tin đến từ proxy đã biết. Trước đây backend
-tin "1 hop" bất kể là ai: gọi thẳng cổng 4000 kèm IP giả sẽ né được giới hạn tần suất, né luật chung IP, hoặc giả
-IP của người khác. Nay `TRUSTED_PROXIES` chỉ rõ IP của Nginx (cố định `172.28.10.10`).
+Header `X-Forwarded-For` do bên gửi tự ghi, nên chỉ được tin khi gói tin đến từ proxy đã biết; nếu không, người dùng né được
+giới hạn tần suất và luật chung IP, hoặc giả IP của người khác.
 
-- Có proxy trước Nginx (Cloudflare Tunnel, Caddy trên máy chủ…): đặt `REAL_IP_FROM` là IP mà Nginx thấy, thường là
-  gateway `172.28.10.1`. Nginx khôi phục IP người dùng rồi chuyển cho backend. Thiếu bước này mọi người dùng sẽ chung
-  một IP, vừa sai luật rủi ro vừa dễ dính giới hạn tần suất.
-- AWS ALB không có IP cố định nên vẫn dùng `TRUST_PROXY_HOPS`, an toàn vì security group chỉ cho ALB gọi vào.
-
-### Kết quả đo (15/12/2026, Docker Desktop)
-
-| Phép thử | Trước | Sau |
-| --- | --- | --- |
-| Cổng mở ra mọi giao diện mạng | 6 (8080, 3000, 4000, 8000, 3307, 6379) | 2, đều của Nginx (8080, 8443) |
-| Gọi thẳng backend, mỗi yêu cầu một IP giả (giới hạn 10/phút) | 14/14 lọt | chặn từ yêu cầu thứ 11 |
-| Qua Nginx, mỗi yêu cầu một IP giả | chặn từ yêu cầu thứ 11 | chặn từ yêu cầu thứ 11 |
-| Frontend → MySQL, Redis, AI | chung một mạng | chặn |
-| AI → MySQL, Internet | chung một mạng | chặn |
-
-Số "sau" ở dòng hai đo từ container frontend và từ cổng phát triển `127.0.0.1:4000`, vì cổng 4000 không còn mở.
-Chạy lại: `node infra/scripts/verify-network.mjs [địa-chỉ-máy-chủ]`.
+- **AWS:** backend đọc IP ở vị trí thứ hai tính từ phải (`TRUST_PROXY_HOPS=2`), là giá trị do Cloudflare ghi. Cách này chỉ an
+  toàn khi không ai bỏ qua Cloudflare, nên ALB chỉ nhận kết nối từ dải IP của Cloudflare. Đo được: kết nối thẳng vào ALB bị
+  hết giờ.
+- Không khai báo cả dải Cloudflare làm proxy tin cậy theo CIDR: người dùng WARP có IP nằm trong chính dải đó nên sẽ giả được.
+- **Docker Compose:** `TRUSTED_PROXIES` là IP cố định của Nginx (`172.28.10.10`). Gọi thẳng backend kèm IP giả vẫn bị chặn từ
+  yêu cầu thứ 11 (giới hạn 10/phút); trước đây lọt 14/14.
 
 ## 3. Phân tích IP để phát hiện tài khoản clone
 
@@ -108,7 +92,7 @@ chỉ hiện làm bối cảnh cho quản trị viên.
 ### 3.4. Nguồn dữ liệu và quyền riêng tư
 
 Quốc gia và ASN tra ngoại tuyến từ DB-IP Lite (CC BY 4.0, cập nhật hằng tháng): IP người dùng không gửi cho bên
-thứ ba. Tải bằng `node infra/scripts/download-geoip.mjs`. Thiếu file thì hai luật quốc gia và trung tâm dữ liệu tự tắt.
+thứ ba. Image backend tải sẵn lúc build (`backend/scripts/download-geoip.mjs`). Thiếu file thì hai luật quốc gia và trung tâm dữ liệu tự tắt.
 
 ### 3.5. Kiểm chứng
 
@@ -124,81 +108,63 @@ thứ ba. Tải bằng `node infra/scripts/download-geoip.mjs`. Thiếu file th�
 
 Đây là kịch bản dựng sẵn để kiểm tra luật chạy đúng, không phải tỷ lệ phát hiện trên dữ liệu thật.
 
-## 4. Phòng thủ ở lớp biên
+## 4. Phòng thủ ở lớp biên (AWS)
 
-Ảnh `owasp/modsecurity-crs` (Nginx + ModSecurity v3 + OWASP CRS 4.25 LTS, không chạy bằng root). Cấu hình ở `infra/nginx/`.
+Cấu hình ở `infra/terraform/waf.tf`, gắn vào ALB.
 
 | Lớp | Cấu hình | Chống |
 | --- | --- | --- |
-| TLS | chỉ TLS 1.2/1.3, bộ mã AEAD có forward secrecy, HTTP/2 | nghe lén, sửa gói tin |
-| Ép HTTPS | `FORCE_HTTPS=on` (308), HSTS qua `HSTS_MAX_AGE` | hạ cấp về HTTP |
-| Giới hạn yêu cầu | mỗi IP: trang và API 20/giây (dồn 100), đăng nhập 2/giây (dồn 20) | dò mật khẩu, spam, DoS từ một nguồn |
-| Giới hạn kết nối | 100 mỗi IP, header 10 giây, thân 15 giây | giữ kết nối (slowloris) |
-| Tường lửa (WAF) | CRS mức paranoia 1, ngưỡng 5 điểm | SQLi, XSS, RCE, đọc file, công cụ dò quét |
+| TLS | ALB chỉ nhận TLS 1.2/1.3; trên Cloudflare đặt Minimum TLS Version = 1.2 | nghe lén, sửa gói tin |
+| Giới hạn yêu cầu | mỗi IP trong 60 giây: 2.000 yêu cầu, riêng `/api/v1/auth/` 100 | dò mật khẩu, spam, DoS từ một nguồn |
+| Bộ luật Common | quét URL, header, thân yêu cầu | XSS, đọc file, công cụ dò quét |
+| Bộ luật Known Bad Inputs | | Log4Shell và mẫu khai thác đã biết |
+| Bộ luật SQLi | | SQL injection |
 
-Hai tầng giới hạn tần suất bổ sung nhau: Nginx chặn lưu lượng thô theo IP trước khi tốn tài nguyên backend, backend giới
-hạn chặt theo từng chức năng (vd. 5 lần đăng nhập/phút). IPv6 tính theo /64 vì một thuê bao có 2⁶⁴ địa chỉ.
+Hai tầng giới hạn tần suất bổ sung nhau: WAF chặn lưu lượng thô trước khi tốn tài nguyên backend, backend giới hạn chặt theo
+từng chức năng (vd. 5 lần đăng nhập/phút).
 
 ### 4.1. Những điểm phải tinh chỉnh
 
-- **Không ghi mật khẩu vào nhật ký.** Mặc định ảnh ghi cả header và thân của mọi yêu cầu lỗi 4xx, gồm mật khẩu khi đăng
-  nhập sai. Cấu hình chỉ giữ phần A, H, Z và chỉ với mã 403; nhật ký truy cập bỏ phần `?…` của URL.
-- **Ngoại lệ hẹp.** Trường mật khẩu bỏ qua luật CRS; câu chuyện dự án và bài cập nhật (HTML, đã lọc bằng `sanitize-html`)
-  chỉ bỏ luật XSS. Hai đường tải video và khôi phục sao lưu không qua tường lửa vì vượt 12,5 MB.
-- **Truy vết.** Mã trong thông báo 403 trùng mã trong nhật ký truy cập và nhật ký tường lửa:
-  `docker logs <nginx> | grep <mã>`. Nghi chặn nhầm thì đặt `WAF_MODE=DetectionOnly` để chỉ ghi, không chặn.
+- **Đếm theo IP thật.** Sau Cloudflare, WAF thấy IP của Cloudflare, nên phải đếm theo header `CF-Connecting-IP`.
+- **Ngoại lệ hẹp.** Câu chuyện dự án, bài cập nhật (HTML, đã lọc bằng `sanitize-html`) và mật khẩu chỉ bỏ luật XSS/SQLi quét
+  thân. IPN của SePay và file tải lên không qua các bộ luật: IPN xác thực bằng khóa riêng, file do backend kiểm tra.
+- **Không ghi dữ liệu nhạy cảm.** Nhật ký chỉ giữ yêu cầu bị chặn hoặc bị ghi nhận, che token, khóa và tham số URL; không chứa
+  thân yêu cầu.
+- **Nghi chặn nhầm:** đặt `waf_block = false` để chỉ ghi nhận.
 
-### 4.2. Kết quả đo (16/12/2026, Docker Desktop)
+### 4.2. Kết quả đo (16/12/2026, nối thẳng vào ALB trước khi trỏ tên miền)
 
 | Phép thử | Kết quả |
 | --- | --- |
 | TLS 1.3, 1.2 / TLS 1.1, 1.0 | chấp nhận / từ chối |
-| 8 yêu cầu tấn công mẫu (SQLi, XSS, đọc file, chèn lệnh, Log4Shell, sqlmap) | chặn 8/8 |
-| 497 đoạn văn bản hợp lệ lấy từ dữ liệu mẫu, gửi qua API tạo dự án/bài viết | chặn nhầm 0 |
-| 5 người dùng duyệt web liên tục 30 giây (210 yêu cầu) | chặn 0, p95 190 ms |
-| Một máy gửi 200 yêu cầu/giây trong 20 giây (4.001 yêu cầu) | chặn 3.501 (87,5%), lỗi 5xx: 0 |
+| 7 yêu cầu tấn công mẫu (SQLi, XSS, đọc file, Log4Shell, dò quét) | chặn 7/7 |
+| 139 đoạn văn bản hợp lệ từ dữ liệu mẫu, mỗi đoạn gửi tới 2 API | chặn nhầm 0/278 |
+| Một IP gửi dồn dập 90 giây (11.950 yêu cầu) | bắt đầu chặn sau 28 giây, chặn 8.042, lỗi 5xx: 0 |
+| IP khác truy cập ngay sau đó | bình thường |
 
-Chạy lại: `node infra/scripts/verify-edge.mjs` và `infra/scripts/load-test.js` (k6). Tám mẫu tấn công là trường hợp điển
-hình, không phải tỷ lệ chặn trong thực tế.
+Chạy lại: `node infra/scripts/verify-aws.mjs https://gopmam.com --flood`. Bảy mẫu tấn công là trường hợp điển hình, không phải
+tỷ lệ chặn trong thực tế.
 
-## 5. Giám sát
+## 5. Giám sát (AWS)
 
-```powershell
-docker compose --env-file .env -f infra/compose.yaml -f infra/compose.monitoring.yaml up -d
-```
-
-Grafana: `http://127.0.0.1:3001` (tài khoản `admin`, mật khẩu `GRAFANA_PASSWORD`), chỉ nghe trên máy chủ.
-
-```mermaid
-flowchart LR
-    N[Nginx] -->|syslog UDP 5531| L[nginxlog-exporter]
-    N -->|stub_status 8081| X[nginx-exporter]
-    K[blackbox-exporter] -->|HTTPS như người dùng| N
-    B[Backend :9464] --> P
-    L --> P[(Prometheus)]
-    X --> P
-    K --> P
-    P --> G[Grafana]
-```
+Cấu hình ở `infra/terraform/monitoring.tf`. Mở bảng điều khiển: `terraform output dashboard_url`.
 
 | Nguồn | Đo gì |
 | --- | --- |
-| Nhật ký Nginx | yêu cầu theo mã trạng thái, độ trễ p95, băng thông, số lần tường lửa và giới hạn tần suất chặn |
-| stub_status | kết nối TCP đang mở, giữ chờ, mới mỗi giây |
-| blackbox | thời gian từng chặng DNS, TCP, TLS, chờ máy chủ; ngày hết hạn chứng chỉ |
-| Backend | độ trễ theo API, số lần `@RateLimit` từ chối |
+| ALB | số yêu cầu, lỗi 4xx/5xx, thời gian phản hồi p95, kết nối, số task khỏe |
+| AWS WAF | số yêu cầu cho qua và bị chặn, theo từng luật |
+| ECS, RDS | CPU các dịch vụ, CPU và số kết nối của MySQL |
 
-Bảy luật cảnh báo ở `infra/monitoring/alerts.yaml`: mất dịch vụ, web không truy cập được, lỗi 5xx trên 5%, tường lửa chặn
-nhiều, giới hạn tần suất chặn nhiều, độ trễ cao, chứng chỉ còn dưới 14 ngày. Khi thử tải, cảnh báo
-`GioiHanTanSuatChanNhieu` đã bật đúng. Số liệu không chứa IP, tài khoản hay đường dẫn cụ thể.
+Bảy cảnh báo: ALB không chuyển được yêu cầu, backend trả 5xx nhiều, API chậm, task backend hoặc frontend không khỏe, CPU MySQL
+cao, tường lửa chặn nhiều. Khi thử dồn yêu cầu, cảnh báo `gopmam-waf-blocked` đã bật đúng. Đặt `alarm_email` để nhận qua email.
 
 ## 6. Giới hạn
 
-- Docker Desktop (Windows/macOS) che IP thật: Nginx thấy gateway nội bộ nên luật IP không kích hoạt. Cần máy chủ Linux
-  hoặc dữ liệu mẫu để trình diễn.
+- Docker Desktop (Windows/macOS) che IP thật nên luật IP không kích hoạt ở máy phát triển; dùng dữ liệu mẫu hoặc bản AWS.
 - Ngưỡng (4 người, 50%, 2 giờ, 5 tài khoản ngoài) đặt theo kinh nghiệm, chưa hiệu chỉnh trên dữ liệu thật.
 - Kẻ gian dùng proxy dân cư ở nhiều dải mạng, hoặc 4G MobiFone, sẽ lọt luật IP; khi đó còn các luật hành vi và ngân hàng.
 - Tường lửa dựa trên mẫu (signature): chặn tấn công phổ biến, không thay được việc kiểm tra dữ liệu ở backend.
-- Giới hạn tần suất theo IP không chống được DDoS phân tán từ nhiều IP hay làm nghẽn đường truyền; việc đó cần dịch vụ ở
-  phía trước như Cloudflare hoặc AWS Shield.
-- Prometheus chưa gửi cảnh báo ra ngoài (email/Telegram), mới hiện trên Grafana.
+- WAF đếm theo cửa sổ thời gian nên phản ứng chậm vài chục giây, và đếm theo IP nên không chống được DDoS phân tán; việc đó dựa
+  vào Cloudflare ở phía trước.
+- Các bộ luật quét 8 KB đầu của thân yêu cầu; phần sau dựa vào kiểm tra ở backend.
+- Người dùng trên cùng một wifi (vd. hội trường) chung ngưỡng 2.000 yêu cầu/phút; tăng `waf_rate_limit` nếu cần.

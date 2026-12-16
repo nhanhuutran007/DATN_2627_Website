@@ -109,6 +109,10 @@ Mở `http://<alb_dns_name>` trên trình duyệt.
 - **ALB (:80, hoặc :443 khi `enable_https`)**: `/api/v1/*` → backend, còn lại → frontend. AI service **không** mở ra ALB.
 - **Cloud Map (`gopmam.local`)**: backend gọi `ai.gopmam.local:8000` (kèm header `X-AI-Key`) và `redis.gopmam.local:6379`; SSR của frontend gọi `backend.gopmam.local:4000`.
 - **RDS MySQL 8.4** private, bắt buộc TLS; backend xác minh chứng chỉ bằng CA bundle của RDS đóng sẵn trong image (`DB_SSL=true`).
+- **Phân vùng mạng** (`security_groups.tf`): mỗi dịch vụ một security group. AI, Redis và MySQL chỉ nhận kết nối từ backend; frontend không chạm được ba dịch vụ này. Khi dùng tên miền riêng, ALB chỉ nhận kết nối từ dải IP của Cloudflare.
+- **Tường lửa** (`waf.tf`): AWS WAF gắn vào ALB, gồm bộ luật Common, Known Bad Inputs, SQLi của AWS và giới hạn yêu cầu theo IP (`waf_rate_limit`, `waf_rate_limit_auth`, mỗi 60 giây). Nghi chặn nhầm: đặt `waf_block = false` (chỉ ghi nhận) rồi xem `aws logs tail aws-waf-logs-gopmam --follow`.
+- **Giám sát** (`monitoring.tf`): `terraform output dashboard_url` mở bảng CloudWatch; 7 cảnh báo, gửi email nếu đặt `alarm_email` (phải bấm xác nhận trong thư AWS gửi).
+- **GeoIP**: quốc gia và nhà mạng của IP (DB-IP Lite) được tải sẵn vào image backend lúc build.
 - **Log**: CloudWatch `/ecs/gopmam/<service>`, giữ 7 ngày. Xem nhanh: `aws logs tail /ecs/gopmam/backend --follow`.
 - **Email**: backend gửi qua SMTP khi khai báo `smtp_*` + `mail_from` trong `terraform.tfvars`; để trống thì email chỉ ghi log. Link trong email dùng `public_url` (tên miền riêng nếu đã bật HTTPS).
 - **Cân bằng tải** (`autoscaling.tf`): frontend và backend mỗi service chạy `web_min_count` (mặc định 2) task trải trên 2 AZ, tự co giãn tới `web_max_count` (mặc định 4) theo CPU trung bình (`autoscaling_cpu_target` = 60%) và số request/phút mỗi task (`autoscaling_requests_per_target` = 1000), tăng sau 60 giây, giảm sau 300 giây. ALB chọn task ít request đang xử lý nhất (`least_outstanding_requests`), task bị gỡ chỉ chờ 30 giây. Deploy cuốn chiếu (giữ 100% task cũ tới khi task mới khỏe, task mới hỏng thì tự quay lại bản cũ). Không cần sticky session: JWT, rate limit ở Redis, ảnh ở S3. Job định kỳ của backend chỉ chạy ở 1 task mỗi lượt nhờ bảng `scheduler_locks` (migration `1790000000039`) → **phải push image backend mới + chạy migrate trước khi apply lên ≥2 task**. Redis và AI service vẫn 1 task (gọi nội bộ, không qua ALB). Muốn tiết kiệm khi demo: `web_min_count = 1`.
@@ -122,19 +126,22 @@ Chứng chỉ SSL lấy miễn phí từ AWS ACM; Cloudflare đứng trước AL
 3. Đặt `enable_https = true` và `trust_proxy_hops = 2` (Cloudflare + ALB), `terraform apply`: ALB mở listener 443, cổng 80 chuyển sang HTTPS, backend/frontend dùng `https://gopmam.com` cho link email, CORS, canonical.
 4. Trên Cloudflare: thêm `CNAME @` và `CNAME www` trỏ về `alb_dns_name`, **Proxied**; SSL/TLS chọn **Full (strict)** (không dùng *Flexible*: gây vòng lặp chuyển hướng); nên bật *Always Use HTTPS*.
 
+ALB chỉ nhận kết nối từ Cloudflare, nên mở thẳng `alb_dns_name` sẽ không vào được. Muốn kiểm thử trước khi sửa DNS thì tạm thêm IP của mình: `terraform apply -var 'alb_extra_cidrs=["<IP>/32"]'`, chạy `ALB_IP=<IP của ALB> node infra/scripts/verify-aws.mjs https://gopmam.com`, rồi `terraform apply` lại để gỡ.
+
 `alb_dns_name` đổi mỗi lần tạo lại ALB (sau khi tắt/bật hệ thống) → cập nhật lại 2 bản ghi CNAME `@`/`www` trên Cloudflare. Chứng chỉ ACM không bị xóa bởi lệnh "tắt hệ thống" bên dưới nên không phải xác minh lại.
 
 ---
 
 > [!WARNING]
 > **TẮT KHI KHÔNG SỬ DỤNG ĐỂ KHÔNG MẤT TIỀN:**
-> ALB, RDS, Fargate và IPv4 công khai tính phí theo giờ (ước tính khoảng 4 USD/ngày khi bật đủ 4 service).
+> ALB, RDS, Fargate và IPv4 công khai tính phí theo giờ (ước tính khoảng 4 USD/ngày khi bật đủ 4 service). AWS WAF thêm khoảng 11 USD/tháng, chia theo giờ, **kể cả khi ALB đã tắt**.
 
 ### Tắt hệ thống nhưng giữ image (khuyến nghị giữa các đợt phát triển)
 Xóa mọi thứ trừ 3 kho ECR (image ~0,3 GB, khoảng vài cent/tháng) để lần sau bật lại không phải build lại:
 ```powershell
 terraform plan -destroy -out=destroy.tfplan -target="aws_vpc.main" -target="aws_ecs_cluster.main" `
-  -target="aws_iam_role.ecs_task_execution_role" -target="aws_cloudwatch_log_group.service" -target="aws_db_instance.mysql"
+  -target="aws_iam_role.ecs_task_execution_role" -target="aws_cloudwatch_log_group.service" -target="aws_db_instance.mysql" `
+  -target="aws_wafv2_web_acl.main" -target="aws_cloudwatch_log_group.waf" -target="aws_cloudwatch_dashboard.main" -target="aws_sns_topic.alarms"
 terraform apply destroy.tfplan    # kiểm tra plan không có aws_ecr_repository rồi mới apply
 Remove-Item destroy.tfplan        # plan chứa secret
 ```

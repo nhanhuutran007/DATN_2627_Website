@@ -4,7 +4,6 @@ import { NestExpressApplication } from "@nestjs/platform-express";
 import helmet from "helmet";
 
 import { AppModule } from "./app.module";
-import { httpMetricsMiddleware, startMetricsServer } from "./common/metrics/metrics";
 import { requestContextMiddleware } from "./common/audit/request-context";
 import { readAppConfig } from "./config/app.config";
 
@@ -15,7 +14,6 @@ async function bootstrap(): Promise<void> {
   // Chỉ tin `X-Forwarded-For` từ reverse proxy đã khai báo (theo IP/CIDR, không có thì theo số hop) để
   // `req.ip` (audit log, rate limit, phân tích rủi ro) là IP thật của client và không giả mạo được.
   app.set("trust proxy", config.trustedProxies.length > 0 ? config.trustedProxies : config.trustProxyHops);
-  app.use(httpMetricsMiddleware);
   app.use(helmet());
   app.use(requestContextMiddleware);
   app.setGlobalPrefix("api/v1");
@@ -42,7 +40,6 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   await app.listen(config.port, "0.0.0.0");
-  if (config.metricsPort) startMetricsServer(config.metricsPort);
 }
 
 void bootstrap();

@@ -159,7 +159,7 @@ resource "aws_ecs_service" "redis" {
 
   network_configuration {
     subnets          = [aws_subnet.public_1.id, aws_subnet.public_2.id]
-    security_groups  = [aws_security_group.ecs_tasks_sg.id]
+    security_groups  = [aws_security_group.redis_sg.id]
     assign_public_ip = true # Quan trọng để pull image mà không cần NAT Gateway
   }
 
@@ -209,7 +209,7 @@ resource "aws_ecs_service" "ai_service" {
 
   network_configuration {
     subnets          = [aws_subnet.public_1.id, aws_subnet.public_2.id]
-    security_groups  = [aws_security_group.ecs_tasks_sg.id]
+    security_groups  = [aws_security_group.ai_sg.id]
     assign_public_ip = true
   }
 
@@ -267,7 +267,7 @@ resource "aws_ecs_service" "backend" {
 
   network_configuration {
     subnets          = [aws_subnet.public_1.id, aws_subnet.public_2.id]
-    security_groups  = [aws_security_group.ecs_tasks_sg.id]
+    security_groups  = [aws_security_group.backend_sg.id]
     assign_public_ip = true
   }
 
@@ -342,7 +342,7 @@ resource "aws_ecs_service" "frontend" {
 
   network_configuration {
     subnets          = [aws_subnet.public_1.id, aws_subnet.public_2.id]
-    security_groups  = [aws_security_group.ecs_tasks_sg.id]
+    security_groups  = [aws_security_group.frontend_sg.id]
     assign_public_ip = true
   }
 

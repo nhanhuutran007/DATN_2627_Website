@@ -349,7 +349,6 @@ Tài liệu chi tiết: [ERD](docs/database/erd.md) · [Migration](backend/datab
 
 ```powershell
 Copy-Item .env.example .env
-node infra/scripts/download-geoip.mjs   # tùy chọn: quốc gia / nhà mạng của IP cho cảnh báo rủi ro
 docker compose --env-file .env -f infra/compose.yaml up --build -d
 docker compose --env-file .env -f infra/compose.yaml exec backend node_modules/.bin/typeorm-ts-node-commonjs -d typeorm.config.ts migration:run
 ```
@@ -358,8 +357,7 @@ Compose khởi động 6 dịch vụ ứng dụng (`nginx`, `frontend`, `backend
 
 | Dịch vụ              | Địa chỉ                        |
 | -------------------- | ------------------------------ |
-| Qua Nginx            | `http://localhost:8080`, `https://localhost:8443` (chứng chỉ tự ký) |
-| Grafana (giám sát)   | `http://127.0.0.1:3001`, chạy kèm `-f infra/compose.monitoring.yaml` |
+| Qua Nginx            | `http://localhost:8080`        |
 | Frontend (dev)             | `http://localhost:3000`        |
 | Backend API (dev)          | `http://localhost:4000/api/v1` |
 | AI Service – Swagger (dev) | `http://localhost:8000/docs`   |
@@ -372,7 +370,7 @@ Mặc định **chỉ Nginx mở cổng ra ngoài**. Các địa chỉ ghi "(dev
 docker compose --env-file .env -f infra/compose.yaml -f infra/compose.dev.yaml up --build -d
 ```
 
-Phân vùng mạng, HTTPS, tường lửa web (ModSecurity + OWASP CRS), giới hạn tần suất, giám sát và các luật phân tích IP: [docs/security/mang-va-phan-tich-ip.md](docs/security/mang-va-phan-tich-ip.md).
+Docker Compose dùng để phát triển và kiểm thử. Tường lửa (AWS WAF), HTTPS và giám sát (CloudWatch) nằm ở bản chạy thật trên AWS. Phân vùng mạng, lớp biên và các luật phân tích IP: [docs/security/mang-va-phan-tich-ip.md](docs/security/mang-va-phan-tich-ip.md).
 
 ### 11.3. Chạy từng dịch vụ ở chế độ phát triển
 
@@ -404,6 +402,8 @@ cd ..
 # yêu cầu hoàn tiền + báo cáo vi phạm đang chờ, bình luận bị ẩn, bài chỉ cho người ủng hộ, tổ chức bị từ chối/
 # tạm ngưng, tài khoản bị khóa user9, ví user3 có nạp tiền và đủ 3 kiểu yêu cầu rút:
 #   ..\scripts\npm-local.cmd run seed:coverage
+# Đưa DB mẫu cũ về đúng luồng cam kết trước, thu tiền sau (các script seed ở trên đã tự gọi):
+#   ..\scripts\npm-local.cmd run seed:pledges
 
 # 4. Chạy ba dịch vụ (mỗi lệnh một terminal)
 .\scripts\npm-local.cmd run dev:frontend

@@ -214,3 +214,34 @@ variable "chatbot_model" {
   type        = string
   default     = "gemini-3.8-flash"
 }
+
+# --- Lớp biên: tường lửa, giới hạn yêu cầu, giám sát (waf.tf, security_groups.tf, monitoring.tf) ---
+variable "waf_block" {
+  description = "true = chặn; false = chỉ ghi nhận (dùng khi dò chặn nhầm)"
+  type        = bool
+  default     = true
+}
+
+variable "waf_rate_limit" {
+  description = "Số yêu cầu tối đa mỗi IP trong 60 giây"
+  type        = number
+  default     = 2000
+}
+
+variable "waf_rate_limit_auth" {
+  description = "Số yêu cầu tối đa mỗi IP trong 60 giây tới /api/v1/auth/"
+  type        = number
+  default     = 100
+}
+
+variable "alb_extra_cidrs" {
+  description = "CIDR được vào thẳng ALB ngoài Cloudflare; chỉ dùng tạm khi kiểm thử trước lúc sửa DNS (vd. [\"203.0.113.5/32\"])"
+  type        = list(string)
+  default     = []
+}
+
+variable "alarm_email" {
+  description = "Email nhận cảnh báo CloudWatch; để trống thì cảnh báo chỉ hiện trên CloudWatch"
+  type        = string
+  default     = ""
+}

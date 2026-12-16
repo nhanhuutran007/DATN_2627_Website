@@ -15,8 +15,6 @@ export type AppConfig = {
    * giả được IP. Dùng số hop khi IP proxy thay đổi (ALB).
    */
   trustedProxies: string[];
-  /** Cổng riêng cho Prometheus (`METRICS_PORT`); null = tắt. Không đi qua Nginx nên không công khai. */
-  metricsPort: number | null;
 };
 
 const DEFAULT_PORT = 4000;
@@ -54,14 +52,9 @@ export function readAppConfig(): AppConfig {
     throw new Error(`TRUSTED_PROXIES must be a comma-separated list of IPs or CIDRs (got "${invalidProxy}")`);
   }
 
-  const metricsPort = process.env.METRICS_PORT?.trim() ? Number(process.env.METRICS_PORT) : null;
-  if (metricsPort !== null && (!Number.isInteger(metricsPort) || metricsPort < 1 || metricsPort > 65_535 || metricsPort === port)) {
-    throw new Error("METRICS_PORT must be an integer between 1 and 65535, different from PORT");
-  }
-
   assertProductionSecrets(process.env);
 
-  return { corsOrigins, port, trustProxyHops, trustedProxies, metricsPort };
+  return { corsOrigins, port, trustProxyHops, trustedProxies };
 }
 
 const MIN_SECRET_LENGTH = 32;
