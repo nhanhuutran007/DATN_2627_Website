@@ -306,7 +306,7 @@ Các nhóm bảng chính:
 | Chiến dịch & tiến độ | `campaigns`, `categories`, `milestones`, `milestone_updates`, `milestone_update_attachments` (chứng từ chi tiêu), `milestone_revisions` (lịch sử thay đổi kế hoạch), `campaign_posts` + `campaign_post_likes` (bài cập nhật dạng tin tức), `reward_tiers`, `media_files` |
 | Giao dịch            | `donations` (kèm trạng thái cam kết `pledged`/`charge_failed`/`released`, không lưu thông tin thẻ), `refund_requests`, `reward_recipients` (người nhận quà, tách riêng để không lộ qua API giao dịch) |
 | Cộng đồng            | `campaign_comments`, `campaign_follows` (kèm thời điểm đã nhắc sắp hết hạn), `campaign_view_daily`                                                  |
-| Kiểm duyệt & rủi ro  | `reports`, `risk_alerts`                                                                                                     |
+| Kiểm duyệt & rủi ro  | `reports`, `risk_alerts`, `network_alerts`, `network_blocks`                                                                                                     |
 | AI                   | `behavior_events` (chỉ ghi khi người dùng đồng ý)                                                                            |
 | Hệ thống             | `notifications`, `audit_logs`, `platform_settings` (cấu hình do quản trị viên chỉnh, như liên hệ hỗ trợ)                    |
 
@@ -471,7 +471,8 @@ Hạ tầng được mô tả dưới dạng mã (Infrastructure as Code) tại 
 - **Amazon RDS** cho MySQL 8 (lớp `t4g.micro`).
 - **Amazon ECR** lưu Docker image.
 - **AWS WAF** chặn tấn công và giới hạn tần suất ở load balancer; **CloudWatch** theo dõi, cảnh báo và giữ nhật ký.
-- _Tối ưu chi phí:_ task Fargate đặt trong public subnet để không cần NAT Gateway, inbound bị khóa bằng security group riêng của từng dịch vụ (frontend và backend nhận từ ALB; AI, Redis, MySQL chỉ nhận từ backend).
+- **Mạng ba tầng:** chỉ ALB và NAT Gateway có IP công khai; các task ở subnet riêng, MySQL ở subnet không có tuyến Internet; mỗi dịch vụ một security group (frontend và backend nhận từ ALB; AI, Redis, MySQL chỉ nhận từ backend).
+- **Phát hiện tấn công:** backend đọc VPC Flow Logs, nhật ký WAF và đăng nhập mỗi 2 phút; quản trị viên chặn IP có thời hạn bằng OTP ([chi tiết và kết quả đo](docs/security/mang-va-phan-tich-ip.md)).
 
 ```bash
 cd infra/terraform
@@ -663,6 +664,8 @@ DATN_2627_Website/
   - Mỗi tài khoản chỉ giữ một phiên đăng nhập; thiết bị cũ được báo lý do bị đăng xuất.
   - Giao dịch SePay thật trên AWS được xác nhận qua IPN: cam kết → dự án đạt mục tiêu → quét QR → "Đã thu".
 - Sổ cái theo luồng cam kết trước, thu tiền sau (16/12/2026): tách tổng **Đã cam kết** và **Đã thu**, mỗi khoản có trạng thái và ngày thu; `npm run seed:pledges` đưa dữ liệu mẫu cũ về đúng luồng (mỗi người một cam kết cho mỗi dự án).
+
+- Mạng ba tầng và phát hiện tấn công (16/12/2026, migration `1790000000052`): tầng công khai, ứng dụng, dữ liệu tách riêng, chiều ra qua NAT Gateway; mục **An ninh mạng** trong Cảnh báo rủi ro cho quản trị viên xem cảnh báo và chặn IP có thời hạn bằng OTP. Kết quả diễn tập tấn công, đo tải, tự co giãn và tắt thử một task ở [tài liệu bảo mật mạng](docs/security/mang-va-phan-tich-ip.md); chạy lại bằng `infra/scripts/attack-drill.mjs` và `load-test.mjs`.
 
 _Cập nhật lần cuối: 16/12/2026._
 

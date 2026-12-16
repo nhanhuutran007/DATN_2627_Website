@@ -1,0 +1,42 @@
+{
+  "base": "https://gopmam.com/",
+  "startedAt": "2026-12-16T10:59:53.081Z",
+  "seconds": 90,
+  "results": [
+    {
+      "users": 50,
+      "rps": 25,
+      "codes": {
+        "200": 2251
+      },
+      "all": {
+        "requests": 2251,
+        "errors": 0,
+        "p50": 152,
+        "p95": 4470,
+        "p99": 5438
+      },
+      "trang chủ": {
+        "requests": 757,
+        "errors": 0,
+        "p50": 3085,
+        "p95": 5168,
+        "p99": 5734
+      },
+      "danh sách dự án (API)": {
+        "requests": 742,
+        "errors": 0,
+        "p50": 134,
+        "p95": 464,
+        "p99": 1041
+      },
+      "chi tiết dự án (API)": {
+        "requests": 752,
+        "errors": 0,
+        "p50": 96,
+        "p95": 237,
+        "p99": 528
+      }
+    }
+  ]
+}

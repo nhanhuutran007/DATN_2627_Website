@@ -9,13 +9,16 @@ hai; tường lửa, HTTPS và giám sát chỉ có ở AWS.
 flowchart LR
     I((Internet)) -->|HTTPS| C[Cloudflare]
     C -->|HTTPS, chỉ IP Cloudflare| W[AWS WAF + ALB]
-    subgraph vpc["VPC, mỗi dịch vụ một security group"]
+    subgraph app["Tầng ứng dụng 10.0.11-12.0/24, không có IP công khai"]
         F[Frontend :3000]
         B[Backend :4000]
         A[AI :8000]
         R[(Redis :6379)]
+    end
+    subgraph data["Tầng dữ liệu 10.0.1-2.0/24, không có tuyến Internet"]
         M[(MySQL :3306)]
     end
+    app -->|chiều ra| N[NAT Gateway] --> I
     W --> F
     W -->|/api/v1| B
     F -->|SSR| B
@@ -23,6 +26,18 @@ flowchart LR
     B --> R
     B --> M
 ```
+
+VPC chia ba tầng trên hai vùng sẵn sàng (`infra/terraform/vpc.tf`):
+
+| Tầng | Subnet | Chứa gì | Tuyến mặc định |
+| --- | --- | --- | --- |
+| Công khai | `10.0.101.0/24`, `10.0.102.0/24` | ALB, NAT Gateway | Internet Gateway |
+| Ứng dụng | `10.0.11.0/24`, `10.0.12.0/24` | các task ECS | NAT Gateway (chỉ chiều ra) |
+| Dữ liệu | `10.0.1.0/24`, `10.0.2.0/24` | MySQL | không có |
+
+Ba lớp độc lập cùng bảo vệ MySQL: không có tuyến Internet, network ACL chỉ nhận cổng 3306 từ tầng ứng dụng, security group
+chỉ nhận từ backend. S3 đi qua gateway endpoint nên ảnh và lớp image không tính dung lượng qua NAT. Chỉ có một NAT Gateway để
+giảm chi phí: vùng chứa NAT hỏng thì backend tạm thời không gọi được SePay, email và Gemini, web vẫn chạy.
 
 ### Kết quả đo trên AWS (16/12/2026)
 
@@ -37,6 +52,8 @@ Chạy một task tạm trong từng security group rồi thử mở kết nối
 - Chiếm được frontend hay dịch vụ AI cũng không chạm được cơ sở dữ liệu. Cổng 443 chiều ra cần để kéo image và ghi log.
 - Backend gọi được mọi dịch vụ nên là điểm cần bảo vệ nhất.
 - MySQL không có quy tắc chiều ra và không có địa chỉ công khai.
+- Không task nào có IP công khai; cả ba dịch vụ ra Internet bằng đúng một địa chỉ là IP của NAT Gateway.
+- Khi chuyển từ mạng cũ sang ba tầng, web lỗi kết nối chập chờn khoảng 9 phút, do ALB thay các nút ở subnet cũ.
 
 Docker Compose mô phỏng cách chia này bằng các mạng `edge`, `app`, `data` (`infra/compose.yaml`), chỉ Nginx mở cổng. Kiểm tra:
 `node infra/scripts/verify-network.mjs`.
@@ -158,7 +175,66 @@ Cấu hình ở `infra/terraform/monitoring.tf`. Mở bảng điều khiển: `t
 Bảy cảnh báo: ALB không chuyển được yêu cầu, backend trả 5xx nhiều, API chậm, task backend hoặc frontend không khỏe, CPU MySQL
 cao, tường lửa chặn nhiều. Khi thử dồn yêu cầu, cảnh báo `gopmam-waf-blocked` đã bật đúng. Đặt `alarm_email` để nhận qua email.
 
-## 6. Giới hạn
+## 6. Phát hiện và chặn tấn công
+
+Mã: `backend/src/modules/network-security/` (luật ở `detection.ts`), `infra/terraform/{flow_logs,waf}.tf`. Quản trị viên xem ở
+Cảnh báo rủi ro → An ninh mạng.
+
+Mỗi 2 phút một job đọc lại 15 phút nhật ký gần nhất từ ba nguồn. VPC Flow Logs thấy tầng mạng nhưng sau Cloudflare không thấy
+IP người dùng; nhật ký WAF và nhật ký đăng nhập thấy IP người dùng thật, nên phải dùng cả ba.
+
+| Cảnh báo | Nguồn | Điều kiện trong 15 phút | Mức |
+| --- | --- | --- | --- |
+| Quét cổng | Flow Logs | một IP ngoài thử từ 15 cổng | Thấp |
+| Kết nối trái phép nội bộ | Flow Logs | một máy nội bộ thử từ 2 đích bị cấm, hoặc từ 5 gói SYN | Cao |
+| Dò mật khẩu | đăng nhập | từ 10 lần sai; từ 15 lần trên 5 tài khoản | Vừa; Cao |
+| Tấn công web | WAF | từ 5 yêu cầu bị chặn; từ 20 | Vừa; Cao |
+| Gửi dồn dập | WAF | vượt 2.000 yêu cầu/phút; từ 500 yêu cầu bị chặn | Vừa; Cao |
+
+Hệ thống **không tự chặn**. Quản trị viên chọn thời hạn 1 giờ, 24 giờ hoặc 7 ngày, nhập lý do và mã OTP; backend ghi bảng
+`network_blocks` rồi cập nhật IP set của WAF. Bảng là nguồn chuẩn, job đồng bộ lại mỗi lượt nên hết hạn thì tự gỡ. Không chặn
+được IP mà quản trị viên đang dùng hoặc đã đăng nhập trong 7 ngày; màn hình báo số tài khoản thật cùng dùng IP đó. Đường nhận
+IPN của SePay không bị ảnh hưởng bởi lệnh chặn. Backend chỉ có quyền đọc hai nhật ký và sửa hai IP set.
+
+### 6.1. Diễn tập trên AWS (16/12/2026)
+
+Chạy bằng `infra/scripts/attack-drill.mjs`, chỉ nhắm vào hệ thống này:
+
+| Kịch bản | Kết quả | Từ sự kiện đầu tới cảnh báo |
+| --- | --- | --- |
+| 25 yêu cầu SQL injection | Tấn công web, Cao | 18 giây |
+| Quét 60 cổng vào ALB | Quét cổng, Thấp; 60/60 cổng bị chặn | 190 giây |
+| Giả frontend bị chiếm, thử MySQL, Redis, SSH | Kết nối trái phép, Cao; 3/3 bị chặn | 137 giây |
+| 20 lần đăng nhập sai trong 4 phút | Dò mật khẩu, Cao | 134 giây |
+| 7.137 yêu cầu trong 75 giây | Gửi dồn dập, Cao; chặn 3.875 | 80 giây |
+| Truy cập thường: 60 lượt, 3 lần gõ sai mật khẩu | không cảnh báo | – |
+
+Thêm một địa chỉ vào IP set có hiệu lực ổn định sau khoảng 15 giây (thử bằng quyền của task backend, chưa thử qua giao diện và
+OTP trên AWS; luồng đó đã thử ở local). Nhật ký tới chậm: WAF trung vị 12 giây, Flow Logs trung vị 47 giây và tối đa
+100 giây. Mỗi kịch bản chỉ chạy một lần, nên kết quả cho biết luật hoạt động đúng, chưa phải tỷ lệ phát hiện. Chưa dùng mô hình
+học máy vì chưa có đủ nhật ký tấn công thật để huấn luyện và so sánh.
+
+## 7. Hiệu năng và chịu lỗi
+
+Đo bằng `infra/scripts/load-test.mjs` từ một máy ở Việt Nam qua Cloudflare, mỗi người dùng ảo nghỉ 0,5–1,5 giây giữa hai yêu
+cầu; số liệu gốc ở `docs/testing/network/`.
+
+| Người dùng ảo | Mạng cũ: p50 / p95 / lỗi | Ba tầng: p50 / p95 / lỗi |
+| --- | --- | --- |
+| 25 | 168 ms / 0,94 s / 0% | 137 ms / 0,86 s / 0% |
+| 50 | 307 ms / 2,61 s / 0% | 295 ms / 2,79 s / 0% |
+| 100 | 545 ms / 8,00 s / 0,05% | 449 ms / 7,53 s / 0,05% |
+| 200 | 642 ms / 14,96 s / 9,9% | 566 ms / 15,23 s / 11,9% |
+
+- Thêm hai tầng mạng không làm chậm thấy được; chênh lệch nằm trong dao động giữa hai lần đo.
+- Điểm nghẽn là CPU của frontend (0,25 vCPU, lên 100% khi dựng trang chủ), không phải mạng: API vẫn có p95 khoảng 20 ms ở ALB.
+- **Tự co giãn:** với 60 người dùng liên tục, frontend tăng từ 2 lên 4 task sau khoảng 6 phút, CPU từ khoảng 90% còn 52%.
+- **Mất một task:** tắt lần lượt một task backend và một task frontend khi có 25 người dùng, 0/6.257 yêu cầu lỗi, đủ lại 2 task
+  trong khoảng một phút. ECS tắt có trình tự, nên chưa đại diện cho việc hỏng đột ngột cả một vùng.
+- **Thuật toán chia tải** (50 người dùng, 2 lượt xen kẽ): p95 của round robin 4,34 và 4,47 giây, của least outstanding requests
+  3,74 và 4,11 giây. Hệ thống dùng cách thứ hai.
+
+## 8. Giới hạn
 
 - Docker Desktop (Windows/macOS) che IP thật nên luật IP không kích hoạt ở máy phát triển; dùng dữ liệu mẫu hoặc bản AWS.
 - Ngưỡng (4 người, 50%, 2 giờ, 5 tài khoản ngoài) đặt theo kinh nghiệm, chưa hiệu chỉnh trên dữ liệu thật.

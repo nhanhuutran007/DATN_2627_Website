@@ -1,0 +1,149 @@
+{
+  "base": "https://gopmam.com/",
+  "startedAt": "2026-12-16T09:46:22.566Z",
+  "seconds": 60,
+  "results": [
+    {
+      "users": 25,
+      "rps": 19.7,
+      "codes": {
+        "200": 1180
+      },
+      "all": {
+        "requests": 1180,
+        "errors": 0,
+        "p50": 137,
+        "p95": 856,
+        "p99": 1762
+      },
+      "trang chủ": {
+        "requests": 398,
+        "errors": 0,
+        "p50": 373,
+        "p95": 1357,
+        "p99": 2743
+      },
+      "danh sách dự án (API)": {
+        "requests": 390,
+        "errors": 0,
+        "p50": 126,
+        "p95": 457,
+        "p99": 775
+      },
+      "chi tiết dự án (API)": {
+        "requests": 392,
+        "errors": 0,
+        "p50": 95,
+        "p95": 262,
+        "p99": 411
+      }
+    },
+    {
+      "users": 50,
+      "rps": 29.3,
+      "codes": {
+        "200": 1759
+      },
+      "all": {
+        "requests": 1759,
+        "errors": 0,
+        "p50": 295,
+        "p95": 2787,
+        "p99": 4579
+      },
+      "trang chủ": {
+        "requests": 586,
+        "errors": 0,
+        "p50": 1372,
+        "p95": 3654,
+        "p99": 5159
+      },
+      "danh sách dự án (API)": {
+        "requests": 586,
+        "errors": 0,
+        "p50": 244,
+        "p95": 791,
+        "p99": 1308
+      },
+      "chi tiết dự án (API)": {
+        "requests": 587,
+        "errors": 0,
+        "p50": 103,
+        "p95": 517,
+        "p99": 921
+      }
+    },
+    {
+      "users": 100,
+      "rps": 32.4,
+      "codes": {
+        "0": 1,
+        "200": 1945
+      },
+      "all": {
+        "requests": 1946,
+        "errors": 1,
+        "p50": 449,
+        "p95": 7529,
+        "p99": 9940
+      },
+      "trang chủ": {
+        "requests": 669,
+        "errors": 1,
+        "p50": 5265,
+        "p95": 9058,
+        "p99": 10764
+      },
+      "danh sách dự án (API)": {
+        "requests": 632,
+        "errors": 0,
+        "p50": 327,
+        "p95": 1246,
+        "p99": 2397
+      },
+      "chi tiết dự án (API)": {
+        "requests": 645,
+        "errors": 0,
+        "p50": 115,
+        "p95": 864,
+        "p99": 2012
+      }
+    },
+    {
+      "users": 200,
+      "rps": 35.5,
+      "codes": {
+        "0": 253,
+        "200": 1876
+      },
+      "all": {
+        "requests": 2129,
+        "errors": 253,
+        "p50": 566,
+        "p95": 15232,
+        "p99": 19953
+      },
+      "trang chủ": {
+        "requests": 762,
+        "errors": 252,
+        "p50": 11747,
+        "p95": 18980,
+        "p99": 26858
+      },
+      "danh sách dự án (API)": {
+        "requests": 660,
+        "errors": 1,
+        "p50": 585,
+        "p95": 2565,
+        "p99": 3700
+      },
+      "chi tiết dự án (API)": {
+        "requests": 707,
+        "errors": 0,
+        "p50": 147,
+        "p95": 1923,
+        "p99": 3222
+      }
+    }
+  ]
+}
