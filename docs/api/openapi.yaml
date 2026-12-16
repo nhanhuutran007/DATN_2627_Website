@@ -49,7 +49,9 @@ paths:
       summary: Đăng nhập
       description: >-
         Rate limit 5 lần/phút theo IP; khóa tài khoản 5 lần sai liên tiếp
-        trong 15 phút.
+        trong 15 phút. Mỗi tài khoản chỉ giữ một phiên: đăng nhập thành công
+        vô hiệu mọi token đã cấp trước đó, thiết bị cũ nhận 401 với
+        `code = session_revoked`.
       requestBody:
         required: true
         content:

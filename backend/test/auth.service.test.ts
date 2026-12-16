@@ -255,6 +255,41 @@ describe("AuthService", () => {
       equal(audit.entries.length, 1);
       equal(audit.entries[0].action, "auth.login.success");
     });
+
+    it("đăng nhập máy mới vô hiệu phiên ở máy cũ, trước khi cấp token mới", async () => {
+      const steps: string[] = [];
+      const user = { ...mockUser } as User;
+      (usersService as any).findByEmail = async () => user;
+      (usersService as any).findById = async () => user;
+      (usersService as any).revokeAllSessions = async (target: User) => {
+        steps.push("revoke");
+        target.sessionsRevokedAt = new Date("2026-12-16T03:00:00Z");
+        return target.sessionsRevokedAt;
+      };
+      jwtService.sign = () => {
+        steps.push("sign");
+        return "token";
+      };
+      await authService.login({ email: "test@example.com", password: VALID_PASSWORD });
+      deepEqual(steps, ["revoke", "sign", "sign"]);
+
+      const loginAt = Math.floor(Date.parse("2026-12-16T03:00:00Z") / 1000);
+      const isRevokedError = (err: any) => err.status === 401 && err.getResponse().code === "session_revoked";
+      await rejects(authService.validateUser(user.id, loginAt - 60, "may-cu"), isRevokedError);
+      jwtService.verify = () => ({ sub: user.id, jti: "refresh-may-cu", iat: loginAt - 60, exp: loginAt + 3600 });
+      await rejects(authService.refreshTokens("refresh-may-cu"), isRevokedError);
+      equal((await authService.validateUser(user.id, loginAt, "may-moi")).id, user.id);
+    });
+
+    it("đăng nhập sai mật khẩu không làm mất phiên đang có", async () => {
+      let revokedCalls = 0;
+      (usersService as any).revokeAllSessions = async () => {
+        revokedCalls += 1;
+        return new Date();
+      };
+      await rejects(authService.login({ email: "test@example.com", password: "wrong-password" }), { status: 401 });
+      equal(revokedCalls, 0);
+    });
   });
 
   describe("refreshTokens", () => {

@@ -51,6 +51,12 @@ export function issuedBeforeSessionCutoff(user: User, issuedAtSeconds?: number):
   return issuedAtSeconds === undefined || issuedAtSeconds < revokedAtSeconds;
 }
 
+/** Mã lỗi để frontend báo "tài khoản đã đăng nhập ở thiết bị khác" thay vì lặng lẽ đăng xuất. */
+export const SESSION_REVOKED_CODE = "session_revoked";
+
+const sessionRevoked = () =>
+  new UnauthorizedException({ statusCode: 401, message: "Session has been revoked", code: SESSION_REVOKED_CODE });
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -139,7 +145,7 @@ export class AuthService {
       entity: "user",
       entityId: user.id,
     });
-    return this.generateTokens(user);
+    return this.startSingleSession(user);
   }
 
   /**
@@ -218,6 +224,12 @@ export class AuthService {
       entityId: user.id,
       newValues: { provider: "google" },
     });
+    return this.startSingleSession(user);
+  }
+
+  /** Mỗi tài khoản chỉ giữ một phiên: đăng nhập mới vô hiệu mọi token đã cấp cho thiết bị khác rồi mới cấp token. */
+  private async startSingleSession(user: User): Promise<TokenResponseDto> {
+    await this.usersService.revokeAllSessions(user);
     return this.generateTokens(user);
   }
 
@@ -257,7 +269,10 @@ export class AuthService {
     }
 
     // Token không có `jti` không xoay vòng được → buộc đăng nhập lại.
-    if (issuedBeforeSessionCutoff(user, payload.iat) || !payload.jti || !payload.exp) {
+    if (issuedBeforeSessionCutoff(user, payload.iat)) {
+      throw sessionRevoked();
+    }
+    if (!payload.jti || !payload.exp) {
       throw new UnauthorizedException("Invalid refresh token");
     }
 
@@ -324,7 +339,7 @@ export class AuthService {
       throw new UnauthorizedException("Account has been deleted");
     }
     if (issuedBeforeSessionCutoff(user, issuedAt)) {
-      throw new UnauthorizedException("Session has been revoked");
+      throw sessionRevoked();
     }
     if (await this.isRevoked(jti)) {
       throw new UnauthorizedException("Session has been logged out");
