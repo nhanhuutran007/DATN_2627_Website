@@ -127,6 +127,28 @@ describe("SmtpEmailGateway", () => {
     ok(ids[0] && ids[1]);
     ok(ids[0] !== ids[1]);
   });
+
+  it("không ghi mã OTP vào log dù tiêu đề thư có mã", async () => {
+    const sent: Record<string, unknown>[] = [];
+    const lines: string[] = [];
+    const gateway = new SmtpEmailGateway(
+      { sendMail: async (mail: Record<string, unknown>) => sent.push(mail) } as never,
+      "Góp Mầm <gopmam@gmail.com>",
+    );
+    Reflect.set(gateway, "logger", { log: (line: string) => lines.push(line) });
+
+    await gateway.sendStepUpCode({
+      to: "an@example.com",
+      name: "An",
+      code: "123456",
+      actionLabel: "chặn một địa chỉ IP",
+      expiresInMinutes: 10,
+    });
+
+    ok(String(sent[0].subject).includes("123456"));
+    equal(lines.length, 1);
+    ok(!lines[0].includes("123456"));
+  });
 });
 
 describe("renderPasswordChangedEmail", () => {

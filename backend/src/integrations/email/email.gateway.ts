@@ -655,7 +655,8 @@ export class SmtpEmailGateway implements EmailGateway {
       headers: { "X-Entity-Ref-ID": randomUUID() },
       ...email,
     });
-    this.logger.log(`Đã gửi email "${email.subject}" tới ${maskEmail(to)} (${info?.messageId ?? "không có message-id"})`);
+    // Tiêu đề thư OTP chứa mã: che lại, nếu không ai đọc được log cũng dùng được mã.
+    this.logger.log(`Đã gửi email "${email.subject.replace(/\b\d{6}\b/g, "******")}" tới ${maskEmail(to)} (${info?.messageId ?? "không có message-id"})`);
   }
 
   async sendPasswordReset(message: PasswordResetEmail): Promise<void> {
