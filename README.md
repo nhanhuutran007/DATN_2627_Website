@@ -666,6 +666,7 @@ DATN_2627_Website/
 - Sổ cái theo luồng cam kết trước, thu tiền sau (16/12/2026): tách tổng **Đã cam kết** và **Đã thu**, mỗi khoản có trạng thái và ngày thu; `npm run seed:pledges` đưa dữ liệu mẫu cũ về đúng luồng (mỗi người một cam kết cho mỗi dự án).
 
 - Mạng ba tầng và phát hiện tấn công (16/12/2026, migration `1790000000052`): tầng công khai, ứng dụng, dữ liệu tách riêng, chiều ra qua NAT Gateway; mục **An ninh mạng** trong Cảnh báo rủi ro cho quản trị viên xem cảnh báo và chặn IP có thời hạn bằng OTP. Kết quả diễn tập tấn công, đo tải, tự co giãn và tắt thử một task ở [tài liệu bảo mật mạng](docs/security/mang-va-phan-tich-ip.md); chạy lại bằng `infra/scripts/attack-drill.mjs` và `load-test.mjs`.
+- Minh chứng an ninh mạng (17/12/2026): mỗi cảnh báo có phần **Minh chứng** (nguồn nhật ký, điều kiện báo, số sự kiện, luật, cổng, đích); `node infra/scripts/demo-attack-local.mjs` diễn tập dò mật khẩu ngay trên Docker; [bảng minh chứng và câu hỏi dễ gặp](docs/security/minh-chung-an-ninh-mang.md). Thanh bên trang quản trị tự co theo chiều cao màn hình để không che mục cuối.
 - Kiểm thử lại phần mạng trên AWS (17/12/2026, không có migration mới): tường lửa và phân vùng mạng đạt; diễn tập lần hai phát hiện đủ 5 kịch bản trong 52–168 giây, không báo nhầm truy cập bình thường. Đã che mã OTP trong nhật ký gửi email. Báo cáo và sơ đồ kiến trúc cập nhật theo mạng ba tầng. Hạ tầng AWS **đã tắt** để tiết kiệm chi phí (giữ image, kho ảnh và bản sao lưu CSDL).
 
 _Cập nhật lần cuối: 17/12/2026._

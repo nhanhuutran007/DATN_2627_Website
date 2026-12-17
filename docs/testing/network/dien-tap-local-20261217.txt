@@ -1,0 +1,37 @@
+Kết quả chạy trên Docker Compose local ngày 17/12/2026 (giờ Việt Nam). 16 dòng HTTP 401 của lượt dò mật khẩu được gộp lại, phần còn lại chép nguyên văn.
+
+$ node infra/scripts/verify-network.mjs
+1. Cổng nhìn từ 127.0.0.1
+ĐẠT  8080 (Nginx) mở
+ĐẠT  3000 (frontend) đóng
+ĐẠT  3306 (MySQL) đóng
+ĐẠT  3307 (MySQL) đóng
+ĐẠT  4000 (backend) đóng
+ĐẠT  6379 (Redis) đóng
+ĐẠT  8000 (AI) đóng
+2. Dịch vụ AI qua Nginx
+ĐẠT  /ai/api/v1/health trả 404 (mong đợi 404)
+3. Giả mạo X-Forwarded-For
+ĐẠT  12 yêu cầu, mỗi yêu cầu một IP giả, vẫn bị chặn (200 200 200 200 200 200 200 200 200 200 429 429)
+4. Giữa các vùng (chạy trong container)
+ĐẠT  frontend → mysql:3306 bị chặn
+ĐẠT  backend → mysql:3306 thông
+ĐẠT  frontend → redis:6379 bị chặn
+ĐẠT  backend → redis:6379 thông
+ĐẠT  frontend → ai-service:8000 bị chặn
+ĐẠT  backend → ai-service:8000 thông
+ĐẠT  ai-service → mysql:3306 bị chặn
+ĐẠT  ai-service → Internet bị chặn
+
+Tất cả đều đạt.
+
+$ node infra/scripts/demo-attack-local.mjs 16
+[12:34:07] Máy tấn công 203.0.113.90 thử đăng nhập 16 lần, mỗi lần một email
+  (lần 1 đến lần 16: HTTP 401)
+[12:37:18] Nhật ký đăng nhập ghi 16 lần sai từ 203.0.113.90; chờ job phát hiện (chạy mỗi 2 phút)
+[12:38:32] ĐÃ PHÁT HIỆN
+  Loại: password_guessing   Mức: high   Nguồn: 203.0.113.90
+  Bằng chứng: {"events": 16, "accounts": 0}
+  Tạo lúc (giờ trong DB): 2026-12-17 05:36:30.050271   Mã: 7be0e46d-926f-4c7d-9cd2-f7e9dc02596d
+  Xem trên web: /admin/rui-ro?tab=an-ninh-mang
+[12:38:33] Đã gỡ mạng giả lập
