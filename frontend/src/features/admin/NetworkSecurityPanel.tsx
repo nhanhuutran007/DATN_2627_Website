@@ -53,12 +53,61 @@ function evidenceText(alert: NetworkAlert, t: Translator): string {
     case "lateral":
       return t("Thử kết nối tới {targets}, đều bị chặn", { targets: targets.slice(0, 6).join(", ") });
     case "password_guessing":
+      if (accounts === 0) return t("{n} lần đăng nhập sai bằng các email không có tài khoản", { n: events });
       return t("{n} lần đăng nhập sai, nhắm vào {accounts} tài khoản có thật", { n: events, accounts });
     case "web_attack":
       return t("{n} yêu cầu tấn công bị tường lửa chặn, vào {paths}", { n: events, paths: paths.slice(0, 3).join(", ") });
     case "flood":
       return t("{n} yêu cầu bị chặn vì vượt giới hạn tần suất", { n: events });
   }
+}
+
+/** Nhật ký làm căn cứ và ngưỡng báo (khớp THRESHOLDS ở backend network-security/detection.ts). */
+const KIND_BASIS: Record<NetworkAlertKind, { source: string; rule: string }> = {
+  port_scan: { source: "VPC Flow Logs (kết nối bị từ chối)", rule: "Một IP ngoài thử từ 15 cổng trong 15 phút" },
+  lateral: {
+    source: "VPC Flow Logs (kết nối bị từ chối)",
+    rule: "Một máy nội bộ thử từ 2 đích bị cấm, hoặc từ 5 gói SYN, trong 15 phút",
+  },
+  password_guessing: {
+    source: "Nhật ký đăng nhập",
+    rule: "Từ 10 lần sai trong 15 phút; mức Cao khi từ 15 lần trên ít nhất 5 tài khoản",
+  },
+  web_attack: { source: "Nhật ký tường lửa AWS WAF", rule: "Từ 5 yêu cầu bị chặn trong 15 phút; mức Cao khi từ 20" },
+  flood: {
+    source: "Nhật ký tường lửa AWS WAF",
+    rule: "Vượt giới hạn yêu cầu mỗi phút; mức Cao khi từ 500 yêu cầu bị chặn",
+  },
+};
+
+/** Bằng chứng đầy đủ của cảnh báo, để đối chiếu lại với nhật ký gốc. */
+function EvidenceDetails({ alert, t }: { alert: NetworkAlert; t: Translator }) {
+  const { events, ports = [], targets = [], accounts, rules = [], paths = [] } = alert.evidence;
+  const basis = KIND_BASIS[alert.kind];
+  const rows: Array<[string, string]> = [
+    [t("Nguồn nhật ký"), t(basis.source)],
+    [t("Điều kiện báo"), t(basis.rule)],
+    [t("Số sự kiện"), events.toLocaleString("vi-VN")],
+  ];
+  if (accounts !== undefined) rows.push([t("Tài khoản có thật bị thử"), String(accounts)]);
+  if (rules.length) rows.push([t("Luật đã chặn"), rules.join(", ")]);
+  if (paths.length) rows.push([t("Đường dẫn bị nhắm tới"), paths.join(", ")]);
+  if (ports.length) rows.push([t("Cổng đã thử"), ports.join(", ")]);
+  if (targets.length) rows.push([t("Đích đã thử"), targets.join(", ")]);
+  rows.push([t("Mã cảnh báo"), alert.id]);
+  return (
+    <details className="net-evidence">
+      <summary>{t("Minh chứng")}</summary>
+      <dl>
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
 }
 
 function networkText(alert: NetworkAlert, t: Translator): string {
@@ -203,6 +252,7 @@ export function NetworkSecurityPanel({ onChanged }: { onChanged: () => void }) {
                     {alert.knownAccounts > 0 && ` · ${t("{n} tài khoản dùng IP này", { n: alert.knownAccounts })}`}
                     {alert.resolutionNote && ` · ${alert.resolutionNote}`}
                   </small>
+                  <EvidenceDetails alert={alert} t={t} />
                 </div>
                 <div>
                   {alert.status === "open" ? (

@@ -4710,14 +4710,18 @@ button {
   position: sticky;
   /* Khu quản trị không có header của site: sidebar chiếm trọn chiều cao màn hình */
   top: 0;
+  /* Chiều cao các hàng co theo màn hình để cả 11 mục luôn nằm gọn, không mục nào bị đẩy khỏi mép dưới.
+     Màn quá thấp (dưới khoảng 500px) mới phải cuộn. */
+  --nav-row: clamp(30px, calc(5.9 * var(--vh-unit)), 46px);
+  --nav-divider: clamp(22px, calc(4.8 * var(--vh-unit)), 42px);
+  --nav-brand: clamp(52px, calc(10 * var(--vh-unit)), 84px);
   display: flex;
   flex-direction: column;
-  gap: 6px;
   height: calc(100 * var(--vh-unit));
   overflow-y: auto;
   /* Vẫn cuộn được bằng chuột/cảm ứng nhưng ẩn thanh cuộn */
   scrollbar-width: none;
-  padding: 0 0 20px;
+  padding: 0 0 8px;
   color: var(--muted);
   border-right: 1px solid var(--line);
   background: var(--white);
@@ -4730,7 +4734,8 @@ button {
 .admin-brand {
   display: flex;
   align-items: center;
-  min-height: 84px;
+  flex: none;
+  min-height: var(--nav-brand);
   /* 18px: logo 36px nằm giữa dải icon 72px, không xê dịch khi sidebar mở */
   padding: 0 18px;
   border-bottom: 1px solid var(--line);
@@ -4748,16 +4753,20 @@ button {
 .admin-nav-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .admin-nav-group:first-child {
-  margin-top: 16px;
+  margin-top: clamp(6px, calc(1.8 * var(--vh-unit)), 16px);
 }
 
+/* Khoảng giữa hai nhóm: cao cố định, chữ nằm sát nhóm bên dưới, vạch ngăn (dải icon) nằm đúng giữa */
 .admin-nav-label {
-  margin: 18px 0 6px;
-  padding: 0 14px;
+  display: flex;
+  align-items: flex-end;
+  height: var(--nav-divider);
+  margin: 0;
+  padding: 0 14px 4px;
+  line-height: 1.2;
   color: var(--muted);
   font-size: 0.8rem;
   font-weight: 600;
@@ -4768,7 +4777,6 @@ button {
 .admin-sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   padding: 0 12px;
 }
 
@@ -4776,7 +4784,9 @@ button {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 14px;
+  /* Mọi hàng cao bằng nhau dù nhãn một hay hai dòng, nên biểu tượng cách đều và không xê dịch khi mở */
+  height: var(--nav-row);
+  padding: 0 14px;
   color: #5b6272;
   border-radius: 10px;
   font-size: 0.95rem;
@@ -4809,7 +4819,7 @@ button {
 .admin-sidebar nav a > span {
   flex: 1 1 auto;
   min-width: 0;
-  line-height: 1.3;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
@@ -5944,6 +5954,44 @@ button.admin-account {
 
 .risk-list small b {
   color: var(--text-2);
+}
+
+/* Bằng chứng của cảnh báo an ninh mạng: nhãn bên trái, giá trị bên phải */
+.net-evidence {
+  margin-top: 8px;
+  font-size: 0.84rem;
+}
+
+.net-evidence summary {
+  width: fit-content;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.net-evidence dl {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+
+.net-evidence dl > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 170px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.net-evidence dt {
+  color: var(--muted);
+}
+
+.net-evidence dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 /* Mỗi nguyên nhân một dòng: mức ảnh hưởng · nguyên nhân · số liệu chứng minh */
