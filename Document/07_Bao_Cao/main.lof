@@ -45,27 +45,28 @@
 \contentsline {figure}{\numberline {4.17}{\ignorespaces Biểu đồ chẩn đoán mô hình thử nghiệm trên dữ liệu Kiva}}{84}{figure.caption.57}%
 \contentsline {figure}{\numberline {4.18}{\ignorespaces Mô hình triển khai bằng Docker Compose và trên AWS}}{92}{figure.caption.64}%
 \contentsline {figure}{\numberline {4.19}{\ignorespaces Số yêu cầu cho qua và bị chặn khi gửi dồn dập}}{94}{figure.caption.67}%
-\contentsline {figure}{\numberline {A.1}{\ignorespaces Chi tiết ERD – nhóm định danh và bảo mật}}{111}{figure.caption.73}%
-\contentsline {figure}{\numberline {A.2}{\ignorespaces Chi tiết ERD – nhóm tổ chức thụ hưởng và chiến dịch}}{112}{figure.caption.74}%
-\contentsline {figure}{\numberline {A.3}{\ignorespaces Chi tiết ERD – nhóm chiến dịch}}{113}{figure.caption.75}%
-\contentsline {figure}{\numberline {A.4}{\ignorespaces Chi tiết ERD – nhóm chiến dịch, tài chính và cộng đồng}}{114}{figure.caption.76}%
-\contentsline {figure}{\numberline {A.5}{\ignorespaces Chi tiết ERD – nhóm cộng đồng, vận hành và hệ thống}}{115}{figure.caption.77}%
-\contentsline {figure}{\numberline {A.6}{\ignorespaces Chi tiết ERD – nhóm vận hành, AI và hệ thống}}{116}{figure.caption.78}%
-\contentsline {figure}{\numberline {A.7}{\ignorespaces Chi tiết lớp thực thể – tài khoản và bảo mật}}{117}{figure.caption.79}%
-\contentsline {figure}{\numberline {A.8}{\ignorespaces Chi tiết lớp thực thể – tổ chức, lĩnh vực và hồ sơ chiến dịch}}{118}{figure.caption.80}%
-\contentsline {figure}{\numberline {A.9}{\ignorespaces Chi tiết lớp thực thể – chiến dịch, mức quà và tiến độ}}{119}{figure.caption.81}%
-\contentsline {figure}{\numberline {A.10}{\ignorespaces Chi tiết lớp thực thể – tiến độ, tài chính và cộng đồng}}{120}{figure.caption.82}%
-\contentsline {figure}{\numberline {A.11}{\ignorespaces Chi tiết lớp thực thể – cộng đồng, vận hành và hệ thống}}{121}{figure.caption.83}%
-\contentsline {figure}{\numberline {A.12}{\ignorespaces Chi tiết lớp dịch vụ – tài khoản, bảo mật và chiến dịch}}{122}{figure.caption.84}%
-\contentsline {figure}{\numberline {A.13}{\ignorespaces Chi tiết lớp dịch vụ – chiến dịch, tiến độ và cộng đồng}}{123}{figure.caption.85}%
-\contentsline {figure}{\numberline {A.14}{\ignorespaces Chi tiết lớp dịch vụ – tiến độ, tài chính và tổ chức}}{124}{figure.caption.86}%
-\contentsline {figure}{\numberline {A.15}{\ignorespaces Chi tiết lớp dịch vụ – tổ chức và quản trị}}{125}{figure.caption.87}%
-\contentsline {figure}{\numberline {A.16}{\ignorespaces Chi tiết lớp dịch vụ – nền tảng và cổng thanh toán}}{126}{figure.caption.88}%
-\contentsline {figure}{\numberline {A.17}{\ignorespaces Chi tiết lớp dịch vụ – cổng tích hợp}}{127}{figure.caption.89}%
-\contentsline {figure}{\numberline {A.18}{\ignorespaces Wireframe trang chủ, phần 1}}{128}{figure.caption.90}%
-\contentsline {figure}{\numberline {A.19}{\ignorespaces Wireframe trang chủ, phần 2}}{129}{figure.caption.91}%
-\contentsline {figure}{\numberline {A.20}{\ignorespaces Wireframe trang danh sách dự án}}{130}{figure.caption.92}%
-\contentsline {figure}{\numberline {A.21}{\ignorespaces Wireframe trang chi tiết dự án, phần 1}}{131}{figure.caption.93}%
-\contentsline {figure}{\numberline {A.22}{\ignorespaces Wireframe trang chi tiết dự án, phần 2}}{132}{figure.caption.94}%
-\contentsline {figure}{\numberline {A.23}{\ignorespaces Wireframe trang đăng nhập}}{133}{figure.caption.95}%
-\contentsline {figure}{\numberline {A.24}{\ignorespaces Wireframe trang tạo chiến dịch}}{134}{figure.caption.96}%
+\contentsline {figure}{\numberline {4.20}{\ignorespaces Cảnh báo dò mật khẩu kèm minh chứng}}{95}{figure.caption.69}%
+\contentsline {figure}{\numberline {A.1}{\ignorespaces Chi tiết ERD – nhóm định danh và bảo mật}}{111}{figure.caption.74}%
+\contentsline {figure}{\numberline {A.2}{\ignorespaces Chi tiết ERD – nhóm tổ chức thụ hưởng và chiến dịch}}{112}{figure.caption.75}%
+\contentsline {figure}{\numberline {A.3}{\ignorespaces Chi tiết ERD – nhóm chiến dịch}}{113}{figure.caption.76}%
+\contentsline {figure}{\numberline {A.4}{\ignorespaces Chi tiết ERD – nhóm chiến dịch, tài chính và cộng đồng}}{114}{figure.caption.77}%
+\contentsline {figure}{\numberline {A.5}{\ignorespaces Chi tiết ERD – nhóm cộng đồng, vận hành và hệ thống}}{115}{figure.caption.78}%
+\contentsline {figure}{\numberline {A.6}{\ignorespaces Chi tiết ERD – nhóm vận hành, AI và hệ thống}}{116}{figure.caption.79}%
+\contentsline {figure}{\numberline {A.7}{\ignorespaces Chi tiết lớp thực thể – tài khoản và bảo mật}}{117}{figure.caption.80}%
+\contentsline {figure}{\numberline {A.8}{\ignorespaces Chi tiết lớp thực thể – tổ chức, lĩnh vực và hồ sơ chiến dịch}}{118}{figure.caption.81}%
+\contentsline {figure}{\numberline {A.9}{\ignorespaces Chi tiết lớp thực thể – chiến dịch, mức quà và tiến độ}}{119}{figure.caption.82}%
+\contentsline {figure}{\numberline {A.10}{\ignorespaces Chi tiết lớp thực thể – tiến độ, tài chính và cộng đồng}}{120}{figure.caption.83}%
+\contentsline {figure}{\numberline {A.11}{\ignorespaces Chi tiết lớp thực thể – cộng đồng, vận hành và hệ thống}}{121}{figure.caption.84}%
+\contentsline {figure}{\numberline {A.12}{\ignorespaces Chi tiết lớp dịch vụ – tài khoản, bảo mật và chiến dịch}}{122}{figure.caption.85}%
+\contentsline {figure}{\numberline {A.13}{\ignorespaces Chi tiết lớp dịch vụ – chiến dịch, tiến độ và cộng đồng}}{123}{figure.caption.86}%
+\contentsline {figure}{\numberline {A.14}{\ignorespaces Chi tiết lớp dịch vụ – tiến độ, tài chính và tổ chức}}{124}{figure.caption.87}%
+\contentsline {figure}{\numberline {A.15}{\ignorespaces Chi tiết lớp dịch vụ – tổ chức và quản trị}}{125}{figure.caption.88}%
+\contentsline {figure}{\numberline {A.16}{\ignorespaces Chi tiết lớp dịch vụ – nền tảng và cổng thanh toán}}{126}{figure.caption.89}%
+\contentsline {figure}{\numberline {A.17}{\ignorespaces Chi tiết lớp dịch vụ – cổng tích hợp}}{127}{figure.caption.90}%
+\contentsline {figure}{\numberline {A.18}{\ignorespaces Wireframe trang chủ, phần 1}}{128}{figure.caption.91}%
+\contentsline {figure}{\numberline {A.19}{\ignorespaces Wireframe trang chủ, phần 2}}{129}{figure.caption.92}%
+\contentsline {figure}{\numberline {A.20}{\ignorespaces Wireframe trang danh sách dự án}}{130}{figure.caption.93}%
+\contentsline {figure}{\numberline {A.21}{\ignorespaces Wireframe trang chi tiết dự án, phần 1}}{131}{figure.caption.94}%
+\contentsline {figure}{\numberline {A.22}{\ignorespaces Wireframe trang chi tiết dự án, phần 2}}{132}{figure.caption.95}%
+\contentsline {figure}{\numberline {A.23}{\ignorespaces Wireframe trang đăng nhập}}{133}{figure.caption.96}%
+\contentsline {figure}{\numberline {A.24}{\ignorespaces Wireframe trang tạo chiến dịch}}{134}{figure.caption.97}%

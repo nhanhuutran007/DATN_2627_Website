@@ -499,6 +499,10 @@ Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng n�
     \end{tabularx}
 \end{table}
 
+Cơ chế này cũng được chạy lại trên bản Docker, nơi chỉ có nhật ký đăng nhập. Một máy giả lập gửi 16 yêu cầu đăng nhập sai qua Nginx; cảnh báo xuất hiện sau 2 phút 23 giây và lên mức Cao ở lượt quét kế tiếp. Mỗi cảnh báo kèm minh chứng để quản trị viên xem trước khi quyết định chặn (Hình~\ref{fig:ui_admin_an_ninh_mang}).
+
+\hinhchup[0.88\textwidth]{ui-admin-an-ninh-mang.png}{Cảnh báo dò mật khẩu kèm minh chứng}{fig:ui_admin_an_ninh_mang}
+
 Bảng điều khiển CloudWatch tập hợp tám biểu đồ về lưu lượng, lỗi, thời gian phản hồi, yêu cầu bị chặn và tải của các dịch vụ. Bảy cảnh báo được đặt cho các tình huống cần can thiệp, như API chậm hơn hai giây hoặc tường lửa chặn hơn 100 yêu cầu trong năm phút. Cảnh báo cuối cùng đã hoạt động đúng khi gửi dồn dập.
 
 \subsubsection{Hiệu năng và khả năng chịu lỗi}
