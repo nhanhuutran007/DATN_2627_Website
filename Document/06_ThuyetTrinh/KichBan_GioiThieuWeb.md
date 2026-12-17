@@ -236,7 +236,7 @@
 > *"Về kiểm thử:"*
 > - *"Unit test tự động: **backend 942 test, AI service 98 test, frontend 69 test** (17/12/2026), tất cả đều đạt. Độ phủ backend đo ngày 14/11 là **89% dòng lệnh** trên các file nghiệp vụ được test."*
 > - *"Bộ **198 test case thủ công** chia 14 nhóm module. Đợt 14–16/11 đã chạy 171 ca: **164 Pass, 5 Fail, 2 Blocked**. Ngày 17/11 nhóm đã sửa cả 5 lỗi Fail, ví dụ người ngoài xem được hồ sơ chưa phát hành."*
-> - *"Ngoài ra đã kiểm thử ma trận phân quyền 38 endpoint × 4 nhóm người dùng (khách, người dùng, chủ dự án đã xác minh, quản trị viên), và đo tải trên AWS tới 200 người dùng ảo: ổn định tới 100 người, ở 200 người khoảng 10–12% yêu cầu lỗi do CPU của frontend."*
+> - *"Ngoài ra đã kiểm thử ma trận phân quyền 38 endpoint × 4 nhóm người dùng (khách, người dùng, chủ dự án đã xác minh, quản trị viên), và đo tải trên AWS tới 200 người dùng ảo: ở 100 người chỉ lỗi 0,05% nhưng trang bắt đầu chậm, ở 200 người khoảng 10–12% yêu cầu lỗi do CPU của frontend."*
 
 ---
 

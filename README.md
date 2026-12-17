@@ -530,7 +530,7 @@ DATN_2627_Website/
 │   ├── 03_SoDoUML/           # Use case, activity, sequence, class, state
 │   ├── 04_HuongDanSuDung/
 │   ├── 05_KiemThu/           # Bộ test case TESTCASE_GOPMAM.xlsx
-│   └── 06_ThuyetTrinh/       # Kịch bản giới thiệu và thuyết trình
+│   └── 06_ThuyetTrinh/       # Slide bảo vệ, kịch bản demo, hướng dẫn trả lời hội đồng
 └── scripts/                  # Script chạy Node/Python cục bộ
 ```
 
