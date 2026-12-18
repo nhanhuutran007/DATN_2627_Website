@@ -19,17 +19,19 @@
 \contentsline {table}{\numberline {4.3}{\ignorespaces Các bộ dữ liệu dùng để huấn luyện}}{81}{table.caption.53}%
 \contentsline {table}{\numberline {4.4}{\ignorespaces So sánh các cấu hình mô hình dự đoán thành công}}{82}{table.caption.54}%
 \contentsline {table}{\numberline {4.5}{\ignorespaces Mức quan trọng hoán vị của các đặc trưng}}{83}{table.caption.56}%
-\contentsline {table}{\numberline {4.6}{\ignorespaces Đánh giá mô hình dự đoán trên dữ liệu hai nền tảng Việt Nam}}{85}{table.caption.58}%
-\contentsline {table}{\numberline {4.7}{\ignorespaces Kết quả mô hình phát hiện gian lận trên tập kiểm tra}}{86}{table.caption.59}%
-\contentsline {table}{\numberline {4.8}{\ignorespaces Kết quả thử nghiệm mô hình rủi ro lúc duyệt}}{88}{table.caption.60}%
-\contentsline {table}{\numberline {4.9}{\ignorespaces Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án}}{89}{table.caption.61}%
-\contentsline {table}{\numberline {4.10}{\ignorespaces Kết quả đánh giá gợi ý theo lĩnh vực}}{89}{table.caption.62}%
-\contentsline {table}{\numberline {4.11}{\ignorespaces Tài nguyên AWS được tạo bằng Terraform}}{91}{table.caption.63}%
-\contentsline {table}{\numberline {4.12}{\ignorespaces Kết quả thử kết nối giữa các vùng mạng}}{93}{table.caption.65}%
-\contentsline {table}{\numberline {4.13}{\ignorespaces Kết quả kiểm chứng lớp biên}}{93}{table.caption.66}%
-\contentsline {table}{\numberline {4.14}{\ignorespaces Kết quả diễn tập phát hiện tấn công}}{95}{table.caption.68}%
-\contentsline {table}{\numberline {4.15}{\ignorespaces Thời gian phản hồi trước và sau khi chia ba tầng}}{96}{table.caption.70}%
-\contentsline {table}{\numberline {4.16}{\ignorespaces Kết quả chấm các kịch bản dùng chung mạng}}{96}{table.caption.71}%
-\contentsline {table}{\numberline {4.17}{\ignorespaces Mức độ đáp ứng các mục tiêu của đề tài}}{97}{table.4.17}%
-\contentsline {table}{\numberline {A.1}{\ignorespaces Các API chính của backend}}{106}{table.5.1}%
-\contentsline {table}{\numberline {A.2}{\ignorespaces Nguồn và cách dùng các bộ dữ liệu huấn luyện}}{110}{table.caption.73}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Kết quả mô hình dự đoán thành công theo nhóm trên tập kiểm tra}}{84}{table.caption.57}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Đánh giá mô hình dự đoán trên dữ liệu hai nền tảng Việt Nam}}{86}{table.caption.59}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces Kết quả mô hình phát hiện gian lận trên tập kiểm tra}}{87}{table.caption.60}%
+\contentsline {table}{\numberline {4.9}{\ignorespaces Kết quả thử nghiệm mô hình rủi ro lúc duyệt}}{89}{table.caption.61}%
+\contentsline {table}{\numberline {4.10}{\ignorespaces Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án}}{90}{table.caption.62}%
+\contentsline {table}{\numberline {4.11}{\ignorespaces Kết quả đánh giá gợi ý theo lĩnh vực}}{90}{table.caption.63}%
+\contentsline {table}{\numberline {4.12}{\ignorespaces Tài nguyên AWS được tạo bằng Terraform}}{92}{table.caption.64}%
+\contentsline {table}{\numberline {4.13}{\ignorespaces Kết quả thử kết nối giữa các vùng mạng}}{94}{table.caption.66}%
+\contentsline {table}{\numberline {4.14}{\ignorespaces Kết quả kiểm chứng lớp biên}}{94}{table.caption.67}%
+\contentsline {table}{\numberline {4.15}{\ignorespaces Kết quả diễn tập phát hiện tấn công}}{96}{table.caption.69}%
+\contentsline {table}{\numberline {4.16}{\ignorespaces Thời gian phản hồi trước và sau khi chia ba tầng}}{97}{table.caption.71}%
+\contentsline {table}{\numberline {4.17}{\ignorespaces Kết quả chấm các kịch bản dùng chung mạng}}{97}{table.caption.72}%
+\contentsline {table}{\numberline {4.18}{\ignorespaces Tỷ lệ chiến dịch bị cảnh báo trên dữ liệu mô phỏng}}{98}{table.caption.73}%
+\contentsline {table}{\numberline {4.19}{\ignorespaces Mức độ đáp ứng các mục tiêu của đề tài}}{99}{table.4.19}%
+\contentsline {table}{\numberline {A.1}{\ignorespaces Các API chính của backend}}{108}{table.5.1}%
+\contentsline {table}{\numberline {A.2}{\ignorespaces Nguồn và cách dùng các bộ dữ liệu huấn luyện}}{112}{table.caption.75}%

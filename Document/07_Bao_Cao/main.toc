@@ -90,24 +90,24 @@
 \contentsline {subsection}{\numberline {4.3}Huấn luyện và đánh giá các mô hình AI}{80}{subsection.4.3}%
 \contentsline {subsubsection}{\numberline {4.3.1}Dữ liệu huấn luyện}{80}{subsubsection.4.3.1}%
 \contentsline {subsubsection}{\numberline {4.3.2}Mô hình dự đoán khả năng thành công}{81}{subsubsection.4.3.2}%
-\contentsline {subsubsection}{\numberline {4.3.3}Mô hình phát hiện gian lận}{86}{subsubsection.4.3.3}%
-\contentsline {subsubsection}{\numberline {4.3.4}Thử nghiệm mô hình rủi ro lúc duyệt chiến dịch}{87}{subsubsection.4.3.4}%
-\contentsline {subsubsection}{\numberline {4.3.5}Mô hình gợi ý}{89}{subsubsection.4.3.5}%
-\contentsline {subsection}{\numberline {4.4}Kiểm thử phân quyền và bảo mật}{90}{subsection.4.4}%
-\contentsline {subsection}{\numberline {4.5}Triển khai}{90}{subsection.4.5}%
-\contentsline {subsubsection}{\numberline {4.5.1}Triển khai bằng Docker Compose}{90}{subsubsection.4.5.1}%
-\contentsline {subsubsection}{\numberline {4.5.2}Triển khai trên AWS}{90}{subsubsection.4.5.2}%
-\contentsline {subsection}{\numberline {4.6}Kiểm chứng lớp mạng trên AWS}{93}{subsection.4.6}%
-\contentsline {subsubsection}{\numberline {4.6.1}Phân vùng mạng}{93}{subsubsection.4.6.1}%
-\contentsline {subsubsection}{\numberline {4.6.2}Tường lửa và giới hạn tần suất}{93}{subsubsection.4.6.2}%
-\contentsline {subsubsection}{\numberline {4.6.3}Giám sát và phát hiện tấn công}{94}{subsubsection.4.6.3}%
-\contentsline {subsubsection}{\numberline {4.6.4}Hiệu năng và khả năng chịu lỗi}{95}{subsubsection.4.6.4}%
-\contentsline {subsubsection}{\numberline {4.6.5}Phát hiện tài khoản ảo qua địa chỉ IP}{96}{subsubsection.4.6.5}%
-\contentsline {subsection}{\numberline {4.7}Đánh giá mức độ đáp ứng mục tiêu}{97}{subsection.4.7}%
-\contentsline {section}{\numberline {5}KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{98}{section.5}%
-\contentsline {subsection}{\numberline {5.1}Kết quả đạt được}{98}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Hạn chế}{99}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Hướng phát triển}{100}{subsection.5.3}%
-\contentsline {subsection}{\numberline {5.4}Kết luận chung}{100}{subsection.5.4}%
-\contentsline {section}{TÀI LIỆU THAM KHẢO}{101}{subsection.5.4}%
-\contentsline {section}{PHỤ LỤC}{103}{section*.72}%
+\contentsline {subsubsection}{\numberline {4.3.3}Mô hình phát hiện gian lận}{87}{subsubsection.4.3.3}%
+\contentsline {subsubsection}{\numberline {4.3.4}Thử nghiệm mô hình rủi ro lúc duyệt chiến dịch}{88}{subsubsection.4.3.4}%
+\contentsline {subsubsection}{\numberline {4.3.5}Mô hình gợi ý}{90}{subsubsection.4.3.5}%
+\contentsline {subsection}{\numberline {4.4}Kiểm thử phân quyền và bảo mật}{91}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Triển khai}{91}{subsection.4.5}%
+\contentsline {subsubsection}{\numberline {4.5.1}Triển khai bằng Docker Compose}{91}{subsubsection.4.5.1}%
+\contentsline {subsubsection}{\numberline {4.5.2}Triển khai trên AWS}{91}{subsubsection.4.5.2}%
+\contentsline {subsection}{\numberline {4.6}Kiểm chứng lớp mạng trên AWS}{94}{subsection.4.6}%
+\contentsline {subsubsection}{\numberline {4.6.1}Phân vùng mạng}{94}{subsubsection.4.6.1}%
+\contentsline {subsubsection}{\numberline {4.6.2}Tường lửa và giới hạn tần suất}{94}{subsubsection.4.6.2}%
+\contentsline {subsubsection}{\numberline {4.6.3}Giám sát và phát hiện tấn công}{95}{subsubsection.4.6.3}%
+\contentsline {subsubsection}{\numberline {4.6.4}Hiệu năng và khả năng chịu lỗi}{96}{subsubsection.4.6.4}%
+\contentsline {subsubsection}{\numberline {4.6.5}Phát hiện tài khoản ảo qua địa chỉ IP}{97}{subsubsection.4.6.5}%
+\contentsline {subsection}{\numberline {4.7}Đánh giá mức độ đáp ứng mục tiêu}{99}{subsection.4.7}%
+\contentsline {section}{\numberline {5}KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{100}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Kết quả đạt được}{100}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Hạn chế}{101}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Hướng phát triển}{102}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Kết luận chung}{102}{subsection.5.4}%
+\contentsline {section}{TÀI LIỆU THAM KHẢO}{103}{subsection.5.4}%
+\contentsline {section}{PHỤ LỤC}{105}{section*.74}%
