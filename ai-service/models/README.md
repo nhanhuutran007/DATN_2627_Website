@@ -5,12 +5,14 @@ Thiếu file nào thì dịch vụ không lỗi mà lùi về phương án dự 
 
 | File | Dùng cho | Nguồn |
 |------|----------|-------|
-| `success_model.pkl` + `success_features.json` + `success_model.metadata.json` | Dự đoán khả năng thành công (`2026.12-real.5`, 08/12/2026 — huấn luyện lại đúng cấu hình `real.4`, kết quả trùng khớp: HistGradientBoosting, 15 nhóm lĩnh vực, 7 đặc trưng gồm số dự án của chủ — xem dưới) | Kickstarter (Web Robots 2009–2026) |
+| `success_model.pkl` + `success_features.json` + `success_model.metadata.json` | Dự đoán khả năng thành công (`2026.12-real.8`, 18/12/2026 — cùng cấu hình `real.4`, thêm dữ liệu tới 08/12/2026; có khoảng tin cậy, kết quả theo nhóm và kiểm tra hiệu chỉnh trong `success_metrics.json`: HistGradientBoosting, 15 nhóm lĩnh vực, 7 đặc trưng gồm số dự án của chủ — xem dưới) | Kickstarter (Web Robots 2009–2026) |
 | `success_metrics.json`, `success_diagnostics.png` | Số liệu đánh giá, biểu đồ hiệu chỉnh | Kickstarter |
 | `webrobots_comparison.json` | So sánh các cấu hình (notebook `real.4`) với bản chỉ Kaggle trên cùng tập kiểm tra, hệ số bù dự án thất bại | Kickstarter (Web Robots + Kaggle) |
-| `fraud_classifier.pkl` + `fraud_score_reference.json` | Phát hiện rủi ro (`2026.12-real.5`, huấn luyện lại 08/12/2026, dự đoán trùng bản `2026.10-real.1`; HistGradientBoosting có giám sát, điểm quy về phân vị) | IEEE-CIS Fraud Detection (Kaggle) |
+| `fraud_classifier.pkl` + `fraud_score_reference.json` | Phát hiện rủi ro (`2026.12-real.8`, huấn luyện lại 18/12/2026, thêm `reliability` trong metrics, dự đoán trùng bản `2026.10-real.1`; HistGradientBoosting có giám sát, điểm quy về phân vị) | IEEE-CIS Fraud Detection (Kaggle) |
 | `fraud_metrics.json` | Số liệu đánh giá mô hình rủi ro | IEEE-CIS |
 | `campaign_risk_model.pkl` + `campaign_risk_features.json` + `campaign_risk_reference.json` + `campaign_risk_metrics.json` | Rủi ro lúc duyệt: chiến dịch giống các dự án từng bị Kickstarter đình chỉ (`2026.12-susp.2`, 08/12/2026: **chưa đạt điều kiện xuất**, chỉ có `campaign_risk_metrics.json` — xem mục dưới; thiếu file `.pkl` thì bỏ qua) | Kickstarter (Kaggle, nhãn `suspended`) |
+| `backer_ring_classifier.pkl` + `backer_ring_reference.json` + `backer_ring_metrics.json` | Nhóm tài khoản ảo cam kết (`2026.12-sim.1`, 18/12/2026): HistGradientBoosting trên 19 đặc trưng cấp chiến dịch (không dùng mức tiền, tuổi tài khoản tuyệt đối), điểm quy về phân vị so với chiến dịch bình thường, gắn cờ từ phân vị 0,97 → **chỉ nâng lên tối thiểu mức Vừa**, không bao giờ lên Cao. Huấn luyện bằng `scripts/train_backer_ring_model.py`; thiếu file thì chỉ dùng luật | **Dữ liệu mô phỏng** (`scripts/simulate_pledge_fraud.py`), không có dữ liệu gian lận gây quỹ thật |
+| `pledge_simulation_metrics.json` | Kết quả cả bộ chấm (luật + mô hình) trên dữ liệu mô phỏng, so luật trước 14/12, 14/12 và hiện tại | Mô phỏng |
 | `category_similarity.json` + `recommender_metrics.json` | Độ tương đồng giữa lĩnh vực cho gợi ý, số liệu đánh giá | DonorsChoose (Kaggle) |
 | `education_success_model.pkl` + `education_success_features.json` + `education_success_metrics.json` (+ `.metadata.json`, `education_diagnostics.png`) | Dự đoán riêng cho lĩnh vực Giáo dục (`2026.12-edu.3`) — chỉ dùng khi metrics ghi `recommended: true`; thiếu file thì Giáo dục dùng mô hình chung | DonorsChoose (Kaggle, notebook mục 5) |
 
@@ -43,6 +45,29 @@ cũ, cùng thuật toán và cách chia: 0,685 → **+0,023**), PR-AUC 0,605, Br
 định chéo theo thời gian 0,689 ± 0,018. Tương quan với nhãn: `name_words` +0,107 (mạnh ngang
 `duration_days` −0,109), `launch_month` −0,014, `launch_weekday` −0,011 — tên chiến dịch đủ ý đóng
 góp chính, tháng/thứ chỉ phụ.
+
+### Bản `2026.12-real.8` (18/12/2026): độ tin cậy và hiệu chỉnh
+
+Cùng cấu hình `real.4`, dữ liệu Web Robots thêm đợt 08/12/2026 (335.154 dự án). Tập test 67.031 dự án ra mắt sau
+cùng: ROC-AUC **0,854** (khoảng tin cậy 95% bootstrap 0,851–0,856), Brier đã bù 0,154 (0,152–0,156). Bản `real.5`
+đo 0,856 trên tập test cũ, nằm ở mép khoảng này, nên hai bản ngang nhau.
+
+**Vì sao test 0,854 mà kiểm định chéo 0,763 ± 0,099:** kiểm định chéo theo thời gian chia 80% đầu thành 5 đoạn.
+Đoạn 1 chỉ học 44.688 dự án tới 7/2014 rồi chấm giai đoạn 2014–2016 (tỷ lệ thành công đã bù 34%), ROC-AUC 0,58;
+càng về sau càng học nhiều dữ liệu và ROC-AUC tăng dần 0,75 → 0,78 → 0,85 → 0,86. Đoạn cuối (học tới 10/2021)
+gần với mô hình thật nhất và cho 0,86, khớp với test. Trung bình 0,763 bị kéo xuống bởi các đoạn học ít dữ liệu,
+nên là cận dưới thận trọng; con số đại diện cho mô hình đang chạy là test kèm khoảng tin cậy.
+
+**Theo nhóm (test):** dự án đầu tay ROC-AUC 0,78 (đã từng làm 0,84); thấp nhất là Film & Video 0,69, Theater 0,70,
+Music 0,72; mục tiêu ≥ 100.000 USD 0,87. Mô hình giao dịch (IEEE-CIS): ROC-AUC 0,718 (0,710–0,725), lift top 1%
+2,1–3,1 lần, tài khoản dưới 1 ngày 0,68.
+
+**Hiệu chỉnh xác suất: không dùng.** Notebook học Platt và isotonic trên dự đoán ngoài mẫu theo thời gian và chọn
+trên tập valid. Trên valid mô hình gốc đã sát thực tế (ECE đã bù 0,004), còn hai cách hiệu chỉnh làm Brier tệ đi
+(0,148 → 0,202 và 0,178) vì học từ các đoạn cũ có tỷ lệ thành công thấp hơn nhiều. Trên tập test mô hình vẫn đoán
+cao hơn thực tế 5–12 điểm ở khoảng 0,3–0,9: đây là lệch theo thời gian của giai đoạn 2024–2026, không sửa được
+bằng hiệu chỉnh chọn trên dữ liệu cũ. Phần học từ dự án Góp Mầm đã kết thúc (`platform_learning.py`) mới là chỗ
+điều chỉnh mặt bằng theo nền tảng. ai-service vẫn đọc được `calibration` nếu notebook về sau chọn được.
 
 ### Bản `2026.12-real.4` (huấn luyện 03/12/2026; `2026.12-real.5` ngày 08/12 là cùng cấu hình học lại, dự đoán trùng khớp)
 
@@ -292,7 +317,7 @@ nghiệp vụ và bằng chứng (mô hình không đọc chúng khi có `transa
 ## Rủi ro lúc duyệt (dự án giống dự án bị Kickstarter đình chỉ)
 
 Mô hình IEEE-CIS chỉ thấy hành vi thanh toán, nên gần như không góp vào các kiểu gian lận riêng
-của gây quỹ. Mô hình này (`app/services/campaign_risk.py`, mục 3b notebook) chấm **bản thân chiến
+của gây quỹ. Mô hình này (`app/services/campaign_risk.py`, mục 3b notebook tới `real.8`; chưa đạt điều kiện xuất nên đã gỡ khỏi notebook ở `real.9`) chấm **bản thân chiến
 dịch** bằng 6 thông tin lúc ra mắt giống mô hình dự đoán thành công (lĩnh vực 15 nhóm, mục tiêu,
 số ngày, số từ của tên, tháng, thứ), học từ nhãn `state = suspended` của bộ Kaggle
 `ks-projects-201801` (đình chỉ vì vi phạm quy định, trong đó có lừa đảo). Hậu tố `(Suspended)` /

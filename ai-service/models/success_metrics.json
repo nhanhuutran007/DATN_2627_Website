@@ -1,17 +1,17 @@
 {
-  "model_version": "2026.12-real.5",
-  "notebook_updated": "2026-12-08",
+  "model_version": "2026.12-real.8",
+  "notebook_updated": "2026-12-18",
   "best_model": "hist_gradient_boosting + trọng số chọn mẫu + ưu tiên dữ liệu gần đây",
   "chosen_by": "cấu hình chốt từ 2026.12-real.4 (chọn trên tập valid Web Robots)",
   "chosen_experiment": "hgb_chot",
-  "trained_at": "2026-12-08T16:37:40+00:00",
+  "trained_at": "2026-12-18T10:13:29+00:00",
   "dataset": {
-    "name": "Kickstarter — Web Robots (webrobots.io/kickstarter-datasets), đợt 2018-12-13, 2019-12-12, 2020-10-15, 2021-05-13, 2022-05-19, 2023-10-12, 2024-11-14, 2025-12-18, 2026-06-11, 2026-11-16",
-    "rows": 334567,
-    "period": "2009-04-25 → 2026-11-07",
-    "success_rate": 0.548809,
-    "observed_success_rate": 0.664743,
-    "test_success_rate": 0.621674,
+    "name": "Kickstarter — Web Robots (webrobots.io/kickstarter-datasets), đợt 2018-12-13, 2019-12-12, 2020-10-15, 2021-05-13, 2022-05-19, 2023-10-12, 2024-11-14, 2025-12-18, 2026-06-11, 2026-12-14",
+    "rows": 335154,
+    "period": "2009-04-25 → 2026-12-08",
+    "success_rate": 0.549903,
+    "observed_success_rate": 0.665727,
+    "test_success_rate": 0.627019,
     "usd_to_vnd": 25000,
     "ks_categories": [
       "Art",
@@ -57,7 +57,7 @@
       "2024-11-14",
       "2025-12-18",
       "2026-06-11",
-      "2026-11-16"
+      "2026-12-14"
     ]
   },
   "features": [
@@ -71,9 +71,9 @@
   ],
   "split": {
     "strategy": "time_order_3way",
-    "fit_rows": 234196,
-    "valid_rows": 33457,
-    "test_rows": 66914,
+    "fit_rows": 234607,
+    "valid_rows": 33516,
+    "test_rows": 67031,
     "fractions": [
       0.7000000000000001,
       0.1,
@@ -133,24 +133,24 @@
       },
       "test": {
         "roc_auc": 0.5,
-        "pr_auc": 0.7281585318468482,
-        "f1": 0.8426987668413497,
-        "precision": 0.7281585318468482,
+        "pr_auc": 0.7326460891229432,
+        "f1": 0.8456961796437089,
+        "precision": 0.7326460891229432,
         "recall": 1.0,
-        "brier": 0.22047454058003224,
-        "log_loss": 0.6336598960061564,
-        "ece": 0.15010281887606736,
-        "accuracy": 0.7281585318468482,
+        "brier": 0.21969438116331994,
+        "log_loss": 0.6320840354390269,
+        "ece": 0.15433270537225874,
+        "accuracy": 0.7326460891229432,
         "confusion_matrix": {
           "tn": 0,
-          "fp": 18190,
+          "fp": 17921,
           "fn": 0,
-          "tp": 48724
+          "tp": 49110
         },
-        "brier_corrected": 0.23709803730218174,
-        "log_loss_corrected": 0.6671809938621702,
-        "ece_corrected": 0.0436180012409233,
-        "success_rate_corrected": 0.6216737142117043
+        "brier_corrected": 0.23623845667580606,
+        "log_loss_corrected": 0.6654468124327957,
+        "ece_corrected": 0.048705322668714524,
+        "success_rate_corrected": 0.6270187064193989
       }
     },
     "logistic_regression": {
@@ -164,28 +164,28 @@
         "owner_campaign_count"
       ],
       "valid": {
-        "roc_auc": 0.8373342955320728
+        "roc_auc": 0.8369776370994753
       },
       "test": {
-        "roc_auc": 0.834519782676894,
-        "pr_auc": 0.9305166483860786,
-        "f1": 0.8546365414554309,
-        "precision": 0.8317599067599067,
-        "recall": 0.8788071586897628,
-        "brier": 0.1418430236166742,
-        "log_loss": 0.4314575805745086,
-        "ece": 0.023016664080781624,
-        "accuracy": 0.7823176016977015,
+        "roc_auc": 0.831696286983469,
+        "pr_auc": 0.9307205198596562,
+        "f1": 0.8540699581523414,
+        "precision": 0.8343075757870002,
+        "recall": 0.8747912848706985,
+        "brier": 0.14219709188182209,
+        "log_loss": 0.43209455595440344,
+        "ece": 0.026010464277066485,
+        "accuracy": 0.7809819337321537,
         "confusion_matrix": {
-          "tn": 9529,
-          "fp": 8661,
-          "fn": 5905,
-          "tp": 42819
+          "tn": 9389,
+          "fp": 8532,
+          "fn": 6149,
+          "tp": 42961
         },
-        "brier_corrected": 0.1647637658242365,
-        "log_loss_corrected": 0.494344770022731,
-        "ece_corrected": 0.062314992954488016,
-        "success_rate_corrected": 0.6216737142117043
+        "brier_corrected": 0.16472474373431828,
+        "log_loss_corrected": 0.493984093649591,
+        "ece_corrected": 0.056935631445233205,
+        "success_rate_corrected": 0.6270187064193989
       }
     },
     "hgb_bo_kinh_nghiem_nguoi_tao": {
@@ -198,28 +198,28 @@
         "launch_weekday"
       ],
       "valid": {
-        "roc_auc": 0.8361248757615931
+        "roc_auc": 0.8360180611606647
       },
       "test": {
-        "roc_auc": 0.8225031021464363,
-        "pr_auc": 0.9196760480804174,
-        "f1": 0.8609222818525144,
-        "precision": 0.8346115307538153,
-        "recall": 0.888945899351449,
-        "brier": 0.14438143694947428,
-        "log_loss": 0.44447311773183434,
-        "ece": 0.035866418151851674,
-        "accuracy": 0.7908658875571629,
+        "roc_auc": 0.8204087861302993,
+        "pr_auc": 0.9203985372674056,
+        "f1": 0.8611218186310847,
+        "precision": 0.8366849130894075,
+        "recall": 0.8870291183058441,
+        "brier": 0.14442224887992208,
+        "log_loss": 0.44443136219475515,
+        "ece": 0.040639276772193755,
+        "accuracy": 0.7903805701839447,
         "confusion_matrix": {
-          "tn": 9607,
-          "fp": 8583,
-          "fn": 5411,
-          "tp": 43313
+          "tn": 9418,
+          "fp": 8503,
+          "fn": 5548,
+          "tp": 43562
         },
-        "brier_corrected": 0.16574910252164773,
-        "log_loss_corrected": 0.49906040373801397,
-        "ece_corrected": 0.038162144564937196,
-        "success_rate_corrected": 0.6216737142117043
+        "brier_corrected": 0.16547972359016042,
+        "log_loss_corrected": 0.4981153800601922,
+        "ece_corrected": 0.033026908389240016,
+        "success_rate_corrected": 0.6270187064193989
       }
     },
     "hgb_chot": {
@@ -233,84 +233,337 @@
         "owner_campaign_count"
       ],
       "valid": {
-        "roc_auc": 0.8563575552760841
+        "roc_auc": 0.8563103478960303
       },
       "test": {
-        "roc_auc": 0.8501252609812983,
-        "pr_auc": 0.9370596243801622,
-        "f1": 0.8678975438735884,
-        "precision": 0.8408482959028539,
-        "recall": 0.8967449306296692,
-        "brier": 0.13441388202413385,
-        "log_loss": 0.4123325276593226,
-        "ece": 0.01803071315185225,
-        "accuracy": 0.8012224646561258,
+        "roc_auc": 0.8478542241395189,
+        "pr_auc": 0.9373975168956512,
+        "f1": 0.8675566103035697,
+        "precision": 0.8432910419069589,
+        "recall": 0.8932600285074322,
+        "brier": 0.13465261503934647,
+        "log_loss": 0.41267763255491474,
+        "ece": 0.021870724119314507,
+        "accuracy": 0.8001820053408124,
         "confusion_matrix": {
-          "tn": 9920,
-          "fp": 8270,
-          "fn": 5031,
-          "tp": 43693
+          "tn": 9769,
+          "fp": 8152,
+          "fn": 5242,
+          "tp": 43868
         },
-        "brier_corrected": 0.15609650150585658,
-        "log_loss_corrected": 0.4708229768328706,
-        "ece_corrected": 0.055456828747156406,
-        "success_rate_corrected": 0.6216737142117043
+        "brier_corrected": 0.1559883646623192,
+        "log_loss_corrected": 0.4702046444159512,
+        "ece_corrected": 0.050422636342504,
+        "success_rate_corrected": 0.6270187064193989
       }
     }
   },
   "calibration": {
     "used": false,
     "method": null,
-    "note": "Không hiệu chỉnh thêm: trọng số chọn mẫu đã đưa xác suất về mặt bằng thật.",
+    "note": "Không hiệu chỉnh: trên valid không cách nào giảm Brier đã bù đủ ngưỡng.",
+    "chosen_by": "valid_brier_corrected",
+    "min_gain": 0.0005,
+    "valid": {
+      "none": {
+        "brier_corrected": 0.148146,
+        "ece_corrected": 0.00384,
+        "roc_auc": 0.85631
+      },
+      "platt": {
+        "brier_corrected": 0.201601,
+        "ece_corrected": 0.20163,
+        "roc_auc": 0.85631
+      },
+      "isotonic": {
+        "brier_corrected": 0.178201,
+        "ece_corrected": 0.120304,
+        "roc_auc": 0.834935
+      }
+    },
+    "test_before": {
+      "brier_corrected": 0.15366,
+      "ece_corrected": 0.054386,
+      "roc_auc": 0.85355
+    },
+    "test_after": {
+      "brier_corrected": 0.15366,
+      "ece_corrected": 0.054386,
+      "roc_auc": 0.85355
+    },
     "curves_test": {
-      "2026.12-real.5 (Web Robots)": {
+      "2026.12-real.8 (Web Robots)": {
         "mean_pred": [
-          0.05744,
-          0.149504,
-          0.251614,
-          0.351414,
-          0.45191,
-          0.551404,
-          0.650178,
-          0.751008,
-          0.852912,
-          0.965177
+          0.056899,
+          0.149115,
+          0.2507,
+          0.350901,
+          0.452456,
+          0.551556,
+          0.650837,
+          0.750929,
+          0.853138,
+          0.964963
         ],
         "frac_pos": [
-          0.048046,
-          0.120649,
-          0.196954,
-          0.283276,
-          0.386302,
-          0.472835,
-          0.543701,
-          0.625762,
-          0.769492,
-          0.941973
+          0.048464,
+          0.130778,
+          0.203821,
+          0.297206,
+          0.396552,
+          0.479654,
+          0.552628,
+          0.631934,
+          0.778118,
+          0.942228
         ]
       }
     }
   },
-  "chosen": {
-    "roc_auc": 0.8558525906589717,
-    "pr_auc": 0.9396460324900804,
-    "f1": 0.8717298240050737,
-    "precision": 0.8427991109067219,
-    "recall": 0.9027173466874641,
-    "brier": 0.13179228178707136,
-    "log_loss": 0.4052185076189293,
-    "ece": 0.016470963969375838,
-    "accuracy": 0.80655767104044,
-    "confusion_matrix": {
-      "tn": 9986,
-      "fp": 8204,
-      "fn": 4740,
-      "tp": 43984
+  "reliability": {
+    "bootstrap_rounds": 300,
+    "test_ci95": {
+      "roc_auc": [
+        0.8506,
+        0.8563
+      ],
+      "brier_corrected": [
+        0.1521,
+        0.1555
+      ]
     },
-    "brier_corrected": 0.15396609366904634,
-    "log_loss_corrected": 0.46526304617207276,
-    "ece_corrected": 0.05997710846667406,
-    "success_rate_corrected": 0.6216737142117043
+    "groups_test": {
+      "category": [
+        {
+          "group": "Games",
+          "rows": 14548,
+          "success_rate_corrected": 0.7831,
+          "mean_pred": 0.8506,
+          "roc_auc": 0.8731,
+          "brier_corrected": 0.1179
+        },
+        {
+          "group": "Publishing",
+          "rows": 9007,
+          "success_rate_corrected": 0.6593,
+          "mean_pred": 0.7664,
+          "roc_auc": 0.8137,
+          "brier_corrected": 0.1807
+        },
+        {
+          "group": "Comics",
+          "rows": 7844,
+          "success_rate_corrected": 0.922,
+          "mean_pred": 0.9383,
+          "roc_auc": 0.8692,
+          "brier_corrected": 0.0563
+        },
+        {
+          "group": "Film & Video",
+          "rows": 6542,
+          "success_rate_corrected": 0.4142,
+          "mean_pred": 0.467,
+          "roc_auc": 0.6943,
+          "brier_corrected": 0.2174
+        },
+        {
+          "group": "Technology",
+          "rows": 6369,
+          "success_rate_corrected": 0.473,
+          "mean_pred": 0.4284,
+          "roc_auc": 0.8788,
+          "brier_corrected": 0.1443
+        },
+        {
+          "group": "Design",
+          "rows": 5929,
+          "success_rate_corrected": 0.7272,
+          "mean_pred": 0.826,
+          "roc_auc": 0.811,
+          "brier_corrected": 0.1602
+        },
+        {
+          "group": "Art",
+          "rows": 5021,
+          "success_rate_corrected": 0.6507,
+          "mean_pred": 0.6913,
+          "roc_auc": 0.8077,
+          "brier_corrected": 0.1658
+        },
+        {
+          "group": "Music",
+          "rows": 3301,
+          "success_rate_corrected": 0.5742,
+          "mean_pred": 0.6059,
+          "roc_auc": 0.7244,
+          "brier_corrected": 0.2065
+        },
+        {
+          "group": "Fashion",
+          "rows": 2611,
+          "success_rate_corrected": 0.4258,
+          "mean_pred": 0.5987,
+          "roc_auc": 0.8409,
+          "brier_corrected": 0.1951
+        },
+        {
+          "group": "Food",
+          "rows": 2340,
+          "success_rate_corrected": 0.2227,
+          "mean_pred": 0.2773,
+          "roc_auc": 0.7363,
+          "brier_corrected": 0.1511
+        },
+        {
+          "group": "Crafts",
+          "rows": 1212,
+          "success_rate_corrected": 0.3872,
+          "mean_pred": 0.4151,
+          "roc_auc": 0.7799,
+          "brier_corrected": 0.1846
+        },
+        {
+          "group": "Photography",
+          "rows": 1165,
+          "success_rate_corrected": 0.5862,
+          "mean_pred": 0.5793,
+          "roc_auc": 0.78,
+          "brier_corrected": 0.1864
+        },
+        {
+          "group": "Theater",
+          "rows": 673,
+          "success_rate_corrected": 0.5351,
+          "mean_pred": 0.5538,
+          "roc_auc": 0.7019,
+          "brier_corrected": 0.22
+        }
+      ],
+      "first_project": [
+        {
+          "group": "đầu tay",
+          "rows": 36560,
+          "success_rate_corrected": 0.464,
+          "mean_pred": 0.5356,
+          "roc_auc": 0.778,
+          "brier_corrected": 0.197
+        },
+        {
+          "group": "đã từng làm",
+          "rows": 30471,
+          "success_rate_corrected": 0.8604,
+          "mean_pred": 0.8902,
+          "roc_auc": 0.8432,
+          "brier_corrected": 0.0916
+        }
+      ],
+      "goal_usd": [
+        {
+          "group": "1k–5k",
+          "rows": 22325,
+          "success_rate_corrected": 0.6844,
+          "mean_pred": 0.732,
+          "roc_auc": 0.7954,
+          "brier_corrected": 0.1693
+        },
+        {
+          "group": "<1k",
+          "rows": 20897,
+          "success_rate_corrected": 0.8419,
+          "mean_pred": 0.8686,
+          "roc_auc": 0.8174,
+          "brier_corrected": 0.1094
+        },
+        {
+          "group": "5k–20k",
+          "rows": 16327,
+          "success_rate_corrected": 0.5042,
+          "mean_pred": 0.5941,
+          "roc_auc": 0.8046,
+          "brier_corrected": 0.1897
+        },
+        {
+          "group": "20k–100k",
+          "rows": 6747,
+          "success_rate_corrected": 0.2819,
+          "mean_pred": 0.351,
+          "roc_auc": 0.8269,
+          "brier_corrected": 0.147
+        },
+        {
+          "group": "≥100k",
+          "rows": 735,
+          "success_rate_corrected": 0.1389,
+          "mean_pred": 0.1313,
+          "roc_auc": 0.8695,
+          "brier_corrected": 0.0828
+        }
+      ]
+    },
+    "cv_folds": [
+      {
+        "fold": 1,
+        "train_rows": 44688,
+        "train_until": "2014-07",
+        "valid_period": "2014-07 → 2016-01",
+        "valid_success_rate_corrected": 0.3392,
+        "roc_auc": 0.5834
+      },
+      {
+        "fold": 2,
+        "train_rows": 89375,
+        "train_until": "2016-01",
+        "valid_period": "2016-01 → 2017-12",
+        "valid_success_rate_corrected": 0.3864,
+        "roc_auc": 0.7484
+      },
+      {
+        "fold": 3,
+        "train_rows": 134062,
+        "train_until": "2017-12",
+        "valid_period": "2017-12 → 2019-12",
+        "valid_success_rate_corrected": 0.514,
+        "roc_auc": 0.7772
+      },
+      {
+        "fold": 4,
+        "train_rows": 178749,
+        "train_until": "2019-12",
+        "valid_period": "2019-12 → 2021-10",
+        "valid_success_rate_corrected": 0.6547,
+        "roc_auc": 0.8465
+      },
+      {
+        "fold": 5,
+        "train_rows": 223436,
+        "train_until": "2021-10",
+        "valid_period": "2021-10 → 2024-01",
+        "valid_success_rate_corrected": 0.6336,
+        "roc_auc": 0.8603
+      }
+    ],
+    "cv_vs_test_note": "Kiểm định chéo theo thời gian: đoạn đầu học ít dữ liệu cũ, chấm giai đoạn khác hẳn nên ROC-AUC thấp và dao động lớn; mô hình xuất ra học 80% dữ liệu và test là giai đoạn gần nhất. Con số đại diện cho mô hình đang chạy là test, kèm khoảng tin cậy; trung bình kiểm định chéo là cận dưới thận trọng khi dữ liệu ít."
+  },
+  "chosen": {
+    "roc_auc": 0.8535502078166524,
+    "pr_auc": 0.9398325944501628,
+    "f1": 0.8715277777777778,
+    "precision": 0.8452148624344699,
+    "recall": 0.899531663612299,
+    "brier": 0.13195709971749303,
+    "log_loss": 0.40565009439220756,
+    "ece": 0.018650726438407855,
+    "accuracy": 0.8057018394474198,
+    "confusion_matrix": {
+      "tn": 9831,
+      "fp": 8090,
+      "fn": 4934,
+      "tp": 44176
+    },
+    "brier_corrected": 0.15366038743351046,
+    "log_loss_corrected": 0.46448389883181757,
+    "ece_corrected": 0.05438576993967178,
+    "success_rate_corrected": 0.6270187064193989
   },
   "deployed_reference": {
     "model_version": "2026.12-real.4",
@@ -318,49 +571,49 @@
       "roc_auc": 0.8559,
       "brier_corrected": 0.154
     },
-    "roc_auc_gain": -4.7409341028314955e-05,
-    "brier_reduction": 3.3906330953653585e-05,
+    "roc_auc_gain": -0.002349792183347632,
+    "brier_reduction": 0.00033961256648953886,
     "adopted": true
   },
   "time_series_cv_roc_auc": {
-    "mean": 0.7631744808314982,
-    "std": 0.09906142221506237,
+    "mean": 0.7632001411842072,
+    "std": 0.09910606036944668,
     "folds": [
-      0.5834934156704602,
-      0.7483834936702566,
-      0.7774151021060303,
-      0.8456322359643498,
-      0.8609481567463941
+      0.5834493330224825,
+      0.7484139502625899,
+      0.7772454750487028,
+      0.8465474405112173,
+      0.8603445070760436
     ]
   },
   "feature_impact": {
     "ks_category_id": {
-      "corr": -0.084447,
-      "permutation_roc_auc_drop": 0.06211
+      "corr": -0.084604,
+      "permutation_roc_auc_drop": 0.064382
     },
     "goal_amount": {
-      "corr": -0.035215,
-      "permutation_roc_auc_drop": 0.04746
+      "corr": -0.035221,
+      "permutation_roc_auc_drop": 0.047559
     },
     "duration_days": {
-      "corr": -0.194405,
-      "permutation_roc_auc_drop": 0.027271
+      "corr": -0.194696,
+      "permutation_roc_auc_drop": 0.027369
     },
     "name_words": {
-      "corr": 0.14077,
-      "permutation_roc_auc_drop": 0.009633
+      "corr": 0.14083,
+      "permutation_roc_auc_drop": 0.011164
     },
     "launch_month": {
-      "corr": -0.017445,
-      "permutation_roc_auc_drop": 0.001525
+      "corr": -0.017756,
+      "permutation_roc_auc_drop": 0.001524
     },
     "launch_weekday": {
-      "corr": -0.036338,
-      "permutation_roc_auc_drop": 0.008747
+      "corr": -0.036509,
+      "permutation_roc_auc_drop": 0.009239
     },
     "owner_campaign_count": {
-      "corr": 0.189649,
-      "permutation_roc_auc_drop": 0.105815
+      "corr": 0.189878,
+      "permutation_roc_auc_drop": 0.105247
     }
   },
   "limitations": [

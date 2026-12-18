@@ -1,7 +1,7 @@
 {
-  "model_version": "2026.12-real.5",
+  "model_version": "2026.12-real.8",
   "model": "hist_gradient_boosting (có giám sát)",
-  "trained_at": "2026-12-08T16:38:51+00:00",
+  "trained_at": "2026-12-18T10:14:35+00:00",
   "risk_output": "phân vị rủi ro so với phân phối điểm tập train (fraud_score_reference.json)",
   "rows": 590540,
   "known_anomalies": 20663,
@@ -37,6 +37,88 @@
   "time_series_cv_roc_auc": {
     "mean": 0.7023397261602584,
     "std": 0.025515218757140436
+  },
+  "reliability": {
+    "bootstrap_rounds": 300,
+    "test_ci95": {
+      "roc_auc": [
+        0.7104,
+        0.7247
+      ],
+      "top_1pct_lift": [
+        2.13,
+        3.06
+      ]
+    },
+    "groups_test": {
+      "new_account_days": [
+        {
+          "group": "<1",
+          "rows": 48851,
+          "fraud_rate": 0.0458,
+          "roc_auc": 0.677,
+          "pr_auc": 0.082
+        },
+        {
+          "group": "30–365",
+          "rows": 39467,
+          "fraud_rate": 0.019,
+          "roc_auc": 0.6397,
+          "pr_auc": 0.03
+        },
+        {
+          "group": "1–30",
+          "rows": 16294,
+          "fraud_rate": 0.0584,
+          "roc_auc": 0.6842,
+          "pr_auc": 0.106
+        },
+        {
+          "group": "≥365",
+          "rows": 13496,
+          "fraud_rate": 0.0094,
+          "roc_auc": 0.6773,
+          "pr_auc": 0.0206
+        }
+      ],
+      "total_payment_count": [
+        {
+          "group": "2–5",
+          "rows": 40632,
+          "fraud_rate": 0.0375,
+          "roc_auc": 0.7292,
+          "pr_auc": 0.0838
+        },
+        {
+          "group": "6–50",
+          "rows": 38870,
+          "fraud_rate": 0.0327,
+          "roc_auc": 0.7361,
+          "pr_auc": 0.0776
+        },
+        {
+          "group": "1",
+          "rows": 35881,
+          "fraud_rate": 0.0317,
+          "roc_auc": 0.7034,
+          "pr_auc": 0.0748
+        },
+        {
+          "group": ">50",
+          "rows": 2725,
+          "fraud_rate": 0.0477,
+          "roc_auc": 0.4166,
+          "pr_auc": 0.0374
+        }
+      ]
+    },
+    "cv_folds_roc_auc": [
+      0.6615,
+      0.683,
+      0.7233,
+      0.7232,
+      0.7206
+    ]
   },
   "rejected_alternatives": {
     "isolation_forest": {

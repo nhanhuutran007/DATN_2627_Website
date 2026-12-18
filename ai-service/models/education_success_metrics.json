@@ -1,16 +1,16 @@
 {
   "model_version": "2026.12-edu.3",
-  "notebook_updated": "2026-12-08",
+  "notebook_updated": "2026-12-18",
   "best_model": "hgb_don_dieu_muot",
   "chosen_by": "roc_auc trên tập valid DonorsChoose (10% ngay trước tập test)",
-  "trained_at": "2026-12-08T16:44:42+00:00",
+  "trained_at": "2026-12-18T10:30:25+00:00",
   "category": "Giáo dục",
   "recommended": true,
   "recommendation_rule": {
     "min_roc_auc_gain": 0.02,
     "brier_must_be_lower": true,
-    "roc_auc_gain": 0.17094148089659855,
-    "brier_reduction": 0.04430689922424533,
+    "roc_auc_gain": 0.17104414523302602,
+    "brier_reduction": 0.04293922368155978,
     "goal_curve_must_be_non_increasing": true,
     "goal_curve_non_increasing": true
   },
@@ -119,8 +119,8 @@
         "precision": 0.7452206720178259,
         "recall": 0.9853689567430025,
         "brier": 0.17811588314281354,
-        "log_loss": 0.5340457950322841,
-        "ece": 0.05040872677978318,
+        "log_loss": 0.5340457950322842,
+        "ece": 0.05040872677978321,
         "accuracy": 0.7408837938225749,
         "confusion_matrix": {
           "tn": 1177,
@@ -136,8 +136,8 @@
         "precision": 0.7961440847193414,
         "recall": 0.9763640816197556,
         "brier": 0.15531321152108485,
-        "log_loss": 0.4810199335229291,
-        "ece": 0.01904928698338397,
+        "log_loss": 0.4810199335229292,
+        "ece": 0.019049286983384053,
         "accuracy": 0.7862766390661056,
         "confusion_matrix": {
           "tn": 3840,
@@ -238,27 +238,27 @@
     }
   },
   "kickstarter_model_on_same_test": {
-    "model_version": "2026.12-real.5",
+    "model_version": "2026.12-real.8",
     "assumed_duration_days": 30,
-    "roc_auc": 0.536344460325085,
-    "pr_auc": 0.7965990411513826,
-    "f1": 0.8372794878403161,
-    "precision": 0.7941080613849881,
-    "recall": 0.8854147740289288,
-    "brier": 0.1994923146576665,
-    "log_loss": 0.6233851744869771,
-    "ece": 0.1556262166165973,
-    "accuracy": 0.731203030714365,
+    "roc_auc": 0.5362417959886575,
+    "pr_auc": 0.7956291573649932,
+    "f1": 0.8404034697806486,
+    "precision": 0.7935344857838699,
+    "recall": 0.8931564852630997,
+    "brier": 0.19812463911498096,
+    "log_loss": 0.6157421436507439,
+    "ece": 0.1518926973903459,
+    "accuracy": 0.7350469538605822,
     "confusion_matrix": {
-      "tn": 6427,
-      "fp": 29060,
-      "fn": 14505,
-      "tp": 112082
+      "tn": 6070,
+      "fp": 29417,
+      "fn": 13525,
+      "tp": 113062
     }
   },
   "mean_predicted_test": {
     "education_model": 0.7584594013018796,
-    "kickstarter_model": 0.7481389134472606,
+    "kickstarter_model": 0.7477067729580867,
     "observed": 0.7810444611720572
   },
   "goal_range_subset": {
@@ -286,20 +286,20 @@
       }
     },
     "kickstarter_model": {
-      "roc_auc": 0.526515094731447,
-      "pr_auc": 0.7287566631726597,
-      "f1": 0.7835477391364578,
-      "precision": 0.7306526998144538,
-      "recall": 0.8446990781595775,
-      "brier": 0.23426808571920926,
-      "log_loss": 0.717015220839335,
-      "ece": 0.17284700498941852,
-      "accuracy": 0.6654175588865097,
+      "roc_auc": 0.5272782121064704,
+      "pr_auc": 0.7291526724913908,
+      "f1": 0.7889773025370692,
+      "precision": 0.7306041712454742,
+      "recall": 0.8574880866720067,
+      "brier": 0.23244689464391122,
+      "log_loss": 0.7069232410778195,
+      "ece": 0.16743718132660446,
+      "accuracy": 0.6711504769320615,
       "confusion_matrix": {
-        "tn": 6147,
-        "fp": 22936,
-        "fn": 11439,
-        "tp": 62218
+        "tn": 5794,
+        "fp": 23289,
+        "fn": 10497,
+        "tp": 63160
       }
     }
   },
