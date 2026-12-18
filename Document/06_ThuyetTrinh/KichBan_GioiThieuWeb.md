@@ -15,7 +15,7 @@
 
 - [ ] Bật Docker, build lại nếu vừa pull, chạy đủ 7 dịch vụ (nginx, frontend, backend, ai-service, mysql, redis, phpmyadmin). Mở `http://localhost:8080`.
 - [ ] **Seed lại dữ liệu sát giờ trình bày** (ngày trong seed tính theo lúc chạy — để các chiến dịch "sắp hết hạn", "mốc quá hạn" hiện đúng).
-- [ ] Kiểm tra AI: `http://localhost:8000/api/v1/health` (cần chạy kèm `-f infra/compose.dev.yaml`) báo `ready`, mô hình dự đoán `2026.12-real.5`.
+- [ ] Kiểm tra AI: `http://localhost:8000/api/v1/health` (cần chạy kèm `-f infra/compose.dev.yaml`) báo `ready`, mô hình dự đoán và gian lận `2026.12-real.8`, nhóm tài khoản ảo `2026.12-sim.1`.
 - [ ] Chuẩn bị **3 trình duyệt / 3 cửa sổ ẩn danh** đã đăng nhập sẵn, đỡ mất thời gian gõ:
   | Cửa sổ | Tài khoản | Vai trò |
   |---|---|---|
@@ -205,8 +205,8 @@
 
 | Mô-đun | Dữ liệu huấn luyện | Phương pháp | Kết quả | Ai dùng | Dự phòng |
 |---|---|---|---|---|---|
-| **Dự đoán khả năng thành công** | 335.154 dự án Kickstarter (Web Robots, 2009–2026); riêng Giáo dục: 810.368 dự án DonorsChoose | HistGradientBoosting, 7 đặc trưng có sẵn lúc tạo chiến dịch (lĩnh vực, mục tiêu, thời gian, số từ trong tên, tháng, thứ bắt đầu, số dự án chủ dự án từng phát hành) + tự hiệu chỉnh theo dự án Góp Mầm đã kết thúc | ROC-AUC **0,856**, Brier 0,132 (trên cùng tập kiểm tra và cùng phần dữ liệu học: 0,850 so với Logistic Regression 0,835); Giáo dục 0,707 | Chủ dự án, admin | Công thức dự phòng, không chặn nghiệp vụ |
-| **Phát hiện gian lận** | ~590.000 giao dịch có nhãn (IEEE-CIS) | 2 tầng: 19 luật nghiệp vụ (18 đang chạy) + HistGradientBoosting chấm từng cam kết (tối đa 25% điểm) | ROC-AUC **0,718**; top 1% rủi ro có tỷ lệ gian lận **gấp 2,6 lần** ngẫu nhiên | Admin | Chỉ dùng luật |
+| **Dự đoán khả năng thành công** | 335.154 dự án Kickstarter (Web Robots, 2009–2026); riêng Giáo dục: 810.368 dự án DonorsChoose | HistGradientBoosting, 7 đặc trưng có sẵn lúc tạo chiến dịch (lĩnh vực, mục tiêu, thời gian, số từ trong tên, tháng, thứ bắt đầu, số dự án chủ dự án từng phát hành) + tự hiệu chỉnh theo dự án Góp Mầm đã kết thúc | ROC-AUC **0,854** (khoảng tin cậy 95% 0,851–0,856), Brier 0,132 (trên cùng tập kiểm tra và cùng phần dữ liệu học: 0,848 so với Logistic Regression 0,832); Giáo dục 0,707 | Chủ dự án, admin | Công thức dự phòng, không chặn nghiệp vụ |
+| **Phát hiện gian lận** | ~590.000 giao dịch có nhãn (IEEE-CIS) | 2 tầng: 19 luật nghiệp vụ (18 đang chạy) + HistGradientBoosting chấm từng cam kết (tối đa 25% điểm); dấu hiệu yếu chỉ tính khi nhóm nghi vấn nắm phần lớn số tiền; mô hình nhóm tài khoản ảo học trên dữ liệu mô phỏng, chỉ nâng tới mức Vừa | ROC-AUC **0,718** (0,710–0,725); top 1% rủi ro có tỷ lệ gian lận **gấp 2,6 lần** ngẫu nhiên; báo nhầm mức Vừa trên mô phỏng 52,6% → 16,7% | Admin | Chỉ dùng luật |
 | **Gợi ý dự án** | 3,55 triệu lượt quyên góp (DonorsChoose) | Lọc nội dung + tín hiệu hành vi (xem, theo dõi, ủng hộ), độ tương đồng lĩnh vực học từ dữ liệu thật | Hit@2 **0,722** | Người ủng hộ | Danh sách phổ biến |
 
 > *"Nhóm em muốn trình bày trung thực về giới hạn: dữ liệu học đến từ nền tảng nước ngoài; kiểm tra trên GiveNow đạt ROC-AUC 0,632, trên Comicola 0,441 với chỉ 49 dự án, nên kết quả chỉ để tham khảo; với gợi ý, kết quả cá nhân hóa chỉ **ngang mốc 'phổ biến'** nên thuật toán luôn kết hợp độ phổ biến. Nhóm cũng đã thử Isolation Forest cho gian lận nhưng ROC-AUC chỉ 0,491 — không hơn ngẫu nhiên — nên **đã loại bỏ**."*
@@ -234,7 +234,7 @@
 `[DEMO]` Mở `TESTCASE_GOPMAM.xlsx` sheet `ThongKe`.
 
 > *"Về kiểm thử:"*
-> - *"Unit test tự động: **backend 942 test, AI service 98 test, frontend 69 test** (17/12/2026), tất cả đều đạt. Độ phủ backend đo ngày 14/11 là **89% dòng lệnh** trên các file nghiệp vụ được test."*
+> - *"Unit test tự động: **backend 944 test, AI service 104 test, frontend 71 test** (18/12/2026), tất cả đều đạt. Độ phủ backend đo ngày 14/11 là **89% dòng lệnh** trên các file nghiệp vụ được test."*
 > - *"Bộ **198 test case thủ công** chia 14 nhóm module. Đợt 14–16/11 đã chạy 171 ca: **164 Pass, 5 Fail, 2 Blocked**. Ngày 17/11 nhóm đã sửa cả 5 lỗi Fail, ví dụ người ngoài xem được hồ sơ chưa phát hành."*
 > - *"Ngoài ra đã kiểm thử ma trận phân quyền 38 endpoint × 4 nhóm người dùng (khách, người dùng, chủ dự án đã xác minh, quản trị viên), và đo tải trên AWS tới 200 người dùng ảo: ở 100 người chỉ lỗi 0,05% nhưng trang bắt đầu chậm, ở 200 người khoảng 10–12% yêu cầu lỗi do CPU của frontend."*
 
@@ -265,8 +265,9 @@
 | **Làm sao đảm bảo tiền được dùng đúng mục đích?** | Số liệu quỹ sinh từ giao dịch đã xác minh (không nhập tay); mỗi khoản chi bắt buộc ảnh chứng từ, tổng chi ≤ số đã huy động, chặn dùng lại ảnh; mốc quá hạn bị đánh dấu công khai; đổi kế hoạch phải ghi lý do và lưu lịch sử; điểm minh bạch 0–100; người ủng hộ có thể báo cáo vi phạm, admin có thể tạm dừng. Giới hạn: chưa có ký quỹ/giải ngân theo mốc — là hướng phát triển. |
 | **Làm sao tránh xử lý giao dịch 2 lần?** | Idempotency key khi tạo cam kết; IPN SePay kiểm tra khóa bí mật, mã chuyển khoản và số tiền; cập nhật có điều kiện (chỉ đổi khi đang `awaiting_payment`) nên 2 IPN đến cùng lúc chỉ một cái thành công. |
 | **Nếu mất IPN của SePay?** | Màn hình chờ tự gọi đối soát định kỳ, admin có nút "Đối soát SePay" gọi API tra cứu đơn; chỉ ghi nhận khi trạng thái CAPTURED và đúng số tiền. |
-| **ROC-AUC 0,856 có phải đúng 85% không?** | Không. Đó là khả năng xếp đúng thứ tự một dự án đạt và một dự án không đạt. Trên cùng tập kiểm tra, hồi quy logistic đạt 0,835, Gradient Boosting 0,850; kiểm định chéo theo thời gian 0,763 ± 0,099 vì các năm đầu ít dự án. Mô hình chỉ dùng thông tin có lúc tạo chiến dịch để tránh rò rỉ nhãn. Kết quả để tham khảo, không phải ngưỡng đậu/rớt. |
+| **ROC-AUC 0,854 có phải đúng 85% không?** | Không. Đó là khả năng xếp đúng thứ tự một dự án đạt và một dự án không đạt (khoảng tin cậy 95% 0,851–0,856). Trên cùng tập kiểm tra, hồi quy logistic đạt 0,832, Gradient Boosting 0,848; kiểm định chéo theo thời gian 0,763 ± 0,099 vì lượt đầu chỉ học dữ liệu tới 2014. Mô hình chỉ dùng thông tin có lúc tạo chiến dịch để tránh rò rỉ nhãn. Kết quả để tham khảo, không phải ngưỡng đậu/rớt. |
 | **Tại sao AI không tự khóa tài khoản gian lận?** | Nguyên tắc human-in-the-loop: mô hình có cảnh báo sai; cáo buộc gian lận ảnh hưởng uy tín người thật → AI chỉ tạo cảnh báo có bằng chứng, admin quyết định, mọi quyết định ghi nhật ký thao tác. |
+| **Người nhà chung Wi-Fi với chủ dự án ủng hộ có bị cảnh báo không?** | Không, nếu họ góp ít tiền: một người chung IP với chủ dự án cần nắm từ 25% tổng tiền cam kết, nhóm chung IP hay nhóm tài khoản mới cần từ 50%, dưới mức đó điểm luật chỉ còn 0,2. Trùng ngân hàng, cùng thiết bị, từ hai người chung IP với chủ dự án vẫn tính đủ. |
 | **Lĩnh vực Y tế / Môi trường không có trong Kickstarter thì sao?** | Chấm bằng trung bình các lĩnh vực đã học và hiển thị ghi chú rõ (`caveats`). |
 | **Vì sao chủ dự án không phải là vai trò riêng?** | Ai cũng có thể vừa ủng hộ vừa gây quỹ, nên chỉ có vai trò `user`. Quyền gửi duyệt dự án đến từ việc được xác minh người tạo; người đại diện tổ chức là quan hệ tài khoản ↔ tổ chức. |
 | **Admin có thể lạm quyền không?** | Thao tác nhạy cảm cần OTP; không tự đổi vai trò/xóa mình; không tự xét tổ chức mình đại diện; mọi thao tác ghi nhật ký thao tác trước/sau. |
