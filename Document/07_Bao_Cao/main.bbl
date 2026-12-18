@@ -327,6 +327,30 @@ Brier, G\BPBI W.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
+Burke%
+}{%
+Burke%
+}{%
+{\protect \APACyear {2002}}%
+}]{%
+burke2002hybrid}
+\APACinsertmetastar {%
+burke2002hybrid}%
+\begin{APACrefauthors}%
+Burke, R.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2002}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {Hybrid Recommender Systems: Survey and Experiments}
+  {Hybrid recommender systems: Survey and experiments}.{\BBCQ}
+\newblock
+\APACjournalVolNumPages{User Modeling and User-Adapted
+  Interaction}{12}{4}{331--370}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
 Cumming%
 , Hornuf%
 , Karami%

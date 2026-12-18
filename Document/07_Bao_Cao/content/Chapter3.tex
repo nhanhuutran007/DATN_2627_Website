@@ -517,6 +517,8 @@ Hệ gợi ý chỉ xếp hạng các chiến dịch đang gây quỹ, còn hạ
 \end{equation}
 trong đó $q_c$ là mức quan tâm tới lĩnh vực $c$ của ứng viên; $\hat{v}, \hat{b}, \hat{d}$ là lượt xem, số người ủng hộ, số ngày còn lại đã chuẩn hóa; $\hat{p}$ là mức hoàn thiện hồ sơ; $\text{sim}(c, H)$ là độ tương đồng lớn nhất giữa $c$ và các lĩnh vực trong lịch sử, học từ hành vi quyên góp thật trên DonorsChoose. Mỗi gợi ý đều kèm lý do.
 
+Công thức trên là một \textbf{hệ gợi ý lai có trọng số} \citep{burke2002hybrid}, kết hợp ba cách đã nêu ở Chương~2. Thành phần $q_c$ (trọng số 0,20) là \emph{lọc theo nội dung}: so lĩnh vực của dự án với hồ sơ quan tâm của chính người xem. Thành phần $\text{sim}(c, H)$ (0,35) là \emph{lọc cộng tác} ở mức lĩnh vực: hai lĩnh vực được coi là gần nhau khi nhiều người quyên góp thật cùng ủng hộ cả hai, nên người xem được gợi ý cả những lĩnh vực mình chưa từng xem. Bốn thành phần còn lại (tổng 0,40) là \emph{độ phổ biến} và chất lượng của từng dự án. Nhờ vậy, người mới chưa có lịch sử vẫn nhận được danh sách hợp lý từ phần phổ biến, và phần cá nhân hóa tăng dần khi hành vi được ghi nhận. Các trọng số được nhóm đặt theo kinh nghiệm, chưa được tinh chỉnh trên dữ liệu.
+
 Luồng xử lý được trình bày ở Hình~\ref{fig:sd08}. Backend chỉ đọc lịch sử hành vi khi người dùng đã bật đồng ý cá nhân hóa; rút lại đồng ý thì lịch sử bị xóa. Nếu dịch vụ AI lỗi hoặc quá thời gian, backend tự xếp hạng theo độ phổ biến và đánh dấu nguồn kết quả là phương án dự phòng.
 
 \hinhngang{SD08_GoiYDuAnAI.png}{Sơ đồ tuần tự gợi ý dự án có phương án dự phòng}{fig:sd08}

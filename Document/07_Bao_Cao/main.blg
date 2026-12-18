@@ -34,45 +34,45 @@ Warning--No address in rfc6177_ipv6
 Warning--No address in rfc8446_tls13
 Warning--No address in nist_800_207
 Warning--No address in rfc6598_cgnat
-You've used 57 entries,
+You've used 58 entries,
             6951 wiz_defined-function locations,
-            1555 strings with 19521 characters,
-and the built_in function-call counts, 99946 in all, are:
-= -- 12597
-> -- 921
-< -- 4321
-+ -- 4089
-- -- 158
-* -- 5861
-:= -- 17103
-add.period$ -- 256
-call.type$ -- 57
-change.case$ -- 996
+            1560 strings with 19647 characters,
+and the built_in function-call counts, 101462 in all, are:
+= -- 12783
+> -- 931
+< -- 4390
++ -- 4150
+- -- 160
+* -- 5958
+:= -- 17379
+add.period$ -- 260
+call.type$ -- 58
+change.case$ -- 1013
 chr.to.int$ -- 0
-cite$ -- 122
-duplicate$ -- 2640
-empty$ -- 4228
-format.name$ -- 1380
-if$ -- 19916
+cite$ -- 124
+duplicate$ -- 2676
+empty$ -- 4296
+format.name$ -- 1394
+if$ -- 20213
 int.to.chr$ -- 0
-int.to.str$ -- 175
+int.to.str$ -- 178
 missing$ -- 0
-newline$ -- 1384
-num.names$ -- 456
-pop$ -- 3057
+newline$ -- 1406
+num.names$ -- 464
+pop$ -- 3078
 preamble$ -- 1
-purify$ -- 228
+purify$ -- 232
 quote$ -- 0
-skip$ -- 6146
+skip$ -- 6261
 stack$ -- 0
-substring$ -- 4620
-swap$ -- 1481
-text.length$ -- 240
+substring$ -- 4686
+swap$ -- 1507
+text.length$ -- 242
 text.prefix$ -- 0
 top$ -- 1
-type$ -- 5328
+type$ -- 5408
 warning$ -- 9
-while$ -- 491
+while$ -- 496
 width$ -- 0
-write$ -- 1684
+write$ -- 1708
 (There were 9 warnings)

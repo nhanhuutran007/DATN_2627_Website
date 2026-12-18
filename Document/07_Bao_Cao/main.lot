@@ -10,28 +10,28 @@
 \contentsline {table}{\numberline {3.7}{\ignorespaces Các nhóm thực thể của cơ sở dữ liệu}}{50}{table.caption.24}%
 \contentsline {table}{\numberline {3.8}{\ignorespaces Các API của dịch vụ AI}}{55}{table.caption.29}%
 \contentsline {table}{\numberline {3.9}{\ignorespaces Các đặc trưng của mô hình dự đoán thành công}}{56}{table.caption.30}%
-\contentsline {table}{\numberline {3.10}{\ignorespaces Các biện pháp bảo mật theo lớp}}{62}{table.3.10}%
-\contentsline {table}{\numberline {3.11}{\ignorespaces Luật kết nối của từng vùng mạng}}{65}{table.caption.35}%
-\contentsline {table}{\numberline {3.12}{\ignorespaces Các luật của tường lửa ứng dụng web}}{65}{table.3.12}%
-\contentsline {table}{\numberline {3.13}{\ignorespaces Các luật phát hiện tấn công mạng}}{66}{table.3.13}%
-\contentsline {table}{\numberline {4.1}{\ignorespaces Các dịch vụ trong Docker Compose}}{68}{table.caption.36}%
-\contentsline {table}{\numberline {4.2}{\ignorespaces Quy mô sản phẩm}}{69}{table.caption.37}%
-\contentsline {table}{\numberline {4.3}{\ignorespaces Các bộ dữ liệu dùng để huấn luyện}}{81}{table.caption.53}%
-\contentsline {table}{\numberline {4.4}{\ignorespaces So sánh các cấu hình mô hình dự đoán thành công}}{82}{table.caption.54}%
-\contentsline {table}{\numberline {4.5}{\ignorespaces Mức quan trọng hoán vị của các đặc trưng}}{83}{table.caption.56}%
-\contentsline {table}{\numberline {4.6}{\ignorespaces Kết quả mô hình dự đoán thành công theo nhóm trên tập kiểm tra}}{84}{table.caption.57}%
-\contentsline {table}{\numberline {4.7}{\ignorespaces Đánh giá mô hình dự đoán trên dữ liệu hai nền tảng Việt Nam}}{86}{table.caption.59}%
-\contentsline {table}{\numberline {4.8}{\ignorespaces Kết quả mô hình phát hiện gian lận trên tập kiểm tra}}{88}{table.caption.60}%
-\contentsline {table}{\numberline {4.9}{\ignorespaces Kết quả thử nghiệm mô hình rủi ro lúc duyệt}}{89}{table.caption.61}%
-\contentsline {table}{\numberline {4.10}{\ignorespaces Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án}}{90}{table.caption.62}%
-\contentsline {table}{\numberline {4.11}{\ignorespaces Kết quả đánh giá gợi ý theo lĩnh vực}}{91}{table.caption.63}%
-\contentsline {table}{\numberline {4.12}{\ignorespaces Tài nguyên AWS được tạo bằng Terraform}}{92}{table.caption.64}%
-\contentsline {table}{\numberline {4.13}{\ignorespaces Kết quả thử kết nối giữa các vùng mạng}}{95}{table.caption.66}%
-\contentsline {table}{\numberline {4.14}{\ignorespaces Kết quả kiểm chứng lớp biên}}{95}{table.caption.67}%
-\contentsline {table}{\numberline {4.15}{\ignorespaces Kết quả diễn tập phát hiện tấn công}}{97}{table.caption.69}%
-\contentsline {table}{\numberline {4.16}{\ignorespaces Thời gian phản hồi trước và sau khi chia ba tầng}}{98}{table.caption.71}%
-\contentsline {table}{\numberline {4.17}{\ignorespaces Kết quả chấm các kịch bản dùng chung mạng}}{98}{table.caption.72}%
-\contentsline {table}{\numberline {4.18}{\ignorespaces Tỷ lệ chiến dịch bị cảnh báo trên dữ liệu mô phỏng}}{99}{table.caption.73}%
-\contentsline {table}{\numberline {4.19}{\ignorespaces Mức độ đáp ứng các mục tiêu của đề tài}}{100}{table.4.19}%
-\contentsline {table}{\numberline {A.1}{\ignorespaces Các API chính của backend}}{109}{table.5.1}%
-\contentsline {table}{\numberline {A.2}{\ignorespaces Nguồn và cách dùng các bộ dữ liệu huấn luyện}}{113}{table.caption.75}%
+\contentsline {table}{\numberline {3.10}{\ignorespaces Các biện pháp bảo mật theo lớp}}{63}{table.3.10}%
+\contentsline {table}{\numberline {3.11}{\ignorespaces Luật kết nối của từng vùng mạng}}{66}{table.caption.35}%
+\contentsline {table}{\numberline {3.12}{\ignorespaces Các luật của tường lửa ứng dụng web}}{66}{table.3.12}%
+\contentsline {table}{\numberline {3.13}{\ignorespaces Các luật phát hiện tấn công mạng}}{67}{table.3.13}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Các dịch vụ trong Docker Compose}}{69}{table.caption.36}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Quy mô sản phẩm}}{70}{table.caption.37}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Các bộ dữ liệu dùng để huấn luyện}}{82}{table.caption.53}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces So sánh các cấu hình mô hình dự đoán thành công}}{83}{table.caption.54}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Mức quan trọng hoán vị của các đặc trưng}}{84}{table.caption.56}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Kết quả mô hình dự đoán thành công theo nhóm trên tập kiểm tra}}{85}{table.caption.57}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Đánh giá mô hình dự đoán trên dữ liệu hai nền tảng Việt Nam}}{87}{table.caption.59}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces Kết quả mô hình phát hiện gian lận trên tập kiểm tra}}{89}{table.caption.60}%
+\contentsline {table}{\numberline {4.9}{\ignorespaces Kết quả thử nghiệm mô hình rủi ro lúc duyệt}}{90}{table.caption.61}%
+\contentsline {table}{\numberline {4.10}{\ignorespaces Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án}}{91}{table.caption.62}%
+\contentsline {table}{\numberline {4.11}{\ignorespaces Kết quả đánh giá gợi ý theo lĩnh vực}}{92}{table.caption.63}%
+\contentsline {table}{\numberline {4.12}{\ignorespaces Tài nguyên AWS được tạo bằng Terraform}}{93}{table.caption.64}%
+\contentsline {table}{\numberline {4.13}{\ignorespaces Kết quả thử kết nối giữa các vùng mạng}}{96}{table.caption.66}%
+\contentsline {table}{\numberline {4.14}{\ignorespaces Kết quả kiểm chứng lớp biên}}{96}{table.caption.67}%
+\contentsline {table}{\numberline {4.15}{\ignorespaces Kết quả diễn tập phát hiện tấn công}}{98}{table.caption.69}%
+\contentsline {table}{\numberline {4.16}{\ignorespaces Thời gian phản hồi trước và sau khi chia ba tầng}}{99}{table.caption.71}%
+\contentsline {table}{\numberline {4.17}{\ignorespaces Kết quả chấm các kịch bản dùng chung mạng}}{99}{table.caption.72}%
+\contentsline {table}{\numberline {4.18}{\ignorespaces Tỷ lệ chiến dịch bị cảnh báo trên dữ liệu mô phỏng}}{100}{table.caption.73}%
+\contentsline {table}{\numberline {4.19}{\ignorespaces Mức độ đáp ứng các mục tiêu của đề tài}}{101}{table.4.19}%
+\contentsline {table}{\numberline {A.1}{\ignorespaces Các API chính của backend}}{111}{table.5.1}%
+\contentsline {table}{\numberline {A.2}{\ignorespaces Nguồn và cách dùng các bộ dữ liệu huấn luyện}}{115}{table.caption.75}%

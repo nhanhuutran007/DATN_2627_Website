@@ -69,45 +69,45 @@
 \contentsline {subsubsection}{\numberline {3.6.2}Dự đoán khả năng thành công}{56}{subsubsection.3.6.2}%
 \contentsline {subsubsection}{\numberline {3.6.3}Phát hiện gian lận}{58}{subsubsection.3.6.3}%
 \contentsline {subsubsection}{\numberline {3.6.4}Gợi ý dự án}{60}{subsubsection.3.6.4}%
-\contentsline {subsubsection}{\numberline {3.6.5}Sàng lọc hồ sơ tự động}{62}{subsubsection.3.6.5}%
-\contentsline {subsection}{\numberline {3.7}Thiết kế bảo mật}{62}{subsection.3.7}%
-\contentsline {subsection}{\numberline {3.8}Thiết kế mạng và bảo mật hạ tầng}{63}{subsection.3.8}%
-\contentsline {subsubsection}{\numberline {3.8.1}Phân vùng mạng}{63}{subsubsection.3.8.1}%
-\contentsline {subsubsection}{\numberline {3.8.2}Bảo vệ ở lớp biên}{65}{subsubsection.3.8.2}%
-\contentsline {subsubsection}{\numberline {3.8.3}Phát hiện và ngăn chặn tấn công}{66}{subsubsection.3.8.3}%
-\contentsline {subsubsection}{\numberline {3.8.4}Phân tích địa chỉ IP để phát hiện tài khoản ảo}{67}{subsubsection.3.8.4}%
-\contentsline {subsection}{\numberline {3.9}Thiết kế giao diện}{67}{subsection.3.9}%
-\contentsline {section}{\numberline {4}TRIỂN KHAI, KIỂM THỬ VÀ ĐÁNH GIÁ}{68}{section.4}%
-\contentsline {subsection}{\numberline {4.1}Môi trường phát triển và quy mô mã nguồn}{68}{subsection.4.1}%
-\contentsline {subsubsection}{\numberline {4.1.1}Công cụ và môi trường}{68}{subsubsection.4.1.1}%
-\contentsline {subsubsection}{\numberline {4.1.2}Quy mô sản phẩm}{68}{subsubsection.4.1.2}%
-\contentsline {subsection}{\numberline {4.2}Kết quả các phân hệ chức năng}{69}{subsection.4.2}%
-\contentsline {subsubsection}{\numberline {4.2.1}Phân hệ khách truy cập và người ủng hộ}{69}{subsubsection.4.2.1}%
-\contentsline {subsubsection}{\numberline {4.2.2}Phân hệ chủ dự án}{73}{subsubsection.4.2.2}%
-\contentsline {subsubsection}{\numberline {4.2.3}Phân hệ tổ chức thụ hưởng}{75}{subsubsection.4.2.3}%
-\contentsline {subsubsection}{\numberline {4.2.4}Phân hệ quản trị}{76}{subsubsection.4.2.4}%
-\contentsline {subsubsection}{\numberline {4.2.5}Hiện thực các cơ chế bảo đảm tính đúng}{80}{subsubsection.4.2.5}%
-\contentsline {subsection}{\numberline {4.3}Huấn luyện và đánh giá các mô hình AI}{80}{subsection.4.3}%
-\contentsline {subsubsection}{\numberline {4.3.1}Dữ liệu huấn luyện}{80}{subsubsection.4.3.1}%
-\contentsline {subsubsection}{\numberline {4.3.2}Mô hình dự đoán khả năng thành công}{81}{subsubsection.4.3.2}%
-\contentsline {subsubsection}{\numberline {4.3.3}Mô hình phát hiện gian lận}{87}{subsubsection.4.3.3}%
-\contentsline {subsubsection}{\numberline {4.3.4}Thử nghiệm mô hình rủi ro lúc duyệt chiến dịch}{89}{subsubsection.4.3.4}%
-\contentsline {subsubsection}{\numberline {4.3.5}Mô hình gợi ý}{91}{subsubsection.4.3.5}%
-\contentsline {subsection}{\numberline {4.4}Kiểm thử phân quyền và bảo mật}{91}{subsection.4.4}%
-\contentsline {subsection}{\numberline {4.5}Triển khai}{92}{subsection.4.5}%
-\contentsline {subsubsection}{\numberline {4.5.1}Triển khai bằng Docker Compose}{92}{subsubsection.4.5.1}%
-\contentsline {subsubsection}{\numberline {4.5.2}Triển khai trên AWS}{92}{subsubsection.4.5.2}%
-\contentsline {subsection}{\numberline {4.6}Kiểm chứng lớp mạng trên AWS}{95}{subsection.4.6}%
-\contentsline {subsubsection}{\numberline {4.6.1}Phân vùng mạng}{95}{subsubsection.4.6.1}%
-\contentsline {subsubsection}{\numberline {4.6.2}Tường lửa và giới hạn tần suất}{95}{subsubsection.4.6.2}%
-\contentsline {subsubsection}{\numberline {4.6.3}Giám sát và phát hiện tấn công}{96}{subsubsection.4.6.3}%
-\contentsline {subsubsection}{\numberline {4.6.4}Hiệu năng và khả năng chịu lỗi}{97}{subsubsection.4.6.4}%
-\contentsline {subsubsection}{\numberline {4.6.5}Phát hiện tài khoản ảo qua địa chỉ IP}{98}{subsubsection.4.6.5}%
-\contentsline {subsection}{\numberline {4.7}Đánh giá mức độ đáp ứng mục tiêu}{100}{subsection.4.7}%
-\contentsline {section}{\numberline {5}KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{101}{section.5}%
-\contentsline {subsection}{\numberline {5.1}Kết quả đạt được}{101}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Hạn chế}{102}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Hướng phát triển}{103}{subsection.5.3}%
-\contentsline {subsection}{\numberline {5.4}Kết luận chung}{103}{subsection.5.4}%
-\contentsline {section}{TÀI LIỆU THAM KHẢO}{104}{subsection.5.4}%
-\contentsline {section}{PHỤ LỤC}{106}{section*.74}%
+\contentsline {subsubsection}{\numberline {3.6.5}Sàng lọc hồ sơ tự động}{63}{subsubsection.3.6.5}%
+\contentsline {subsection}{\numberline {3.7}Thiết kế bảo mật}{63}{subsection.3.7}%
+\contentsline {subsection}{\numberline {3.8}Thiết kế mạng và bảo mật hạ tầng}{64}{subsection.3.8}%
+\contentsline {subsubsection}{\numberline {3.8.1}Phân vùng mạng}{64}{subsubsection.3.8.1}%
+\contentsline {subsubsection}{\numberline {3.8.2}Bảo vệ ở lớp biên}{66}{subsubsection.3.8.2}%
+\contentsline {subsubsection}{\numberline {3.8.3}Phát hiện và ngăn chặn tấn công}{67}{subsubsection.3.8.3}%
+\contentsline {subsubsection}{\numberline {3.8.4}Phân tích địa chỉ IP để phát hiện tài khoản ảo}{68}{subsubsection.3.8.4}%
+\contentsline {subsection}{\numberline {3.9}Thiết kế giao diện}{68}{subsection.3.9}%
+\contentsline {section}{\numberline {4}TRIỂN KHAI, KIỂM THỬ VÀ ĐÁNH GIÁ}{69}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Môi trường phát triển và quy mô mã nguồn}{69}{subsection.4.1}%
+\contentsline {subsubsection}{\numberline {4.1.1}Công cụ và môi trường}{69}{subsubsection.4.1.1}%
+\contentsline {subsubsection}{\numberline {4.1.2}Quy mô sản phẩm}{69}{subsubsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.2}Kết quả các phân hệ chức năng}{70}{subsection.4.2}%
+\contentsline {subsubsection}{\numberline {4.2.1}Phân hệ khách truy cập và người ủng hộ}{70}{subsubsection.4.2.1}%
+\contentsline {subsubsection}{\numberline {4.2.2}Phân hệ chủ dự án}{74}{subsubsection.4.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.3}Phân hệ tổ chức thụ hưởng}{76}{subsubsection.4.2.3}%
+\contentsline {subsubsection}{\numberline {4.2.4}Phân hệ quản trị}{77}{subsubsection.4.2.4}%
+\contentsline {subsubsection}{\numberline {4.2.5}Hiện thực các cơ chế bảo đảm tính đúng}{81}{subsubsection.4.2.5}%
+\contentsline {subsection}{\numberline {4.3}Huấn luyện và đánh giá các mô hình AI}{81}{subsection.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}Dữ liệu huấn luyện}{81}{subsubsection.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.2}Mô hình dự đoán khả năng thành công}{82}{subsubsection.4.3.2}%
+\contentsline {subsubsection}{\numberline {4.3.3}Mô hình phát hiện gian lận}{88}{subsubsection.4.3.3}%
+\contentsline {subsubsection}{\numberline {4.3.4}Thử nghiệm mô hình rủi ro lúc duyệt chiến dịch}{90}{subsubsection.4.3.4}%
+\contentsline {subsubsection}{\numberline {4.3.5}Mô hình gợi ý}{92}{subsubsection.4.3.5}%
+\contentsline {subsection}{\numberline {4.4}Kiểm thử phân quyền và bảo mật}{92}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Triển khai}{93}{subsection.4.5}%
+\contentsline {subsubsection}{\numberline {4.5.1}Triển khai bằng Docker Compose}{93}{subsubsection.4.5.1}%
+\contentsline {subsubsection}{\numberline {4.5.2}Triển khai trên AWS}{93}{subsubsection.4.5.2}%
+\contentsline {subsection}{\numberline {4.6}Kiểm chứng lớp mạng trên AWS}{96}{subsection.4.6}%
+\contentsline {subsubsection}{\numberline {4.6.1}Phân vùng mạng}{96}{subsubsection.4.6.1}%
+\contentsline {subsubsection}{\numberline {4.6.2}Tường lửa và giới hạn tần suất}{96}{subsubsection.4.6.2}%
+\contentsline {subsubsection}{\numberline {4.6.3}Giám sát và phát hiện tấn công}{97}{subsubsection.4.6.3}%
+\contentsline {subsubsection}{\numberline {4.6.4}Hiệu năng và khả năng chịu lỗi}{98}{subsubsection.4.6.4}%
+\contentsline {subsubsection}{\numberline {4.6.5}Phát hiện tài khoản ảo qua địa chỉ IP}{99}{subsubsection.4.6.5}%
+\contentsline {subsection}{\numberline {4.7}Đánh giá mức độ đáp ứng mục tiêu}{101}{subsection.4.7}%
+\contentsline {section}{\numberline {5}KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{102}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Kết quả đạt được}{102}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Hạn chế}{103}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Hướng phát triển}{104}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Kết luận chung}{104}{subsection.5.4}%
+\contentsline {section}{TÀI LIỆU THAM KHẢO}{105}{subsection.5.4}%
+\contentsline {section}{PHỤ LỤC}{108}{section*.74}%
