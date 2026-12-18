@@ -1,0 +1,76 @@
+{
+  "version": "2026.12-sim.1",
+  "trained_at": "2026-12-18T09:55:50+00:00",
+  "note": "Học và kiểm tra trên dữ liệu mô phỏng theo giả định của nhóm, không phải bằng chứng hiệu quả ngoài thực tế; mô hình chỉ nâng tối đa lên mức Vừa.",
+  "per_scenario": 600,
+  "seed": 3031,
+  "trained_on": [
+    "organic",
+    "friends_launch",
+    "campus",
+    "clone_ring",
+    "inflate_abandon",
+    "self_pledge"
+  ],
+  "alert_percentile": 0.97,
+  "flagged_by_scenario": {
+    "organic": {
+      "label": "Ủng hộ tự nhiên",
+      "flagged": 0.0
+    },
+    "friends_launch": {
+      "label": "Ra mắt kéo người quen",
+      "flagged": 0.0817
+    },
+    "campus": {
+      "label": "Dự án sinh viên (chung IP ký túc xá)",
+      "flagged": 0.0117
+    },
+    "clone_ring": {
+      "label": "Vòng tài khoản clone",
+      "flagged": 1.0
+    },
+    "inflate_abandon": {
+      "label": "Thổi phồng rồi bỏ không trả",
+      "flagged": 1.0
+    },
+    "self_pledge": {
+      "label": "Chủ dự án tự cam kết bằng tài khoản phụ",
+      "flagged": 1.0
+    },
+    "evasive_clone": {
+      "label": "Clone né luật (chưa từng thấy lúc huấn luyện)",
+      "flagged": 0.1367
+    },
+    "laptop_aged": {
+      "label": "Một laptop nhiều Gmail tạo sẵn (chưa thấy lúc huấn luyện)",
+      "flagged": 0.4133
+    },
+    "clone_small": {
+      "label": "Clone góp tiền nhỏ (chưa thấy lúc huấn luyện / chỉnh luật)",
+      "flagged": 0.0
+    },
+    "young_platform": {
+      "label": "Bình thường trên nền tảng mới mở (chưa thấy lúc huấn luyện)",
+      "flagged": 0.0367
+    }
+  },
+  "roc_auc_vs_normal": {
+    "clone_ring": 1.0,
+    "inflate_abandon": 1.0,
+    "self_pledge": 1.0,
+    "evasive_clone": 0.7721,
+    "laptop_aged": 0.8393,
+    "clone_small": 0.4262
+  },
+  "top_features": {
+    "backers_shared_ip_owner_amount_share": 0.1175,
+    "new_account_backer_ratio": 0.0024,
+    "new_account_amount_share": 0.0009,
+    "backers_device_switch_max": 0.0005,
+    "backers_shared_ip_max_group": 0.0002,
+    "ring_burst_24h_ratio": 0.0001,
+    "ring_one_other_amount_share": 0.0,
+    "ring_top_amount_share": 0.0
+  }
+}

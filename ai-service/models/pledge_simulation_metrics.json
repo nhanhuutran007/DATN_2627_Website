@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T16:53:14+00:00",
+  "generated_at": "2026-12-18T09:59:40+00:00",
   "note": "Dữ liệu mô phỏng theo giả định của nhóm; là phép kiểm thử, không phải bằng chứng hiệu quả ngoài thực tế. Mô hình học ở mục 2 không được đưa vào hệ thống.",
   "per_scenario": 600,
   "seed": 2026,
@@ -9,12 +9,15 @@
       "fraud": false,
       "before_medium_or_high": 0.0017,
       "before_high": 0.0,
-      "medium_or_high": 0.0017,
+      "rules_1214_medium_or_high": 0.0017,
+      "rules_1214_high": 0.0,
+      "medium_or_high": 0.0033,
       "high": 0.0,
-      "model_changed_level": 0.0,
+      "model_changed_level": 0.0017,
       "top_reasons": {
         "ML_CLASSIFIER": 3,
-        "RULE_UNPAID_PLEDGES": 1
+        "RULE_UNPAID_PLEDGES": 1,
+        "ML_BACKER_RING": 1
       }
     },
     "friends_launch": {
@@ -22,14 +25,16 @@
       "fraud": false,
       "before_medium_or_high": 0.5767,
       "before_high": 0.1,
-      "medium_or_high": 0.5767,
-      "high": 0.1,
-      "model_changed_level": 0.045,
+      "rules_1214_medium_or_high": 0.5767,
+      "rules_1214_high": 0.1,
+      "medium_or_high": 0.2783,
+      "high": 0.0,
+      "model_changed_level": 0.135,
       "top_reasons": {
-        "RULE_SHARED_IP_WITH_OWNER": 256,
-        "RULE_NEW_ACCOUNT_BACKERS": 147,
-        "RULE_SINGLE_CAMPAIGN_BACKERS": 67,
-        "ML_CLASSIFIER": 65
+        "RULE_NEW_ACCOUNT_BACKERS": 115,
+        "ML_CLASSIFIER": 65,
+        "RULE_SINGLE_CAMPAIGN_BACKERS": 54,
+        "RULE_CLONE_PATTERN": 52
       }
     },
     "campus": {
@@ -37,14 +42,16 @@
       "fraud": false,
       "before_medium_or_high": 1.0,
       "before_high": 0.7617,
-      "medium_or_high": 1.0,
+      "rules_1214_medium_or_high": 1.0,
+      "rules_1214_high": 0.065,
+      "medium_or_high": 0.2183,
       "high": 0.065,
-      "model_changed_level": 0.0,
+      "model_changed_level": 0.0433,
       "top_reasons": {
-        "RULE_SHARED_IP_BACKERS": 600,
+        "RULE_SHARED_IP_BACKERS": 72,
         "RULE_SHARED_DEVICE_BACKERS": 39,
         "ML_CLASSIFIER": 15,
-        "RULE_PLEDGE_BURST": 6
+        "ML_BACKER_RING": 12
       }
     },
     "clone_ring": {
@@ -52,14 +59,16 @@
       "fraud": true,
       "before_medium_or_high": 0.9917,
       "before_high": 0.925,
-      "medium_or_high": 0.9917,
-      "high": 0.945,
-      "model_changed_level": 0.0,
+      "rules_1214_medium_or_high": 0.9917,
+      "rules_1214_high": 0.945,
+      "medium_or_high": 0.9967,
+      "high": 0.9133,
+      "model_changed_level": 0.0167,
       "top_reasons": {
-        "RULE_SHARED_IP_BACKERS": 554,
-        "RULE_NEW_ACCOUNT_BACKERS": 532,
+        "ML_BACKER_RING": 590,
+        "RULE_NEW_ACCOUNT_BACKERS": 530,
         "RULE_SHARED_DEVICE_BACKERS": 489,
-        "RULE_SINGLE_CAMPAIGN_BACKERS": 331
+        "RULE_SHARED_IP_BACKERS": 413
       }
     },
     "inflate_abandon": {
@@ -67,14 +76,16 @@
       "fraud": true,
       "before_medium_or_high": 0.99,
       "before_high": 0.9333,
-      "medium_or_high": 0.99,
-      "high": 0.9433,
-      "model_changed_level": 0.0033,
+      "rules_1214_medium_or_high": 0.99,
+      "rules_1214_high": 0.9433,
+      "medium_or_high": 0.9983,
+      "high": 0.92,
+      "model_changed_level": 0.0233,
       "top_reasons": {
-        "RULE_SHARED_IP_BACKERS": 542,
-        "RULE_NEW_ACCOUNT_BACKERS": 541,
+        "ML_BACKER_RING": 593,
+        "RULE_NEW_ACCOUNT_BACKERS": 539,
         "RULE_SHARED_DEVICE_BACKERS": 488,
-        "RULE_SINGLE_CAMPAIGN_BACKERS": 327
+        "RULE_SHARED_IP_BACKERS": 407
       }
     },
     "self_pledge": {
@@ -82,14 +93,16 @@
       "fraud": true,
       "before_medium_or_high": 1.0,
       "before_high": 0.5083,
+      "rules_1214_medium_or_high": 1.0,
+      "rules_1214_high": 0.5083,
       "medium_or_high": 1.0,
       "high": 0.5083,
-      "model_changed_level": 0.0,
+      "model_changed_level": 0.0617,
       "top_reasons": {
-        "RULE_SHARED_IP_WITH_OWNER": 600,
+        "ML_BACKER_RING": 600,
+        "RULE_SHARED_IP_WITH_OWNER": 563,
         "ML_CLASSIFIER": 5,
-        "RULE_UNPAID_PLEDGES": 2,
-        "RULE_SINGLE_CAMPAIGN_BACKERS": 2
+        "RULE_UNPAID_PLEDGES": 2
       }
     },
     "evasive_clone": {
@@ -97,12 +110,14 @@
       "fraud": true,
       "before_medium_or_high": 0.0017,
       "before_high": 0.0,
-      "medium_or_high": 0.0017,
+      "rules_1214_medium_or_high": 0.0017,
+      "rules_1214_high": 0.0,
+      "medium_or_high": 0.1417,
       "high": 0.0,
-      "model_changed_level": 0.0,
+      "model_changed_level": 0.1417,
       "top_reasons": {
-        "ML_CLASSIFIER": 3,
-        "RULE_SINGLE_CAMPAIGN_BACKERS": 1
+        "ML_BACKER_RING": 85,
+        "ML_CLASSIFIER": 3
       }
     },
     "laptop_aged": {
@@ -110,18 +125,63 @@
       "fraud": true,
       "before_medium_or_high": 1.0,
       "before_high": 1.0,
+      "rules_1214_medium_or_high": 1.0,
+      "rules_1214_high": 1.0,
       "medium_or_high": 1.0,
       "high": 1.0,
       "model_changed_level": 0.0,
       "top_reasons": {
         "RULE_DORMANT_SHARED_IP": 600,
-        "RULE_SHARED_IP_BACKERS": 600,
         "RULE_SHARED_DEVICE_BACKERS": 350,
+        "ML_BACKER_RING": 252,
         "RULE_SHARED_IP_WITH_OWNER": 169
+      }
+    },
+    "clone_small": {
+      "label": "Clone góp tiền nhỏ (chưa thấy lúc huấn luyện / chỉnh luật)",
+      "fraud": true,
+      "before_medium_or_high": 0.0667,
+      "before_high": 0.0067,
+      "rules_1214_medium_or_high": 0.0667,
+      "rules_1214_high": 0.0067,
+      "medium_or_high": 0.05,
+      "high": 0.0,
+      "model_changed_level": 0.0383,
+      "top_reasons": {
+        "ML_CLASSIFIER": 51,
+        "RULE_NEW_ACCOUNT_BACKERS": 17,
+        "ML_BACKER_RING": 3,
+        "RULE_CLONE_PATTERN": 2
+      }
+    },
+    "young_platform": {
+      "label": "Bình thường trên nền tảng mới mở (chưa thấy lúc huấn luyện)",
+      "fraud": false,
+      "before_medium_or_high": 0.1217,
+      "before_high": 0.0,
+      "rules_1214_medium_or_high": 0.1217,
+      "rules_1214_high": 0.0,
+      "medium_or_high": 0.0233,
+      "high": 0.0,
+      "model_changed_level": 0.0183,
+      "top_reasons": {
+        "ML_BACKER_RING": 12,
+        "RULE_UNPAID_PLEDGES": 3,
+        "ML_CLASSIFIER": 1
       }
     }
   },
-  "normal_false_alarm_rate_medium": 0.5261,
+  "normal_false_alarm_rate_medium": 0.1667,
+  "normal_false_alarm_rate_medium_by_ruleset": {
+    "v1213": 0.5261,
+    "v1214": 0.5261,
+    "current": 0.1667
+  },
+  "rulesets": {
+    "v1213": "trước 14/12: chung IP tới 1,0",
+    "v1214": "14/12: chung IP tối đa 0,6 + luật thiết bị / tài khoản tạo sẵn",
+    "current": "18/12: dấu hiệu yếu cần nhóm nghi vấn nắm phần lớn số tiền cam kết (không thì 0,2), mẫu tài khoản mới tối đa 0,6"
+  },
   "learned_model": {
     "trained_on": [
       "organic",
@@ -140,10 +200,12 @@
       "inflate_abandon": 1.0,
       "self_pledge": 1.0,
       "evasive_clone": 0.8267,
-      "laptop_aged": 0.2883
+      "laptop_aged": 0.2883,
+      "clone_small": 0.0033,
+      "young_platform": 0.4067
     },
     "evasive_vs_normal_roc_auc": {
-      "system": 0.2678,
+      "system": 0.3459,
       "learned": 0.9451
     },
     "top_features": {

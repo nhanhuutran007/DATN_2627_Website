@@ -11,8 +11,11 @@ cam kết), nên script này dựng các chiến dịch giả có nhãn biết t
   khoản tạo sẵn từ lâu, không hoạt động, cùng IP + trình duyệt, không trùng IP chủ dự án phần lớn
   trường hợp).
 
-Mục 1 so luật cũ (chung IP tới 1,0) với luật mới (chung IP đơn thuần tối đa 0,6; lên Cao khi
-thêm đăng nhập luân phiên cùng thiết bị hoặc tài khoản tạo sẵn không hoạt động).
+Mục 1 so ba bộ luật: trước 14/12 (chung IP tới 1,0), 14/12 (chung IP đơn thuần tối đa 0,6; lên
+Cao khi thêm đăng nhập luân phiên cùng thiết bị hoặc tài khoản tạo sẵn không hoạt động) và 18/12
+(dấu hiệu yếu phải được củng cố bằng tiền: nhóm nghi vấn nắm phần lớn số tiền cam kết, không thì
+hạ về 0,2; mẫu tài khoản mới tối đa 0,6). Kịch bản **clone góp tiền nhỏ** (thổi số người ủng hộ
+hơn là thổi tiền) chỉ thêm sau khi đã chọn ngưỡng 18/12, để đo cái giá của việc dựa vào tiền.
 
 Mỗi chiến dịch được tính đặc trưng giống backend (``pledge-integrity.service.ts`` cho cấp chiến
 dịch, ``pledge-transactions.ts`` cho từng cam kết) rồi chấm bằng đúng ``FraudDetectorService``
@@ -33,6 +36,8 @@ import json
 import math
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -65,8 +70,10 @@ UA_SHARE = np.array([0.30, 0.18, 0.12, 0.09, 0.07, 0.06, 0.05, 0.04, 0.03, 0.03,
 UA_SHARE = UA_SHARE / UA_SHARE.sum()
 
 NORMAL = ("organic", "friends_launch", "campus")
+# Bình thường nhưng khác giả định lúc huấn luyện: chỉ dùng để kiểm tra báo nhầm.
+NORMAL_UNSEEN = ("young_platform",)
 FRAUD_SEEN = ("clone_ring", "inflate_abandon", "self_pledge")
-FRAUD_EVASIVE = ("evasive_clone", "laptop_aged")
+FRAUD_EVASIVE = ("evasive_clone", "laptop_aged", "clone_small")
 SCENARIO_LABELS = {
     "organic": "Ủng hộ tự nhiên",
     "friends_launch": "Ra mắt kéo người quen",
@@ -76,7 +83,11 @@ SCENARIO_LABELS = {
     "self_pledge": "Chủ dự án tự cam kết bằng tài khoản phụ",
     "evasive_clone": "Clone né luật (chưa từng thấy lúc huấn luyện)",
     "laptop_aged": "Một laptop nhiều Gmail tạo sẵn (chưa thấy lúc huấn luyện)",
+    "clone_small": "Clone góp tiền nhỏ (chưa thấy lúc huấn luyện / chỉnh luật)",
+    "young_platform": "Bình thường trên nền tảng mới mở (chưa thấy lúc huấn luyện)",
 }
+# Bộ luật đem so: trước 14/12, 14/12, đang chạy (18/12).
+RULESETS = ("v1213", "v1214", "current")
 
 
 @dataclass
@@ -195,7 +206,7 @@ class Simulator:
         cid = self.uid("camp")
         start = 0.0
         owner_ips = {f"home-owner-{cid}"}
-        fraud = int(scenario not in NORMAL)
+        fraud = int(scenario not in NORMAL + NORMAL_UNSEEN)
         # Chủ dự án gian lận cũng có thể dùng tài khoản lâu năm: cùng phân phối tuổi với người thật.
         owner_age = float(np.exp(r.normal(math.log(400), 0.8)))
         backers: list[Backer] = []
@@ -203,6 +214,17 @@ class Simulator:
         if scenario == "organic":
             n = int(r.integers(6, 60))
             backers = [self.regular(t) for t in self.organic_times(n, start)]
+            unpaid_rate = r.uniform(0.0, 0.25)
+        elif scenario == "young_platform":
+            # Nền tảng mới mở vài tháng: mọi tài khoản 3–90 ngày tuổi, ít lịch sử ủng hộ.
+            n = int(r.integers(6, 60))
+            backers = [self.regular(t) for t in self.organic_times(n, start)]
+            for b in backers:
+                age = float(r.uniform(3, 90))
+                b.created = b.first_at - age * DAY
+                b.other_campaigns = int(r.random() < 0.3)
+                b.history = [(b.first_at - r.uniform(1, age) * DAY, b.amount)] * b.other_campaigns
+                b.active_days = min(b.active_days, int(age))
             unpaid_rate = r.uniform(0.0, 0.25)
         elif scenario == "friends_launch":
             n_friends = int(r.integers(5, 15))
@@ -313,6 +335,24 @@ class Simulator:
                 backers.append(b)
             backers += [self.regular(t) for t in self.organic_times(int(r.integers(3, 25)), start)]
             unpaid_rate = r.uniform(0.0, 0.2)
+        elif scenario == "clone_small":
+            # Tài khoản mới, mỗi tài khoản một IP di động và một trình duyệt, góp số tiền cỡ người
+            # thật, dồn trong 1 ngày, trộn với người ủng hộ thật: thổi số người hơn là thổi tiền.
+            backers = [self.regular(t) for t in self.organic_times(int(r.integers(6, 60)), start)]
+            k = int(r.integers(5, 12))
+            t0 = start + r.uniform(0, 10 * DAY)
+            for _ in range(k):
+                backers.append(
+                    self.clone(
+                        t0 + r.uniform(0, DAY),
+                        owner_ips,
+                        share_owner_ip=False,
+                        ip_pool=f"mobile-{self.uid('m')}",
+                        age_days=r.uniform(0.01, 5),
+                        amount=float(np.exp(r.normal(math.log(200_000), 0.5))),
+                    )
+                )
+            unpaid_rate = r.uniform(0.0, 0.25)
         else:
             raise ValueError(scenario)
 
@@ -399,8 +439,54 @@ def device_and_dormant(c: Campaign) -> tuple[int, int, int]:
     return max_group, switch, sleepers
 
 
-def integrity_features(c: Campaign, *, new_rules: bool = True) -> dict[str, float]:
-    """Như PledgeIntegrityService.analyze. `new_rules=False`: chỉ đặc trưng luật cũ."""
+def amount_shares(c: Campaign) -> dict[str, float]:
+    """Tỷ trọng tiền của nhóm nghi vấn như backend: chung IP chủ dự án, nhóm chung IP, TK mới."""
+    total = sum(b.amount for b in c.backers)
+    if total <= 0:
+        return {}
+    users_by_ip: dict[str, list[Backer]] = defaultdict(list)
+    for b in c.backers:
+        for ip in b.ips:
+            users_by_ip[ip].append(b)
+    group = max(
+        (sum(b.amount for b in g) for g in users_by_ip.values() if len(g) >= 3), default=0.0
+    )
+    owner = sum(b.amount for b in c.backers if b.ips & c.owner_ips)
+    fresh = sum(
+        b.amount for b in c.backers if 0 <= b.first_at - b.created < NEW_ACCOUNT_DAYS * DAY
+    )
+    return {
+        "backers_shared_ip_owner_amount_share": round(owner / total, 4),
+        "backers_shared_ip_group_amount_share": round(group / total, 4),
+        "new_account_amount_share": round(fresh / total, 4),
+    }
+
+
+def ring_features(c: Campaign) -> dict[str, float]:
+    """Đặc trưng ``ring_*`` riêng cho mô hình nhóm tài khoản ảo, như backend tính."""
+    n = len(c.backers)
+    if n == 0:
+        return {}
+    amounts = np.array([b.amount for b in c.backers], dtype=float)
+    total = float(amounts.sum()) or 1.0
+    others = np.array([b.other_campaigns for b in c.backers])
+    times = [b.first_at for b in c.backers]
+    median = float(np.median(amounts))
+    return {
+        "ring_one_other_ratio": round(float((others <= 1).mean()), 4),
+        "ring_single_amount_share": round(float(amounts[others == 0].sum()) / total, 4),
+        "ring_one_other_amount_share": round(float(amounts[others <= 1].sum()) / total, 4),
+        "ring_burst_24h_ratio": round(densest_window(times, DAY) / n, 4),
+        "ring_burst_7d_ratio": round(densest_window(times, 7 * DAY) / n, 4),
+        "ring_top_amount_share": round(float(amounts.max()) / total, 4),
+        "ring_log_mean_median_gap": round(
+            math.log1p(float(amounts.mean())) - math.log1p(median), 4
+        ),
+    }
+
+
+def integrity_features(c: Campaign, *, ruleset: str = "current") -> dict[str, float]:
+    """Như PledgeIntegrityService.analyze, chỉ gồm đặc trưng mà bộ luật ``ruleset`` có."""
     n = len(c.backers)
     max_group, switch, sleepers = device_and_dormant(c)
     shared_owner = sum(1 for b in c.backers if b.ips & c.owner_ips)
@@ -414,9 +500,12 @@ def integrity_features(c: Campaign, *, new_rules: bool = True) -> dict[str, floa
         "backers_shared_ip_max_group": max_group,
         "backers_same_bank_owner": same_bank,
     }
-    if new_rules:
+    if ruleset != "v1213":
         features["backers_device_switch_max"] = switch
         features["backers_shared_ip_dormant_max"] = sleepers
+    if ruleset == "current":
+        features.update(amount_shares(c))
+        features.update(ring_features(c))
     if n:
         features["new_account_backer_ratio"] = round(fresh / n, 4)
         features["single_campaign_backer_ratio"] = round(single / n, 4)
@@ -516,6 +605,45 @@ def level_of(score: float) -> str:
     return "high" if score >= HIGH_MIN_SCORE else "medium" if score >= MEDIUM_MIN_SCORE else "low"
 
 
+def _vector_key(vector: list[float]) -> tuple[float | None, ...]:
+    return tuple(None if math.isnan(value) else value for value in vector)
+
+
+def prime_percentiles(detector: FraudDetectorService, rows: list[dict[str, float]]) -> None:
+    """Chấm mô hình giao dịch một lần cho mọi cam kết (gọi lẻ từng chiến dịch rất chậm).
+
+    Kết quả y hệt chấm lẻ: chỉ thay ``_percentiles`` của đúng đối tượng này bằng bảng tra.
+    """
+    vectors = [detector._vector(row) for row in rows]
+    original = detector._percentiles
+    batch = original(vectors)
+    if batch is None:
+        return
+    table = {_vector_key(v): p for v, p in zip(vectors, batch, strict=True)}
+
+    def cached(items: list[list[float]]) -> list[float] | None:
+        found = [table.get(_vector_key(v)) for v in items]
+        if any(p is None for p in found):
+            return original(items)
+        return [float(p) for p in found if p is not None]
+
+    detector._percentiles = cached  # type: ignore[method-assign]
+
+
+@contextmanager
+def ruleset_constants(name: str) -> Iterator[None]:
+    """Tạm đặt hằng số luật như bộ luật ``name`` (đặc trưng thiếu thì luật tự giữ điểm cũ)."""
+    saved = (fraud_module.SHARED_IP_ONLY_MAX, fraud_module.CLONE_PATTERN_MAX)
+    if name != "current":
+        fraud_module.CLONE_PATTERN_MAX = 0.8
+    if name == "v1213":
+        fraud_module.SHARED_IP_ONLY_MAX = 1.0
+    try:
+        yield
+    finally:
+        fraud_module.SHARED_IP_ONLY_MAX, fraud_module.CLONE_PATTERN_MAX = saved
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--per-scenario", type=int, default=600)
@@ -532,76 +660,76 @@ def main() -> None:
         sim = Simulator(seed)
         return [sim.campaign(s) for s in scenarios for _ in range(args.per_scenario)]
 
-    all_scenarios = NORMAL + FRAUD_SEEN + FRAUD_EVASIVE
+    all_scenarios = NORMAL + FRAUD_SEEN + FRAUD_EVASIVE + NORMAL_UNSEEN
     test = build(args.seed + 1, all_scenarios)
+    transactions = {c.cid: pledge_transactions(c, log_stats) for c in test}
+    prime_percentiles(detector, [tx for rows in transactions.values() for _, tx in rows])
 
-    # 0. Luật cũ để so sánh: chung IP tới 1,0, chưa có luật thiết bị / tài khoản tạo sẵn.
-    before: dict[str, Counter] = defaultdict(Counter)
-    cap = fraud_module.SHARED_IP_ONLY_MAX
-    fraud_module.SHARED_IP_ONLY_MAX = 1.0
-    try:
-        for c in test:
-            result = detector.score(
-                "CAMPAIGN",
-                c.cid,
-                integrity_features(c, new_rules=False),
-                transactions=pledge_transactions(c, log_stats),
-            )
-            before[c.scenario][level_of(result.risk_score)] += 1
-    finally:
-        fraud_module.SHARED_IP_ONLY_MAX = cap
-
-    # 1. Bộ chấm đang chạy (luật + mô hình giao dịch) trên tập kiểm tra.
-    system: dict[str, Counter] = defaultdict(Counter)
+    # 1. Bộ chấm đang chạy (luật + mô hình giao dịch) với từng bộ luật, trên cùng tập kiểm tra.
+    levels: dict[str, dict[str, Counter]] = {name: defaultdict(Counter) for name in RULESETS}
     reasons: dict[str, Counter] = defaultdict(Counter)
     model_lifted = Counter()
     scores = []
-    for c in test:
-        result = detector.score(
-            "CAMPAIGN", c.cid, integrity_features(c), transactions=pledge_transactions(c, log_stats)
-        )
-        evid = result.evidences
-        rule = evid.get("score_rule", 0.0)
-        level = level_of(result.risk_score)
-        system[c.scenario][level] += 1
-        if level != level_of(rule):
-            model_lifted[c.scenario] += 1
-        for reason in result.reasons:
-            reasons[c.scenario][reason.group] += 1
-        scores.append(result.risk_score)
+    for name in RULESETS:
+        with ruleset_constants(name):
+            for c in test:
+                result = detector.score(
+                    "CAMPAIGN",
+                    c.cid,
+                    integrity_features(c, ruleset=name),
+                    transactions=transactions[c.cid],
+                )
+                level = level_of(result.risk_score)
+                levels[name][c.scenario][level] += 1
+                if name != "current":
+                    continue
+                if level != level_of(result.evidences.get("score_rule", 0.0)):
+                    model_lifted[c.scenario] += 1
+                for reason in result.reasons:
+                    reasons[c.scenario][reason.group] += 1
+                scores.append(result.risk_score)
     scores = np.array(scores)
 
-    def rate(scenario: str, levels: tuple[str, ...]) -> float:
-        total = sum(system[scenario].values())
-        return sum(system[scenario][lv] for lv in levels) / total
-
-    def rate_before(scenario: str, levels: tuple[str, ...]) -> float:
-        return sum(before[scenario][lv] for lv in levels) / sum(before[scenario].values())
+    def rate(scenario: str, levels_: tuple[str, ...], name: str = "current") -> float:
+        counts = levels[name][scenario]
+        return sum(counts[lv] for lv in levels_) / sum(counts.values())
 
     print("\n1) Bộ chấm đang chạy (luật + mô hình giao dịch), mỗi kịch bản", args.per_scenario)
     print(
-        f"{'Kịch bản':58s} {'Cũ ≥Vừa':>8s} {'Cũ Cao':>7s} {'Mới ≥Vừa':>9s} {'Mới Cao':>8s}"
-        f" {'AI đổi mức':>11s}"
+        f"{'Kịch bản':58s} {'<14/12 ≥V':>10s} {'14/12 ≥V':>9s} {'14/12 Cao':>10s}"
+        f" {'Mới ≥V':>7s} {'Mới Cao':>8s} {'AI đổi mức':>11s}"
     )
     system_report = {}
     for s in all_scenarios:
         medium_up, high = rate(s, ("medium", "high")), rate(s, ("high",))
-        old_medium_up, old_high = rate_before(s, ("medium", "high")), rate_before(s, ("high",))
         lifted = model_lifted[s] / args.per_scenario
         print(
-            f"{SCENARIO_LABELS[s]:58s} {old_medium_up:8.1%} {old_high:7.1%} {medium_up:9.1%}"
-            f" {high:8.1%} {lifted:11.1%}"
+            f"{SCENARIO_LABELS[s]:58s} {rate(s, ('medium', 'high'), 'v1213'):10.1%}"
+            f" {rate(s, ('medium', 'high'), 'v1214'):9.1%} {rate(s, ('high',), 'v1214'):10.1%}"
+            f" {medium_up:7.1%} {high:8.1%} {lifted:11.1%}"
         )
         system_report[s] = {
             "label": SCENARIO_LABELS[s],
-            "fraud": s not in NORMAL,
-            "before_medium_or_high": round(old_medium_up, 4),
-            "before_high": round(old_high, 4),
+            "fraud": s not in NORMAL + NORMAL_UNSEEN,
+            "before_medium_or_high": round(rate(s, ("medium", "high"), "v1213"), 4),
+            "before_high": round(rate(s, ("high",), "v1213"), 4),
+            "rules_1214_medium_or_high": round(rate(s, ("medium", "high"), "v1214"), 4),
+            "rules_1214_high": round(rate(s, ("high",), "v1214"), 4),
             "medium_or_high": round(medium_up, 4),
             "high": round(high, 4),
             "model_changed_level": round(lifted, 4),
             "top_reasons": dict(reasons[s].most_common(4)),
         }
+    normal_rates = {
+        name: round(
+            float(np.mean([rate(s, ("medium", "high"), name) for s in NORMAL])), 4
+        )
+        for name in RULESETS
+    }
+    print(
+        "Báo nhầm ≥Vừa trên chiến dịch bình thường: "
+        + ", ".join(f"{name} {value:.1%}" for name, value in normal_rates.items())
+    )
 
     # 2. Mô hình học trên dữ liệu mô phỏng, KHÔNG có clone né luật lúc huấn luyện.
     from sklearn.ensemble import HistGradientBoostingClassifier
@@ -677,6 +805,15 @@ def main() -> None:
                 "seed": args.seed,
                 "system": system_report,
                 "normal_false_alarm_rate_medium": round(system_fpr, 4),
+                "normal_false_alarm_rate_medium_by_ruleset": normal_rates,
+                "rulesets": {
+                    "v1213": "trước 14/12: chung IP tới 1,0",
+                    "v1214": "14/12: chung IP tối đa 0,6 + luật thiết bị / tài khoản tạo sẵn",
+                    "current": (
+                        "18/12: dấu hiệu yếu cần nhóm nghi vấn nắm phần lớn số tiền cam kết "
+                        "(không thì 0,2), mẫu tài khoản mới tối đa 0,6"
+                    ),
+                },
                 "learned_model": {
                     "trained_on": list(NORMAL + FRAUD_SEEN),
                     "threshold_false_alarm_rate_on_valid": TARGET_FPR,

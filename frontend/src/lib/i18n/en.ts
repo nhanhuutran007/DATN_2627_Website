@@ -3963,9 +3963,23 @@ export const EN: Readonly<Record<string, string>> = {
   "2 lần hủy → Vừa · từ 3 lần → Cao": "2 cancellations → Medium · 3 or more → High",
   "Bật khi có trùng.": "Applies when there is a match.",
   "Bật khi có ít nhất 1 ảnh gần trùng; admin cần tự đối chiếu.": "Applies when at least 1 image is a near duplicate; an admin must compare them.",
-  "Bật khi cùng lúc a ≥ 50% và b ≥ 80% (có từ 5 người cam kết).": "Applies when a ≥ 50% and b ≥ 80% at the same time (5 or more backers).",
+  "Bật khi cùng lúc a ≥ 50% và b ≥ 80% (có từ 5 người cam kết). Mẫu hành vi, không phải liên kết cứng nên tối đa Vừa.":
+    "Applies when a ≥ 50% and b ≥ 80% at the same time (5 or more backers). A behaviour pattern, not a hard link, so it stays at Medium at most.",
+  "Tài khoản mới nắm dưới 50% tổng tiền cam kết → 0,2.": "New accounts hold under 50% of the pledged total → 0.2.",
+  "Cách cam kết giống nhóm tài khoản ảo trong dữ liệu mô phỏng (nhóm {n}% đáng ngờ nhất)":
+    "Pledging pattern resembles fake-account rings in simulated data (top {n}% most suspicious)",
+  "Mô hình học trên dữ liệu mô phỏng nhóm tài khoản ảo (không có dữ liệu gian lận gây quỹ thật), nhìn nhiều dấu hiệu nhỏ cùng lúc: tiền dồn vào ít người, người cam kết ít lịch sử, cam kết dồn trong vài ngày. Chỉ nâng lên tối thiểu mức Vừa để quản trị viên xem lại; đây chưa phải bằng chứng gian lận.":
+    "A model trained on simulated fake-account rings (no real crowdfunding fraud data exists) that looks at many small signals together: money concentrated in few people, backers with little history, pledges bunched within a few days. It only raises the alert to at least Medium for an admin to review; this is not proof of fraud.",
+  "Phân vị của chiến dịch so với các chiến dịch bình thường, theo mô hình học trên dữ liệu mô phỏng nhóm tài khoản ảo":
+    "Percentile of the campaign against normal campaigns, from the model trained on simulated fake-account rings",
+  "Từ ngưỡng gắn cờ (chọn trên dữ liệu kiểm định mô phỏng) trở lên thì điểm được nâng lên tối thiểu 0,35 (Vừa), không bao giờ lên Cao.":
+    "At or above the flag threshold (chosen on simulated validation data) the score is raised to at least 0.35 (Medium), never to High.",
+  "Mô hình nhóm tài khoản ảo gắn cờ chiến dịch: nâng lên tối thiểu 0,35 → {v}": "The fake-account ring model flagged the campaign: raised to at least 0.35 → {v}",
+  "phần tiền cam kết": "share of pledged total",
+  "Nhóm này nắm {v1} tổng tiền cam kết.": "This group holds {v1} of the pledged total.",
   "Bật khi d < 1 (tạo trong ngày).": "Applies when d < 1 (created today).",
-  "Bật khi g ≥ 3. Tối đa 0,6 (Vừa): chung IP đơn thuần (ký túc xá, công ty) không lên Cao.": "Applies when g ≥ 3. Capped at 0.6 (Medium): a shared IP alone (dorm, office) never reaches High.",
+  "Bật khi g ≥ 3. Tối đa 0,6 (Vừa): chung IP đơn thuần (ký túc xá, công ty) không lên Cao. Nhóm nắm dưới 50% tổng tiền cam kết → 0,2.":
+    "Applies when g ≥ 3. Capped at 0.6 (Medium): a shared IP alone (dorm, office) never reaches High. The group holds under 50% of the pledged total → 0.2.",
   "Bật khi k ≥ 3. 3 tài khoản → 0,75 (Cao), từ 4 tài khoản → 1.": "Applies when k ≥ 3. 3 accounts → 0.75 (High), 4 or more → 1.",
   "k = số tài khoản cam kết đăng nhập từ cùng IP + cùng trình duyệt trong một khung 1 giờ": "k = number of backer accounts signing in from the same IP + same browser within one 1-hour window",
   "k = số tài khoản cùng IP, tạo trên 7 ngày, trước khi cam kết hoạt động tối đa 1 ngày và chưa ủng hộ dự án khác": "k = number of accounts on one IP, older than 7 days, active on at most 1 day before pledging and with no other backed project",
@@ -3977,7 +3991,8 @@ export const EN: Readonly<Record<string, string>> = {
   "Tài khoản tạo sẵn, không hoạt động trước khi cam kết": "Pre-made account, inactive before pledging",
   "Bật khi k ≥ 1.": "Applies when k ≥ 1.",
   "Bật khi n ≥ 1.": "Applies when n ≥ 1.",
-  "Bật khi n ≥ 1. 1 người → 0,5 (Vừa), 2 người → 0,75 (Cao), từ 3 người → 1.": "Applies when n ≥ 1. 1 person → 0.5 (Medium), 2 people → 0.75 (High), 3 or more → 1.",
+  "Bật khi n ≥ 1. 1 người → 0,5 (Vừa), 2 người → 0,75 (Cao), từ 3 người → 1. Chỉ 1 người và người đó góp dưới 25% tổng tiền cam kết → 0,2.":
+    "Applies when n ≥ 1. 1 person → 0.5 (Medium), 2 people → 0.75 (High), 3 or more → 1. Only 1 person who gave under 25% of the pledged total → 0.2.",
   "Bật khi n ≥ 2.": "Applies when n ≥ 2.",
   "Bật khi n ≥ 2; các lần hủy được nêu chia đều điểm.": "Applies when n ≥ 2; the listed cancellations share the score equally.",
   "Bật khi n ≥ 3.": "Applies when n ≥ 3.",

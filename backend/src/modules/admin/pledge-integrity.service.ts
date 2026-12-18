@@ -24,6 +24,20 @@ const NEW_ACCOUNT_DAYS = 7;
  * hoặc trùng IP / ngân hàng với chủ dự án.
  */
 const SHARED_IP_ONLY_MAX = 0.6;
+/**
+ * Dấu hiệu chưa được củng cố bằng tiền: tài khoản ảo dựng ra để đẩy tiến độ phải nắm phần lớn số tiền cam kết,
+ * còn người nhà chung Wi-Fi, bạn cùng phòng, bạn bè mới đăng ký lúc ra mắt thường góp phần nhỏ. Nhóm nghi vấn
+ * nắm ít tiền thì điểm luật hạ về mức này (dưới ngưỡng nêu lý do 0,3; chỉ lên Vừa khi mô hình rất đáng ngờ).
+ * Thiếu đặc trưng tỷ trọng tiền thì giữ điểm cũ.
+ */
+const UNCORROBORATED_MAX = 0.2;
+/** Một người chung IP với chủ dự án phải nắm từ chừng này tổng tiền cam kết. */
+const OWNER_AMOUNT_SHARE_MIN = 0.25;
+/** Nhóm chung IP / tài khoản mới phải nắm từ chừng này tổng tiền cam kết. */
+const GROUP_AMOUNT_SHARE_MIN = 0.5;
+/** "Nhiều tài khoản mới chỉ ủng hộ dự án này" là mẫu hành vi, không phải liên kết cứng: tối đa mức Vừa. */
+const CLONE_PATTERN_MAX = 0.6;
+const uncorroborated = (share: number | undefined, min: number) => share !== undefined && share < min;
 /** Nhiều tài khoản cùng IP + cùng trình duyệt trong khung này = một người đổi tài khoản liên tục. */
 const DEVICE_SWITCH_WINDOW_MS = 3_600_000;
 /** Tài khoản "tạo sẵn": quá 7 ngày tuổi mà trước khi cam kết chỉ hoạt động tối đa chừng này ngày. */
@@ -145,7 +159,13 @@ export function integrityRules(f: Record<string, number>): RiskReason[] {
     reasons.push({ group, label, weight: Math.round(Math.min(1, weight) * 1e6) / 1e6 });
   const backers = f.integrity_backer_count ?? 0;
   if ((f.backers_shared_ip_owner ?? 0) >= 1) {
-    push("RULE_SHARED_IP_WITH_OWNER", "Người cam kết dùng chung địa chỉ IP với chủ dự án", 0.5 + 0.25 * (f.backers_shared_ip_owner - 1));
+    // Một người nhà góp ít tiền: chưa đủ để nghi chủ dự án tự cam kết.
+    const weak = f.backers_shared_ip_owner < 2 && uncorroborated(f.backers_shared_ip_owner_amount_share, OWNER_AMOUNT_SHARE_MIN);
+    push(
+      "RULE_SHARED_IP_WITH_OWNER",
+      "Người cam kết dùng chung địa chỉ IP với chủ dự án",
+      weak ? UNCORROBORATED_MAX : 0.5 + 0.25 * (f.backers_shared_ip_owner - 1),
+    );
   }
   if ((f.backers_same_bank_owner ?? 0) >= 1) {
     push("RULE_SAME_BANK_AS_OWNER", "Người cam kết trùng tài khoản ngân hàng với chủ dự án", 1);
@@ -154,7 +174,9 @@ export function integrityRules(f: Record<string, number>): RiskReason[] {
     push(
       "RULE_SHARED_IP_BACKERS",
       "Nhiều người cam kết dùng chung một địa chỉ IP",
-      Math.min(SHARED_IP_ONLY_MAX, 0.2 * f.backers_shared_ip_max_group),
+      uncorroborated(f.backers_shared_ip_group_amount_share, GROUP_AMOUNT_SHARE_MIN)
+        ? UNCORROBORATED_MAX
+        : Math.min(SHARED_IP_ONLY_MAX, 0.2 * f.backers_shared_ip_max_group),
     );
   }
   if ((f.backers_device_switch_max ?? 0) >= 3) {
@@ -182,17 +204,27 @@ export function integrityRules(f: Record<string, number>): RiskReason[] {
     }
     const fresh = f.new_account_backer_ratio;
     const single = f.single_campaign_backer_ratio;
+    // Dự án mới hay kéo người quen mới đăng ký: chỉ đáng xem khi tài khoản mới nắm phần lớn số tiền.
+    const newMoneyLow = uncorroborated(f.new_account_amount_share, GROUP_AMOUNT_SHARE_MIN);
     if (fresh !== undefined && fresh >= 0.5) {
-      push("RULE_NEW_ACCOUNT_BACKERS", "Phần lớn người cam kết là tài khoản mới tạo", fresh * 0.6);
+      push("RULE_NEW_ACCOUNT_BACKERS", "Phần lớn người cam kết là tài khoản mới tạo", newMoneyLow ? UNCORROBORATED_MAX : fresh * 0.6);
     }
     if (single !== undefined && single >= 0.8) {
-      push("RULE_SINGLE_CAMPAIGN_BACKERS", "Phần lớn người cam kết chưa từng ủng hộ dự án nào khác", single * 0.5);
+      push(
+        "RULE_SINGLE_CAMPAIGN_BACKERS",
+        "Phần lớn người cam kết chưa từng ủng hộ dự án nào khác",
+        newMoneyLow ? UNCORROBORATED_MAX : single * 0.5,
+      );
     }
     if ((f.pledge_burst_ratio ?? 0) >= 0.6) {
       push("RULE_PLEDGE_BURST", "Cam kết dồn dập trong một khoảng thời gian ngắn", f.pledge_burst_ratio * 0.7);
     }
     if (fresh !== undefined && single !== undefined && fresh >= 0.5 && single >= 0.8) {
-      push("RULE_CLONE_PATTERN", "Nhiều tài khoản mới chỉ cam kết cho riêng dự án này", 0.8);
+      push(
+        "RULE_CLONE_PATTERN",
+        "Nhiều tài khoản mới chỉ cam kết cho riêng dự án này",
+        newMoneyLow ? UNCORROBORATED_MAX : CLONE_PATTERN_MAX,
+      );
     }
   }
   if ((f.payment_requested_count ?? 0) >= 3 && (f.unpaid_pledge_ratio ?? 0) >= 0.5) {
@@ -444,13 +476,25 @@ export class PledgeIntegrityService {
     const peersOf = (users: Iterable<string>, self: string) =>
       [...users].filter((id) => id !== self).map((id) => ({ userId: id, name: nameOf.get(id) ?? "" }));
 
+    const amountOf = new Map(backers.map((b) => [b.userId, Number(b.amount) || 0]));
+    const totalAmount = [...amountOf.values()].reduce((sum, amount) => sum + amount, 0);
+    /** Phần tổng tiền cam kết do một nhóm người nắm (0 khi chưa có tiền). */
+    const amountShare = (users: Iterable<string>) => {
+      if (totalAmount <= 0) return 0;
+      let sum = 0;
+      for (const id of users) sum += amountOf.get(id) ?? 0;
+      return round(sum / totalAmount);
+    };
+
     let maxGroup = 0;
+    let groupShare = 0;
     let dormantMax = 0;
     /** Điểm truy cập có nhóm người cam kết làm bật dấu hiệu chung IP / tài khoản tạo sẵn. */
     const groupPoints = new Set<string>();
     for (const [point, group] of usersByPoint) {
       if (natPoints.has(point)) continue;
       maxGroup = Math.max(maxGroup, group.size);
+      if (group.size >= 3) groupShare = Math.max(groupShare, amountShare(group));
       if (group.size >= 3) for (const id of group) mark(id, "shared_ip_group");
       const sleepers = [...group].filter((id) => dormant.has(id));
       dormantMax = Math.max(dormantMax, sleepers.length);
@@ -533,10 +577,13 @@ export class PledgeIntegrityService {
     let sharedNatOwner = 0;
     let fresh = 0;
     let single = 0;
+    const ownerIpUsers: string[] = [];
+    const freshUsers: string[] = [];
     for (const b of backers) {
       const common = [...(ipsOf.get(b.userId)?.keys() ?? [])].filter((point) => ownerPoints.has(point));
       if (common.some((point) => !natPoints.has(point))) {
         sharedOwner += 1;
+        ownerIpUsers.push(b.userId);
         mark(b.userId, "shared_ip_owner");
       } else if (common.length > 0) {
         sharedNatOwner += 1;
@@ -547,6 +594,7 @@ export class PledgeIntegrityService {
       const age = firstAt(b) - new Date(b.createdAt).getTime();
       if (age >= 0 && age < NEW_ACCOUNT_DAYS * DAY_MS) {
         fresh += 1;
+        freshUsers.push(b.userId);
         mark(b.userId, "new_account");
       }
       if ((campaignsOf.get(b.userId) ?? 1) <= 1) {
@@ -556,6 +604,29 @@ export class PledgeIntegrityService {
       if (isBurst && firstAt(b) >= burst.start && firstAt(b) <= burst.start + HOUR_MS) mark(b.userId, "burst");
       if (Number(b.expired) > 0) mark(b.userId, "unpaid");
     }
+
+    // Đặc trưng riêng cho mô hình nhóm tài khoản ảo ở ai-service (`backer_ring.py`, khớp `ring_features` của
+    // scripts/simulate_pledge_fraud.py): độ tập trung tiền, độ dồn cam kết theo ngày/tuần, lịch sử ủng hộ.
+    const ringFeatures = (): Record<string, number> => {
+      if (n === 0) return {};
+      const amounts = backers.map((b) => amountOf.get(b.userId) ?? 0);
+      const sorted = [...amounts].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      const mean = totalAmount / n;
+      const otherOf = (b: BackerRow) => (campaignsOf.get(b.userId) ?? 1) - 1;
+      const atMostOneOther = backers.filter((b) => otherOf(b) <= 1).map((b) => b.userId);
+      const times = backers.map(firstAt);
+      return {
+        ring_one_other_ratio: round(atMostOneOther.length / n),
+        ring_single_amount_share: amountShare(backers.filter((b) => otherOf(b) <= 0).map((b) => b.userId)),
+        ring_one_other_amount_share: amountShare(atMostOneOther),
+        ring_burst_24h_ratio: round(densestWindow(times, DAY_MS).size / n),
+        ring_burst_7d_ratio: round(densestWindow(times, 7 * DAY_MS).size / n),
+        ring_top_amount_share: totalAmount > 0 ? round(Math.max(...amounts) / totalAmount) : 0,
+        ring_log_mean_median_gap: round(Math.log1p(mean) - Math.log1p(median)),
+      };
+    };
 
     const expired = Number(unpaidRows?.[0]?.expired ?? 0);
     const paid = Number(unpaidRows?.[0]?.paid ?? 0);
@@ -576,6 +647,15 @@ export class PledgeIntegrityService {
             new_account_backer_ratio: round(fresh / n),
             single_campaign_backer_ratio: round(single / n),
             pledge_burst_ratio: round(burstRatio),
+            // Tỷ trọng tiền của nhóm nghi vấn: chưa có tiền (tổng 0) thì không gửi, luật giữ điểm cũ.
+            ...(totalAmount > 0
+              ? {
+                  backers_shared_ip_owner_amount_share: amountShare(ownerIpUsers),
+                  backers_shared_ip_group_amount_share: groupShare,
+                  new_account_amount_share: amountShare(freshUsers),
+                  ...ringFeatures(),
+                }
+              : {}),
           }
         : {}),
       payment_requested_count: requested,

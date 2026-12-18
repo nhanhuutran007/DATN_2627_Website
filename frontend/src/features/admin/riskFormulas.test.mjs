@@ -51,6 +51,23 @@ test("tiếng Anh dùng dấu chấm thập phân và dấu phẩy ngăn tham s�
   assert.equal(formula.calc, "g = 5 → min(0.6, 0.2 × 5) = 0.60");
 });
 
+test("luật chung IP hạ về 0,2 khi nhóm nắm ít tiền: thay phần tiền vào", () => {
+  const weak = riskRuleFormula(
+    { group: "RULE_SHARED_IP_BACKERS", weight: 0.2 },
+    { backers_shared_ip_max_group: 4, backers_shared_ip_group_amount_share: 0.12 },
+    t,
+    "vi",
+  );
+  assert.equal(weak.calc, "phần tiền cam kết = 12% < 50% → 0,20");
+  const owner = riskRuleFormula(
+    { group: "RULE_SHARED_IP_WITH_OWNER", weight: 0.5 },
+    { backers_shared_ip_owner: 1, backers_shared_ip_owner_amount_share: 0.4 },
+    t,
+    "vi",
+  );
+  assert.equal(owner.calc, "n = 1 → min(1; 0,5 + 0,25 × 0) = 0,50");
+});
+
 test("luật thiết bị dùng chung và tài khoản tạo sẵn", () => {
   const device = riskRuleFormula({ group: "RULE_SHARED_DEVICE_BACKERS", weight: 1 }, { backers_device_switch_max: 4 }, t, "vi");
   assert.equal(device.calc, "k = 4 → min(1; 0,25 × 4) = 1,00");

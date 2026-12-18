@@ -79,7 +79,22 @@ describe("pledge integrity rules", () => {
     deepEqual(groups.sort(), ["RULE_SAME_BANK_AS_OWNER", "RULE_SHARED_IP_WITH_OWNER"]);
     equal(integrityRules({ integrity_backer_count: 3, new_account_backer_ratio: 1, single_campaign_backer_ratio: 1 }).length, 0);
     const pattern = integrityRules({ integrity_backer_count: 6, new_account_backer_ratio: 0.8, single_campaign_backer_ratio: 1 });
-    ok(pattern.some((r) => r.group === "RULE_CLONE_PATTERN" && r.weight >= 0.8));
+    // Mẫu hành vi, không phải liên kết cứng: tối đa mức Vừa.
+    ok(pattern.some((r) => r.group === "RULE_CLONE_PATTERN" && r.weight === 0.6));
+  });
+
+  it("dấu hiệu yếu chỉ giữ điểm khi nhóm nghi vấn nắm phần lớn tiền cam kết", () => {
+    const top = (f: Record<string, number>) => Math.max(0, ...integrityRules({ integrity_backer_count: 10, ...f }).map((r) => r.weight));
+    // Người nhà chung Wi-Fi góp 5%, bạn cùng phòng góp 30%, bạn bè mới đăng ký góp 40%: hạ về 0,2.
+    equal(top({ backers_shared_ip_owner: 1, backers_shared_ip_owner_amount_share: 0.05 }), 0.2);
+    equal(top({ backers_shared_ip_max_group: 5, backers_shared_ip_group_amount_share: 0.3 }), 0.2);
+    equal(top({ new_account_backer_ratio: 0.8, single_campaign_backer_ratio: 1, new_account_amount_share: 0.4 }), 0.2);
+    // Nhóm nắm phần lớn tiền, hoặc thiếu số liệu tiền (cảnh báo cũ): giữ điểm như trước.
+    equal(top({ backers_shared_ip_owner: 1, backers_shared_ip_owner_amount_share: 0.4 }), 0.5);
+    equal(top({ backers_shared_ip_max_group: 5, backers_shared_ip_group_amount_share: 0.7 }), 0.6);
+    equal(top({ backers_shared_ip_max_group: 5 }), 0.6);
+    // Hai người chung IP chủ dự án vẫn là liên kết cứng dù góp ít.
+    equal(top({ backers_shared_ip_owner: 2, backers_shared_ip_owner_amount_share: 0.05 }), 0.75);
   });
 
   it("chung IP đơn thuần tối đa mức Vừa; cùng thiết bị hoặc tài khoản tạo sẵn mới lên Cao", () => {
@@ -238,6 +253,38 @@ describe("PledgeIntegrityService.analyze", () => {
     // Luật chung IP đã bật thì phải nêu được nhóm đó kèm minh chứng, dù mỗi người chỉ có một dấu hiệu.
     equal(result.suspects.length, 5);
     ok(result.suspects.every((s) => s.sharedIps.length === 1 && s.sharedIps[0].peers.length === 4 && !s.sharedIps[0].withOwner));
+  });
+
+  it("ký túc xá góp ít tiền giữa nhiều người ủng hộ khác → không tới mức Vừa", async () => {
+    const DORM_IP = "203.0.113.50";
+    const old = new Date(NOW.getTime() - 300 * DAY);
+    const students: Backer[] = [1, 2, 3].map((i) => ({ userId: `sv-${i}`, createdAt: old, firstAt: new Date(NOW.getTime() - i * DAY), amount: 50_000 }));
+    const others: Backer[] = [1, 2, 3, 4, 5].map((i) => ({ userId: `u-${i}`, createdAt: old, firstAt: new Date(NOW.getTime() - i * DAY), amount: 400_000 }));
+    const backers = [...students, ...others];
+    const service = new PledgeIntegrityService(
+      fakeDataSource({
+        backers,
+        campaignsOf: Object.fromEntries(backers.map((b) => [b.userId, 2])),
+        ips: [
+          ...students.map((b, i) => ({ userId: b.userId, ip: DORM_IP, userAgent: `Browser-${i}`, at: b.firstAt })),
+          ...others.map((b, i) => ({ userId: b.userId, ip: `198.51.${i + 1}.10`, at: b.firstAt })),
+        ],
+      }),
+    );
+    const result = await service.analyze(CAMPAIGN_ID, NOW);
+    equal(result.features.backers_shared_ip_max_group, 3);
+    equal(result.features.backers_shared_ip_group_amount_share, 0.0698);
+    equal(result.features.new_account_amount_share, 0);
+    equal(result.score, 0.2);
+    // Đặc trưng cho mô hình nhóm tài khoản ảo: mọi người đều đã ủng hộ đúng 1 dự án khác.
+    equal(result.features.ring_one_other_ratio, 1);
+    equal(result.features.ring_single_amount_share, 0);
+    equal(result.features.ring_top_amount_share, 0.186);
+    // Cam kết cách nhau đúng 1 ngày nằm chung một khung 24 giờ: 4/8 người.
+    equal(result.features.ring_burst_24h_ratio, 0.5);
+    // Chỉ so trung bình với trung vị (không phụ thuộc mức tiền của nền tảng): 268.750 so với 400.000.
+    equal(result.features.ring_log_median_amount, undefined);
+    equal(result.features.ring_log_mean_median_gap, Math.round((Math.log1p(268_750) - Math.log1p(400_000)) * 1e4) / 1e4);
   });
 
   it("mạng dùng chung (wifi ký túc xá, 4G): cùng trình duyệt và tài khoản ít hoạt động cũng không bị tính", async () => {

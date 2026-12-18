@@ -457,3 +457,34 @@ def test_batch_scoring_routes_education_rows(tmp_path) -> None:
     for row, score in zip(rows, batch, strict=True):
         assert abs(service.predict(row).probability - score) < 1e-6
     assert batch[2] > batch[0]  # mục tiêu nhỏ hơn dễ đủ tiền hơn
+
+
+def test_calibration_from_metrics_rescales_the_general_model(tmp_path) -> None:
+    """Notebook chọn hiệu chỉnh: dự đoán đổi theo, thiếu/hỏng tham số thì giữ nguyên."""
+    import json
+    import shutil
+    from pathlib import Path
+
+    models = Path(__file__).resolve().parents[1] / "models"
+    for name in ("success_model.pkl", "success_features.json", "success_model.metadata.json"):
+        shutil.copy(models / name, tmp_path / name)
+    metrics = json.loads((models / "success_metrics.json").read_text(encoding="utf-8"))
+    features = PredictFeatures(goal_amount=50_000_000, duration_days=30, category_id=1)
+
+    def predict(calibration: dict) -> float:
+        path = tmp_path / f"metrics-{len(list(tmp_path.iterdir()))}.json"
+        path.write_text(json.dumps({**metrics, "calibration": calibration}), encoding="utf-8")
+        service = PredictorService(
+            model_path=tmp_path / "success_model.pkl",
+            metrics_path=path,
+            features_path=tmp_path / "success_features.json",
+        )
+        return service.predict(features).probability
+
+    raw = predict({"used": False})
+    halved = predict({"used": True, "method": "isotonic", "x": [0.0, 1.0], "y": [0.0, 0.5]})
+    assert abs(halved - raw / 2) < 1e-3
+    shrunk = predict({"used": True, "method": "platt", "a": 0.5, "b": 0.0})
+    assert abs(shrunk - 0.5) < abs(raw - 0.5)
+    # Tham số hỏng (y giảm dần) thì bỏ qua.
+    assert predict({"used": True, "method": "isotonic", "x": [0, 1], "y": [1, 0]}) == raw

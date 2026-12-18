@@ -31,6 +31,8 @@ ai-service/models/*.joblib
 # ghim trong requirements.txt
 !ai-service/models/success_model.pkl
 !ai-service/models/fraud_classifier.pkl
+# Mô hình nhóm tài khoản ảo: học trên dữ liệu mô phỏng bằng ai-service/scripts/train_backer_ring_model.py
+!ai-service/models/backer_ring_classifier.pkl
 
 # Terraform (state có thể chứa mật khẩu/secret; lock file .terraform.lock.hcl vẫn được commit)
 **/.terraform/

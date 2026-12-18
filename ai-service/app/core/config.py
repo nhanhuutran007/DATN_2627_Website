@@ -17,12 +17,15 @@ class Settings:
     category_similarity_path: Path
     fraud_classifier_path: Path
     fraud_reference_path: Path
-    # Rủi ro lúc duyệt: giống các dự án từng bị Kickstarter đình chỉ (mục 3b notebook);
-    # không bắt buộc.
+    # Rủi ro lúc duyệt: giống các dự án từng bị Kickstarter đình chỉ (mục 3b notebook tới real.8,
+    # chưa đạt điều kiện xuất nên đã gỡ ở real.9); không bắt buộc.
     campaign_risk_model_path: Path
     campaign_risk_features_path: Path
     campaign_risk_reference_path: Path
     campaign_risk_metrics_path: Path
+    # Nhóm tài khoản ảo (học trên dữ liệu mô phỏng, chỉ nâng tối đa mức Vừa); không bắt buộc.
+    backer_ring_model_path: Path
+    backer_ring_reference_path: Path
     api_key: str | None
 
 
@@ -64,6 +67,12 @@ settings = Settings(
     ),
     campaign_risk_metrics_path=Path(
         os.getenv("AI_CAMPAIGN_RISK_METRICS_PATH", "models/campaign_risk_metrics.json")
+    ),
+    backer_ring_model_path=Path(
+        os.getenv("AI_BACKER_RING_MODEL_PATH", "models/backer_ring_classifier.pkl")
+    ),
+    backer_ring_reference_path=Path(
+        os.getenv("AI_BACKER_RING_REFERENCE_PATH", "models/backer_ring_reference.json")
     ),
     api_key=os.getenv("AI_API_KEY") or None,
 )

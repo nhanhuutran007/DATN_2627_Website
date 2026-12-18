@@ -2,9 +2,10 @@
 
 Mô hình học trên bộ Kaggle ``ks-projects-201801`` với nhãn ``state = suspended`` (Kickstarter
 đình chỉ vì vi phạm quy định, trong đó có lừa đảo), chỉ dùng thông tin có lúc tạo chiến dịch
-(lĩnh vực, mục tiêu, thời hạn, độ dài tên, tháng/thứ bắt đầu) — xem mục 3b của
-``notebooks/train_real_data_colab.ipynb``. Vì nhãn rất hiếm, xác suất được đổi thành **phân vị**
-so với phân phối điểm lúc huấn luyện ("rủi ro hơn X% dự án").
+(lĩnh vực, mục tiêu, thời hạn, độ dài tên, tháng/thứ bắt đầu) — mục 3b của
+``notebooks/train_real_data_colab.ipynb`` tới bản ``real.8`` (chưa lần nào đạt điều kiện
+xuất nên đã gỡ khỏi notebook ở ``real.9``; xem lịch sử Git). Vì nhãn rất hiếm, xác suất được
+đổi thành **phân vị** so với phân phối điểm lúc huấn luyện ("rủi ro hơn X% dự án").
 
 Đây là tín hiệu lúc duyệt, khác hẳn mô hình giao dịch IEEE-CIS: nó không nhìn hành vi ủng hộ mà
 nhìn bản thân chiến dịch. Thiếu file mô hình (chưa chạy notebook) thì trả ``None`` và hệ thống

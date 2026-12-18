@@ -190,6 +190,68 @@ def _load_model_artifacts(
     return model, features, version
 
 
+class _CalibratedModel:
+    """Mô hình chung kèm bước hiệu chỉnh xác suất ghi trong ``success_metrics.json``.
+
+    Notebook (mục 2, ``calibration``) chọn cách hiệu chỉnh trên tập valid từ dự đoán ngoài mẫu của
+    kiểm định chéo theo thời gian: ``platt`` (p' = σ(a · logit p + b)) hoặc ``isotonic`` (nội suy
+    tuyến tính qua các điểm ``x`` → ``y``). Bọc ở đây để dự đoán, giải thích từng yếu tố và
+    ``score_many`` cùng một thang.
+    """
+
+    def __init__(self, base: Any, calibration: dict) -> None:
+        self._base = base
+        self._method = calibration["method"]
+        self._params = calibration
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._base, name)
+
+    def predict_proba(self, rows: Any) -> np.ndarray:
+        raw = np.asarray(self._base.predict_proba(rows), dtype=float)[:, 1]
+        calibrated = _apply_calibration(raw, self._method, self._params)
+        return np.column_stack([1.0 - calibrated, calibrated])
+
+
+def _apply_calibration(p: np.ndarray, method: str, params: dict) -> np.ndarray:
+    if method == "platt":
+        clipped = np.clip(p, 1e-6, 1 - 1e-6)
+        logit = np.log(clipped / (1 - clipped))
+        return 1.0 / (1.0 + np.exp(-(float(params["a"]) * logit + float(params["b"]))))
+    x = np.asarray(params["x"], dtype=float)
+    y = np.asarray(params["y"], dtype=float)
+    return np.interp(p, x, y)
+
+
+def _calibration_of(metrics: dict | None) -> dict | None:
+    """Tham số hiệu chỉnh hợp lệ trong metrics, hoặc None (không hiệu chỉnh)."""
+    calibration = (metrics or {}).get("calibration")
+    if not isinstance(calibration, dict) or not calibration.get("used"):
+        return None
+    method = calibration.get("method")
+    try:
+        if method == "platt":
+            a, b = float(calibration["a"]), float(calibration["b"])
+            return calibration if math.isfinite(a) and math.isfinite(b) and a > 0 else None
+        if method == "isotonic":
+            x = np.asarray(calibration["x"], dtype=float)
+            y = np.asarray(calibration["y"], dtype=float)
+            valid = (
+                x.size >= 2
+                and x.size == y.size
+                and np.all(np.isfinite(x))
+                and np.all(np.isfinite(y))
+                and np.all(np.diff(x) > 0)
+                and np.all(np.diff(y) >= 0)
+                and y.min() >= 0
+                and y.max() <= 1
+            )
+            return calibration if valid else None
+    except (KeyError, TypeError, ValueError):
+        return None
+    return None
+
+
 class PredictorService:
     """Predicts crowdfunding success probability with per-feature explanations."""
 
@@ -264,13 +326,23 @@ class PredictorService:
             result[rest] = self._score_general([rows[i] for i in rest], use_model)
         return result
 
+    def _general_model(
+        self, metrics: dict | None
+    ) -> tuple[Any | None, list[str] | None, str | None]:
+        """Mô hình chung (đã bọc bước hiệu chỉnh nếu notebook chọn), đặc trưng, phiên bản."""
+        model, trained_features, version = _load_model_artifacts(
+            str(self._model_path), str(self._features_path)
+        )
+        calibration = _calibration_of(metrics)
+        if model is not None and calibration is not None:
+            model = _CalibratedModel(model, calibration)
+        return model, trained_features, version
+
     def _score_general(self, rows: list[PredictFeatures], use_model: bool) -> np.ndarray:
         """Xác suất của mô hình chung (Kickstarter), hoặc công thức kinh nghiệm."""
         metrics = _load_metrics(str(self._metrics_path))
         if use_model:
-            model, trained_features, _ = _load_model_artifacts(
-                str(self._model_path), str(self._features_path)
-            )
+            model, trained_features, _ = self._general_model(metrics)
             if model is not None:
                 names = trained_features if trained_features else SUCCESS_FEATURES
                 try:
@@ -354,10 +426,8 @@ class PredictorService:
                     return self._predict_education(features, *education)
                 except Exception:
                     pass
-        model, trained_features, version = _load_model_artifacts(
-            str(self._model_path), str(self._features_path)
-        )
         metrics = _load_metrics(str(self._metrics_path))
+        model, trained_features, version = self._general_model(metrics)
 
         names = trained_features if trained_features else SUCCESS_FEATURES
         vector = self._feature_vector(features, trained_features)

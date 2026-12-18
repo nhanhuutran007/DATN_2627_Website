@@ -311,6 +311,56 @@ def test_new_single_campaign_backers_form_clone_pattern() -> None:
     )
     groups = {reason.group for reason in response.reasons}
     assert "RULE_CLONE_PATTERN" in groups
+    # Mẫu hành vi, không phải liên kết cứng: tối đa mức Vừa.
+    assert response.level == "MEDIUM"
+
+
+def test_weak_signals_need_the_suspect_group_to_hold_most_money() -> None:
+    # Người nhà chung Wi-Fi góp ít, bạn cùng phòng góp ít, bạn bè mới đăng ký góp ít: không cảnh báo.
+    service = FraudDetectorService()
+    weak = (
+        {"backers_shared_ip_owner": 1, "backers_shared_ip_owner_amount_share": 0.05},
+        {"backers_shared_ip_max_group": 5, "backers_shared_ip_group_amount_share": 0.3},
+        {
+            "new_account_backer_ratio": 0.8,
+            "single_campaign_backer_ratio": 1.0,
+            "new_account_amount_share": 0.4,
+        },
+    )
+    for features in weak:
+        response = service.score("CAMPAIGN", "c-w", {"integrity_backer_count": 10, **features})
+        assert response.level == "LOW", features
+        assert response.evidences["score_rule"] == 0.2
+    # Cùng dấu hiệu nhưng nhóm nghi vấn nắm phần lớn tiền: giữ điểm như trước.
+    strong = (
+        ({"backers_shared_ip_owner": 1, "backers_shared_ip_owner_amount_share": 0.4}, 0.5),
+        ({"backers_shared_ip_max_group": 5, "backers_shared_ip_group_amount_share": 0.7}, 0.6),
+        (
+            {
+                "new_account_backer_ratio": 0.8,
+                "single_campaign_backer_ratio": 1.0,
+                "new_account_amount_share": 0.9,
+            },
+            0.6,
+        ),
+    )
+    for features, rule in strong:
+        response = service.score("CAMPAIGN", "c-s", {"integrity_backer_count": 10, **features})
+        assert response.level == "MEDIUM", features
+        assert response.evidences["score_rule"] == rule
+
+
+def test_two_backers_on_owner_ip_stay_high_even_with_little_money() -> None:
+    service = FraudDetectorService()
+    response = service.score(
+        "CAMPAIGN",
+        "c-o",
+        {
+            "integrity_backer_count": 10,
+            "backers_shared_ip_owner": 2,
+            "backers_shared_ip_owner_amount_share": 0.05,
+        },
+    )
     assert response.level == "HIGH"
 
 
@@ -377,3 +427,84 @@ def test_one_laptop_many_aged_accounts_is_high_risk() -> None:
     ):
         response = service.score("CAMPAIGN", "c-6", {"integrity_backer_count": 6, **features})
         assert response.level == "HIGH", features
+
+
+def _ring_case(scenario: str, seed: int = 7) -> dict[str, float]:
+    """Đặc trưng một chiến dịch mô phỏng (như backend gửi), dùng chính script mô phỏng."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from simulate_pledge_fraud import Simulator, integrity_features
+
+    return integrity_features(Simulator(seed).campaign(scenario))
+
+
+def test_backer_ring_model_lifts_evasive_clones_to_medium_only() -> None:
+    from app.services.backer_ring import BackerRingService
+
+    ring = BackerRingService()
+    assert ring.version() is not None
+    service = FraudDetectorService()
+    lifted = 0
+    for seed in range(60):
+        features = _ring_case("evasive_clone", seed)
+        response = service.score("CAMPAIGN", f"ring-{seed}", features)
+        assert response.level != "HIGH"
+        if "ML_BACKER_RING" in {reason.group for reason in response.reasons}:
+            lifted += 1
+            assert response.level == "MEDIUM"
+            assert response.evidences["backer_ring_percentile"] >= ring.alert_percentile()
+            # Đặc trưng riêng của mô hình không hiện trong bằng chứng.
+            assert not [key for key in response.evidences if key.startswith("ring_")]
+    # Mô phỏng: mô hình bắt khoảng 14% clone né luật (luật bắt 0%).
+    assert lifted >= 5
+
+
+def test_backer_ring_model_needs_enough_backers_and_features() -> None:
+    from app.services.backer_ring import BackerRingService
+
+    ring = BackerRingService()
+    features = _ring_case("evasive_clone")
+    assert ring.percentile(features) is not None
+    assert ring.percentile({**features, "integrity_backer_count": 3}) is None
+    missing = {key: value for key, value in features.items() if key != "ring_top_amount_share"}
+    assert ring.percentile(missing) is None
+    # Thiếu file mô hình: không chấm, hệ thống chạy như cũ.
+    assert BackerRingService(model_path="models/missing.pkl").percentile(features) is None
+
+
+def test_backer_ring_model_ignores_how_much_each_pledge_is() -> None:
+    """Dữ liệu mẫu Góp Mầm: 8 người cũ, mỗi người góp vài triệu, không chung IP — không gắn cờ.
+
+    Bản đầu của mô hình dùng mức tiền tuyệt đối (trung vị cam kết); trong mô phỏng clone góp
+    nhiều hơn người thật nên mô hình gắn cờ 66/68 dự án mẫu chỉ vì mỗi cam kết vài triệu.
+    """
+    from app.services.backer_ring import BackerRingService
+
+    ring = BackerRingService()
+    seed_campaign = {
+        "integrity_backer_count": 8,
+        "backers_shared_ip_owner": 0,
+        "backers_shared_ip_max_group": 0,
+        "backers_device_switch_max": 0,
+        "backers_shared_ip_dormant_max": 0,
+        "single_campaign_backer_ratio": 0,
+        "ring_one_other_ratio": 0,
+        "ring_single_amount_share": 0,
+        "ring_one_other_amount_share": 0,
+        "pledge_burst_ratio": 0.125,
+        "ring_burst_24h_ratio": 0.5,
+        "ring_burst_7d_ratio": 1,
+        "ring_top_amount_share": 0.2053,
+        "ring_log_mean_median_gap": -0.0335,
+        "backers_shared_ip_owner_amount_share": 0,
+        "backers_shared_ip_group_amount_share": 0,
+        "new_account_amount_share": 0,
+        "new_account_backer_ratio": 0,
+        # Mức tiền không còn là đặc trưng: có thêm cũng bị bỏ qua.
+        "ring_log_median_amount": 16.3,
+    }
+    percentile = ring.percentile(seed_campaign)
+    assert percentile is not None
+    assert percentile < ring.alert_percentile()

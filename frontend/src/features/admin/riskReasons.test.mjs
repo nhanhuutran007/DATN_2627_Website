@@ -144,3 +144,12 @@ test("nhãn ảnh hưởng theo phần đóng góp; tuổi tài khoản và dấ
   assert.ok(context.includes("Tài khoản chủ dự án đã tạo được 17 ngày"));
   assert.ok(context.includes("Đã xét 23 giao dịch (15 hợp lệ, 2 thất bại, 6 hết hạn hoặc đã hủy)"));
 });
+
+test("lý do mô hình nhóm tài khoản ảo: dịch theo ngôn ngữ, giữ số phân vị", () => {
+  const label = "Cách cam kết giống nhóm tài khoản ảo trong dữ liệu mô phỏng (nhóm 2,5% đáng ngờ nhất)";
+  assert.equal(riskReasonText({ group: "ML_BACKER_RING", label }, t, "vi"), label);
+  assert.equal(
+    riskReasonText({ group: "ML_BACKER_RING", label }, t, "en"),
+    "Cách cam kết giống nhóm tài khoản ảo trong dữ liệu mô phỏng (nhóm 2.5% đáng ngờ nhất)",
+  );
+});

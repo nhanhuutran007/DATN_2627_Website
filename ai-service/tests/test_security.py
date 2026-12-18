@@ -23,6 +23,8 @@ def _settings_with_key(key: str) -> Settings:
         campaign_risk_features_path=Path("models/campaign_risk_features.json"),
         campaign_risk_reference_path=Path("models/campaign_risk_reference.json"),
         campaign_risk_metrics_path=Path("models/campaign_risk_metrics.json"),
+        backer_ring_model_path=Path("models/backer_ring_classifier.pkl"),
+        backer_ring_reference_path=Path("models/backer_ring_reference.json"),
         api_key=key,
     )
 

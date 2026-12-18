@@ -260,10 +260,12 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   let homeCount = 0;
   const nextHomeIp = () => `113.170.${(homeCount += 1)}.20`;
 
-  // MC1. Một người cam kết chung IP với chủ dự án, GeoIP tra được nhà mạng.
+  // MC1. Một người cam kết chung IP với chủ dự án, GeoIP tra được nhà mạng. Người đó cam kết thêm khoản lớn
+  //      (52% tổng tiền): một người chung IP góp dưới 25% tổng tiền thì không cảnh báo.
   const [mc1Owner, mc1] = await evidence("mc1", "Chung IP với chủ dự án, có tên nhà mạng");
   await login(mc1Owner, "14.161.40.5", new Date(now - 2 * DAY_MS));
-  await makeBackers("mc1", 5, mc1, (i) => (i === 0 ? "14.161.40.5" : nextHomeIp()));
+  const [mc1Relative] = await makeBackers("mc1", 5, mc1, (i) => (i === 0 ? "14.161.40.5" : nextHomeIp()));
+  await donate(mc1, mc1Relative, 1_000_000, DonationStatus.PLEDGED, new Date(now - 2 * HOUR_MS));
 
   // MC2. Năm tài khoản cũ chung một IP, không liên quan tới chủ dự án.
   const [, mc2] = await evidence("mc2", "Nhóm 5 tài khoản cũ chung một IP");
@@ -359,7 +361,8 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
 
   // 12. Kịch bản tổng hợp mức Vừa: chiến dịch bình thường, chỉ đúng MỘT dấu hiệu yếu. Chủ dự án lâu năm,
   //    8 người ủng hộ cũ cam kết rải rác 8 ngày với số tiền gần nhau; thêm 1 người ủng hộ (tài khoản cũ)
-  //    đăng nhập từ cùng IP với chủ dự án (người nhà, chung wifi...). Luật chung IP = 0,5 → Vừa, không chặn giải ngân.
+  //    đăng nhập từ cùng IP với chủ dự án (người nhà, chung wifi...) và góp khoản lớn (36% tổng tiền cam kết, từ 25%
+  //    mới tính). Luật chung IP = 0,5 → Vừa, không chặn giải ngân. Người nhà góp ít thì chỉ 0,2, không cảnh báo.
   const ownerD = await makeUser("Hà Văn Phúc", "owner-d", new Date(now - 300 * DAY_MS));
   const roof = await campaignRepo.save(
     campaignRepo.create({
@@ -387,7 +390,7 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   }
   const relative = await makeUser("Hà Thị Mai", "roof-relative", new Date(now - 250 * DAY_MS));
   await login(relative, homeIp, new Date(now - 3 * DAY_MS - HOUR_MS));
-  await donate(roof, relative, 500_000, DonationStatus.PLEDGED, new Date(now - 3 * DAY_MS));
+  await donate(roof, relative, 2_000_000, DonationStatus.PLEDGED, new Date(now - 3 * DAY_MS));
 
   for (const campaign of [...ruleScenarios, kitchen, roof]) await syncTotals(campaign);
 
@@ -409,13 +412,13 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
     console.log("  - MC1 ....................... Vừa  · chung IP với chủ dự án: 1 người, có tên VNPT");
     console.log("  - MC2 ....................... Vừa  · nhóm chung IP: 5 người, mỗi thẻ nêu 4 người còn lại");
     console.log("  - MC3 ....................... Cao  · trùng số ••••4321: Techcombank (nhận giải ngân) và Vietcombank (hồ sơ cá nhân)");
-    console.log("  - MC4 ....................... Cao  · tài khoản mới; dòng chung IP công cộng ghi không tính điểm");
+    console.log("  - MC4 ....................... Vừa  · tài khoản mới (mẫu hành vi tối đa Vừa); dòng chung IP công cộng ghi không tính điểm");
     console.log("  - MC5 ....................... Vừa  · cùng dải IPv6 /48");
     console.log("  - MC6 ....................... Cao  · đổi quốc gia 6 lần, hộp thoại nêu 5 lần gần nhất");
     console.log("  - MC7, MC8 .................. không có cảnh báo từ dấu hiệu mạng");
   }
   console.log("  - Bếp cơm 0 đồng ............ Cao  · chung IP với chủ dự án + nhóm chung IP + mẫu clone + dồn dập + tài khoản mới");
-  console.log("  - Thay mái lớp học .......... Vừa  · 1 người cam kết chung IP với chủ dự án (0,5)");
+  console.log("  - Thay mái lớp học .......... Vừa  · 1 người cam kết chung IP với chủ dự án, góp 36% tổng tiền (0,5)");
 }
 
 if (require.main === module) {

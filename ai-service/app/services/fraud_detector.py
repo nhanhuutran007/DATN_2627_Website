@@ -22,6 +22,7 @@ import numpy as np
 
 from app.core.config import settings
 from app.schemas.fraud import FraudReason, FraudResponse
+from app.services.backer_ring import BackerRingService
 from app.services.campaign_risk import CampaignRiskService
 from app.services.catalog import FRAUD_FEATURES
 
@@ -65,6 +66,13 @@ SCORE_MODEL_KEY = "score_model"
 SCORE_TX_MODEL_KEY = "score_model_transactions"
 SCORE_TX_TOP_KEY = "score_model_top_percentile"
 SCORE_FLOOR_KEY = "score_medium_floor"
+# Mô hình nhóm tài khoản ảo (học trên dữ liệu mô phỏng): phân vị của chiến dịch, và cờ "đã nâng lên
+# mức Vừa" do mô hình này gắn cờ (khi mô hình lúc duyệt không gắn cờ).
+RING_PERCENTILE_KEY = "backer_ring_percentile"
+SCORE_RING_FLOOR_KEY = "score_ring_floor"
+RING_GROUP = "ML_BACKER_RING"
+# Đặc trưng riêng của mô hình này: không đưa vào bằng chứng hiển thị.
+RING_FEATURE_PREFIX = "ring_"
 
 
 @dataclass(frozen=True)
@@ -255,6 +263,24 @@ INTEGRITY_MIN_BACKERS = 5
 SHARED_IP_ONLY_MAX = 0.6
 # Nhóm nhỏ nhất để dấu hiệu "cùng dải mạng" có nghĩa (khớp SUBNET_MIN_GROUP ở backend).
 SUBNET_MIN_GROUP = 4
+# Dấu hiệu chưa được củng cố bằng tiền: tài khoản ảo dựng ra để đẩy tiến độ nên phải nắm phần
+# lớn số tiền cam kết; người nhà chung Wi-Fi, bạn cùng phòng ký túc xá, bạn bè mới đăng ký lúc
+# ra mắt thường chỉ góp một phần nhỏ. Khi nhóm nghi vấn nắm ít tiền, điểm luật hạ về mức này:
+# dưới REASON_MIN_SCORE nên không tự nêu là nguyên nhân, và chỉ lên mức Vừa khi mô hình giao dịch
+# rất đáng ngờ (0,75 × 0,2 + 0,25 × m ≥ 0,35 ⇔ m ≥ 0,8). Thiếu đặc trưng tiền thì giữ điểm cũ.
+UNCORROBORATED_MAX = 0.2
+# Một người chung IP với chủ dự án: phải nắm từ chừng này tổng tiền cam kết mới đáng ngờ.
+OWNER_AMOUNT_SHARE_MIN = 0.25
+# Nhóm chung IP / tài khoản mới: phải nắm từ chừng này tổng tiền cam kết.
+GROUP_AMOUNT_SHARE_MIN = 0.5
+# Mẫu "nhiều tài khoản mới chỉ ủng hộ dự án này" chỉ là hành vi, không phải liên kết cứng (cùng
+# thiết bị, IP / ngân hàng chủ dự án): như chung IP đơn thuần, tối đa mức Vừa.
+CLONE_PATTERN_MAX = 0.6
+
+
+def _uncorroborated(share: float | None, minimum: float) -> bool:
+    """Có đặc trưng tỷ trọng tiền và nhóm nghi vấn nắm ít hơn ``minimum`` tổng tiền."""
+    return share is not None and share < minimum
 
 
 def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult]:
@@ -264,14 +290,21 @@ def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult
     """
     results: list[RuleResult] = []
     backers = _as_finite(features.get("integrity_backer_count")) or 0.0
+    owner_share = _as_finite(features.get("backers_shared_ip_owner_amount_share"))
+    group_share = _as_finite(features.get("backers_shared_ip_group_amount_share"))
+    new_share = _as_finite(features.get("new_account_amount_share"))
 
     owner_ip = _as_finite(features.get("backers_shared_ip_owner"))
     if owner_ip is not None and owner_ip >= 1:
+        owner_score = min(1.0, 0.5 + 0.25 * (owner_ip - 1))
+        # Một người nhà góp ít tiền: chưa đủ để nghi chủ dự án tự cam kết.
+        if owner_ip < 2 and _uncorroborated(owner_share, OWNER_AMOUNT_SHARE_MIN):
+            owner_score = UNCORROBORATED_MAX
         results.append(
             RuleResult(
                 group="RULE_SHARED_IP_WITH_OWNER",
                 label="Người cam kết dùng chung địa chỉ IP với chủ dự án",
-                score=min(1.0, 0.5 + 0.25 * (owner_ip - 1)),
+                score=owner_score,
             )
         )
 
@@ -291,8 +324,11 @@ def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult
             RuleResult(
                 group="RULE_SHARED_IP_BACKERS",
                 label="Nhiều người cam kết dùng chung một địa chỉ IP",
-                # Chung IP đơn thuần (ký túc xá, mạng công ty, nhà mạng) chỉ tới mức Vừa.
-                score=min(SHARED_IP_ONLY_MAX, 0.2 * ip_group),
+                # Chung IP đơn thuần (ký túc xá, mạng công ty, nhà mạng) chỉ tới mức Vừa, và chỉ
+                # khi nhóm đó nắm phần lớn số tiền cam kết.
+                score=UNCORROBORATED_MAX
+                if _uncorroborated(group_share, GROUP_AMOUNT_SHARE_MIN)
+                else min(SHARED_IP_ONLY_MAX, 0.2 * ip_group),
             )
         )
 
@@ -343,13 +379,16 @@ def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult
                     score=min(1.0, 0.6 * hosting / backers),
                 )
             )
+        # Dự án mới hay kéo người quen mới đăng ký: hai dấu hiệu này chỉ đáng xem khi tài khoản mới
+        # nắm phần lớn số tiền (người mới đăng ký hầu như chưa ủng hộ dự án nào khác).
+        new_money_low = _uncorroborated(new_share, GROUP_AMOUNT_SHARE_MIN)
         if new_ratio is not None and new_ratio >= 0.5:
             results.append(
                 RuleResult(
                     group="RULE_NEW_ACCOUNT_BACKERS",
                     label="Phần lớn người cam kết là tài khoản mới tạo",
-                    # Riêng dấu hiệu này không đủ mức cao (chiến dịch mới hay kéo người quen mới đăng ký).
-                    score=min(1.0, new_ratio * 0.6),
+                    # Riêng dấu hiệu này không đủ mức cao.
+                    score=UNCORROBORATED_MAX if new_money_low else min(1.0, new_ratio * 0.6),
                 )
             )
         if single_ratio is not None and single_ratio >= 0.8:
@@ -357,7 +396,7 @@ def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult
                 RuleResult(
                     group="RULE_SINGLE_CAMPAIGN_BACKERS",
                     label="Phần lớn người cam kết chưa từng ủng hộ dự án nào khác",
-                    score=min(1.0, single_ratio * 0.5),
+                    score=UNCORROBORATED_MAX if new_money_low else min(1.0, single_ratio * 0.5),
                 )
             )
         if burst_ratio is not None and burst_ratio >= 0.6:
@@ -378,7 +417,7 @@ def _apply_pledge_integrity_rules(features: dict[str, float]) -> list[RuleResult
                 RuleResult(
                     group="RULE_CLONE_PATTERN",
                     label="Nhiều tài khoản mới chỉ cam kết cho riêng dự án này",
-                    score=0.8,
+                    score=UNCORROBORATED_MAX if new_money_low else CLONE_PATTERN_MAX,
                 )
             )
 
@@ -403,8 +442,10 @@ class FraudDetectorService:
         classifier_path: Path | str | None = None,
         reference_path: Path | str | None = None,
         campaign_risk: CampaignRiskService | None = None,
+        backer_ring: BackerRingService | None = None,
     ) -> None:
         self._campaign_risk = campaign_risk or CampaignRiskService()
+        self._backer_ring = backer_ring or BackerRingService()
         self._classifier_path = (
             Path(classifier_path) if classifier_path else settings.fraud_classifier_path
         )
@@ -461,9 +502,14 @@ class FraudDetectorService:
             and suspension_risk is not None
             and suspension_risk >= alert_percentile
         )
+        # Nhóm tài khoản ảo: mô hình học trên dữ liệu mô phỏng, cũng chỉ nâng lên mức Vừa.
+        ring_risk = self._backer_ring.percentile(features) if entity_type == "CAMPAIGN" else None
+        ring_alert = self._backer_ring.alert_percentile() if ring_risk is not None else None
+        ring_flagged = ring_alert is not None and ring_risk is not None and ring_risk >= ring_alert
         before_floor = risk_score
-        if suspension_flagged:
+        if suspension_flagged or ring_flagged:
             risk_score = max(risk_score, MEDIUM_MIN_SCORE)
+        floor_lifted = risk_score > before_floor
 
         risk_score = max(0.0, min(1.0, float(risk_score)))
         # Chia điểm cuối cho luật và mô hình, đúng theo cách điểm vừa được tính.
@@ -473,8 +519,10 @@ class FraudDetectorService:
             rule_part = 0.75 * rule_score
         rule_part = min(rule_part, risk_score)
         model_part = max(0.0, risk_score - rule_part)
-        if suspension_flagged and risk_score > before_floor:
+        if suspension_flagged and floor_lifted:
             model_group = "ML_SUSPENSION_PATTERN"
+        elif ring_flagged and floor_lifted:
+            model_group = RING_GROUP
         elif transaction_risk is not None and transaction_risk == ml_risk:
             model_group = "ML_CLASSIFIER"
         else:
@@ -524,6 +572,17 @@ class FraudDetectorService:
                     weight=round(suspension_risk, 6),
                 )
             )
+        if ring_flagged and ring_risk is not None:
+            reasons.append(
+                FraudReason(
+                    group=RING_GROUP,
+                    label=(
+                        "Cách cam kết giống nhóm tài khoản ảo trong dữ liệu mô phỏng "
+                        f"(nhóm {_top_percent_text(ring_risk)}% đáng ngờ nhất)"
+                    ),
+                    weight=round(ring_risk, 6),
+                )
+            )
         reasons.sort(key=lambda reason: reason.weight, reverse=True)
         reasons, unattributed = _attach_contributions(
             reasons,
@@ -535,8 +594,12 @@ class FraudDetectorService:
         evidences = {
             name: value
             for name, value in features.items()
-            if name not in CAMPAIGN_PROFILE_FEATURES and self._nonzero(name, value)
+            if name not in CAMPAIGN_PROFILE_FEATURES
+            and not name.startswith(RING_FEATURE_PREFIX)
+            and self._nonzero(name, value)
         }
+        if ring_risk is not None:
+            evidences[RING_PERCENTILE_KEY] = round(ring_risk, 4)
         if suspension_risk is not None:
             evidences["suspension_risk_percentile"] = round(suspension_risk, 4)
         for key, value in unattributed.items():
@@ -549,8 +612,10 @@ class FraudDetectorService:
             evidences[SCORE_TX_MODEL_KEY] = round(transaction_risk, 6)
         if assessment is not None and assessment.scored is not None:
             evidences[SCORE_TX_TOP_KEY] = round(assessment.top_percentile, 6)
-        if suspension_flagged and risk_score > before_floor:
+        if suspension_flagged and floor_lifted:
             evidences[SCORE_FLOOR_KEY] = 1.0
+        elif ring_flagged and floor_lifted:
+            evidences[SCORE_RING_FLOOR_KEY] = 1.0
         top_ref: str | None = None
         if assessment is not None and assessment.scored is not None:
             evidences[TX_SCORED_KEY] = float(assessment.scored)

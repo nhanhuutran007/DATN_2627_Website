@@ -34,6 +34,10 @@ type Reason = { group: string; weight: number };
 /** Luật dự phòng của backend: điểm = tổng trọng số (khác dịch vụ AI lấy luật nặng nhất). */
 const FALLBACK_GROUPS = new Set(["frequency", "payment", "amount", "RULE_SUDDEN_PROFILE_CHANGE"]);
 const ROUNDING = 0.011;
+/** Dấu hiệu chưa được củng cố bằng tiền (nhóm nghi vấn nắm ít tiền) hạ về điểm này (`UNCORROBORATED_MAX`). */
+const UNCORROBORATED_MAX = 0.2;
+const OWNER_AMOUNT_SHARE_MIN = 0.25;
+const GROUP_AMOUNT_SHARE_MIN = 0.5;
 /** Điểm cố định của dấu hiệu lách lệnh cấm (`account-deletion.service.ts`). */
 const BAN_EVASION_SCORE = 0.9;
 
@@ -74,13 +78,21 @@ export function riskRuleFormula(
     if (backers && backers > 0) return `${Math.round(ratio * backers)}/${backers} = ${s(ratio)}`;
     return s(ratio);
   };
-  const ratioRule = (key: string, factor: number, where: string, condition: string, fraction: boolean): RuleFormula => {
+  /** Phép thay số khi luật bị hạ về 0,2 vì nhóm nghi vấn nắm ít tiền; null khi không thuộc trường hợp đó. */
+  const weakCalc = (key: string, min: number): string | null => {
+    const share = num(key);
+    if (share === null || share >= min || Math.abs(reason.weight - UNCORROBORATED_MAX) > 1e-6) return null;
+    return `${t("phần tiền cam kết")} = ${pct(share)} < ${pct(min)} → ${w}`;
+  };
+  const newMoneyNote = t("Tài khoản mới nắm dưới 50% tổng tiền cam kết → 0,2.");
+  const ratioRule = (key: string, factor: number, where: string, condition: string, fraction: boolean, shareKey?: string): RuleFormula => {
     const r = num(key);
+    const weak = shareKey ? weakCalc(shareKey, GROUP_AMOUNT_SHARE_MIN) : null;
     return {
       formula: `${score} = ${c(factor)} × r`,
       where: [where],
-      condition,
-      calc: r === null ? null : `r = ${fraction ? ratioText(r) : `${pct(r)} = ${s(r)}`} → ${c(factor)} × ${s(r)} = ${w}`,
+      condition: shareKey ? `${condition} ${newMoneyNote}` : condition,
+      calc: weak ?? (r === null ? null : `r = ${fraction ? ratioText(r) : `${pct(r)} = ${s(r)}`} → ${c(factor)} × ${s(r)} = ${w}`),
     };
   };
 
@@ -90,8 +102,12 @@ export function riskRuleFormula(
       return {
         formula: `${score} = min(1${sep}${c(0.5)} + ${c(0.25)} × (n − 1))`,
         where: [t("n = số người cam kết từng đăng nhập từ cùng IP công khai với chủ dự án (nhật ký 180 ngày, không tính IP dùng chung như 4G)")],
-        condition: t("Bật khi n ≥ 1. 1 người → 0,5 (Vừa), 2 người → 0,75 (Cao), từ 3 người → 1."),
-        calc: n === null ? null : `n = ${c(n)} → min(1${sep}${c(0.5)} + ${c(0.25)} × ${c(n - 1)}) = ${w}`,
+        condition: t("Bật khi n ≥ 1. 1 người → 0,5 (Vừa), 2 người → 0,75 (Cao), từ 3 người → 1. Chỉ 1 người và người đó góp dưới 25% tổng tiền cam kết → 0,2."),
+        calc:
+          n === null
+            ? null
+            : (n < 2 ? weakCalc("backers_shared_ip_owner_amount_share", OWNER_AMOUNT_SHARE_MIN) : null) ??
+              `n = ${c(n)} → min(1${sep}${c(0.5)} + ${c(0.25)} × ${c(n - 1)}) = ${w}`,
       };
     }
     case "RULE_SAME_BANK_AS_OWNER": {
@@ -108,8 +124,12 @@ export function riskRuleFormula(
       return {
         formula: `${score} = min(${c(0.6)}${sep}${c(0.2)} × g)`,
         where: [t("g = số người trong nhóm người cam kết dùng chung một IP đông nhất")],
-        condition: t("Bật khi g ≥ 3. Tối đa 0,6 (Vừa): chung IP đơn thuần (ký túc xá, công ty) không lên Cao."),
-        calc: g === null ? null : `g = ${c(g)} → min(${c(0.6)}${sep}${c(0.2)} × ${c(g)}) = ${w}`,
+        condition: t("Bật khi g ≥ 3. Tối đa 0,6 (Vừa): chung IP đơn thuần (ký túc xá, công ty) không lên Cao. Nhóm nắm dưới 50% tổng tiền cam kết → 0,2."),
+        calc:
+          g === null
+            ? null
+            : (weakCalc("backers_shared_ip_group_amount_share", GROUP_AMOUNT_SHARE_MIN) ??
+              `g = ${c(g)} → min(${c(0.6)}${sep}${c(0.2)} × ${c(g)}) = ${w}`),
       };
     }
     case "RULE_SHARED_DEVICE_BACKERS":
@@ -152,6 +172,7 @@ export function riskRuleFormula(
         t("r = tỷ lệ người cam kết có tài khoản tạo chưa tới 7 ngày trước khi cam kết"),
         t("Bật khi r ≥ 50% và chiến dịch có từ 5 người cam kết. Tối đa 0,6 nên riêng luật này không lên Cao."),
         true,
+        "new_account_amount_share",
       );
     case "RULE_SINGLE_CAMPAIGN_BACKERS":
       return ratioRule(
@@ -160,6 +181,7 @@ export function riskRuleFormula(
         t("r = tỷ lệ người cam kết chưa ủng hộ dự án nào khác"),
         t("Bật khi r ≥ 80% và chiến dịch có từ 5 người cam kết. Tối đa 0,5 nên riêng luật này chỉ lên Vừa."),
         true,
+        "new_account_amount_share",
       );
     case "RULE_PLEDGE_BURST":
       return ratioRule(
@@ -173,13 +195,15 @@ export function riskRuleFormula(
       const a = num("new_account_backer_ratio");
       const b = num("single_campaign_backer_ratio");
       return {
-        formula: `${score} = ${c(0.8)} ${t("(cố định)")}`,
+        formula: `${score} = ${c(0.6)} ${t("(cố định)")}`,
         where: [
           t("a = tỷ lệ người cam kết là tài khoản mới (tạo chưa tới 7 ngày)"),
           t("b = tỷ lệ người cam kết chưa ủng hộ dự án nào khác"),
         ],
-        condition: t("Bật khi cùng lúc a ≥ 50% và b ≥ 80% (có từ 5 người cam kết)."),
-        calc: a === null || b === null ? null : `a = ${pct(a)}, b = ${pct(b)} → ${w}`,
+        condition: `${t("Bật khi cùng lúc a ≥ 50% và b ≥ 80% (có từ 5 người cam kết). Mẫu hành vi, không phải liên kết cứng nên tối đa Vừa.")} ${newMoneyNote}`,
+        calc:
+          weakCalc("new_account_amount_share", GROUP_AMOUNT_SHARE_MIN) ??
+          (a === null || b === null ? null : `a = ${pct(a)}, b = ${pct(b)} → ${w}`),
       };
     }
     case "RULE_UNPAID_PLEDGES": {
@@ -314,6 +338,13 @@ export function riskRuleFormula(
         calc: top === null ? `n = ${c(n)} → m = ${w}` : `n = ${c(n)} → ${p4(top)}${sup(n)} = ${w}`,
       };
     }
+    case "ML_BACKER_RING":
+      return {
+        formula: `m = ${t("phân vị rủi ro")}`,
+        where: [t("Phân vị của chiến dịch so với các chiến dịch bình thường, theo mô hình học trên dữ liệu mô phỏng nhóm tài khoản ảo")],
+        condition: t("Từ ngưỡng gắn cờ (chọn trên dữ liệu kiểm định mô phỏng) trở lên thì điểm được nâng lên tối thiểu 0,35 (Vừa), không bao giờ lên Cao."),
+        calc: `m = ${w}`,
+      };
     case "ML_SUSPENSION_PATTERN":
       return {
         formula: `m = ${t("phân vị rủi ro")}`,
@@ -460,6 +491,8 @@ export function riskScoreFormula(
     }
     if (num("score_medium_floor") === 1) {
       calc.push(t("Mô hình lúc duyệt gắn cờ chiến dịch: nâng lên tối thiểu 0,35 → {v}", { v: s(alert.score) }));
+    } else if (num("score_ring_floor") === 1) {
+      calc.push(t("Mô hình nhóm tài khoản ảo gắn cờ chiến dịch: nâng lên tối thiểu 0,35 → {v}", { v: s(alert.score) }));
     } else if (alert.score > base + ROUNDING) {
       calc.push(t("Luật tài khoản clone ở backend cho điểm cao hơn nên lấy {v}", { v: s(alert.score) }));
     }

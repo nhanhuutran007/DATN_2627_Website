@@ -125,6 +125,77 @@ thứ ba. Image backend tải sẵn lúc build (`backend/scripts/download-geoip.
 
 Đây là kịch bản dựng sẵn để kiểm tra luật chạy đúng, không phải tỷ lệ phát hiện trên dữ liệu thật.
 
+### 3.6. Dấu hiệu yếu phải được củng cố bằng tiền (18/12/2026)
+
+Tài khoản ảo dựng ra để đẩy tiến độ phải nắm phần lớn số tiền cam kết, còn người nhà chung Wi-Fi, bạn cùng phòng
+ký túc xá hay bạn bè mới đăng ký lúc ra mắt thường chỉ góp phần nhỏ. Backend gửi thêm ba đặc trưng tỷ trọng tiền
+(`backers_shared_ip_owner_amount_share`, `backers_shared_ip_group_amount_share`, `new_account_amount_share`) và
+luật đổi như sau (khớp giữa `fraud_detector.py` và `integrityRules`):
+
+| Luật | Khi nhóm nghi vấn nắm ít tiền | Ngưỡng |
+| --- | --- | --- |
+| Chung IP với chủ dự án, **1 người** | 0,5 → 0,2 | người đó góp dưới 25% tổng tiền |
+| Nhóm chung IP (≥ 3 người) | tối đa 0,6 → 0,2 | nhóm góp dưới 50% |
+| Phần lớn là tài khoản mới / chưa ủng hộ dự án khác | → 0,2 | tài khoản mới góp dưới 50% |
+| Mẫu "tài khoản mới chỉ ủng hộ dự án này" | 0,8 → 0,6 (luôn), → 0,2 khi ít tiền | tài khoản mới góp dưới 50% |
+
+0,2 nằm dưới ngưỡng nêu lý do (0,3) và chỉ lên mức Vừa khi mô hình giao dịch rất đáng ngờ
+(0,75 × 0,2 + 0,25 × m ≥ 0,35 ⇔ m ≥ 0,8). Từ 2 người chung IP với chủ dự án, cùng ngân hàng, cùng thiết bị và tài
+khoản tạo sẵn là liên kết cứng nên không đổi. Thiếu đặc trưng tiền (cảnh báo cũ) thì luật giữ điểm cũ.
+
+Kiểm bằng `ai-service/scripts/simulate_pledge_fraud.py` (dữ liệu **mô phỏng** theo giả định của nhóm, 600 chiến
+dịch mỗi kịch bản; số liệu ở `ai-service/models/pledge_simulation_metrics.json`):
+
+| Kịch bản | ≥ Vừa (luật 14/12) | ≥ Vừa (18/12) | Cao (14/12) | Cao (18/12) |
+| --- | --- | --- | --- | --- |
+| Ra mắt kéo người quen (bình thường) | 57,7% | 25,8% | 10,0% | 0,0% |
+| Dự án sinh viên, chung IP ký túc xá (bình thường) | 100% | 21,2% | 6,5% | 6,5% |
+| Vòng tài khoản clone | 99,2% | 98,0% | 94,5% | 91,3% |
+| Thổi phồng rồi bỏ không trả | 99,0% | 98,3% | 94,3% | 92,0% |
+| Chủ dự án tự cam kết bằng tài khoản phụ | 100% | 93,8% | 50,8% | 50,8% |
+| Một laptop nhiều Gmail tạo sẵn | 100% | 100% | 100% | 100% |
+| Clone góp tiền nhỏ (thêm sau khi đã chọn ngưỡng) | 6,7% | 4,7% | 0,7% | 0,0% |
+
+Báo nhầm từ mức Vừa trên ba kịch bản bình thường giảm từ 52,6% xuống 15,7%. Cái giá: tài khoản phụ của chủ dự án
+góp rất ít tiền (6% ca tự cam kết) và clone chỉ thổi số người ủng hộ không còn tới mức Vừa; luật cũ cũng gần như
+không bắt được kiểu sau. Phần ký túc xá còn mức Cao là do trùng IP + trùng chuỗi trình duyệt trong 1 giờ; ngoài
+thực tế phần lớn đã bị loại nhờ nhận diện IP dùng chung (mục 3.3), mô phỏng không dựng phần này.
+
+### 3.7. Mô hình nhóm tài khoản ảo (18/12/2026)
+
+Luật bắt từng dấu hiệu vượt ngưỡng nên nhóm clone né từng ngưỡng (mỗi tài khoản một IP di động, quá 7 ngày tuổi,
+cam kết rải 2–6 ngày, có 1 lần ủng hộ nhỏ ở dự án khác) lọt hoàn toàn. Mô hình `2026.12-sim.1`
+(`ai-service/app/services/backer_ring.py`) nhìn 19 đặc trưng cùng lúc: các đặc trưng luật ở trên và 7 đặc trưng
+`ring_*` do backend tính thêm (tỷ lệ người có tối đa 1 dự án khác, phần tiền của họ, độ dồn cam kết theo 24 giờ /
+7 ngày, phần tiền của người góp nhiều nhất, độ lệch trung bình – trung vị số tiền).
+
+- Học trên dữ liệu **mô phỏng** gồm ba kiểu bình thường và ba kiểu gian lận luật đã bắt được. Ngưỡng chọn trên
+  tập kiểm định: phân vị 0,97 của chiến dịch bình thường.
+- Gắn cờ thì điểm được nâng lên tối thiểu 0,35 (Vừa), lý do `ML_BACKER_RING`; **không bao giờ tự lên Cao**,
+  không tự xử lý. Không đưa vào phần 25% của mô hình giao dịch.
+- Không dùng đặc trưng phụ thuộc mặt bằng của nền tảng: tuổi tài khoản tuyệt đối (trên kịch bản "nền tảng mới
+  mở" bản có tuổi gắn cờ nhầm 10,5%) và mức tiền tuyệt đối. Bản đầu có trung vị số tiền cam kết: trong mô phỏng
+  clone góp nhiều hơn người thật nên mô hình bắt 65% clone né luật, nhưng khi chạy trên dữ liệu mẫu của Góp Mầm
+  (mỗi cam kết vài triệu đồng, không có IP) thì gắn cờ 66/68 dự án bình thường. Bỏ đặc trưng này thì dữ liệu mẫu
+  chỉ còn 2 dự án bị gắn cờ, đúng hai kịch bản gian lận cố ý (Bếp cơm 0 đồng, Thay mái lớp học); đổi lại tỷ lệ bắt
+  clone né luật giảm còn khoảng 14%. Test `test_backer_ring_model_ignores_how_much_each_pledge_is` giữ điều này.
+
+Cả bộ chấm (luật 18/12 + mô hình) trên tập kiểm tra mô phỏng chưa từng thấy:
+
+| Kịch bản | ≥ Vừa, chỉ luật | ≥ Vừa, luật + mô hình | Cao |
+| --- | --- | --- | --- |
+| Clone né luật (chưa thấy lúc huấn luyện) | 0,2% | 14,2% | 0% |
+| Một laptop nhiều Gmail (chưa thấy) | 100% | 100% | 100% |
+| Chủ dự án tự cam kết | 93,8% | 100% | 50,8% |
+| Clone góp tiền nhỏ (chưa thấy) | 4,7% | 5,0% | 0% |
+| Bình thường trên nền tảng mới mở (chưa thấy) | — | 2,3% | 0% |
+| Ba kiểu bình thường (báo nhầm) | 15,7% | 16,7% | — |
+
+Mô hình chỉ thêm được phần nhỏ: tín hiệu bền (không phụ thuộc mức tiền) của clone né luật yếu, ROC-AUC 0,77; clone
+góp tiền nhỏ gần như giống người thật trên mọi đặc trưng đang có (ROC-AUC 0,43). Bài học chính là phải thử mô hình
+học từ mô phỏng trên dữ liệu khác phân phối trước khi bật. Số liệu chỉ đúng dưới giả định mô phỏng; chạy lại
+`scripts/train_backer_ring_model.py` rồi `scripts/simulate_pledge_fraud.py` để tái lập.
+
 ## 4. Phòng thủ ở lớp biên (AWS)
 
 Cấu hình ở `infra/terraform/waf.tf`, gắn vào ALB.

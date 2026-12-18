@@ -58,6 +58,7 @@ export function hasPledgeIntegrityReason(reasons: ReadonlyArray<{ group: string 
 const ML_CLASSIFIER = /^Mô hình học máy xếp vào nhóm (\d+)% rủi ro cao nhất$/;
 const ML_PLEDGE = /^Cam kết bất thường nhất thuộc nhóm ([\d,]+)% giao dịch rủi ro cao nhất$/;
 const ML_SUSPENSION = /^Đặc điểm chiến dịch giống các dự án từng bị Kickstarter đình chỉ \(nhóm (\d+)% rủi ro cao nhất\)$/;
+const ML_RING = /^Cách cam kết giống nhóm tài khoản ảo trong dữ liệu mô phỏng \(nhóm ([\d,]+)% đáng ngờ nhất\)$/;
 const RECEIPT = /^Ảnh chứng từ gần giống ảnh đã dùng ở chiến dịch "([\s\S]*)"$/;
 const OWNER_CANCEL = /^Tự hủy "([\s\S]*?)"(?: — ([\s\S]*))?$/;
 const BAN_EVASION = "Số tài khoản ngân hàng trùng với tài khoản đã bị khóa vì vi phạm";
@@ -83,6 +84,12 @@ export function riskReasonText(
   const suspension = group === "ML_SUSPENSION_PATTERN" ? ML_SUSPENSION.exec(label) : null;
   if (suspension) {
     return t("Đặc điểm chiến dịch giống các dự án từng bị Kickstarter đình chỉ (nhóm {n}% rủi ro cao nhất)", { n: suspension[1] });
+  }
+
+  const ring = group === "ML_BACKER_RING" ? ML_RING.exec(label) : null;
+  if (ring) {
+    const share = locale === "en" ? ring[1].replace(",", ".") : ring[1];
+    return t("Cách cam kết giống nhóm tài khoản ảo trong dữ liệu mô phỏng (nhóm {n}% đáng ngờ nhất)", { n: share });
   }
 
   const receipt = group === "receipt" ? RECEIPT.exec(label) : null;
@@ -287,6 +294,10 @@ export function riskFindings(
     });
   };
 
+  /** Phần tổng tiền cam kết do nhóm nghi vấn nắm (tài khoản ảo đẩy tiến độ thường nắm phần lớn). */
+  const moneyShare = (key: string): string | null =>
+    has(key) ? t("Nhóm này nắm {v1} tổng tiền cam kết.", { v1: pct(take(key)) }) : null;
+
   const detailOf = (group: string): string | null => {
     switch (group) {
       case "ML_CLASSIFIER":
@@ -299,6 +310,10 @@ export function riskFindings(
         ]
           .filter(Boolean)
           .join(" ");
+      case "ML_BACKER_RING":
+        return t(
+          "Mô hình học trên dữ liệu mô phỏng nhóm tài khoản ảo (không có dữ liệu gian lận gây quỹ thật), nhìn nhiều dấu hiệu nhỏ cùng lúc: tiền dồn vào ít người, người cam kết ít lịch sử, cam kết dồn trong vài ngày. Chỉ nâng lên tối thiểu mức Vừa để quản trị viên xem lại; đây chưa phải bằng chứng gian lận.",
+        );
       case "ML_SUSPENSION_PATTERN":
         return t(
           "Mô hình học từ các dự án Kickstarter từng bị đình chỉ, chỉ dựa trên lĩnh vực, mục tiêu, thời hạn, độ dài tên và ngày bắt đầu. Nên kiểm tra kỹ nội dung và người tạo; đây chưa phải bằng chứng gian lận.",
@@ -331,7 +346,9 @@ export function riskFindings(
           : null;
       case "RULE_NEW_ACCOUNT_BACKERS":
         return has("new_account_backer_ratio")
-          ? t("{v1} người cam kết có tài khoản tạo chưa tới 7 ngày trước khi cam kết.", { v1: pct(take("new_account_backer_ratio")) })
+          ? [t("{v1} người cam kết có tài khoản tạo chưa tới 7 ngày trước khi cam kết.", { v1: pct(take("new_account_backer_ratio")) }), moneyShare("new_account_amount_share")]
+              .filter(Boolean)
+              .join(" ")
           : null;
       case "RULE_SINGLE_CAMPAIGN_BACKERS":
         return has("single_campaign_backer_ratio")
@@ -345,7 +362,9 @@ export function riskFindings(
           : null;
       case "RULE_SHARED_IP_WITH_OWNER":
         return has("backers_shared_ip_owner")
-          ? t("{v1} người cam kết đăng nhập từ cùng địa chỉ IP với chủ dự án.", { v1: take("backers_shared_ip_owner") })
+          ? [t("{v1} người cam kết đăng nhập từ cùng địa chỉ IP với chủ dự án.", { v1: take("backers_shared_ip_owner") }), moneyShare("backers_shared_ip_owner_amount_share")]
+              .filter(Boolean)
+              .join(" ")
           : null;
       case "RULE_SAME_BANK_AS_OWNER":
         return has("backers_same_bank_owner")
@@ -353,7 +372,9 @@ export function riskFindings(
           : null;
       case "RULE_SHARED_IP_BACKERS":
         return has("backers_shared_ip_max_group")
-          ? t("{v1} người cam kết dùng chung một địa chỉ IP.", { v1: take("backers_shared_ip_max_group") })
+          ? [t("{v1} người cam kết dùng chung một địa chỉ IP.", { v1: take("backers_shared_ip_max_group") }), moneyShare("backers_shared_ip_group_amount_share")]
+              .filter(Boolean)
+              .join(" ")
           : null;
       case "RULE_SHARED_DEVICE_BACKERS":
         return has("backers_device_switch_max")
