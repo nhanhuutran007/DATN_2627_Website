@@ -205,7 +205,7 @@
 
 | Mô-đun | Dữ liệu huấn luyện | Phương pháp | Kết quả | Ai dùng | Dự phòng |
 |---|---|---|---|---|---|
-| **Dự đoán khả năng thành công** | 334.567 dự án Kickstarter (Web Robots, 2009–2026); riêng Giáo dục: 810.368 dự án DonorsChoose | HistGradientBoosting, 7 đặc trưng có sẵn lúc tạo chiến dịch (lĩnh vực, mục tiêu, thời gian, số từ trong tên, tháng, thứ bắt đầu, số dự án chủ dự án từng phát hành) + tự hiệu chỉnh theo dự án Góp Mầm đã kết thúc | ROC-AUC **0,856**, Brier 0,132 (trên cùng tập kiểm tra và cùng phần dữ liệu học: 0,850 so với Logistic Regression 0,835); Giáo dục 0,707 | Chủ dự án, admin | Công thức dự phòng, không chặn nghiệp vụ |
+| **Dự đoán khả năng thành công** | 335.154 dự án Kickstarter (Web Robots, 2009–2026); riêng Giáo dục: 810.368 dự án DonorsChoose | HistGradientBoosting, 7 đặc trưng có sẵn lúc tạo chiến dịch (lĩnh vực, mục tiêu, thời gian, số từ trong tên, tháng, thứ bắt đầu, số dự án chủ dự án từng phát hành) + tự hiệu chỉnh theo dự án Góp Mầm đã kết thúc | ROC-AUC **0,856**, Brier 0,132 (trên cùng tập kiểm tra và cùng phần dữ liệu học: 0,850 so với Logistic Regression 0,835); Giáo dục 0,707 | Chủ dự án, admin | Công thức dự phòng, không chặn nghiệp vụ |
 | **Phát hiện gian lận** | ~590.000 giao dịch có nhãn (IEEE-CIS) | 2 tầng: 19 luật nghiệp vụ (18 đang chạy) + HistGradientBoosting chấm từng cam kết (tối đa 25% điểm) | ROC-AUC **0,718**; top 1% rủi ro có tỷ lệ gian lận **gấp 2,6 lần** ngẫu nhiên | Admin | Chỉ dùng luật |
 | **Gợi ý dự án** | 3,55 triệu lượt quyên góp (DonorsChoose) | Lọc nội dung + tín hiệu hành vi (xem, theo dõi, ủng hộ), độ tương đồng lĩnh vực học từ dữ liệu thật | Hit@2 **0,722** | Người ủng hộ | Danh sách phổ biến |
 

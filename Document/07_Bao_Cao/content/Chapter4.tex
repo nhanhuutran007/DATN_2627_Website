@@ -133,7 +133,7 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
         \hline
         Kickstarter -- Kaggle \citep{kaggle_kickstarter} & 331.675 dự án\newline (2009--2017) & Dự đoán thành công (bản trước); đo độ thiếu dự án thất bại của Web Robots \\
         \hline
-        Kickstarter -- Web Robots \citep{webrobots_kickstarter} & 334.567 dự án, 10 đợt\newline (2009--2026) & Dự đoán thành công\newline (bản đang dùng) \\
+        Kickstarter -- Web Robots \citep{webrobots_kickstarter} & 335.154 dự án, 10 đợt\newline (2009--2026) & Dự đoán thành công\newline (bản đang dùng) \\
         \hline
         IEEE-CIS Fraud Detection \citep{kaggle_ieee_cis} & 590.540 giao dịch, 3,5\% gian lận & Phát hiện gian lận \\
         \hline
@@ -148,7 +148,7 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
 
 \textbf{Quy trình.} Dữ liệu được sắp theo ngày phát hành: 70\% đầu (234.607 dự án) để huấn luyện, 10\% kế tiếp (33.516) để chọn cấu hình, 20\% cuối (67.031) chỉ dùng để kiểm tra. Bộ Web Robots ghi lại dự án thất bại ít hơn dự án thành công, nên notebook đối chiếu với bộ Kaggle để đo độ lệch và đặt trọng số 1,63 cho mỗi dự án thất bại khi huấn luyện. Các chỉ số Brier và ECE ``đã bù'' được tính với trọng số tương ứng.
 
-\textbf{So sánh cấu hình.} Năm cấu hình được so trên \emph{cùng một tập kiểm tra} ở phiên bản \texttt{2026.12-real.4} (Bảng~\ref{tab:so_sanh_cau_hinh}), nhưng được chọn theo ROC-AUC trên tập kiểm định để số liệu kiểm tra không bị lạc quan hóa.
+\textbf{So sánh cấu hình.} Năm cấu hình được so trên \emph{cùng một tập kiểm tra} ở phiên bản \texttt{2026.12-real.4} (Bảng~\ref{tab:so_sanh_cau_hinh}), nhưng chỉ được chọn theo ROC-AUC trên tập kiểm định, với quy tắc đặt sẵn trong notebook: hai cấu hình chênh nhau dưới 0,001 được coi là ngang nhau và giữ cấu hình ít đặc trưng hơn. Số liệu trên tập kiểm tra chỉ dùng để báo cáo nên không bị lạc quan hóa.
 
 \begin{table}[H]
     \centering
@@ -172,7 +172,7 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
     \end{tabularx}
 \end{table}
 
-Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên 0,823. Đặc trưng ``có video'' làm kết quả kiểm tra giảm nên không được dùng; ngược lại số dự án chủ dự án từng phát hành giúp tăng rõ rệt. Cấu hình 8 đặc trưng có ROC-AUC kiểm định cao hơn không đáng kể nhưng kém hơn trên tập kiểm tra. Ở lần huấn luyện mới nhất, hai mốc đối chứng trên cùng tập kiểm tra là đoán theo tỷ lệ chung (ROC-AUC 0,500) và hồi quy logistic với cùng bảy đặc trưng (0,832); bỏ riêng số dự án của chủ khỏi mô hình đã chọn thì còn 0,820.
+Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên 0,823. Trên tập kiểm định, đặc trưng ``có video'' làm ROC-AUC giảm (0,835 so với 0,836) nên không được dùng, còn số dự án chủ dự án từng phát hành nâng ROC-AUC lên 0,856. Cấu hình 8 đặc trưng chỉ cao hơn 0,0003, dưới ngưỡng 0,001, nên theo quy tắc trên cấu hình bảy đặc trưng được giữ. Tập kiểm tra sau đó cũng không ủng hộ việc thêm video: cấu hình 8 đặc trưng đạt 0,837, thấp hơn 0,850 của cấu hình được chọn. Ở lần huấn luyện mới nhất, hai mốc đối chứng trên cùng tập kiểm tra là đoán theo tỷ lệ chung (ROC-AUC 0,500) và hồi quy logistic với cùng bảy đặc trưng (0,832); bỏ riêng số dự án của chủ khỏi mô hình đã chọn thì còn 0,820.
 
 \textbf{Kết quả của mô hình xuất ra.} Mô hình dùng trong hệ thống được huấn luyện lại trên 80\% dữ liệu đầu với cấu hình đã chọn, phiên bản \texttt{2026.12-real.8} (dữ liệu tới ngày 08/12/2026, gồm 335.154 dự án). Trên tập kiểm tra, mô hình đạt ROC-AUC \textbf{0,854}, PR-AUC 0,940, F1 0,872, độ chính xác 0,806, Brier đã bù 0,154 và ECE đã bù 0,054. So với bản chỉ dùng bộ Kaggle, ROC-AUC tăng 0,058 và Brier đã bù giảm 0,052. Kiểm định chéo theo thời gian năm lượt cho ROC-AUC trung bình 0,763 $\pm$ 0,099. Hình~\ref{fig:ai_success_diag} gồm đường hiệu chuẩn và mức quan trọng của các đặc trưng.
 
@@ -286,7 +286,7 @@ Trên cùng 162.074 dự án của tập kiểm tra, mô hình Giáo dục đạ
 
 \subsubsection{Mô hình phát hiện gian lận}
 
-Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.432 giao dịch đầu và kiểm tra trên 118.108 giao dịch cuối của IEEE-CIS, với năm đặc trưng có thể tính được trên nền tảng: số giao dịch trong một giờ, số lần thanh toán thất bại, tổng số giao dịch, độ lệch số tiền và tuổi tài khoản. Kết quả ở Bảng~\ref{tab:ket_qua_gian_lan}.
+Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.432 giao dịch đầu và kiểm tra trên 118.108 giao dịch cuối của IEEE-CIS, với năm đặc trưng có thể tính được trên nền tảng: số giao dịch trong một giờ, số lần thanh toán thất bại, tổng số giao dịch, độ lệch số tiền và tuổi tài khoản. IEEE-CIS không ghi lại các lần thanh toán thất bại nên đặc trưng này luôn bằng 0 khi huấn luyện; mô hình thực chất chỉ học từ bốn đặc trưng còn lại, còn tín hiệu thanh toán thất bại do luật nghiệp vụ xử lý. Kết quả ở Bảng~\ref{tab:ket_qua_gian_lan}.
 
 \begin{table}[H]
     \centering
@@ -372,7 +372,7 @@ Thêm tên dự án làm nhóm 2\% bị gắn cờ có tỷ lệ bị đình ch�
 
 \subsubsection{Mô hình gợi ý}
 
-Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 người quyên góp trên DonorsChoose, dự đoán lĩnh vực của lượt quyên góp kế tiếp trong sáu lĩnh vực, dữ liệu chia theo thời gian 80/20 (Bảng~\ref{tab:ket_qua_goi_y}).
+Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 người quyên góp trên DonorsChoose, dự đoán lĩnh vực của lượt quyên góp kế tiếp trong sáu lĩnh vực, dữ liệu chia theo thời gian 80/20 (Bảng~\ref{tab:ket_qua_goi_y}). Phép đo này chỉ đánh giá phần cá nhân hóa theo lĩnh vực của công thức gợi ý; công thức đầy đủ đang chạy còn cộng thêm lượt xem, số người ủng hộ, số ngày còn lại và mức hoàn thiện hồ sơ của từng dự án, những thông tin không có cho từng lĩnh vực nên chưa đo được trên bộ dữ liệu này.
 
 \begin{table}[H]
     \centering
@@ -389,7 +389,7 @@ Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 ngư�
         \hline
         Theo lịch sử người dùng & 0,459 & 0,718 & 0,668 \\
         \hline
-        Lịch sử + độ tương đồng lĩnh vực (đang dùng) & 0,461 & \textbf{0,722} & 0,670 \\
+        Lịch sử + độ tương đồng lĩnh vực (phần cá nhân hóa của công thức đang dùng) & 0,461 & \textbf{0,722} & 0,670 \\
         \hline
     \end{tabularx}
 \end{table}
