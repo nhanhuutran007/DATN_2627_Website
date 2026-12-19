@@ -77,9 +77,9 @@ const aboutPoints = [
 ];
 
 const steps = [
-  { title: "Chọn dự án và mức ủng hộ", text: "Giao dịch được tạo ở trạng thái chờ, có khóa chống trùng nên bấm nhiều lần cũng chỉ ghi một lần." },
-  { title: "Cổng thanh toán xác nhận", text: "Số tiền chỉ được cộng vào chiến dịch khi nhận xác nhận có chữ ký hợp lệ." },
-  { title: "Chủ dự án báo cáo theo mốc", text: "Mỗi mốc có ngân sách dự kiến, bài cập nhật và số tiền đã chi." },
+  { title: "Cam kết ủng hộ, chưa trừ tiền", text: "Chọn dự án và số tiền. Bạn chưa phải trả đồng nào, và vẫn đổi số tiền hoặc rút cam kết được trước khi dự án kết thúc." },
+  { title: "Đạt mục tiêu mới thanh toán", text: "Dự án đạt mục tiêu: bạn nhận email và có 7 ngày để quét QR SePay, quá hạn cam kết tự hủy. Không đạt: cam kết tự hủy, bạn không mất đồng nào." },
+  { title: "Giải ngân và báo cáo theo mốc", text: "Số tiền đã thu được chuyển một lần cho chủ dự án. Mỗi mốc có ngân sách dự kiến, bài cập nhật và khoản chi kèm chứng từ." },
   { title: "Quản trị viên giám sát", text: "Mọi thao tác duyệt, tạm dừng, xử lý báo cáo đều được ghi nhật ký." },
 ];
 
@@ -216,7 +216,7 @@ export default async function Home() {
           <div>
             <span className="pill">{t("Quy trình minh bạch")}</span>
             <h2 id="quy-trinh-title">{t("Một khoản ủng hộ đi qua những bước nào?")}</h2>
-            <p className="process-lead">{t("Từ lúc bạn bấm ủng hộ đến khi tiền được dùng, mỗi bước đều có dấu vết để kiểm tra lại.")}</p>
+            <p className="process-lead">{t("Từ lúc bạn cam kết đến khi tiền được dùng, mỗi bước đều có dấu vết để kiểm tra lại.")}</p>
             <ol className="steps">
               {steps.map((step, index) => (
                 <li key={step.title}>

@@ -85,7 +85,7 @@ function buildSteps(t: Translator): Step[] {
   },
   {
     title: t("Chia sẻ và nhận ủng hộ"),
-    text: t("Gửi liên kết dự án cho bạn bè, cộng đồng. Mỗi khoản ủng hộ chỉ được cộng khi cổng thanh toán xác nhận."),
+    text: t("Gửi liên kết dự án cho bạn bè, cộng đồng. Người ủng hộ chỉ cam kết số tiền, chưa trả ngay; thanh tiến độ hiển thị tổng cam kết."),
     mock: (
       <div className="start-mock start-mock-share">
         <span className="start-mock-float start-mock-float-a" aria-hidden="true">f</span>
@@ -112,6 +112,38 @@ function buildSteps(t: Translator): Step[] {
   ];
 }
 
+/**
+ * Dòng tiền "tất cả hoặc không" (khớp pledge-settlement.service + disbursements.service): ủng hộ là cam kết
+ * trả sau, chỉ thu khi đạt mục tiêu, người ủng hộ có PAYMENT_WINDOW_DAYS = 7 ngày để trả, admin giải ngân
+ * một lần khi hết khoản chờ thu và không còn cảnh báo rủi ro mức Cao.
+ */
+const moneyFlow: Array<{ icon: IconName; when: string; title: string; text: string }> = [
+  {
+    icon: "hand-heart",
+    when: "Trong thời gian gây quỹ",
+    title: "Người ủng hộ cam kết, chưa trả tiền",
+    text: "Mỗi lượt ủng hộ là một cam kết. Thanh tiến độ cộng tổng cam kết, nhưng chưa có đồng nào được chuyển. Người ủng hộ có thể rút cam kết trước khi dự án kết thúc.",
+  },
+  {
+    icon: "flag",
+    when: "Ngày kết thúc",
+    title: "Đạt mục tiêu mới thu tiền",
+    text: "Tổng cam kết đạt mục tiêu: người ủng hộ nhận email mời thanh toán bằng mã QR SePay. Không đạt: mọi cam kết tự hủy, không ai bị trừ tiền và dự án không nhận được khoản nào.",
+  },
+  {
+    icon: "clock",
+    when: "Tối đa 7 ngày sau khi kết thúc",
+    title: "Người ủng hộ thanh toán",
+    text: "Mỗi người có 7 ngày để chuyển khoản. Cam kết quá hạn chưa trả sẽ tự hủy, nên số tiền thực thu có thể thấp hơn tổng cam kết đã hiển thị.",
+  },
+  {
+    icon: "wallet",
+    when: "Sau khi thu xong",
+    title: "Giải ngân một lần cho bạn",
+    text: "Khi không còn cam kết chờ thanh toán, quản trị viên chuyển toàn bộ số đã thu vào tài khoản nhận tiền bạn khai lúc tạo chiến dịch, kèm mã giao dịch và chứng từ. Giải ngân tạm hoãn nếu chiến dịch còn cảnh báo rủi ro mức Cao chưa xử lý.",
+  },
+];
+
 const reasons: Array<{ icon: IconName; title: string; text: string }> = [
   { icon: "shield", title: "Hồ sơ được kiểm duyệt", text: "Chiến dịch chỉ công khai sau khi quản trị viên duyệt, giúp người ủng hộ yên tâm hơn." },
   { icon: "receipt", title: "Minh bạch dòng tiền", text: "Sổ cái công khai, chi tiêu kèm chứng từ, thay đổi kế hoạch đều có lý do." },
@@ -132,6 +164,16 @@ const faqs: Array<{ question: string; answer: string }> = [
     answer: "Không. Góp Mầm không thu phí tạo, lưu nháp hay gửi duyệt chiến dịch.",
   },
   ...FAQ_ITEMS.filter((item) => ["tao-chien-dich", "xet-duyet", "minh-bach", "thanh-toan"].includes(item.id)),
+  {
+    question: "Khi có người ủng hộ, tôi có nhận được tiền ngay không?",
+    answer:
+      "Không. Trong thời gian gây quỹ, người ủng hộ chỉ cam kết và chưa trả tiền. Tiền chỉ được thu khi dự án kết thúc và đạt mục tiêu; người ủng hộ có 7 ngày để thanh toán, sau đó quản trị viên chuyển một lần toàn bộ số đã thu vào tài khoản nhận tiền của bạn. Nếu dự án không đạt mục tiêu, bạn không nhận được khoản nào.",
+  },
+  {
+    question: "Số tiền tôi nhận có bằng tổng cam kết hiển thị trên trang không?",
+    answer:
+      "Có thể thấp hơn. Cam kết bị người ủng hộ rút trước ngày kết thúc, hoặc quá 7 ngày mà chưa thanh toán, sẽ bị hủy. Bạn chỉ nhận số tiền đã thực sự được thanh toán, và có thể theo dõi từng khoản trong sổ cái của chiến dịch.",
+  },
   {
     question: "Sau khi chiến dịch được phát hành, tôi cần làm gì?",
     answer:
@@ -190,6 +232,29 @@ export default async function StartFundraisingPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="start-flow" id="dong-tien" aria-labelledby="dong-tien-title">
+        <div className="container">
+          <div className="start-head">
+            <h2 id="dong-tien-title">{t("Tiền ủng hộ đến tay bạn thế nào?")}</h2>
+            <p>{t("Góp Mầm gây quỹ theo kiểu tất cả hoặc không: bạn không nhận tiền ngay khi có người ủng hộ.")}</p>
+          </div>
+          <ol className="start-flow-list">
+            {moneyFlow.map((stage) => (
+              <li key={stage.title}>
+                <span className="start-flow-icon"><Icon name={stage.icon} size={26} /></span>
+                <span className="start-flow-when">{t(stage.when)}</span>
+                <h3>{t(stage.title)}</h3>
+                <p>{t(stage.text)}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="start-flow-note">
+            <Icon name="alert" size={18} />
+            <span>{t("Hãy lên kế hoạch chi tiêu theo số tiền thực thu sau khi giải ngân, không theo con số cam kết đang hiển thị.")}</span>
+          </p>
         </div>
       </section>
 
