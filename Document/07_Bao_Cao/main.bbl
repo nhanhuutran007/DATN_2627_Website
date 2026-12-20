@@ -123,7 +123,7 @@ givenow}%
 \APACrefbtitle {{GiveNow -- Nền tảng gây quỹ trực tuyến}.} {{GiveNow
   -- Nền tảng gây quỹ trực tuyến}.}
 \newblock
-\APACrefnote{\url{https://givenow.vn/}, truy cập 08/12/2026}
+\APACrefnote{\url{https://givenow.vn/}, truy cập 20/12/2026}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -552,29 +552,6 @@ Friedman, J\BPBI H.%
   Machine} {Greedy function approximation: A gradient boosting machine}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{The Annals of Statistics}{29}{5}{1189--1232}.
-\PrintBackRefs{\CurrentBib}
-
-\bibitem [\protect \citeauthoryear {%
-{GoFundMe}%
-}{%
-{GoFundMe}%
-}{%
-{\protect \APACyear {2026}}%
-}]{%
-gofundme_guarantee}
-\APACinsertmetastar {%
-gofundme_guarantee}%
-\begin{APACrefauthors}%
-{GoFundMe}.%
-\end{APACrefauthors}%
-\unskip\
-\newblock
-\APACrefYearMonthDay{2026}{}{}.
-\newblock
-\APACrefbtitle {{GoFundMe} Giving Guarantee.} {{GoFundMe} giving guarantee.}
-\newblock
-\APACrefnote{\url{https://www.gofundme.com/c/safety/gofundme-giving-guarantee},
-  accessed 2026-12-03}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
