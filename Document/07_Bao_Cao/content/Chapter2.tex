@@ -26,49 +26,23 @@ Minh bạch là yếu tố quyết định niềm tin. Nghị định 93/2021/N�
 
 \subsubsection{Kiến trúc client -- server và REST API}
 
-Ứng dụng web hiện đại thường tách phần giao diện (client) và phần xử lý nghiệp vụ (server), giao tiếp qua giao diện lập trình ứng dụng (API). REST là phong cách kiến trúc trong đó mỗi tài nguyên được định danh bằng URL, thao tác qua các phương thức HTTP chuẩn và mỗi yêu cầu mang đủ thông tin để máy chủ không cần lưu trạng thái phiên \citep{fielding2000rest}. Nhờ đó có thể chạy nhiều bản máy chủ phía sau một bộ cân bằng tải.
+Ứng dụng web hiện đại tách giao diện (client) khỏi phần xử lý nghiệp vụ (server), hai bên giao tiếp qua API. Theo phong cách REST, mỗi tài nguyên được định danh bằng URL, thao tác bằng các phương thức HTTP chuẩn và mỗi yêu cầu mang đủ thông tin nên máy chủ không cần lưu trạng thái phiên \citep{fielding2000rest}; nhờ đó có thể chạy nhiều bản máy chủ sau một bộ cân bằng tải. Tách hệ thống thành các dịch vụ có ranh giới rõ giúp từng phần được triển khai và mở rộng riêng \citep{newman2021microservices}. Đề tài không theo vi dịch vụ đầy đủ mà chỉ tách ba thành phần: giao diện, backend nghiệp vụ và dịch vụ AI viết bằng Python, để sự cố của AI không làm gián đoạn nghiệp vụ chính.
 
-Tách hệ thống thành các dịch vụ có ranh giới rõ ràng giúp mỗi thành phần được phát triển, triển khai và mở rộng riêng \citep{newman2021microservices}. Đề tài không theo kiến trúc vi dịch vụ đầy đủ mà chỉ tách ba thành phần: giao diện, backend nghiệp vụ và dịch vụ AI viết bằng Python, để sự cố của AI không làm gián đoạn nghiệp vụ chính.
+\subsubsection{Các công nghệ sử dụng}
 
-\subsubsection{Next.js và render phía máy chủ}
+\textbf{Next.js} là framework trên React \citep{nextjs_docs}, hỗ trợ render phía máy chủ (SSR) để trang hiển thị nhanh ở lần tải đầu và công cụ tìm kiếm đọc được nội dung, điều cần cho trang chi tiết dự án. \textbf{NestJS} là framework Node.js viết bằng TypeScript, tổ chức ứng dụng thành module gồm controller, service và provider nối với nhau bằng tiêm phụ thuộc \citep{nestjs_docs}; mỗi yêu cầu đi qua \emph{guard} (xác thực, phân quyền) và \emph{pipe} (kiểm tra dữ liệu theo DTO) trước khi tới các lớp controller -- service -- repository. \textbf{TypeORM} ánh xạ bảng thành lớp thực thể, đổi lược đồ bằng migration có hàm hoàn tác và sinh truy vấn có tham số nên hạn chế chèn mã SQL. \textbf{FastAPI} dùng chú thích kiểu để kiểm tra dữ liệu và tự sinh tài liệu OpenAPI \citep{fastapi_docs}, phù hợp để đóng gói mô hình scikit-learn \citep{pedregosa2011sklearn} thành API suy luận nhẹ.
 
-Next.js là framework xây dựng trên React \citep{nextjs_docs}, hỗ trợ render phía máy chủ (SSR): HTML của trang được tạo sẵn trên máy chủ rồi gửi về trình duyệt. SSR giúp trang hiển thị nhanh hơn ở lần tải đầu và cho phép công cụ tìm kiếm đọc được nội dung, rất quan trọng với trang chi tiết dự án cần được chia sẻ và tìm thấy.
-
-\subsubsection{NestJS và kiến trúc nhiều lớp}
-
-NestJS là framework Node.js viết bằng TypeScript, tổ chức ứng dụng thành các module gồm controller, service và provider được kết nối bằng cơ chế tiêm phụ thuộc (dependency injection) \citep{nestjs_docs}. Mỗi yêu cầu lần lượt đi qua \textbf{guard} (xác thực, phân quyền) và \textbf{pipe} (kiểm tra dữ liệu đầu vào theo đối tượng truyền dữ liệu -- DTO), trước khi tới ba lớp xử lý \textbf{controller -- service -- repository}; \textbf{interceptor} bọc quanh để ẩn các trường nhạy cảm khỏi kết quả.
-
-TypeORM là thư viện ánh xạ đối tượng -- quan hệ (ORM), cho phép khai báo bảng dưới dạng lớp thực thể và thay đổi lược đồ bằng migration có thứ tự, có hàm hoàn tác. Truy vấn do ORM sinh ra có tham số nên hạn chế được chèn mã SQL.
-
-\subsubsection{FastAPI cho dịch vụ AI}
-
-FastAPI là framework web Python dùng chú thích kiểu để kiểm tra dữ liệu vào ra và tự sinh tài liệu OpenAPI \citep{fastapi_docs}, phù hợp để đóng gói mô hình scikit-learn \citep{pedregosa2011sklearn} thành các API suy luận nhẹ.
-
-\subsubsection{Cơ sở dữ liệu và bộ nhớ đệm}
-
-MySQL là hệ quản trị cơ sở dữ liệu quan hệ hỗ trợ giao dịch ACID, phù hợp với dữ liệu tiền cần tính nhất quán cao. Redis là kho dữ liệu khóa -- giá trị trong bộ nhớ; trong đề tài, Redis giữ bộ đếm giới hạn tần suất dùng chung giữa các bản backend.
-
-\subsubsection{Container hóa và hạ tầng dưới dạng mã}
-
-Docker đóng gói ứng dụng cùng môi trường chạy thành image; Docker Compose khởi động nhiều container bằng một tệp cấu hình. Trên AWS, Amazon ECS Fargate chạy container mà không cần quản lý máy chủ, Application Load Balancer phân phối yêu cầu, Amazon RDS cung cấp MySQL được quản lý, còn CloudWatch thu thập chỉ số, nhật ký và phát cảnh báo. Terraform mô tả toàn bộ hạ tầng dưới dạng mã nên có thể dựng lại hoặc hủy một cách lặp lại được.
+\textbf{MySQL} hỗ trợ giao dịch ACID, phù hợp với dữ liệu tiền cần nhất quán; \textbf{Redis} là kho khóa -- giá trị trong bộ nhớ, giữ bộ đếm giới hạn tần suất dùng chung giữa các bản backend. \textbf{Docker} đóng gói ứng dụng thành image, Docker Compose chạy nhiều container bằng một tệp cấu hình. Trên AWS, ECS Fargate chạy container không cần quản lý máy chủ, Application Load Balancer phân phối yêu cầu, RDS cung cấp MySQL được quản lý và CloudWatch thu thập chỉ số, nhật ký; \textbf{Terraform} mô tả toàn bộ hạ tầng dưới dạng mã nên dựng lại hay hủy đều lặp lại được.
 
 \subsection{Bảo mật và tính đúng của giao dịch}
 
-\subsubsection{Xác thực bằng JSON Web Token}
+\subsubsection{Xác thực và kiểm soát truy cập}
 
-JSON Web Token (JWT) là chuỗi gồm phần đầu, phần nội dung và chữ ký, cho phép máy chủ xác minh danh tính người dùng mà không lưu phiên \citep{rfc7519_jwt}. Hệ thống dùng access token có thời hạn ngắn và refresh token có thời hạn dài hơn để xin access token mới. Kỹ thuật \emph{xoay vòng refresh token} vô hiệu token cũ sau mỗi lần làm mới; nếu token cũ bị dùng lại, hệ thống coi là bị đánh cắp và thu hồi mọi phiên. Thao tác nhạy cảm cần thêm \emph{xác minh bổ sung} (step-up authentication) bằng mã dùng một lần (OTP) gửi qua email. Mật khẩu được băm bằng bcrypt, một hàm băm chậm có muối (salt), để chống dò vét cạn.
+JSON Web Token (JWT) gồm phần đầu, phần nội dung và chữ ký, cho phép máy chủ xác minh người dùng mà không lưu phiên \citep{rfc7519_jwt}. Hệ thống dùng access token ngắn hạn và refresh token dài hạn hơn; refresh token được \emph{xoay vòng}, token cũ bị dùng lại thì coi là bị đánh cắp và thu hồi mọi phiên. Thao tác nhạy cảm cần thêm mã dùng một lần (OTP) qua email; mật khẩu được băm bằng bcrypt có muối để chống dò vét cạn. Theo OWASP Top 10, rủi ro đứng đầu là \emph{kiểm soát truy cập sai} \citep{owasp_top10_2021}, nên mọi kiểm tra quyền đều đặt ở máy chủ. Dữ liệu cá nhân được xử lý theo Nghị định 13/2023/NĐ-CP, thu thập tối thiểu và chỉ khi chủ thể đồng ý \citep{nd13_2023}.
 
-\subsubsection{Xác thực thông báo thanh toán}
+\subsubsection{Xác thực thông báo thanh toán và ghi nhận đúng một lần}
 
-Cổng thanh toán báo kết quả qua thông báo thanh toán tức thời (IPN) gửi tới một URL công khai. Vì bất kỳ ai cũng có thể gửi yêu cầu tới URL này, nền tảng phải xác minh nguồn gốc bằng chữ ký HMAC tính trên nội dung \citep{rfc2104_hmac}, hoặc bằng khóa bí mật trong header như cách SePay thực hiện \citep{sepay_docs}, đồng thời đối chiếu số tiền và mã đơn với dữ liệu của mình.
-
-\subsubsection{Idempotency, cập nhật có điều kiện và khóa phân tán}
-
-Một yêu cầu có thể bị gửi lại khi người dùng bấm hai lần, mạng chập chờn hoặc cổng thanh toán gửi IPN lặp. Ba kỹ thuật sau giúp mỗi giao dịch chỉ được ghi nhận đúng một lần \citep{kleppmann2017ddia}. Với \textbf{khóa idempotency}, client gửi kèm một khóa duy nhất cho mỗi thao tác; gặp lại khóa đã xử lý, máy chủ trả về kết quả cũ. Với \textbf{cập nhật có điều kiện}, câu lệnh chỉ đổi trạng thái khi bản ghi vẫn ở trạng thái mong đợi, nên khi hai tiến trình chạy đồng thời thì chỉ một tiến trình thành công. Cuối cùng, \textbf{khóa có thời hạn thuê} (lease) bảo đảm mỗi lượt tác vụ định kỳ chỉ do một bản ứng dụng chạy và tự hết hạn khi tiến trình giữ khóa gặp sự cố.
-
-\subsubsection{Các rủi ro bảo mật ứng dụng web}
-
-Danh sách OWASP Top 10 tổng hợp các nhóm rủi ro phổ biến nhất của ứng dụng web \citep{owasp_top10_2021}. Đứng đầu là \emph{kiểm soát truy cập sai}: mọi kiểm tra quyền phải thực hiện ở máy chủ, việc ẩn nút trên giao diện chỉ phục vụ trải nghiệm. Ngoài ra, việc xử lý dữ liệu cá nhân phải tuân thủ Nghị định 13/2023/NĐ-CP, trong đó có nguyên tắc thu thập tối thiểu và chỉ xử lý khi có sự đồng ý của chủ thể dữ liệu \citep{nd13_2023}.
+Cổng thanh toán báo kết quả qua thông báo tức thời (IPN) gửi tới một URL công khai, nên nền tảng phải xác minh nguồn gốc bằng chữ ký HMAC \citep{rfc2104_hmac} hoặc khóa bí mật trong header như SePay \citep{sepay_docs}, rồi đối chiếu số tiền và mã đơn. Vì yêu cầu có thể bị gửi lại (bấm hai lần, mạng chập chờn, IPN lặp), ba kỹ thuật bảo đảm mỗi giao dịch chỉ được ghi nhận một lần \citep{kleppmann2017ddia}: \textbf{khóa idempotency} để máy chủ trả lại kết quả cũ khi gặp khóa đã xử lý; \textbf{cập nhật có điều kiện} chỉ đổi trạng thái khi bản ghi còn ở trạng thái mong đợi, nên trong hai tiến trình đồng thời chỉ một tiến trình thành công; và \textbf{khóa có thời hạn thuê} (lease) để mỗi lượt tác vụ định kỳ chỉ do một bản ứng dụng chạy, tự hết hạn nếu tiến trình giữ khóa gặp sự cố.
 
 \subsection{Mạng và bảo mật hạ tầng cho ứng dụng web}\label{sec:ly_thuyet_mang}
 
@@ -149,10 +123,6 @@ Với hệ gợi ý, đề tài dùng \textbf{Hit@K} (tỷ lệ trường hợp 
 \end{equation}
 trong đó $U$ là tập người dùng trong tập kiểm tra và $\text{rank}_u$ là vị trí của mục đúng (mục người dùng $u$ thật sự chọn tiếp theo) trong danh sách xếp hạng dành cho $u$.
 
-\subsubsection{AI có trách nhiệm và con người trong vòng quyết định}
-
-Hướng dẫn tương tác người -- AI khuyến nghị hệ thống phải cho biết AI làm được gì, mức độ chắc chắn ra sao, vì sao đưa ra kết quả và cho phép con người sửa hoặc bỏ qua kết quả đó \citep{amershi2019guidelines}. Đề tài áp dụng nguyên tắc: AI chỉ hỗ trợ, mọi quyết định khóa, từ chối hoặc tạm dừng đều do quản trị viên xác nhận; kết quả AI luôn kèm giải thích, phiên bản mô hình và có phương án dự phòng khi dịch vụ AI gặp sự cố.
-
 \subsection{Các nghiên cứu và nền tảng liên quan}
 
 \subsubsection{Các nghiên cứu dự đoán thành công của chiến dịch}
@@ -172,11 +142,11 @@ Bảng~\ref{tab:so_sanh_nen_tang} so sánh Góp Mầm với Kickstarter, nền t
     \caption{So sánh Góp Mầm với các nền tảng gây quỹ hiện có}
     \label{tab:so_sanh_nen_tang} \\
     \hline
-    \textbf{Tiêu chí} & \textbf{Kickstarter} & \textbf{GiveNow} & \textbf{Mạng xã hội} & \textbf{Góp Mầm} \\
+    \tdb{Tiêu chí} & \tdb{Kickstarter} & \tdb{GiveNow} & \tdb{Mạng xã hội} & \tdb{Góp Mầm} \\
     \hline
     \endfirsthead
     \hline
-    \textbf{Tiêu chí} & \textbf{Kickstarter} & \textbf{GiveNow} & \textbf{Mạng xã hội} & \textbf{Góp Mầm} \\
+    \tdb{Tiêu chí} & \tdb{Kickstarter} & \tdb{GiveNow} & \tdb{Mạng xã hội} & \tdb{Góp Mầm} \\
     \hline
     \endhead
     \hline
@@ -198,4 +168,6 @@ Bảng~\ref{tab:so_sanh_nen_tang} so sánh Góp Mầm với Kickstarter, nền t
 \end{longtable}
 \endgroup
 
-Kickstarter có cơ chế tất cả hoặc không và xét duyệt trước nhưng không hỗ trợ thanh toán nội địa. GiveNow đã có thanh toán trong nước và báo cáo giải ngân, nhưng chỉ dành cho tổ chức được cấp phép, theo mô hình giữ tất cả và chưa công bố công cụ AI; giao dịch nghi ngờ vẫn do tổ chức xác thực thủ công. Quyên góp qua mạng xã hội thì thiếu cả xét duyệt lẫn giải trình. Góp Mầm hướng tới khoảng trống này: mang cơ chế tất cả hoặc không và xét duyệt trước của Kickstarter vào điều kiện thanh toán bằng mã QR trong nước, mở cho cả cá nhân đã xác minh lẫn tổ chức, công khai sổ cái và chứng từ chi tiêu, đồng thời dùng AI để gợi ý dự án, ước lượng khả năng thành công và cảnh báo giao dịch bất thường.
+Kickstarter có cơ chế tất cả hoặc không và xét duyệt trước nhưng không hỗ trợ thanh toán nội địa. GiveNow đã có thanh toán trong nước và báo cáo giải ngân, nhưng chỉ dành cho tổ chức được cấp phép, theo mô hình giữ tất cả và chưa công bố công cụ AI; giao dịch nghi ngờ vẫn do tổ chức xác thực thủ công. Quyên góp qua mạng xã hội thì thiếu cả xét duyệt lẫn giải trình. Cả ba hình thức đều chưa công bố công cụ AI giúp người vận hành phát hiện giao dịch hay cam kết bất thường. Góp Mầm hướng tới khoảng trống này: mang cơ chế tất cả hoặc không và xét duyệt trước của Kickstarter vào điều kiện thanh toán bằng mã QR trong nước, mở cho cả cá nhân đã xác minh lẫn tổ chức, công khai sổ cái và chứng từ chi tiêu, đồng thời dùng AI để gợi ý dự án, ước lượng khả năng thành công và cảnh báo giao dịch bất thường.
+
+Các nội dung trên được dùng trực tiếp ở Chương~\ref{sec:chuong3}: mô hình tất cả hoặc không quyết định luồng cam kết rồi thanh toán; idempotency, cập nhật có điều kiện và khóa phân tán bảo đảm mỗi khoản tiền chỉ được ghi nhận và giải ngân một lần; phân vùng mạng và cách lấy đúng IP sau proxy là nền cho mạng ba tầng và luật phát hiện cam kết ảo; chia dữ liệu theo thời gian cùng các thước đo đánh giá được dùng để chọn và đánh giá mô hình AI. Khác với các nghiên cứu trên vốn dùng dữ liệu đến năm 2014, đề tài huấn luyện trên dữ liệu Kickstarter tới năm 2026 và kiểm tra thêm trên hai nền tảng Việt Nam là GiveNow và Comicola. Kết quả AI chỉ là gợi ý kèm giải thích và phiên bản mô hình; mọi quyết định khóa hay tạm dừng vẫn do quản trị viên xác nhận, và khi dịch vụ AI gặp sự cố thì hệ thống chuyển sang luật dự phòng thay vì ngừng chấm điểm hay ngừng gợi ý dự án.

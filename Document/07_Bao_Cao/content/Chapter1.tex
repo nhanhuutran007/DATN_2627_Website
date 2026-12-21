@@ -36,11 +36,7 @@ Về trí tuệ nhân tạo, đề tài phát triển ba mô-đun gồm gợi ý
 
 \subsubsection{Phạm vi nghiên cứu}
 
-Sản phẩm là một website responsive dùng được trên máy tính và điện thoại, giao diện tiếng Việt và tiếng Anh, tiền tệ VND, phục vụ bốn nhóm người dùng: khách truy cập, người ủng hộ, chủ dự án (cá nhân hoặc người đại diện tổ chức) và quản trị viên. Hệ thống hỗ trợ toàn bộ vòng đời chiến dịch, từ bản nháp đến kết thúc. Người ủng hộ thanh toán qua QR chuyển khoản của cổng SePay, với IPN có xác thực và đối soát; việc giải ngân một lần và hoàn tiền do quản trị viên thực hiện, kèm mã chuyển khoản thật. Người tạo chiến dịch được xác minh bằng email, họ tên pháp lý và số điện thoại, còn tổ chức được xác minh bằng giấy phép do quản trị viên đối chiếu. Ba mô-đun AI chỉ hỗ trợ ra quyết định, và việc kiểm duyệt luôn có con người tham gia.
-
-\subsubsection{Giới hạn của đề tài}
-
-Đề tài không xây dựng ứng dụng di động native, không hỗ trợ đa tiền tệ và không dịch tự động nội dung do người dùng viết; các hình thức đầu tư cổ phần (equity crowdfunding) và cho vay ngang hàng cũng nằm ngoài phạm vi. Về thanh toán, hệ thống không lưu thông tin thẻ ngân hàng, chưa chi tiền tự động qua API ngân hàng và chưa có ký quỹ hay giải ngân tự động theo từng mốc. Về xác minh, đề tài chưa tích hợp eKYC hay tra cứu tự động cơ sở dữ liệu đăng ký của cơ quan nhà nước. Cuối cùng, AI không tự khóa tài khoản, từ chối hồ sơ hay xóa nội dung; các quyết định này luôn do quản trị viên thực hiện.
+Sản phẩm là một website responsive dùng được trên máy tính và điện thoại, giao diện tiếng Việt và tiếng Anh, tiền tệ VND, phục vụ bốn nhóm người dùng: khách truy cập, người ủng hộ, chủ dự án (cá nhân hoặc người đại diện tổ chức) và quản trị viên. Hệ thống hỗ trợ toàn bộ vòng đời chiến dịch, từ bản nháp đến kết thúc. Người ủng hộ thanh toán qua QR chuyển khoản của cổng SePay, với IPN có xác thực và đối soát; việc giải ngân một lần và hoàn tiền do quản trị viên thực hiện, kèm mã chuyển khoản thật. Người tạo chiến dịch được xác minh bằng email, họ tên pháp lý và số điện thoại, còn tổ chức được xác minh bằng giấy phép do quản trị viên đối chiếu. Ba mô-đun AI chỉ hỗ trợ ra quyết định, và việc kiểm duyệt luôn có con người tham gia. Hệ thống chạy được cả trên máy cá nhân bằng Docker Compose lẫn trên hạ tầng AWS.
 
 \subsection{Phương pháp nghiên cứu}
 
@@ -64,4 +60,6 @@ Về đóng góp, đề tài có ba điểm chính. Thứ nhất, mô hình tấ
 
 \subsubsection{Bố cục báo cáo}
 
-Báo cáo gồm năm chương. Chương 1 giới thiệu đề tài, mục tiêu, phạm vi và phương pháp. Chương 2 trình bày cơ sở lý thuyết và các nghiên cứu, nền tảng liên quan. Chương 3 phân tích và thiết kế hệ thống, từ yêu cầu, quy trình nghiệp vụ đến kiến trúc, cơ sở dữ liệu, AI và bảo mật. Chương 4 trình bày kết quả triển khai, huấn luyện mô hình, kiểm thử và đánh giá. Chương 5 nêu kết luận, hạn chế và hướng phát triển. Phụ lục gồm mã tiêu biểu, danh sách API, hướng dẫn cài đặt và sơ đồ chi tiết.
+Báo cáo gồm năm chương và phần phụ lục. Chương~\ref{sec:chuong1} giới thiệu lý do chọn đề tài, mục tiêu, đối tượng, phạm vi và phương pháp nghiên cứu. Chương~\ref{sec:chuong2} trình bày cơ sở lý thuyết: mô hình gây quỹ cộng đồng, công nghệ xây dựng ứng dụng web, bảo mật giao dịch, bảo mật hạ tầng mạng, các phương pháp học máy cùng thước đo đánh giá, và so sánh với các nghiên cứu, nền tảng liên quan.
+
+Chương~\ref{sec:chuong3} phân tích và thiết kế hệ thống, đi từ tác nhân, yêu cầu và use case đến các quy trình nghiệp vụ trọng tâm (vòng đời chiến dịch, cam kết và thanh toán, giải ngân, tiến độ, tổ chức thụ hưởng), kiến trúc, cơ sở dữ liệu, các mô-đun AI, thiết kế bảo mật, thiết kế mạng ba tầng và giao diện. Chương~\ref{sec:chuong4} trình bày kết quả triển khai các phân hệ, quá trình huấn luyện và đánh giá mô hình AI, kiểm thử phân quyền, triển khai trên Docker và AWS, kiểm chứng lớp mạng, rồi đối chiếu kết quả với từng mục tiêu đã đặt ra. Chương~\ref{sec:chuong5} tổng kết kết quả, nêu các hạn chế còn lại và hướng phát triển. Phụ lục gồm mã nguồn tiêu biểu, danh sách API, hướng dẫn cài đặt, danh mục dữ liệu huấn luyện, các sơ đồ chi tiết và wireframe.

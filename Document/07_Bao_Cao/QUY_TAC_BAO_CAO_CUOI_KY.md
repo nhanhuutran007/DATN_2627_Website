@@ -81,7 +81,7 @@ Nội dung chính – hai cách chia thường dùng:
 - Dùng `\FloatBarrier` trước mỗi tiêu đề mục (gói `placeins`) để hình không trôi qua mục khác.
 - Muốn lấp trang thì chỉ **dời hình trong phạm vi mục** (lên trước đoạn văn cuối của chính mục đó), hoặc đổi bảng lớn thành `longtable` (xem Phần 8).
 - **Hình/bảng không được chen vào giữa một đoạn văn** (đoạn đang đọc bị cắt ngang, bảng hiện ở đầu trang sau rồi đoạn mới chạy tiếp). Vì vậy bảng (`table`) và hình thường (`\hinh`, `\hinhchup`) đặt `[H]`: đứng đúng chỗ viết trong nguồn, giữa hai đoạn. Bảng dài không vừa chỗ còn lại thì dùng `longtable` (tự ngắt trang, không để khoảng trống).
-- Sơ đồ chiếm trọn trang (`\hinhngang`, sơ đồ cao 0,9 trang) đặt **ngay sau một đoạn trọn vẹn** rồi `\clearpage`, chọn đoạn kết thúc gần cuối trang (≥ 50%) để trang trước không thưa. Không thêm `\clearpage` ngay trước tiêu đề mục mới (đã có `\FloatBarrier`, dễ sinh trang trắng).
+- Sơ đồ chiếm trọn trang (`\hinhngang`, sơ đồ cao 0,9 trang) đặt **ngay sau một đoạn trọn vẹn** rồi `\clearpage`, chọn đoạn kết thúc gần cuối trang (≥ 90%) để trang trước không thưa; nếu phần chữ của mục không đủ thì viết thêm nội dung thật cho mục đó. Không thêm `\clearpage` ngay trước tiêu đề mục mới (đã có `\FloatBarrier`, dễ sinh trang trắng).
 
 **Sơ đồ (UML, ERD, kiến trúc, wireframe)**
 - **Tên tác nhân in ra cùng một cỡ ở mọi sơ đồ**: tên làn (sơ đồ hoạt động), tên hình người (use case, sơ đồ tuần tự) lấy theo tên làn của Hình 3.14 (AD06); tên thành phần ở đầu đường đời (`:DonationsService`…) cùng một cỡ cho mọi sơ đồ tuần tự, chọn lớn nhất vừa hộp ở hình chật nhất. Mỗi sơ đồ bị thu phóng khác nhau khi vào trang, nên phải đặt cỡ theo tỉ lệ in đo trên PDF (`dong_co_tac_nhan.py --ti-le`), không theo cỡ chữ draw.io. Tên dài thì ngắt dòng (`<br>`), tên hình người có nền trắng để đường nối không cắt chữ.
@@ -149,7 +149,9 @@ Nội dung chính – hai cách chia thường dùng:
 ## 8. Bố cục trang – lỗi hay bị bắt
 
 **Tỷ lệ lấp đầy**
-- **Mọi trang phải lấp ít nhất 50% vùng chữ** (tính từ đầu vùng chữ tới nội dung cuối cùng, kể cả hình/bảng), kể cả trang cuối chương và trang tóm tắt. Không có trang trống.
+- **Mọi trang phải lấp ít nhất 90% vùng chữ** (tính từ đầu vùng chữ tới nội dung cuối cùng, kể cả hình/bảng), kể cả trang cuối chương. Không có trang trống.
+- Ngoại lệ duy nhất: trang chỉ có một sơ đồ hoặc wireframe đã rộng hết khổ (bị giới hạn bởi tỷ lệ khung hình), và các trang đầu sách theo mẫu của trường (lời cảm ơn, xác nhận hội đồng, lời cam đoan, trang cuối tóm tắt và mục lục/danh mục).
+- Khi một hình/bảng `[H]` không vừa phần còn lại của trang, viết thêm đúng số dòng còn trống vào đoạn ngay trước nó (nội dung thật, kiểm chứng với mã), để hình vẫn sang đầu trang sau và các trang phía sau không bị xô lệch. Ảnh chụp giao diện được thu nhỏ tới khoảng 0,6–0,85 `\textwidth` nếu cần, chữ trong ảnh vẫn phải đọc được.
 - Không có **trang chỉ dư vài dòng** (chữ tràn 1–3 dòng sang trang mới).
 
 **Nguyên nhân thường gặp và cách sửa (theo thứ tự ưu tiên)**
@@ -202,7 +204,7 @@ Nội dung chính – hai cách chia thường dùng:
 
 | Lệnh | Kiểm tra |
 |---|---|
-| `python kiem_tra_bo_cuc.py main.pdf` | Trang lấp dưới 50%, tiêu đề mồ côi, khoảng trắng lớn giữa trang, dòng cuối đoạn 1–2 chữ, chú thích dài hơn 1 dòng hoặc có ngoặc, "??"; mục lục và danh mục có mục bị xuống hàng, danh mục viết tắt hoặc TLTK quá 2 trang, nội dung lấn lề dưới, tổng số trang không tính phụ lục |
+| `python kiem_tra_bo_cuc.py main.pdf` | Trang lấp dưới 90% (bỏ qua trang chỉ có hình), tiêu đề mồ côi, khoảng trắng lớn giữa trang, dòng cuối đoạn 1–2 chữ, chú thích dài hơn 1 dòng hoặc có ngoặc, "??"; mục lục và danh mục có mục bị xuống hàng, danh mục viết tắt hoặc TLTK quá 2 trang, nội dung lấn lề dưới, tổng số trang không tính phụ lục |
 | `python kiem_tra_vi_tri_hinh.py <thư mục build>` | Mỗi hình/bảng nằm dưới đúng tiêu đề mục trong PDF so với mục chứa nó trong nguồn, và so với mục có lời dẫn đầu tiên |
 | `python kiem_tra_chen_doan.py main.pdf` | Hình/bảng chen vào giữa một đoạn văn (phải không còn dòng nào) |
 | `python dong_co_tac_nhan.py <thư mục to> TÊN:doc\|ngang … --co 13.2 --ti-le ti_le.json` | Đặt cỡ tên tác nhân/thành phần đồng đều giữa các sơ đồ (sau `phong_to_so_do.py`); `--xem` chỉ in cỡ hiện tại |
@@ -240,7 +242,7 @@ Nội dung chính – hai cách chia thường dùng:
 **Trình bày**
 - [ ] Lề, font, cỡ chữ, giãn dòng, số trang đúng template
 - [ ] Tiêu đề chương căn giữa, mục lục đúng 3 cấp
-- [ ] Mọi trang lấp ≥ 50%, không trang trống, không tiêu đề mồ côi, không dòng cuối đoạn 1–2 chữ
+- [ ] Mọi trang lấp ≥ 90% (trừ trang chỉ có một sơ đồ rộng hết khổ), không trang trống, không tiêu đề mồ côi, không dòng cuối đoạn 1–2 chữ
 - [ ] Không "??", không tràn lề (Overfull = 0); mục lục/danh mục đúng số trang
 - [ ] Mỗi mục trong mục lục, danh mục hình, danh mục bảng nằm trên 1 dòng
 - [ ] Không chữ, hình, bảng nào lấn lề dưới 3 cm

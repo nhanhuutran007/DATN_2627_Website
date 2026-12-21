@@ -120,11 +120,11 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
     \caption{Các API chính của backend}
     \label{tab:api_chinh} \\
     \hline
-    \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Chức năng, quyền} \\
+    \tdb{Phương thức} & \tdb{Đường dẫn} & \tdb{Chức năng, quyền} \\
     \hline
     \endfirsthead
     \hline
-    \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Chức năng, quyền} \\
+    \tdb{Phương thức} & \tdb{Đường dẫn} & \tdb{Chức năng, quyền} \\
     \hline
     \endhead
     \hline
@@ -231,7 +231,7 @@ terraform destroy
 
 \subsection*{A.6 Danh mục dữ liệu huấn luyện}
 
-Bảng~\ref{tab:nguon_du_lieu} liệt kê các bộ dữ liệu công khai, cách gán nhãn, cách chia tập và tệp mô hình tạo ra từ mỗi bộ.
+Bảng~\ref{tab:nguon_du_lieu} liệt kê các bộ dữ liệu công khai, cách gán nhãn, cách chia tập và tệp mô hình tạo ra từ mỗi bộ. Các tệp mô hình nằm trong thư mục \texttt{ai-service/models} và được dịch vụ AI nạp khi khởi động.
 
 \begin{table}[!htbp]
     \centering
@@ -240,7 +240,7 @@ Bảng~\ref{tab:nguon_du_lieu} liệt kê các bộ dữ liệu công khai, các
     \label{tab:nguon_du_lieu}
     \begin{tabularx}{\textwidth}{|P{3.0cm}|Y|L{5.4cm}|}
         \hline
-        \textbf{Bộ dữ liệu} & \textbf{Nhãn và cách chia} & \textbf{Tệp kết quả} \\
+        \tdb{Bộ dữ liệu} & \tdb{Nhãn và cách chia} & \tdb{Tệp kết quả} \\
         \hline
         Kickstarter (Kaggle) & Thành công / thất bại; chia theo ngày phát hành 70/10/20 & Chỉ dùng làm mốc so sánh và đo hệ số thiếu dự án thất bại \\
         \hline

@@ -15,7 +15,7 @@ Mã nguồn được quản lý bằng Git và GitHub. Môi trường chạy th�
     \label{tab:compose}
     \begin{tabularx}{\textwidth}{|P{2.3cm}|P{4.7cm}|P{1.3cm}|Y|}
         \hline
-        \textbf{Dịch vụ} & \textbf{Image / build} & \textbf{Cổng} & \textbf{Ghi chú} \\
+        \tdb{Dịch vụ} & \tdb{Image / build} & \tdb{Cổng} & \tdb{Ghi chú} \\
         \hline
         \texttt{nginx} & nginx:1.27-alpine & 8080 & Dịch vụ duy nhất mở cổng ra ngoài; \texttt{/} tới frontend, \texttt{/api/} tới backend \\
         \hline
@@ -36,7 +36,7 @@ Mã nguồn được quản lý bằng Git và GitHub. Môi trường chạy th�
 
 \subsubsection{Quy mô sản phẩm}
 
-Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 16/12/2026.
+Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn của sản phẩm.
 
 \begin{table}[H]
     \centering
@@ -45,11 +45,11 @@ Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 16/1
     \label{tab:quy_mo}
     \begin{tabularx}{\textwidth}{|Y|P{5.2cm}|}
         \hline
-        \textbf{Hạng mục} & \textbf{Số lượng} \\
+        \tdb{Hạng mục} & \tdb{Số lượng} \\
         \hline
         Module nghiệp vụ của backend & 21 \\
         \hline
-        Endpoint REST (khai báo trong controller) & khoảng 202 \\
+        Endpoint REST (khai báo trong controller) & 202 \\
         \hline
         Trang giao diện (route Next.js) & 30 \\
         \hline
@@ -59,7 +59,7 @@ Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn tính đến ngày 16/1
         \hline
         Tác vụ định kỳ & 9 \\
         \hline
-        Mô hình AI đang dùng & 3 (dự đoán, gian lận, gợi ý) \\
+        Mô hình AI đang dùng & 5 (dự đoán thành công, dự đoán cho Giáo dục, gian lận, nhóm tài khoản ảo, gợi ý) \\
         \hline
     \end{tabularx}
 \end{table}
@@ -70,19 +70,19 @@ Các ảnh giao diện trong mục này được chụp trên bản chạy bằn
 
 \subsubsection{Phân hệ khách truy cập và người ủng hộ}
 
-\textbf{Trang chủ} giới thiệu dự án nổi bật, khám phá theo lĩnh vực và mục gợi ý cho người đã đăng nhập (Hình~\ref{fig:ui_trang_chu}). \textbf{Trang tìm kiếm} lọc phía máy chủ theo lĩnh vực, trạng thái, địa điểm, mục tiêu, tỷ lệ hoàn thành và thời gian còn lại (Hình~\ref{fig:ui_tim_kiem}).
+\textbf{Trang chủ} giới thiệu dự án nổi bật, khám phá theo lĩnh vực và mục gợi ý cho người đã đăng nhập (Hình~\ref{fig:ui_trang_chu}). \textbf{Trang tìm kiếm} lọc phía máy chủ theo lĩnh vực, trạng thái, địa điểm, mục tiêu, tỷ lệ hoàn thành và thời gian còn lại (Hình~\ref{fig:ui_tim_kiem}). Từ trên xuống, trang chủ có dải ảnh dự án chạy ngang, các con số tổng của nền tảng, tối đa sáu dự án nổi bật do quản trị viên chọn, khu khám phá theo lĩnh vực, các dự án mới đăng, câu chuyện của những dự án đã đạt mục tiêu và phần câu hỏi thường gặp dành cho người ủng hộ. Ở trang tìm kiếm, ô từ khóa tìm theo tên, nội dung hoặc địa phương; mục tiêu vốn được chia bốn khoảng từ dưới 50 triệu đến trên 1 tỷ đồng, còn tiến độ chia theo phần trăm đã đạt. Mọi điều kiện lọc được xử lý ở máy chủ, nên kết quả đúng cả khi dữ liệu nhiều; danh sách tải thêm theo từng trang khi bấm \emph{Xem thêm}. Mỗi thẻ dự án hiện ảnh, lĩnh vực, số tiền đã cam kết và phần trăm đã đạt, kèm nhãn cho dự án được Góp Mầm chọn hoặc sắp ra mắt.
 
-\hinhchup{ui-trang-chu.jpg}{Giao diện trang chủ}{fig:ui_trang_chu}
+\hinhchup[0.86\textwidth]{ui-trang-chu.jpg}{Giao diện trang chủ}{fig:ui_trang_chu}
 \hinhchup{ui-tim-kiem.jpg}{Giao diện tìm kiếm và lọc dự án}{fig:ui_tim_kiem}
 
 \textbf{Trang chi tiết dự án} chia ba cột: mục lục bên trái, nội dung ở giữa (câu chuyện, bài cập nhật, kế hoạch, nhật ký chi tiêu kèm chứng từ, hỏi đáp) và thẻ gây quỹ bên phải với thanh tiến độ, sổ cái tách số đã cam kết và số đã thu, cùng các mức quà (Hình~\ref{fig:ui_chi_tiet}). Mỗi chiến dịch có \emph{điểm minh bạch} kèm giải thích theo tiêu chí.
 
-\hinhchup{ui-chi-tiet-du-an.jpg}{Giao diện trang chi tiết dự án}{fig:ui_chi_tiet}
+\hinhchup[0.78\textwidth]{ui-chi-tiet-du-an.jpg}{Giao diện trang chi tiết dự án}{fig:ui_chi_tiet}
 
-\textbf{Trang ủng hộ} cho phép chọn số tiền, mức quà, lời động viên và tùy chọn ẩn danh, kèm lời nhắc rằng chưa có khoản nào bị trừ (Hình~\ref{fig:ui_ung_ho}). Khi chiến dịch đạt mục tiêu, người ủng hộ nhận email và thông báo kèm mã QR SePay để chuyển khoản (Hình~\ref{fig:ui_thanh_toan}); trang biên nhận hiển thị trạng thái và mã giao dịch. \textbf{Trang của tôi} tổng hợp các dự án đã ủng hộ, đang theo dõi và các chiến dịch của chính người dùng.
+\textbf{Trang ủng hộ} cho phép chọn số tiền, mức quà, lời động viên và tùy chọn ẩn danh, kèm lời nhắc rằng chưa có khoản nào bị trừ (Hình~\ref{fig:ui_ung_ho}). Khi chiến dịch đạt mục tiêu, người ủng hộ nhận email và thông báo kèm mã QR SePay để chuyển khoản (Hình~\ref{fig:ui_thanh_toan}); trang biên nhận hiển thị trạng thái và mã giao dịch. \textbf{Trang của tôi} tổng hợp các dự án đã ủng hộ, đang theo dõi và các chiến dịch của chính người dùng. Số tiền cam kết phải từ 20.000 đến 100.000.000 đồng; khi chọn mức quà có giao hàng, người ủng hộ khai thêm thông tin người nhận. Lời động viên hiển thị công khai trên trang dự án, còn tên người ủng hộ được ẩn theo mặc định và chỉ hiện khi người đó chọn công khai. Trong lúc chiến dịch còn gây quỹ, người ủng hộ được đổi số tiền hoặc rút cam kết ngay trên trang trạng thái cam kết, trừ trong 24 giờ cuối nếu việc đó làm chiến dịch rơi xuống dưới mục tiêu. Khi đến hạn thanh toán, trang này hiện số tiền, hạn thanh toán bảy ngày và nút chuyển sang trang thanh toán QR của SePay; quá hạn mà chưa trả thì cam kết tự hủy.
 
-\hinhchup{ui-ung-ho.jpg}{Giao diện trang cam kết ủng hộ}{fig:ui_ung_ho}
-\hinhchup{ui-thanh-toan-qr.png}{Giao diện thanh toán cam kết bằng mã QR SePay}{fig:ui_thanh_toan}
+\hinhchup[0.85\textwidth]{ui-ung-ho.jpg}{Giao diện trang cam kết ủng hộ}{fig:ui_ung_ho}
+\hinhchup[0.85\textwidth]{ui-thanh-toan-qr.png}{Giao diện thanh toán cam kết bằng mã QR SePay}{fig:ui_thanh_toan}
 
 \subsubsection{Phân hệ chủ dự án}
 
@@ -90,10 +90,10 @@ Các ảnh giao diện trong mục này được chụp trên bản chạy bằn
 
 \hinhchup{ui-tao-chien-dich.png}{Giao diện trình tạo chiến dịch}{fig:ui_tao_chien_dich}
 
-Sau khi được duyệt, chủ dự án bấm \textbf{Phát hành} để bắt đầu gây quỹ. Bảng điều khiển hiển thị lượt xem, tỷ lệ chuyển đổi, số người theo dõi, biểu đồ theo ngày và thẻ dự đoán khả năng thành công kèm các yếu tố cộng/trừ điểm (Hình~\ref{fig:ui_so_lieu}). Chủ dự án đăng bài cập nhật và báo cáo chi tiêu kèm chứng từ (Hình~\ref{fig:ui_tien_do}).
+Sau khi được duyệt, chủ dự án bấm \textbf{Phát hành} để bắt đầu gây quỹ. Bảng điều khiển hiển thị lượt xem, tỷ lệ chuyển đổi, số người theo dõi, biểu đồ theo ngày và thẻ dự đoán khả năng thành công kèm các yếu tố cộng/trừ điểm (Hình~\ref{fig:ui_so_lieu}). Lượt xem lặp lại của cùng một người trong 30 phút chỉ tính một lần và chủ dự án tự xem không được tính; mục nguồn ủng hộ cho biết lượt ủng hộ đến từ kênh chia sẻ nào, giúp chủ dự án biết nên quảng bá ở đâu. Chủ dự án đăng bài cập nhật và báo cáo chi tiêu kèm chứng từ (Hình~\ref{fig:ui_tien_do}). Đầu trang tiến độ là bốn con số: số mốc đã hoàn thành, số đã huy động, số đã báo cáo chi và phần chưa giải trình; tiếp theo là điểm minh bạch kèm mức đạt của từng tiêu chí và câu diễn giải. Mỗi mốc hiện hạn, ngân sách và trạng thái, cùng hai nút \emph{Đổi hạn} và \emph{Hoàn thành}. Khi đăng cập nhật, chủ dự án chọn mốc, khai khoản chi trong đợt và tải ảnh chứng từ; hệ thống từ chối chứng từ đã dùng ở khoản khác hoặc tổng chi vượt số đã thu.
 
-\hinhchup{ui-so-lieu-du-doan.png}{Bảng số liệu và thẻ dự đoán khả năng thành công của chủ dự án}{fig:ui_so_lieu}
-\hinhchup{ui-quan-ly-tien-do.png}{Giao diện báo cáo tiến độ và chi tiêu kèm chứng từ}{fig:ui_tien_do}
+\hinhchup[0.7\textwidth]{ui-so-lieu-du-doan.png}{Bảng số liệu và thẻ dự đoán khả năng thành công của chủ dự án}{fig:ui_so_lieu}
+\hinhchup[0.75\textwidth]{ui-quan-ly-tien-do.png}{Giao diện báo cáo tiến độ và chi tiêu kèm chứng từ}{fig:ui_tien_do}
 
 \subsubsection{Phân hệ tổ chức thụ hưởng}
 
@@ -105,10 +105,10 @@ Tổ chức đăng ký hồ sơ kèm ảnh giấy phép và theo dõi trạng th
 
 Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia theo nhóm kiểm duyệt, tài chính và hệ thống, kèm số việc đang chờ ở từng mục. Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động, điểm rủi ro, nhãn ``Quá 48 giờ'' và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}); hộp quyết định buộc chọn mã quy tắc khi từ chối hoặc đình chỉ. Cảnh báo rủi ro được xếp theo điểm, kèm lý do (Hình~\ref{fig:ui_admin_rui_ro}); từ đó quản trị viên mở được danh sách tài khoản nghi vấn với minh chứng cụ thể (Hình~\ref{fig:ui_admin_minh_chung}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền hay đổi vai trò đều yêu cầu OTP và được ghi vào nhật ký không sửa, xóa được (Hình~\ref{fig:ui_admin_nhat_ky}).
 
-\hinhchup{ui-admin-tong-quan.png}{Giao diện tổng quan quản trị}{fig:ui_admin_tong_quan}
-\hinhchup{ui-admin-xet-duyet.png}{Giao diện xét duyệt chiến dịch kèm kết quả sàng lọc tự động}{fig:ui_admin_duyet}
+\hinhchup[0.85\textwidth]{ui-admin-tong-quan.png}{Giao diện tổng quan quản trị}{fig:ui_admin_tong_quan}
+\hinhchup[0.85\textwidth]{ui-admin-xet-duyet.png}{Giao diện xét duyệt chiến dịch kèm kết quả sàng lọc tự động}{fig:ui_admin_duyet}
 \hinhchup{ui-admin-canh-bao.png}{Giao diện cảnh báo rủi ro}{fig:ui_admin_rui_ro}
-\hinhchup[0.5\textwidth]{ui-admin-minh-chung.png}{Danh sách tài khoản nghi vấn kèm minh chứng}{fig:ui_admin_minh_chung}
+\hinhchup[0.62\textwidth]{ui-admin-minh-chung.png}{Danh sách tài khoản nghi vấn kèm minh chứng}{fig:ui_admin_minh_chung}
 \hinhchup{ui-admin-giai-ngan.png}{Giao diện giải ngân cho chủ dự án}{fig:ui_admin_giai_ngan}
 \hinhchup{ui-admin-nhat-ky.png}{Giao diện nhật ký thao tác}{fig:ui_admin_nhat_ky}
 
@@ -122,27 +122,33 @@ Ba cơ chế sau bảo đảm mỗi giao dịch chỉ được ghi nhận đúng
 
 Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình được huấn luyện trên dữ liệu công khai có nhãn thật (Bảng~\ref{tab:du_lieu_ai}). Ngoài ra, nhóm thu thập số liệu chiến dịch từ hai nền tảng gây quỹ Việt Nam là GiveNow và Comicola, chỉ để kiểm tra mô hình trong bối cảnh Việt Nam.
 
-\begin{table}[H]
-    \centering
-    \small
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{5.0cm}|P{3.8cm}|L{5.8cm}|}
     \caption{Các bộ dữ liệu dùng để huấn luyện}
-    \label{tab:du_lieu_ai}
-    \begin{tabularx}{\textwidth}{|P{5.0cm}|P{3.8cm}|Y|}
-        \hline
-        \textbf{Bộ dữ liệu} & \textbf{Quy mô} & \textbf{Dùng cho} \\
-        \hline
-        Kickstarter -- Kaggle \citep{kaggle_kickstarter} & 331.675 dự án\newline (2009--2017) & Mốc đối chứng cho dự đoán thành công; đo độ thiếu dự án thất bại của Web Robots \\
-        \hline
-        Kickstarter -- Web Robots \citep{webrobots_kickstarter} & 335.154 dự án, 10 đợt\newline (2009--2026) & Huấn luyện mô hình\newline dự đoán thành công \\
-        \hline
-        IEEE-CIS Fraud Detection \citep{kaggle_ieee_cis} & 590.540 giao dịch, 3,5\% gian lận & Phát hiện gian lận \\
-        \hline
-        DonorsChoose \citep{kaggle_donorschoose} & 3,55 triệu lượt quyên góp; 810.368 dự án (2013--2017) & Độ tương đồng lĩnh vực cho gợi ý; dự đoán riêng cho Giáo dục \\
-        \hline
-        Kiva \citep{kaggle_kiva} & 655.196 khoản vay\newline (2014--2017) & Thử nghiệm dự đoán\newline cho dự án sinh kế \\
-        \hline
-    \end{tabularx}
-\end{table}
+    \label{tab:du_lieu_ai} \\
+    \hline
+    \tdb{Bộ dữ liệu} & \tdb{Quy mô} & \tdb{Dùng cho} \\
+    \hline
+    \endfirsthead
+    \hline
+    \tdb{Bộ dữ liệu} & \tdb{Quy mô} & \tdb{Dùng cho} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    Kickstarter -- Kaggle \citep{kaggle_kickstarter} & 331.675 dự án\newline (2009--2017) & Mốc đối chứng cho dự đoán thành công; đo độ thiếu dự án thất bại của Web Robots \\
+    \hline
+    Kickstarter -- Web Robots \citep{webrobots_kickstarter} & 335.154 dự án, 10 đợt\newline (2009--2026) & Huấn luyện mô hình\newline dự đoán thành công \\
+    \hline
+    IEEE-CIS Fraud Detection \citep{kaggle_ieee_cis} & 590.540 giao dịch, 3,5\% gian lận & Phát hiện gian lận \\
+    \hline
+    DonorsChoose \citep{kaggle_donorschoose} & 3,55 triệu lượt quyên góp; 810.368 dự án (2013--2017) & Độ tương đồng lĩnh vực cho gợi ý; dự đoán riêng cho Giáo dục \\
+    \hline
+    Kiva \citep{kaggle_kiva} & 655.196 khoản vay\newline (2014--2017) & Thử nghiệm dự đoán\newline cho dự án sinh kế \\
+\end{longtable}
+\endgroup
 
 \subsubsection{Mô hình dự đoán khả năng thành công}
 
@@ -157,7 +163,7 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
     \label{tab:so_sanh_cau_hinh}
     \begin{tabularx}{\textwidth}{|Y|P{2.0cm}|P{2.0cm}|P{2.0cm}|P{1.4cm}|}
         \hline
-        \textbf{Cấu hình} & \textbf{ROC-AUC\newline kiểm định} & \textbf{ROC-AUC\newline kiểm tra} & \textbf{PR-AUC\newline kiểm tra} & \textbf{Brier\newline đã bù} \\
+        \tdb{Cấu hình} & \tdb{ROC-AUC\newline kiểm định} & \tdb{ROC-AUC\newline kiểm tra} & \tdb{PR-AUC\newline kiểm tra} & \tdb{Brier\newline đã bù} \\
         \hline
         Đối chứng: chỉ bộ Kaggle,\newline 6 đặc trưng & -- & 0,796 & 0,906 & 0,206 \\
         \hline
@@ -178,7 +184,7 @@ Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên
 
 \hinh[width=\textwidth,height=0.4\textheight,keepaspectratio]{ai-success-diagnostics.png}{Biểu đồ chẩn đoán mô hình dự đoán thành công}{fig:ai_success_diag}
 
-\textbf{Mức quan trọng của đặc trưng.} Theo mức giảm ROC-AUC khi hoán vị (Bảng~\ref{tab:hoan_vi}), số dự án chủ dự án từng phát hành là yếu tố quan trọng nhất, tiếp theo là lĩnh vực, mục tiêu và thời hạn. Mục tiêu càng cao thì khả năng thành công càng giảm, phù hợp với nghiên cứu trước \citep{mollick2014dynamics}.
+\textbf{Mức quan trọng của đặc trưng.} Theo mức giảm ROC-AUC khi hoán vị (Bảng~\ref{tab:hoan_vi}), số dự án chủ dự án từng phát hành là yếu tố quan trọng nhất, tiếp theo là lĩnh vực, mục tiêu và thời hạn. Mục tiêu càng cao thì khả năng thành công càng giảm, phù hợp với nghiên cứu trước \citep{mollick2014dynamics}. Hoán vị số dự án của chủ làm ROC-AUC giảm 0,105, gần gấp đôi lĩnh vực (0,064), còn tháng phát hành gần như không ảnh hưởng (0,002). Vì vậy gợi ý mà thẻ dự đoán đưa cho chủ dự án tập trung vào mục tiêu và thời hạn, hai yếu tố họ còn chỉnh được trước khi phát hành.
 
 \begin{table}[H]
     \centering
@@ -187,7 +193,7 @@ Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên
     \label{tab:hoan_vi}
     \begin{tabularx}{0.85\textwidth}{|Y|P{3.6cm}|}
         \hline
-        \textbf{Đặc trưng} & \textbf{Mức giảm ROC-AUC} \\
+        \tdb{Đặc trưng} & \tdb{Mức giảm ROC-AUC} \\
         \hline
         Số dự án chủ dự án từng phát hành & 0,105 \\
         \hline
@@ -215,7 +221,7 @@ Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên
     \label{tab:theo_nhom}
     \begin{tabularx}{\textwidth}{|Y|P{1.6cm}|P{2.2cm}|P{2.2cm}|P{1.4cm}|}
         \hline
-        \textbf{Nhóm} & \textbf{Số dự án} & \textbf{Tỷ lệ thành công thực tế} & \textbf{Xác suất dự đoán trung bình} & \textbf{ROC-AUC} \\
+        \tdb{Nhóm} & \tdb{Số dự án} & \tdb{Tỷ lệ thành công thực tế} & \tdb{Xác suất dự đoán trung bình} & \tdb{ROC-AUC} \\
         \hline
         Dự án đầu tay & 36.560 & 46,4\% & 53,6\% & 0,778 \\
         \hline
@@ -251,7 +257,7 @@ Kiểm định chéo theo thời gian có trung bình thấp hơn vì lượt đ
     \label{tab:kiem_tra_vn}
     \begin{tabularx}{\textwidth}{|Y|P{3.8cm}|P{3.8cm}|}
         \hline
-        \textbf{Chỉ số} & \textbf{GiveNow} & \textbf{Comicola} \\
+        \tdb{Chỉ số} & \tdb{GiveNow} & \tdb{Comicola} \\
         \hline
         Cơ chế gây quỹ & Giữ tất cả & Gần tất cả hoặc không \\
         \hline
@@ -286,7 +292,7 @@ Trên cùng 162.074 dự án của tập kiểm tra, mô hình Giáo dục đạ
 
 \subsubsection{Mô hình phát hiện gian lận}
 
-Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.432 giao dịch đầu và kiểm tra trên 118.108 giao dịch cuối của IEEE-CIS, với năm đặc trưng có thể tính được trên nền tảng: số giao dịch trong một giờ, số lần thanh toán thất bại, tổng số giao dịch, độ lệch số tiền và tuổi tài khoản. Tín hiệu thanh toán thất bại được giao cho luật nghiệp vụ vì IEEE-CIS không ghi lại thông tin này, nên mô hình học từ bốn đặc trưng còn lại. Kết quả ở Bảng~\ref{tab:ket_qua_gian_lan}.
+Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.432 giao dịch đầu và kiểm tra trên 118.108 giao dịch cuối của IEEE-CIS, với năm đặc trưng có thể tính được trên nền tảng: số giao dịch trong một giờ, số lần thanh toán thất bại, tổng số giao dịch, độ lệch số tiền và tuổi tài khoản. Tín hiệu thanh toán thất bại được giao cho luật nghiệp vụ vì IEEE-CIS không ghi lại thông tin này, nên mô hình học từ bốn đặc trưng còn lại. Kết quả ở Bảng~\ref{tab:ket_qua_gian_lan}. Tập kiểm tra chỉ có khoảng 3,4\% giao dịch gian lận, nên PR-AUC 0,072 tuy thấp vẫn gấp đôi mức ngẫu nhiên; trong 1\% giao dịch bị chấm rủi ro cao nhất, tỷ lệ gian lận gấp 2,58 lần mặt bằng. Vì vậy mô hình chỉ dùng để xếp hạng cảnh báo, không dùng để chặn giao dịch.
 
 \begin{table}[H]
     \centering
@@ -295,7 +301,7 @@ Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.
     \label{tab:ket_qua_gian_lan}
     \begin{tabularx}{\textwidth}{|Y|P{3.4cm}|P{3.4cm}|}
         \hline
-        \textbf{Chỉ số} & \textbf{HGB (có giám sát)} & \textbf{Isolation Forest (không giám sát)} \\
+        \tdb{Chỉ số} & \tdb{HGB (có giám sát)} & \tdb{Isolation Forest (không giám sát)} \\
         \hline
         ROC-AUC & \textbf{0,718} & 0,491 \\
         \hline
@@ -331,7 +337,7 @@ Cách dùng mô hình được quy định trước khi huấn luyện: nhóm 1\
     \label{tab:ket_qua_rui_ro_duyet}
     \begin{tabularx}{\textwidth}{|Y|P{3.2cm}|P{3.2cm}|}
         \hline
-        \textbf{Chỉ số} & \textbf{Tập kiểm định} & \textbf{Tập kiểm tra} \\
+        \tdb{Chỉ số} & \tdb{Tập kiểm định} & \tdb{Tập kiểm tra} \\
         \hline
         ROC-AUC của mô hình & 0,627 & 0,633 \\
         \hline
@@ -357,7 +363,7 @@ Trên tập kiểm định, cả hai mức 1\% và 2\% đều dưới ba lần, 
     \label{tab:ket_qua_rui_ro_ten}
     \begin{tabularx}{\textwidth}{|Y|P{3.2cm}|P{3.6cm}|}
         \hline
-        \textbf{Mô hình} & \textbf{ROC-AUC} & \textbf{Nhóm bị gắn cờ 2\%: gấp bao nhiêu lần mặt bằng} \\
+        \tdb{Mô hình} & \tdb{ROC-AUC} & \tdb{Nhóm bị gắn cờ 2\%: gấp bao nhiêu lần mặt bằng} \\
         \hline
         Sáu đặc trưng (Bảng~\ref{tab:ket_qua_rui_ro_duyet}) & 0,633 & 2,44 lần \\
         \hline
@@ -381,7 +387,7 @@ Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 ngư�
     \label{tab:ket_qua_goi_y}
     \begin{tabularx}{0.9\textwidth}{|Y|P{2.0cm}|P{2.0cm}|P{2.0cm}|}
         \hline
-        \textbf{Phương pháp} & \textbf{Hit@1} & \textbf{Hit@2} & \textbf{MRR} \\
+        \tdb{Phương pháp} & \tdb{Hit@1} & \tdb{Hit@2} & \tdb{MRR} \\
         \hline
         Ngẫu nhiên & 0,164 & 0,328 & 0,405 \\
         \hline
@@ -398,13 +404,13 @@ Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 ngư�
 
 \subsection{Kiểm thử phân quyền và bảo mật}
 
-Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn nhóm người dùng (khách, người dùng thường, chủ dự án đã xác minh, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD được thoát ký tự để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm khi đăng nhập sai 5 lần. Với cơ chế một phiên cho mỗi tài khoản, sau mỗi lần đăng nhập mới, token của thiết bị trước đều bị từ chối với mã 401.
+Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn nhóm người dùng (khách, người dùng thường, chủ dự án đã xác minh, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD được thoát ký tự để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm khi đăng nhập sai 5 lần. Với cơ chế một phiên cho mỗi tài khoản, sau mỗi lần đăng nhập mới, token của thiết bị trước đều bị từ chối với mã 401. Các thao tác nhạy cảm như hoàn tiền, giải ngân và đổi vai trò đều bị từ chối khi thiếu mã OTP hoặc mã đã hết hạn.
 
 \subsection{Triển khai}
 
 \subsubsection{Triển khai bằng Docker Compose}
 
-Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up} và đã được thử với SePay ở cả sandbox và production: hệ thống ghi nhận đúng khoản thanh toán, đối soát được đơn bị lỡ IPN và từ chối IPN thiếu khóa bí mật.
+Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up} và đã được thử với SePay ở cả sandbox và production: hệ thống ghi nhận đúng khoản thanh toán, đối soát được đơn bị lỡ IPN và từ chối IPN thiếu khóa bí mật. Các container được chia vào bốn mạng theo cùng nguyên tắc phân vùng như trên AWS: Nginx và frontend ở mạng biên; dịch vụ AI ở mạng ứng dụng; MySQL và Redis ở mạng dữ liệu. Hai mạng ứng dụng và dữ liệu không có đường ra Internet, chỉ backend nối được cả ba vùng. Nginx có địa chỉ cố định để backend chỉ tin header \texttt{X-Forwarded-For} do đúng máy này gửi tới, tránh bị giả mạo địa chỉ IP của người dùng.
 
 \subsubsection{Triển khai trên AWS}
 
@@ -417,7 +423,7 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
     \label{tab:aws}
     \begin{tabularx}{\textwidth}{|P{4.6cm}|Y|}
         \hline
-        \textbf{Tài nguyên} & \textbf{Cấu hình} \\
+        \tdb{Tài nguyên} & \tdb{Cấu hình} \\
         \hline
         VPC & 6 subnet, ba tầng trên 2 vùng sẵn sàng; 1 NAT Gateway; S3 gateway endpoint; 6 security group; network ACL cho tầng dữ liệu; Flow Logs \\
         \hline
@@ -454,7 +460,7 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
     \label{tab:do_phan_vung}
     \begin{tabularx}{\textwidth}{|P{2.4cm}|Y|Y|Y|Y|Y|Y|}
         \hline
-        \textbf{Từ / Đến} & \textbf{Backend} & \textbf{AI} & \textbf{Redis} & \textbf{MySQL} & \textbf{Internet 443} & \textbf{Internet 80} \\
+        \tdb{Từ / Đến} & \tdb{Backend} & \tdb{AI} & \tdb{Redis} & \tdb{MySQL} & \tdb{Internet 443} & \tdb{Internet 80} \\
         \hline
         Frontend & Mở & Chặn & Chặn & Chặn & Mở & Chặn \\
         \hline
@@ -476,7 +482,7 @@ Tường lửa được thử theo cả hai chiều: phải chặn yêu cầu t�
     \label{tab:do_waf}
     \begin{tabularx}{\textwidth}{|L{6.6cm}|Y|}
         \hline
-        \textbf{Phép thử} & \textbf{Kết quả} \\
+        \tdb{Phép thử} & \tdb{Kết quả} \\
         \hline
         Kết nối TLS 1.2 và 1.3 & Chấp nhận \\
         \hline
@@ -499,7 +505,7 @@ Hình~\ref{fig:cw_tuong_lua} là biểu đồ của CloudWatch trong lúc gửi 
 
 \subsubsection{Giám sát và phát hiện tấn công}
 
-Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng năm kịch bản tấn công và một kịch bản truy cập bình thường, chỉ nhắm vào hệ thống của đề tài (Bảng~\ref{tab:do_tan_cong}). Trong cả hai lần chạy, năm kịch bản đều bị phát hiện đúng loại và kịch bản bình thường không gây báo nhầm. Thời gian phát hiện phụ thuộc chu kỳ quét hai phút và độ trễ của nhật ký: trung vị là 12 giây với tường lửa và 47 giây với Flow Logs. Khi thêm một địa chỉ vào danh sách chặn, tường lửa từ chối hoàn toàn địa chỉ đó sau khoảng 15 giây; tác vụ định kỳ gỡ địa chỉ không còn lệnh chặn hiệu lực. Hệ thống còn nhận ra các lượt quét cổng thật từ Internet trong lúc thử. Kết quả này chưa phải tỷ lệ phát hiện thực tế.
+Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng năm kịch bản tấn công và một kịch bản truy cập bình thường, chỉ nhắm vào hệ thống của đề tài (Bảng~\ref{tab:do_tan_cong}). Trong cả hai lần chạy, năm kịch bản đều bị phát hiện đúng loại và kịch bản bình thường không gây báo nhầm. Thời gian phát hiện phụ thuộc chu kỳ quét hai phút và độ trễ của nhật ký: trung vị là 12 giây với tường lửa và 47 giây với Flow Logs. Khi thêm một địa chỉ vào danh sách chặn, tường lửa từ chối hoàn toàn địa chỉ đó sau khoảng 15 giây; tác vụ định kỳ gỡ địa chỉ không còn lệnh chặn hiệu lực. Hệ thống còn nhận ra các lượt quét cổng thật từ Internet trong lúc thử. Kết quả này chưa phải tỷ lệ phát hiện thực tế. Kịch bản chậm nhất là quét cổng (190 giây ở lần đầu), vì cảnh báo chỉ được tạo khi số cổng bị dò vượt ngưỡng trong cửa sổ thời gian; kịch bản truy cập bình thường gồm 60 lượt xem trang và 3 lần gõ sai mật khẩu không gây cảnh báo nào.
 
 \begin{table}[H]
     \centering
@@ -508,7 +514,7 @@ Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng n�
     \label{tab:do_tan_cong}
     \begin{tabularx}{\textwidth}{|Y|P{4.4cm}|P{1.8cm}|P{1.8cm}|}
         \hline
-        \textbf{Kịch bản} & \textbf{Cảnh báo} & \textbf{Lần 1} & \textbf{Lần 2} \\
+        \tdb{Kịch bản} & \tdb{Cảnh báo} & \tdb{Lần 1} & \tdb{Lần 2} \\
         \hline
         25 yêu cầu chèn mã SQL & Tấn công web, Cao & 18 giây & 52 giây \\
         \hline
@@ -542,7 +548,7 @@ Hiệu năng được đo từ một máy tại Việt Nam qua Cloudflare, mỗi
     \label{tab:do_tai}
     \begin{tabularx}{\textwidth}{|P{2.4cm}|Y|Y|Y|Y|Y|Y|}
         \hline
-        \textbf{Người dùng} & \textbf{p50\newline 1 tầng} & \textbf{p50\newline 3 tầng} & \textbf{p95\newline 1 tầng} & \textbf{p95\newline 3 tầng} & \textbf{Lỗi\newline 1 tầng} & \textbf{Lỗi\newline 3 tầng} \\
+        \tdb{Người dùng} & \tdb{p50\newline 1 tầng} & \tdb{p50\newline 3 tầng} & \tdb{p95\newline 1 tầng} & \tdb{p95\newline 3 tầng} & \tdb{Lỗi\newline 1 tầng} & \tdb{Lỗi\newline 3 tầng} \\
         \hline
         25 & 168 ms & 137 ms & 0,94 s & 0,86 s & 0\% & 0\% \\
         \hline
@@ -568,7 +574,7 @@ Các luật phân tích địa chỉ IP được kiểm tra bằng sáu kịch b
     \label{tab:do_ip}
     \begin{tabularx}{\textwidth}{|Y|P{4.2cm}|}
         \hline
-        \textbf{Kịch bản} & \textbf{Kết quả} \\
+        \tdb{Kịch bản} & \tdb{Kết quả} \\
         \hline
         6 người đổi IP trong cùng một dải /24 & Vừa, 0,60 \\
         \hline
@@ -594,7 +600,7 @@ Các luật phân tích địa chỉ IP được kiểm tra bằng sáu kịch b
     \label{tab:mo_phong}
     \begin{tabularx}{\textwidth}{|Y|P{1.7cm}|P{1.5cm}|P{1.7cm}|P{1.5cm}|}
         \hline
-        \textbf{Kịch bản} & \textbf{Chưa xét tiền, từ mức Vừa} & \textbf{Chưa xét tiền, mức Cao} & \textbf{Đầy đủ, từ mức Vừa} & \textbf{Đầy đủ, mức Cao} \\
+        \tdb{Kịch bản} & \tdb{Chưa xét tiền, từ mức Vừa} & \tdb{Chưa xét tiền, mức Cao} & \tdb{Đầy đủ, từ mức Vừa} & \tdb{Đầy đủ, mức Cao} \\
         \hline
         Ủng hộ tự nhiên & 0,2\% & 0\% & 0,3\% & 0\% \\
         \hline
@@ -633,11 +639,11 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \caption{Mức độ đáp ứng các mục tiêu của đề tài}
     \label{tab:dap_ung_muc_tieu} \\
     \hline
-    \textbf{STT} & \textbf{Mục tiêu} & \textbf{Kết quả} & \textbf{Mức độ} \\
+    \tdb{STT} & \tdb{Mục tiêu} & \tdb{Kết quả} & \tdb{Mức độ} \\
     \hline
     \endfirsthead
     \hline
-    \textbf{STT} & \textbf{Mục tiêu} & \textbf{Kết quả} & \textbf{Mức độ} \\
+    \tdb{STT} & \tdb{Mục tiêu} & \tdb{Kết quả} & \tdb{Mức độ} \\
     \hline
     \endhead
     \hline

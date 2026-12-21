@@ -141,7 +141,8 @@ def main() -> None:
         body_lines = [l for l in lines if abs(l["size"] - BODY_SIZE) < 0.6]
 
         # 1) Trang ít nội dung
-        if fill < 0.5:  # mọi trang phải lấp ít nhất 50% vùng chữ
+        figure_only = bool(page.get_image_info()) and all(CAPTION_RE.match(l["text"]) for l in body_lines)  # trang một sơ đồ: bị giới hạn bởi tỷ lệ ảnh
+        if fill < 0.9 and not figure_only:  # mọi trang phải lấp ít nhất 90% vùng chữ
             kind = "cuối chương" if chapter_end else "GIỮA chương"
             issues.append((i, label, f"trang chỉ lấp {fill:.0%} ({len(body_lines)} dòng thân bài, {kind})"))
 
