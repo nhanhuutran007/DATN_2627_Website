@@ -63,15 +63,57 @@ def crop(im, box, pad=3):
     return im.crop((max(0, x0 - pad), max(0, y0 - pad), x1 + pad, y1 + pad))
 
 
-def stack(parts, indent=40, gap=6):
-    """Interface box on top, implementations indented beneath it."""
-    w = max(p.width + (indent if i else 0) for i, p in enumerate(parts))
-    h = sum(p.height for p in parts) + gap * (len(parts) - 1)
+def widen(img, extra):
+    """Nới rộng hộp lớp thêm `extra` px mà không kéo méo chữ: nhân bản hai cột không có chữ
+    (một cột sát viền trái, một cột sát viền phải) nên chữ căn giữa vẫn ở giữa."""
+    if extra <= 0:
+        return img
+    a = np.asarray(img)
+    h, w = a.shape[:2]
+
+    def clean_col(xs):
+        for x in xs:
+            if (np.abs(a[:, x].astype(int) - a[:, x - 1].astype(int)).sum(axis=1) < 30).all() and \
+               (np.abs(a[:, x].astype(int) - a[:, x + 1].astype(int)).sum(axis=1) < 30).all():
+                return x
+        return None
+
+    xl = clean_col(range(4, w // 3)) or 5
+    xr = clean_col(range(w - 5, 2 * w // 3, -1)) or w - 6
+    el, er = extra // 2, extra - extra // 2
+    out = np.concatenate([a[:, :xl], np.repeat(a[:, xl:xl + 1], el, axis=1), a[:, xl:xr],
+                          np.repeat(a[:, xr:xr + 1], er, axis=1), a[:, xr:]], axis=1)
+    return Image.fromarray(out)
+
+
+def stack(parts, indent=44, gap=10, width=0):
+    """Giao diện ở trên, các lớp hiện thực thụt vào bên dưới, mép phải thẳng hàng; nối bằng
+    đường nét đứt có tam giác rỗng (quan hệ hiện thực hóa) đi dọc lề trái."""
+    w = max([width, parts[0].width] + [p.width + indent for p in parts[1:]])
+    head = widen(parts[0], w - parts[0].width)
+    impls = [widen(p, w - indent - p.width) for p in parts[1:]]
+    h = head.height + sum(p.height + gap for p in impls)
     out = Image.new("RGB", (w, h), "white")
-    y = 0
-    for i, p in enumerate(parts):
-        out.paste(p, (indent if i else 0, y))
+    out.paste(head, (0, 0))
+    d = ImageDraw.Draw(out)
+    y, xl = head.height + gap, indent // 2
+    mids = []
+    for p in impls:
+        out.paste(p, (indent, y))
+        mids.append(y + p.height // 2)
         y += p.height + gap
+    if impls:
+        top = head.height + 14  # đỉnh tam giác chạm đáy hộp giao diện
+        def dash(x0, y0, x1, y1):
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) // 8)
+            for i in range(0, n, 2):
+                t0, t1 = i / n, min(1, (i + 1) / n)
+                d.line((x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0, x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1),
+                       fill=(30, 30, 30), width=2)
+        dash(xl, top, xl, mids[-1])
+        for m in mids:
+            dash(xl, m, indent, m)
+        d.polygon([(xl, head.height), (xl - 9, top), (xl + 9, top)], outline=(30, 30, 30), fill="white", width=2)
     return out
 
 
@@ -131,27 +173,46 @@ def cd01_groups():
             for n, x in zip(names, xs)]
 
 
+def box_crop(im, b, style):
+    """Cắt đúng khung hộp rồi kẻ lại viền theo màu nét của hộp (đường nối đi sát/ đè viền
+    và nền ô tiêu đề có thể làm mất một phần viền trong ảnh dựng)."""
+    x0, y0, x1, y1 = b
+    img = im.crop((x0, y0, x1 + 1, y1 + 1)).copy()
+    m = re.search(r"strokeColor=(#[0-9a-fA-F]{6})", style or "")
+    col = tuple(int(m.group(1)[i:i + 2], 16) for i in (1, 3, 5)) if m else (51, 51, 51)
+    ImageDraw.Draw(img).rectangle((0, 0, img.width - 1, img.height - 1), outline=col, width=2)
+    return img
+
+
 def cd02_groups():
-    vs, im, box = drawio_boxes(REPORT + "/03_SoDoUML/04_ClassDiagram/CD02_TangDichVuVaTichHop.drawio",
-                               REPORT + "/03_SoDoUML/04_ClassDiagram/CD02_TangDichVuVaTichHop.png", 200)
+    # cắt hộp từ bản dựng không có đường nối (.playwright-mcp/CD02_khong_duong_noi.png, cùng tọa độ
+    # với bản gốc) để mũi tên «use» đi xuyên qua không dính vào hộp; chưa có thì dùng ảnh gốc
+    png = os.path.join(REPORT, "..", ".playwright-mcp", "CD02_khong_duong_noi.png")
+    if not os.path.exists(png):
+        png = REPORT + "/03_SoDoUML/04_ClassDiagram/CD02_TangDichVuVaTichHop.png"
+    vs, im, box = drawio_boxes(REPORT + "/03_SoDoUML/04_ClassDiagram/CD02_TangDichVuVaTichHop.drawio", png, 200)
     heads = sorted([v for v in vs if v["h"] == 26], key=lambda v: v["x"])
-    out = []
+    cut = lambda v: box_crop(im, box(v), v["style"])
+    raw = []
     for hd in heads:
         name = re.sub(r"<[^>]+>", "", hd["value"]).strip()
         members = [v for v in vs if v["h"] > 40 and hd["x"] <= v["x"] < hd["x"] + hd["w"] and v["y"] >= 80
                    and v["w"] < 400]
         if hd["w"] < 400:
-            items = [crop8(im, box(v)) for v in sorted(members, key=lambda v: v["y"])]
-        else:  # gateway column: interface on the left, implementations on the right
+            raw.append((name, [[cut(v)] for v in sorted(members, key=lambda v: v["y"])]))
+        else:  # cột cổng tích hợp: giao diện bên trái, lớp hiện thực bên phải
             left = sorted([v for v in members if v["x"] == hd["x"]], key=lambda v: v["y"])
             right = [v for v in members if v["x"] != hd["x"]]
             items = []
             for i, itf in enumerate(left):
                 nxt = left[i + 1]["y"] if i + 1 < len(left) else 1e9
                 impl = sorted([v for v in right if itf["y"] <= v["y"] < nxt], key=lambda v: v["y"])
-                items.append(stack([crop8(im, box(itf))] + [crop8(im, box(v)) for v in impl]))
-        out.append((name, items))
-    return out
+                items.append([cut(itf)] + [cut(v) for v in impl])
+            raw.append((name, items))
+    # mọi hộp cùng bề rộng cột, lớp hiện thực thụt vào nhưng thẳng mép phải với giao diện
+    colw = max(max(p[0].width, *(q.width + 44 for q in p[1:])) if len(p) > 1 else p[0].width
+               for _, items in raw for p in items)
+    return [(name, [stack(p, width=colw) for p in items]) for name, items in raw]
 
 
 def heading(text, w):
