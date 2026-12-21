@@ -190,9 +190,9 @@ Toàn bộ API có tiền tố \path{/api/v1} và được mô tả trong tệp 
 
 \subsection*{A.5 Hướng dẫn cài đặt và chạy hệ thống}
 
-\textbf{Yêu cầu:} Docker Desktop (hoặc Docker Engine kèm Compose), Git. Để phát triển không dùng Docker cần thêm Node.js 22, Python 3.12, MySQL 8 và Redis 7. Khối lệnh~\ref{lst:docker} chạy toàn bộ hệ thống, Khối lệnh~\ref{lst:test} chạy kiểm thử và Khối lệnh~\ref{lst:aws} triển khai lên AWS.
+\textbf{Yêu cầu:} Docker Desktop (hoặc Docker Engine kèm Compose), Git. Để phát triển không dùng Docker cần thêm Node.js 22, Python 3.12, MySQL 8 và Redis 7. Khối lệnh~\ref{lst:docker} chạy toàn bộ hệ thống ở môi trường staging, Khối lệnh~\ref{lst:test} chạy kiểm thử và Khối lệnh~\ref{lst:aws} triển khai lên môi trường production trên AWS.
 
-\begin{lstlisting}[style=customcode, language=bash, caption={Chạy toàn bộ hệ thống bằng Docker Compose}, label={lst:docker}]
+\begin{lstlisting}[style=customcode, language=bash, caption={Chạy môi trường staging bằng Docker Compose}, label={lst:docker}]
 git clone <dia chi kho ma nguon> DATN_2627_Website
 cd DATN_2627_Website
 cp .env.example .env            # dien mat khau CSDL, khoa JWT, (tuy chon) SEPAY_*, SMTP_*
@@ -216,7 +216,7 @@ node infra/scripts/verify-network.mjs      # phan vung mang, gia mao X-Forwarded
 node infra/scripts/verify-aws.mjs https://<ten mien>   # TLS, tuong lua tren AWS
 \end{lstlisting}
 
-\begin{lstlisting}[style=customcode, language=bash, caption={Triển khai lên AWS bằng Terraform}, label={lst:aws}]
+\begin{lstlisting}[style=customcode, language=bash, caption={Triển khai môi trường production lên AWS bằng Terraform}, label={lst:aws}]
 cd infra/terraform
 terraform init
 terraform apply -target=aws_ecr_repository.frontend -target=aws_ecr_repository.backend \
@@ -281,9 +281,9 @@ Các hình trong mục này bổ sung cho Chương~\ref{sec:chuong3}. Hình~\ref
 \hinhtrang{CD01_ChiTiet_5.png}{Chi tiết lớp thực thể – cộng đồng, vận hành và hệ thống}{fig:cd01_ct5}
 \hinhtrang{CD02_ChiTiet_1.png}{Chi tiết lớp dịch vụ – tài khoản, bảo mật và chiến dịch}{fig:cd02_ct1}
 \hinhtrang{CD02_ChiTiet_2.png}{Chi tiết lớp dịch vụ – chiến dịch, tiến độ và cộng đồng}{fig:cd02_ct2}
-\hinhtrang{CD02_ChiTiet_3.png}{Chi tiết lớp dịch vụ – tiến độ, tài chính và tổ chức}{fig:cd02_ct3}
-\hinhtrang{CD02_ChiTiet_4.png}{Chi tiết lớp dịch vụ – tổ chức và quản trị}{fig:cd02_ct4}
-\hinhtrang{CD02_ChiTiet_5.png}{Chi tiết lớp dịch vụ – nền tảng và cổng thanh toán}{fig:cd02_ct5}
+\hinhtrang{CD02_ChiTiet_3.png}{Chi tiết lớp dịch vụ – tiến độ, ủng hộ và tài chính}{fig:cd02_ct3}
+\hinhtrang{CD02_ChiTiet_4.png}{Chi tiết lớp dịch vụ – tài chính, tổ chức và quản trị}{fig:cd02_ct4}
+\hinhtrang{CD02_ChiTiet_5.png}{Chi tiết lớp dịch vụ – quản trị và nền tảng}{fig:cd02_ct5}
 \hinhtrang{CD02_ChiTiet_6.png}{Chi tiết lớp dịch vụ – cổng tích hợp}{fig:cd02_ct6}
 \clearpage
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W01_TrangChu_P1.png}{Wireframe trang chủ, phần 1}{fig:w01}

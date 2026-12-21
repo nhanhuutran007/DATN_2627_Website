@@ -232,7 +232,7 @@ Hệ thống gồm ba thành phần ứng dụng độc lập giao tiếp qua RE
 
 Nguyên tắc xuyên suốt là \emph{nghiệp vụ và trạng thái tiền chỉ nằm ở backend}: frontend chỉ ẩn hoặc hiện giao diện và không được tin cậy; AI chỉ hỗ trợ và luôn có phương án dự phòng.
 
-Bên cạnh ba thành phần ứng dụng, MySQL là nguồn dữ liệu duy nhất cho nghiệp vụ và tiền; Redis giữ bộ đếm giới hạn tần suất dùng chung; tệp ảnh được lưu trên đĩa khi chạy cục bộ hoặc trên Amazon S3 khi triển khai. Reverse proxy (Nginx khi chạy cục bộ, Application Load Balancer trên AWS) chuyển đường dẫn \texttt{/api/} tới backend và các đường dẫn còn lại tới frontend.
+Bên cạnh ba thành phần ứng dụng, MySQL là nguồn dữ liệu duy nhất cho nghiệp vụ và tiền; Redis giữ bộ đếm giới hạn tần suất dùng chung; tệp ảnh được lưu trên đĩa ở môi trường staging hoặc trên Amazon S3 ở môi trường production. Reverse proxy (Nginx ở staging, Application Load Balancer ở production trên AWS) chuyển đường dẫn \texttt{/api/} tới backend và các đường dẫn còn lại tới frontend.
 
 Các hệ thống bên ngoài như SePay, email, đăng nhập Google và Gemini API chỉ giao tiếp với backend, nên khóa bí mật không bao giờ xuống trình duyệt. Mỗi thành phần có thể khởi động lại hoặc thay thế độc lập: dịch vụ AI ngừng chạy thì backend chuyển sang phương án dự phòng, Redis lỗi thì bộ đếm tạm nằm ở backend. Backend gọi dịch vụ AI qua mạng nội bộ, kèm khóa dùng chung trong header \texttt{X-AI-Key}, nên dịch vụ AI không nhận yêu cầu trực tiếp từ trình duyệt và khóa này không bao giờ được gửi xuống frontend.
 
@@ -275,7 +275,7 @@ Bảng~\ref{tab:cong_nghe} tóm tắt công nghệ dùng ở từng tầng của
     \hline
     Trợ lý hỏi đáp & Gemini API (mô hình chính và mô hình dự phòng) & Trả lời câu hỏi tự do về cách dùng nền tảng; không cấu hình khóa API thì trợ lý tự tắt \\
     \hline
-    Hạ tầng & Docker Compose, Nginx, Terraform, AWS (ALB, ECS Fargate, RDS, S3, ECR) & Cùng một bộ image chạy từ máy cá nhân tới đám mây; hạ tầng mô tả bằng mã \\
+    Hạ tầng & Docker Compose, Nginx, Terraform, AWS (ALB, ECS Fargate, RDS, S3, ECR) & Cùng một bộ image chạy từ staging tới production; hạ tầng mô tả bằng mã \\
     \hline
     Mạng và giám sát & Cloudflare, AWS WAF, security group, CloudWatch, DB-IP Lite & Chặn tấn công ở lớp biên, phân vùng theo dịch vụ, cảnh báo tập trung; tra cứu IP ngoại tuyến \\
     \hline

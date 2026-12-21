@@ -85,6 +85,7 @@ Nội dung chính – hai cách chia thường dùng:
 
 **Sơ đồ (UML, ERD, kiến trúc, wireframe)**
 - **Tên tác nhân in ra cùng một cỡ ở mọi sơ đồ**: tên làn (sơ đồ hoạt động), tên hình người (use case, sơ đồ tuần tự) lấy theo tên làn của Hình 3.14 (AD06); tên thành phần ở đầu đường đời (`:DonationsService`…) cùng một cỡ cho mọi sơ đồ tuần tự, chọn lớn nhất vừa hộp ở hình chật nhất. Mỗi sơ đồ bị thu phóng khác nhau khi vào trang, nên phải đặt cỡ theo tỉ lệ in đo trên PDF (`dong_co_tac_nhan.py --ti-le`), không theo cỡ chữ draw.io. Tên dài thì ngắt dòng (`<br>`), tên hình người có nền trắng để đường nối không cắt chữ.
+- **Mỗi sơ đồ hoạt động nằm trọn trên một trang**, không tách thành nhiều phần (đã thử dàn lại chữ to 9,5pt: sơ đồ dài 1,5–2,6 trang, người dùng không chấp nhận cắt qua trang).
 - Chữ trong sơ đồ phải **đọc được khi in** (≥ ~6 pt sau khi thu vào trang): phóng chữ trong sơ đồ, cho riêng trang dọc hoặc ngang (tỷ lệ ngang ≥ 1,7 → trang ngang).
 - Sơ đồ quá dày (ERD, sơ đồ lớp) → một **hình tổng quan** + các trang **chi tiết** cắt theo nhóm bảng/lớp; nhóm nối tiếp ghi "(tiếp theo)" trong hình, không ghi trong caption.
 - Sơ đồ phải **khớp hệ thống thật ở thời điểm nộp**: ERD dựng lại từ lược đồ CSDL thật (số bảng, khóa ngoại, cột), sơ đồ lớp khớp tên lớp/phương thức trong mã, sơ đồ tuần tự khớp đường dẫn API và tên hàm, sơ đồ trạng thái khớp ma trận trạng thái, tiêu đề sơ đồ ghi đúng số lượng (ví dụ "38 thực thể").
@@ -208,6 +209,7 @@ Nội dung chính – hai cách chia thường dùng:
 | `python kiem_tra_vi_tri_hinh.py <thư mục build>` | Mỗi hình/bảng nằm dưới đúng tiêu đề mục trong PDF so với mục chứa nó trong nguồn, và so với mục có lời dẫn đầu tiên |
 | `python kiem_tra_chen_doan.py main.pdf` | Hình/bảng chen vào giữa một đoạn văn (phải không còn dòng nào) |
 | `python dong_co_tac_nhan.py <thư mục to> TÊN:doc\|ngang … --co 13.2 --ti-le ti_le.json` | Đặt cỡ tên tác nhân/thành phần đồng đều giữa các sơ đồ (sau `phong_to_so_do.py`); `--xem` chỉ in cỡ hiện tại |
+| `python tach_so_do.py cd02 image` | Trang chi tiết lớp dịch vụ: cắt hộp từ bản dựng không đường nối, kẻ lại viền, mọi hộp cùng bề rộng; lớp hiện thực thụt vào, thẳng mép phải với giao diện, nối bằng nét đứt tam giác rỗng |
 | `grep -c Overfull main.log` | Dòng tràn lề (phải bằng 0) |
 | `grep -E "undefined\|^!" main.log` | Tham chiếu/trích dẫn chưa định nghĩa, lỗi biên dịch |
 | Xem ảnh thu nhỏ các trang (PyMuPDF) | Khoảng trắng bất thường, ảnh mờ, sơ đồ khó đọc, trang tóm tắt/TLTK/phụ bìa đúng số trang |

@@ -6,12 +6,12 @@ Chương này trình bày kết quả hiện thực hệ thống theo thiết k�
 
 \subsubsection{Công cụ và môi trường}
 
-Mã nguồn được quản lý bằng Git và GitHub. Môi trường chạy thống nhất bằng Docker Compose gồm bảy dịch vụ (Bảng~\ref{tab:compose}). Mô hình AI được huấn luyện trên Google Colab bằng một notebook duy nhất.
+Mã nguồn được quản lý bằng Git và GitHub. Hệ thống có hai môi trường dùng chung một bộ image: môi trường staging chạy bằng Docker Compose gồm bảy dịch vụ (Bảng~\ref{tab:compose}), dùng để kiểm thử trước khi phát hành; môi trường production chạy trên AWS (Mục~\ref{sec:trien_khai_aws}). Mô hình AI được huấn luyện trên Google Colab bằng một notebook duy nhất.
 
 \begin{table}[H]
     \centering
     \small
-    \caption{Các dịch vụ trong Docker Compose}
+    \caption{Các dịch vụ của môi trường staging bằng Docker Compose}
     \label{tab:compose}
     \begin{tabularx}{\textwidth}{|P{2.3cm}|P{4.7cm}|P{1.3cm}|Y|}
         \hline
@@ -66,7 +66,7 @@ Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn của sản phẩm.
 
 \subsection{Kết quả các phân hệ chức năng}
 
-Các ảnh giao diện trong mục này được chụp trên bản chạy bằng Docker Compose với dữ liệu mẫu.
+Các ảnh giao diện trong mục này được chụp trên môi trường staging chạy bằng Docker Compose với dữ liệu mẫu.
 
 \subsubsection{Phân hệ khách truy cập và người ủng hộ}
 
@@ -408,13 +408,13 @@ Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bố
 
 \subsection{Triển khai}
 
-\subsubsection{Triển khai bằng Docker Compose}
+\subsubsection{Môi trường staging bằng Docker Compose}
 
 Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up} và đã được thử với SePay ở cả sandbox và production: hệ thống ghi nhận đúng khoản thanh toán, đối soát được đơn bị lỡ IPN và từ chối IPN thiếu khóa bí mật. Các container được chia vào bốn mạng theo cùng nguyên tắc phân vùng như trên AWS: Nginx và frontend ở mạng biên; dịch vụ AI ở mạng ứng dụng; MySQL và Redis ở mạng dữ liệu. Hai mạng ứng dụng và dữ liệu không có đường ra Internet, chỉ backend nối được cả ba vùng. Nginx có địa chỉ cố định để backend chỉ tin header \texttt{X-Forwarded-For} do đúng máy này gửi tới, tránh bị giả mạo địa chỉ IP của người dùng.
 
-\subsubsection{Triển khai trên AWS}
+\subsubsection{Môi trường production trên AWS}\label{sec:trien_khai_aws}
 
-Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~\ref{fig:kt03}, Bảng~\ref{tab:aws}). Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task; task lỗi khi triển khai được tự động quay về bản cũ. Luồng thanh toán bằng tiền thật đã chạy được trên AWS.
+Môi trường production chính của nhóm đặt tại vùng Singapore của AWS, mô tả bằng Terraform (Hình~\ref{fig:kt03}, Bảng~\ref{tab:aws}). Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task; task lỗi khi triển khai được tự động quay về bản cũ. Luồng thanh toán bằng tiền thật đã chạy được trên môi trường production này.
 
 \begin{table}[H]
     \centering
@@ -444,7 +444,7 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
     \end{tabularx}
 \end{table}
 
-\hinhngang{KT03_TrienKhai.png}{Mô hình triển khai bằng Docker Compose và trên AWS}{fig:kt03}
+\hinhngang{KT03_TrienKhai.png}{Mô hình triển khai môi trường staging và production}{fig:kt03}
 \clearpage
 
 \subsection{Kiểm chứng lớp mạng trên AWS}
@@ -531,7 +531,7 @@ Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng n�
     \end{tabularx}
 \end{table}
 
-Cơ chế này cũng được chạy lại trên bản Docker, nơi chỉ có nhật ký đăng nhập. Một máy giả lập gửi 16 yêu cầu đăng nhập sai qua Nginx; cảnh báo xuất hiện sau 2 phút 23 giây và lên mức Cao ở lượt quét kế tiếp. Mỗi cảnh báo kèm minh chứng để quản trị viên xem trước khi quyết định chặn (Hình~\ref{fig:ui_admin_an_ninh_mang}).
+Cơ chế này cũng được chạy lại trên môi trường staging, nơi chỉ có nhật ký đăng nhập. Một máy giả lập gửi 16 yêu cầu đăng nhập sai qua Nginx; cảnh báo xuất hiện sau 2 phút 23 giây và lên mức Cao ở lượt quét kế tiếp. Mỗi cảnh báo kèm minh chứng để quản trị viên xem trước khi quyết định chặn (Hình~\ref{fig:ui_admin_an_ninh_mang}).
 
 \hinhchup[0.88\textwidth]{ui-admin-an-ninh-mang.png}{Cảnh báo dò mật khẩu kèm minh chứng}{fig:ui_admin_an_ninh_mang}
 
@@ -660,7 +660,7 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
     \hline
     6 & Hạ tầng mạng nhiều lớp phòng thủ & Mạng ba tầng, tường lửa ứng dụng, giới hạn tần suất, phát hiện và chặn tấn công; kiểm chứng bằng phép đo trên AWS & Hoàn thành \\
     \hline
-    7 & Đóng gói và triển khai đám mây & Docker Compose 7 dịch vụ; AWS bằng Terraform, cân bằng tải và tự co giãn 2--4 task & Hoàn thành \\
+    7 & Đóng gói và triển khai đám mây & Staging bằng Docker Compose 7 dịch vụ; production trên AWS bằng Terraform, cân bằng tải và tự co giãn 2--4 task & Hoàn thành \\
     \hline
 \end{longtable}
 \endgroup
