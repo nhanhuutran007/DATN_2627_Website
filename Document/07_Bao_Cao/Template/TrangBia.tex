@@ -1,6 +1,6 @@
-% Trang bìa theo TemplateCacMonDuAnVaThucTap_KhoaCNTT:
-% khối tên trường 14pt, tên sinh viên 14pt đậm, tên đề tài 22pt đậm (trọn vẹn cả hai phần),
-% tên môn và chuyên ngành 22pt đậm, dòng địa danh - năm 14pt đậm.
+% Trang bìa chính theo mẫu bìa khóa luận/đồ án tốt nghiệp của trường (Mẫu 1):
+% khối tên trường 14pt, tên sinh viên 14pt đậm, tên đề tài 24pt đậm (trọn vẹn cả hai phần),
+% "ĐỒ ÁN TỐT NGHIỆP" và tên chuyên ngành 22pt đậm, dòng địa danh - năm 14pt đậm.
 \pagenumbering{gobble}
 \thispagestyle{empty}
 \begin{center}
@@ -13,9 +13,9 @@
 	\textbf{\svhaiten}\par
 	\vspace{0.6cm}
 
-	% Tên đề tài in liền một đoạn, không tách phần tên chính và phần mô tả
-	{\linespread{1}\fontsize{22pt}{26pt}\selectfont\bfseries
-	\parbox{0.96\textwidth}{\centering\tendetai\par}\par}
+	% Tên đề tài ngắt dòng theo ý (\tendetaibia): tên nền tảng, phương pháp, mỗi nhiệm vụ AI một dòng
+	{\linespread{1}\fontsize{24pt}{28.5pt}\selectfont\bfseries
+	\parbox{\textwidth}{\centering\tendetaibia\par}\par}
 	\vspace{0.75cm}
 
 	{\fontsize{22pt}{20pt}\selectfont \textbf{\mon}\par

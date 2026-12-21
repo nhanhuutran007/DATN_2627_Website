@@ -29,8 +29,8 @@ Mỗi khi người làm báo cáo yêu cầu **tham chiếu hoặc sử dụng b
 
 Thứ tự chuẩn:
 
-1. Bìa ngoài → Phụ bìa (cùng cỡ chữ, cùng cách xuống dòng tên đề tài; bìa ngoài theo mẫu – có/không MSSV theo mẫu khoa; phụ bìa vừa đúng 1 trang)
-2. Lời cảm ơn → Lời cam đoan (đánh số trang La Mã, bắt đầu i ở Lời cảm ơn)
+1. Bìa ngoài → Phụ bìa theo **mẫu bìa khóa luận/đồ án tốt nghiệp của trường** (Mẫu 1, Mẫu 2): bìa ngoài chỉ họ tên (14pt đậm), tên đề tài **24pt** đậm, "ĐỒ ÁN TỐT NGHIỆP" và chuyên ngành 22pt đậm; phụ bìa "HỌ TÊN – MSSV" (gạch ngang dài) 14pt đậm, tên đề tài 22pt đậm, "ĐỒ ÁN TỐT NGHIỆP" và chuyên ngành **20pt** đậm, khối "Người hướng dẫn" (14pt) + "ThS. Họ Tên" (14pt đậm, viết hoa chữ đầu) căn giữa (chú thích "(size 14)" trong mẫu làm dòng trông lệch phải, bỏ chú thích thì dòng nằm giữa); phụ bìa vừa đúng 1 trang. Mẫu của trường ưu tiên hơn mẫu môn học (bìa ngoài và phụ bìa khác cỡ chữ là đúng mẫu).
+2. Lời cảm ơn → Trang xác nhận (Công trình được hoàn thành tại…, cán bộ hướng dẫn, ngày bảo vệ, Chủ tịch Hội đồng/Trưởng khoa; không in tiêu đề đỏ của mẫu) → Lời cam đoan (đánh số trang La Mã, bắt đầu i ở Lời cảm ơn)
 3. Tóm tắt tiếng Việt (≈1–2 trang, chia ý rõ: bối cảnh – mục tiêu – phương pháp – kết quả) → Abstract (cùng ý với tóm tắt; tiêu đề là tên đề tài bản tiếng Anh in hoa). Không có dòng "Từ khóa" nếu mẫu khoa không yêu cầu.
 4. Mục lục → Danh mục hình → Danh mục bảng → Danh mục chữ viết tắt
 5. Nội dung chính (đánh số Ả Rập từ 1)
@@ -40,7 +40,7 @@ Nội dung chính – hai cách chia thường dùng:
 
 | Chương | Bản 4 chương (khi GVHD yêu cầu gọn) | Bản 5 chương (đồ án phần mềm) |
 |---|---|---|
-| 1 | Giới thiệu: bối cảnh, lý do, mục tiêu đo được, phạm vi (bảng trong/ngoài phạm vi), phương pháp, bố cục | Như bản 4 chương |
+| 1 | Giới thiệu: bối cảnh, lý do, mục tiêu đo được, phạm vi (văn xuôi) + giới hạn của đề tài (các mục ngoài phạm vi, đúng tên mục trong đề cương), phương pháp, bố cục | Như bản 4 chương |
 | 2 | Cơ sở lý thuyết & nghiên cứu liên quan, đúc kết **định hướng thiết kế** | Như bản 4 chương, kèm bảng so sánh với nền tảng/giải pháp hiện có |
 | 3 | Phân tích – thiết kế – triển khai | Phân tích và thiết kế: tác nhân, yêu cầu, use case, quy trình nghiệp vụ, kiến trúc, CSDL, thiết kế mô-đun, bảo mật, giao diện |
 | 4 | Kiểm thử – đánh giá – kết luận | Triển khai, kết quả, đánh giá (chức năng, mô hình AI, triển khai), bảng đáp ứng mục tiêu |

@@ -131,9 +131,9 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
         \hline
         \textbf{Bộ dữ liệu} & \textbf{Quy mô} & \textbf{Dùng cho} \\
         \hline
-        Kickstarter -- Kaggle \citep{kaggle_kickstarter} & 331.675 dự án\newline (2009--2017) & Dự đoán thành công (bản trước); đo độ thiếu dự án thất bại của Web Robots \\
+        Kickstarter -- Kaggle \citep{kaggle_kickstarter} & 331.675 dự án\newline (2009--2017) & Mốc đối chứng cho dự đoán thành công; đo độ thiếu dự án thất bại của Web Robots \\
         \hline
-        Kickstarter -- Web Robots \citep{webrobots_kickstarter} & 335.154 dự án, 10 đợt\newline (2009--2026) & Dự đoán thành công\newline (bản đang dùng) \\
+        Kickstarter -- Web Robots \citep{webrobots_kickstarter} & 335.154 dự án, 10 đợt\newline (2009--2026) & Huấn luyện mô hình\newline dự đoán thành công \\
         \hline
         IEEE-CIS Fraud Detection \citep{kaggle_ieee_cis} & 590.540 giao dịch, 3,5\% gian lận & Phát hiện gian lận \\
         \hline
@@ -146,9 +146,9 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
 
 \subsubsection{Mô hình dự đoán khả năng thành công}
 
-\textbf{Quy trình.} Dữ liệu được sắp theo ngày phát hành: 70\% đầu (234.607 dự án) để huấn luyện, 10\% kế tiếp (33.516) để chọn cấu hình, 20\% cuối (67.031) chỉ dùng để kiểm tra. Bộ Web Robots ghi lại dự án thất bại ít hơn dự án thành công, nên notebook đối chiếu với bộ Kaggle để đo độ lệch và đặt trọng số 1,63 cho mỗi dự án thất bại khi huấn luyện. Các chỉ số Brier và ECE ``đã bù'' được tính với trọng số tương ứng.
+\textbf{Quy trình.} Dữ liệu được sắp theo ngày phát hành: 70\% đầu (234.607 dự án) để huấn luyện, 10\% kế tiếp (33.516) để chọn cấu hình, 20\% cuối (67.031) chỉ dùng để kiểm tra. Tỷ lệ dự án thất bại trong bộ Web Robots được cân bằng lại bằng trọng số 1,63 cho mỗi dự án thất bại khi huấn luyện, xác định bằng cách đối chiếu với bộ Kaggle vốn ghi đủ cả dự án thất bại. Các chỉ số Brier và ECE ``đã bù'' được tính với trọng số tương ứng.
 
-\textbf{So sánh cấu hình.} Năm cấu hình được so trên \emph{cùng một tập kiểm tra} ở phiên bản \texttt{2026.12-real.4} (Bảng~\ref{tab:so_sanh_cau_hinh}), nhưng chỉ được chọn theo ROC-AUC trên tập kiểm định, với quy tắc đặt sẵn trong notebook: hai cấu hình chênh nhau dưới 0,001 được coi là ngang nhau và giữ cấu hình ít đặc trưng hơn. Số liệu trên tập kiểm tra chỉ dùng để báo cáo nên không bị lạc quan hóa.
+\textbf{So sánh cấu hình.} Năm cấu hình được so trên \emph{cùng một tập kiểm tra} của bộ Web Robots tới ngày 07/11/2026 (334.567 dự án, Bảng~\ref{tab:so_sanh_cau_hinh}), nhưng chỉ được chọn theo ROC-AUC trên tập kiểm định, với quy tắc đặt sẵn trong notebook: hai cấu hình chênh nhau dưới 0,001 được coi là ngang nhau và giữ cấu hình ít đặc trưng hơn. Số liệu trên tập kiểm tra chỉ dùng để báo cáo nên không bị lạc quan hóa.
 
 \begin{table}[H]
     \centering
@@ -157,24 +157,24 @@ Vì nền tảng mới chưa có đủ dữ liệu thật, các mô hình đư�
     \label{tab:so_sanh_cau_hinh}
     \begin{tabularx}{\textwidth}{|Y|P{2.0cm}|P{2.0cm}|P{2.0cm}|P{1.4cm}|}
         \hline
-        \textbf{Cấu hình} & \textbf{ROC-AUC\newline kiểm định} & \textbf{ROC-AUC\newline kiểm tra} & \textbf{PR-AUC\newline kiểm tra} & \textbf{Brier} \\
+        \textbf{Cấu hình} & \textbf{ROC-AUC\newline kiểm định} & \textbf{ROC-AUC\newline kiểm tra} & \textbf{PR-AUC\newline kiểm tra} & \textbf{Brier\newline đã bù} \\
         \hline
-        Bản trước \texttt{2026.12-real.3}: chỉ bộ Kaggle, 6 đặc trưng & -- & 0,796 & 0,906 & 0,218 \\
+        Đối chứng: chỉ bộ Kaggle,\newline 6 đặc trưng & -- & 0,796 & 0,906 & 0,206 \\
         \hline
-        Web Robots, 6 đặc trưng & 0,836 & 0,823 & 0,920 & 0,144 \\
+        Web Robots, 6 đặc trưng & 0,836 & 0,823 & 0,920 & 0,166 \\
         \hline
-        Web Robots, 6 đặc trưng + video & 0,835 & 0,800 & 0,904 & 0,154 \\
+        Web Robots, 6 đặc trưng + video & 0,835 & 0,800 & 0,904 & 0,171 \\
         \hline
-        \textbf{Web Robots, 6 đặc trưng + số dự án của chủ (được chọn)} & \textbf{0,856} & \textbf{0,850} & \textbf{0,937} & \textbf{0,134} \\
+        \textbf{Web Robots, 6 đặc trưng + số dự án của chủ (được chọn)} & \textbf{0,856} & \textbf{0,850} & \textbf{0,937} & \textbf{0,156} \\
         \hline
-        Web Robots, 8 đặc trưng (cả video và số dự án) & 0,857 & 0,837 & 0,929 & 0,140 \\
+        Web Robots, 8 đặc trưng (cả video và số dự án) & 0,857 & 0,837 & 0,929 & 0,158 \\
         \hline
     \end{tabularx}
 \end{table}
 
-Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên 0,823. Trên tập kiểm định, đặc trưng ``có video'' làm ROC-AUC giảm (0,835 so với 0,836) nên không được dùng, còn số dự án chủ dự án từng phát hành nâng ROC-AUC lên 0,856. Cấu hình 8 đặc trưng chỉ cao hơn 0,0003, dưới ngưỡng 0,001, nên theo quy tắc trên cấu hình bảy đặc trưng được giữ. Tập kiểm tra sau đó cũng không ủng hộ việc thêm video: cấu hình 8 đặc trưng đạt 0,837, thấp hơn 0,850 của cấu hình được chọn. Ở lần huấn luyện mới nhất, hai mốc đối chứng trên cùng tập kiểm tra là đoán theo tỷ lệ chung (ROC-AUC 0,500) và hồi quy logistic với cùng bảy đặc trưng (0,832); bỏ riêng số dự án của chủ khỏi mô hình đã chọn thì còn 0,820.
+Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên 0,823. Trên tập kiểm định, đặc trưng ``có video'' làm ROC-AUC giảm (0,835 so với 0,836) nên không được dùng, còn số dự án chủ dự án từng phát hành nâng ROC-AUC lên 0,856. Cấu hình 8 đặc trưng chỉ cao hơn 0,0003, dưới ngưỡng 0,001, nên theo quy tắc trên cấu hình bảy đặc trưng được giữ. Tập kiểm tra sau đó cũng không ủng hộ việc thêm video: cấu hình 8 đặc trưng đạt 0,837, thấp hơn 0,850 của cấu hình được chọn. Khi huấn luyện mô hình xuất ra trình bày dưới đây, hai mốc đối chứng trên cùng tập kiểm tra là đoán theo tỷ lệ chung (ROC-AUC 0,500) và hồi quy logistic với cùng bảy đặc trưng (0,832); bỏ riêng số dự án của chủ khỏi mô hình đã chọn thì còn 0,820.
 
-\textbf{Kết quả của mô hình xuất ra.} Mô hình dùng trong hệ thống được huấn luyện lại trên 80\% dữ liệu đầu với cấu hình đã chọn, phiên bản \texttt{2026.12-real.8} (dữ liệu tới ngày 08/12/2026, gồm 335.154 dự án). Trên tập kiểm tra, mô hình đạt ROC-AUC \textbf{0,854}, PR-AUC 0,940, F1 0,872, độ chính xác 0,806, Brier đã bù 0,154 và ECE đã bù 0,054. So với bản chỉ dùng bộ Kaggle, ROC-AUC tăng 0,058 và Brier đã bù giảm 0,052. Kiểm định chéo theo thời gian năm lượt cho ROC-AUC trung bình 0,763 $\pm$ 0,099. Hình~\ref{fig:ai_success_diag} gồm đường hiệu chuẩn và mức quan trọng của các đặc trưng.
+\textbf{Kết quả của mô hình xuất ra.} Mô hình dùng trong hệ thống được huấn luyện lại trên 80\% dữ liệu đầu với cấu hình đã chọn, phiên bản \texttt{2026.12-real.8} (dữ liệu tới ngày 08/12/2026, gồm 335.154 dự án). Trên tập kiểm tra, mô hình đạt ROC-AUC \textbf{0,854}, PR-AUC 0,940, F1 0,872, độ chính xác 0,806, Brier đã bù 0,154 và ECE đã bù 0,054. Trong Bảng~\ref{tab:so_sanh_cau_hinh}, cấu hình được chọn hơn cấu hình đối chứng chỉ dùng bộ Kaggle 0,054 ROC-AUC và có Brier đã bù thấp hơn 0,050. Kiểm định chéo theo thời gian năm lượt cho ROC-AUC trung bình 0,763 $\pm$ 0,099. Hình~\ref{fig:ai_success_diag} gồm đường hiệu chuẩn và mức quan trọng đặc trưng.
 
 \hinh[width=\textwidth,height=0.4\textheight,keepaspectratio]{ai-success-diagnostics.png}{Biểu đồ chẩn đoán mô hình dự đoán thành công}{fig:ai_success_diag}
 
@@ -206,7 +206,7 @@ Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên
     \end{tabularx}
 \end{table}
 
-\textbf{Độ tin cậy và kết quả theo nhóm.} Khoảng tin cậy 95\% của ROC-AUC, tính bằng bootstrap 300 lần trên tập kiểm tra, là 0,851--0,856; của Brier đã bù là 0,152--0,156. Bản \texttt{2026.12-real.4} trước đó đạt 0,856 trên tập kiểm tra cũ, nằm ở mép khoảng này, nên hai bản ngang nhau. Kết quả theo nhóm ở Bảng~\ref{tab:theo_nhom} cho thấy mô hình xếp hạng kém hơn với dự án đầu tay (ROC-AUC 0,778 so với 0,843), đúng nhóm chiếm đa số trên một nền tảng mới như Góp Mầm, và đoán cao hơn thực tế ở hầu hết các nhóm. Theo lĩnh vực, ROC-AUC cao nhất ở Technology (0,879) và Games (0,873), thấp nhất ở Film \& Video (0,694), Theater (0,702) và Music (0,724).
+\textbf{Độ tin cậy và kết quả theo nhóm.} Khoảng tin cậy 95\% của ROC-AUC, tính bằng bootstrap 300 lần trên tập kiểm tra, là 0,851--0,856; của Brier đã bù là 0,152--0,156. Kết quả theo nhóm ở Bảng~\ref{tab:theo_nhom} cho thấy mô hình xếp hạng kém hơn với dự án đầu tay (ROC-AUC 0,778 so với 0,843), đúng nhóm chiếm đa số trên một nền tảng mới như Góp Mầm, và đoán cao hơn thực tế ở hầu hết các nhóm. Theo lĩnh vực, ROC-AUC cao nhất ở Technology (0,879) và Games (0,873), thấp nhất ở Film \& Video (0,694), Theater (0,702) và Music (0,724).
 
 \begin{table}[H]
     \centering
@@ -236,9 +236,9 @@ Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên
 
 Kiểm định chéo theo thời gian có trung bình thấp hơn vì lượt đầu chỉ học 44.688 dự án tới tháng 7/2014 rồi chấm giai đoạn 2014--2016 (tỷ lệ thành công đã bù khoảng 34\%), đạt 0,583; các lượt sau tăng dần lên 0,748, 0,777, 0,847 và 0,860, lượt cuối khớp với tập kiểm tra. Trung bình 0,763 vì vậy là cận dưới thận trọng.
 
-\textbf{Hiệu chỉnh xác suất.} Trên tập kiểm tra, trong khoảng xác suất dự đoán 0,3--0,9 mô hình đoán cao hơn tỷ lệ thực tế 5--12 điểm phần trăm. Nhóm thử hai cách hiệu chỉnh là hàm sigmoid (Platt) và hồi quy isotonic \citep{niculescu2005predicting}, học trên dự đoán ngoài mẫu của kiểm định chéo theo thời gian và chọn trên tập kiểm định. Trên tập kiểm định, mô hình gốc đã gần như khớp thực tế (ECE đã bù 0,004), còn hai cách hiệu chỉnh làm Brier đã bù tăng từ 0,148 lên 0,202 và 0,178 vì học từ các giai đoạn cũ có tỷ lệ thành công thấp hơn nhiều, nên không được áp dụng. Độ lệch trên tập kiểm tra là thay đổi theo thời gian của giai đoạn 2024--2026, không sửa được bằng hiệu chỉnh học từ dữ liệu cũ; lớp tự hiệu chỉnh theo các chiến dịch đã kết thúc trên chính Góp Mầm (Chương~\ref{sec:chuong3}) mới là nơi điều chỉnh mặt bằng xác suất. Vì vậy giao diện luôn trình bày xác suất kèm mức so với tỷ lệ nền thay vì một con số tuyệt đối.
+\textbf{Hiệu chỉnh xác suất.} Trên tập kiểm tra, trong khoảng xác suất dự đoán 0,3--0,9 mô hình đoán cao hơn tỷ lệ thực tế 5--12 điểm phần trăm. Độ lệch này phản ánh mặt bằng thành công của giai đoạn 2024--2026. Mô hình được xuất không kèm lớp hiệu chỉnh xác suất: trên tập kiểm định, mô hình gốc đã sát thực tế (ECE đã bù 0,004), trong khi hiệu chỉnh bằng hàm sigmoid (Platt) hoặc hồi quy isotonic \citep{niculescu2005predicting} học trên các giai đoạn cũ cho Brier đã bù 0,202 và 0,178, cao hơn mức 0,148 của mô hình gốc. Mặt bằng xác suất trên Góp Mầm được điều chỉnh bởi lớp tự hiệu chỉnh theo các chiến dịch đã kết thúc (Chương~\ref{sec:chuong3}), và giao diện trình bày xác suất kèm mức so với tỷ lệ nền thay vì một con số tuyệt đối.
 
-\textbf{Thử nghiệm với Kiva.} Mô hình thử trên Kiva cho dự án sinh kế đạt ROC-AUC 0,827 với các đặc trưng tương tự Góp Mầm và 0,896 khi thêm kỳ hạn, cách trả, số người vay (Hình~\ref{fig:ai_kiva_diag}). Vì Kiva là cho vay vi mô với 93,6\% khoản vay đủ tiền, khác bản chất với gây quỹ tất cả hoặc không, mô hình này không được đưa vào hệ thống.
+\textbf{Thử nghiệm với Kiva.} Mô hình thử trên Kiva cho dự án sinh kế đạt ROC-AUC 0,827 với các đặc trưng tương tự Góp Mầm và 0,896 khi thêm kỳ hạn, cách trả, số người vay (Hình~\ref{fig:ai_kiva_diag}). Mô hình này chỉ dùng để đối chiếu, vì Kiva là cho vay vi mô với 93,6\% khoản vay đủ tiền.
 
 \hinh[width=\textwidth,height=0.4\textheight,keepaspectratio]{ai-kiva-diagnostics.png}{Biểu đồ chẩn đoán mô hình thử nghiệm trên dữ liệu Kiva}{fig:ai_kiva_diag}
 
@@ -259,34 +259,34 @@ Kiểm định chéo theo thời gian có trung bình thấp hơn vì lượt đ
         \hline
         Tỷ lệ đạt mục tiêu thực tế & 18,6\% & 65,3\% \\
         \hline
-        Xác suất dự đoán trung bình & 82,6\% & 72,7\% \\
+        Xác suất dự đoán trung bình & 81,0\% & 73,0\% \\
         \hline
-        ROC-AUC (khoảng tin cậy 95\%) & 0,632 (0,52--0,73) & 0,441 (0,26--0,61) \\
+        ROC-AUC (khoảng tin cậy 95\%) & 0,660 (0,55--0,77) & 0,439 (0,26--0,61) \\
         \hline
-        Brier của mô hình & 0,570 & 0,259 \\
+        Brier của mô hình & 0,543 & 0,260 \\
         \hline
         Brier khi luôn đoán tỷ lệ thực tế & 0,152 & 0,227 \\
         \hline
-        Xác suất trung bình sau hiệu chỉnh & 57,2\% & 66,4\% \\
+        Xác suất trung bình sau hiệu chỉnh & 54,8\% & 66,5\% \\
         \hline
-        Brier sau hiệu chỉnh & 0,349 & 0,239 \\
+        Brier sau hiệu chỉnh & 0,325 & 0,240 \\
         \hline
     \end{tabularx}
 \end{table}
 
-Trên GiveNow, khả năng xếp hạng chuyển sang được một phần: ROC-AUC 0,632, và tăng nhẹ lên 0,640 và 0,658 khi giả định thời hạn 45 và 60 ngày. Ngược lại, mức xác suất lệch rất xa: mô hình đoán trung bình 82,6\% trong khi thực tế chỉ 18,6\% chiến dịch đạt mục tiêu. Độ lệch đến chủ yếu từ đặc trưng số dự án từng phát hành: trên Kickstarter, người tạo nhiều dự án gần như luôn thành công, còn trên GiveNow, các quỹ đăng chiến dịch liên tiếp và phần lớn không đạt vì vẫn được nhận tiền. Khi coi mọi chiến dịch là dự án đầu tay, xác suất trung bình giảm còn 59,1\% và ROC-AUC tăng lên 0,742.
+Trên GiveNow, khả năng xếp hạng chuyển sang được một phần: ROC-AUC 0,660, và tăng nhẹ lên 0,662 và 0,681 khi giả định thời hạn 45 và 60 ngày. Ngược lại, mức xác suất lệch rất xa: mô hình đoán trung bình 81,0\% trong khi thực tế chỉ 18,6\% chiến dịch đạt mục tiêu. Độ lệch đến chủ yếu từ đặc trưng số dự án từng phát hành: trên Kickstarter, người tạo nhiều dự án gần như luôn thành công, còn trên GiveNow, các quỹ đăng chiến dịch liên tiếp và phần lớn không đạt vì vẫn được nhận tiền. Khi coi mọi chiến dịch là dự án đầu tay, xác suất trung bình giảm còn 59,9\% và ROC-AUC tăng lên 0,747.
 
-Trên Comicola, mức xác suất chung khớp với thực tế (72,7\% so với 65,3\%), nhưng khả năng xếp hạng chưa đủ cơ sở để kết luận: ROC-AUC dao động từ 0,441 đến 0,579 tùy giả định thời hạn và khoảng tin cậy rất rộng vì chỉ có 49 dự án.
+Trên Comicola, mức xác suất chung khớp với thực tế (73,0\% so với 65,3\%), nhưng khả năng xếp hạng chưa đủ cơ sở để kết luận: ROC-AUC dao động từ 0,439 đến 0,574 tùy giả định thời hạn và khoảng tin cậy rất rộng vì chỉ có 49 dự án.
 
-Lớp tự hiệu chỉnh ở Chương~\ref{sec:chuong3} được thử theo kiểu bỏ-một-ra, với lịch sử là mọi chiến dịch còn lại của cùng nguồn. Trên Comicola, xác suất trung bình được kéo về 66,4\%, sát thực tế, và Brier giảm từ 0,259 xuống 0,239. Trên GiveNow, Brier giảm từ 0,570 xuống 0,349 nhưng xác suất vẫn chưa về tới tỷ lệ thực tế, vì độ lệch thật khoảng $-3$ log-odds trong khi lớp hiệu chỉnh chỉ cho phép tối đa $\pm 1{,}5$. Như vậy, mô hình học từ Kickstarter áp dụng được cho Việt Nam ở mức độ phụ thuộc vào cơ chế gây quỹ; Góp Mầm theo mô hình tất cả hoặc không nên gần với trường hợp Comicola hơn.
+Lớp tự hiệu chỉnh ở Chương~\ref{sec:chuong3} được thử theo kiểu bỏ-một-ra, với lịch sử là mọi chiến dịch còn lại của cùng nguồn. Trên Comicola, xác suất trung bình được kéo về 66,5\%, sát thực tế, và Brier giảm từ 0,260 xuống 0,240. Trên GiveNow, Brier giảm từ 0,543 xuống 0,325 nhưng xác suất vẫn chưa về tới tỷ lệ thực tế, vì độ lệch thật khoảng $-3$ log-odds trong khi lớp hiệu chỉnh chỉ cho phép tối đa $\pm 1{,}5$. Như vậy, mô hình học từ Kickstarter áp dụng được cho Việt Nam ở mức độ phụ thuộc vào cơ chế gây quỹ; Góp Mầm theo mô hình tất cả hoặc không nên gần với trường hợp Comicola hơn.
 
-\textbf{Mô hình riêng cho lĩnh vực Giáo dục.} Kickstarter không có lĩnh vực Giáo dục, nên mô hình chung phải chấm bằng trung bình hai nhóm gần nhất và đánh giá thấp mọi chiến dịch loại này. Nhóm vì vậy huấn luyện một mô hình riêng trên 810.368 dự án DonorsChoose giai đoạn 2013--2017 (tỷ lệ đủ tiền 75,5\%) với năm đặc trưng mà Góp Mầm tính được giống hệt, chia theo thời gian 70/10/20.
+\textbf{Mô hình riêng cho lĩnh vực Giáo dục.} Vì Kickstarter không có lĩnh vực Giáo dục, đề tài xây dựng một mô hình riêng cho lĩnh vực này, huấn luyện trên 810.368 dự án DonorsChoose giai đoạn 2013--2017 (tỷ lệ đủ tiền 75,5\%) với năm đặc trưng mà Góp Mầm tính được giống hệt, chia theo thời gian 70/10/20.
 
-Trên cùng 162.074 dự án của tập kiểm tra, mô hình Giáo dục đạt ROC-AUC 0,707, Brier 0,155 và ECE 0,023, trong khi mô hình chung chỉ đạt ROC-AUC 0,536 với Brier 0,199. Vì dự án có mục tiêu lớn rất hiếm trên DonorsChoose và thường được đối tác tài trợ trọn gói, nhóm đặt ràng buộc đơn điệu để tăng mục tiêu không bao giờ làm xác suất tăng; ràng buộc này chỉ làm ROC-AUC trên tập kiểm định giảm 0,001. Khi dùng mô hình này cho 21 chiến dịch Giáo dục của GiveNow, Brier giảm từ 0,51 xuống 0,32, và ROC-AUC trên toàn bộ 161 chiến dịch tăng từ 0,632 lên 0,651. Tuy nhiên mẫu này còn quá nhỏ để đánh giá khả năng xếp hạng trên dữ liệu Việt Nam.
+Trên cùng 162.074 dự án của tập kiểm tra, mô hình Giáo dục đạt ROC-AUC 0,707, Brier 0,155 và ECE 0,023, trong khi mô hình chung chỉ đạt ROC-AUC 0,536 với Brier 0,198. Mô hình có ràng buộc đơn điệu để tăng mục tiêu không bao giờ làm xác suất tăng, vì dự án mục tiêu lớn trên DonorsChoose hiếm và thường được đối tác tài trợ trọn gói; ràng buộc này không làm giảm ROC-AUC trên tập kiểm định. Khi dùng mô hình này cho 21 chiến dịch Giáo dục của GiveNow, Brier giảm từ 0,53 xuống 0,32, và ROC-AUC trên toàn bộ 161 chiến dịch tăng từ 0,641 lên 0,660. Tuy nhiên mẫu này còn quá nhỏ để đánh giá khả năng xếp hạng trên dữ liệu Việt Nam.
 
 \subsubsection{Mô hình phát hiện gian lận}
 
-Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.432 giao dịch đầu và kiểm tra trên 118.108 giao dịch cuối của IEEE-CIS, với năm đặc trưng có thể tính được trên nền tảng: số giao dịch trong một giờ, số lần thanh toán thất bại, tổng số giao dịch, độ lệch số tiền và tuổi tài khoản. IEEE-CIS không ghi lại các lần thanh toán thất bại nên đặc trưng này luôn bằng 0 khi huấn luyện; mô hình thực chất chỉ học từ bốn đặc trưng còn lại, còn tín hiệu thanh toán thất bại do luật nghiệp vụ xử lý. Kết quả ở Bảng~\ref{tab:ket_qua_gian_lan}.
+Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.432 giao dịch đầu và kiểm tra trên 118.108 giao dịch cuối của IEEE-CIS, với năm đặc trưng có thể tính được trên nền tảng: số giao dịch trong một giờ, số lần thanh toán thất bại, tổng số giao dịch, độ lệch số tiền và tuổi tài khoản. Tín hiệu thanh toán thất bại được giao cho luật nghiệp vụ vì IEEE-CIS không ghi lại thông tin này, nên mô hình học từ bốn đặc trưng còn lại. Kết quả ở Bảng~\ref{tab:ket_qua_gian_lan}.
 
 \begin{table}[H]
     \centering
@@ -310,13 +310,13 @@ Mô hình HistGradientBoosting có giám sát được huấn luyện trên 472.
     \end{tabularx}
 \end{table}
 
-Isolation Forest cho kết quả xấp xỉ đoán ngẫu nhiên nên bị loại: các giao dịch bất thường về thống kê không trùng với giao dịch gian lận thật. Mô hình có giám sát tuy có ROC-AUC ở mức trung bình nhưng tập trung được gian lận vào nhóm rủi ro cao nhất gấp khoảng 2,6 lần ngẫu nhiên, đủ để giúp quản trị viên ưu tiên kiểm tra. Khoảng tin cậy 95\% bằng bootstrap của ROC-AUC là 0,710--0,725 và của độ tập trung ở nhóm 1\% rủi ro nhất là 2,1--3,1 lần. Theo tuổi tài khoản, ROC-AUC từ 0,640 đến 0,684; yếu nhất là khách có trên 50 giao dịch (0,417), nhóm hiếm gặp trên nền tảng gây quỹ.
+Isolation Forest chỉ đạt mức xấp xỉ đoán ngẫu nhiên vì giao dịch bất thường về thống kê không trùng với giao dịch gian lận thật, đúng như nhận định ở Chương~\ref{sec:chuong2} rằng mô hình có giám sát phù hợp hơn khi có nhãn. Mô hình có giám sát tuy có ROC-AUC ở mức trung bình nhưng tập trung được gian lận vào nhóm rủi ro cao nhất gấp khoảng 2,6 lần ngẫu nhiên, đủ để giúp quản trị viên ưu tiên kiểm tra. Khoảng tin cậy 95\% bằng bootstrap của ROC-AUC là 0,710--0,725 và của độ tập trung ở nhóm 1\% rủi ro nhất là 2,1--3,1 lần. Theo tuổi tài khoản, ROC-AUC từ 0,640 đến 0,684; yếu nhất là khách có trên 50 giao dịch (0,417), nhóm hiếm gặp trên nền tảng gây quỹ.
 
 Nhóm dùng dữ liệu giao dịch thẻ vì hiện chưa có bộ dữ liệu gian lận gây quỹ cộng đồng nào được công bố rộng rãi. Bài tổng quan của \citet{machado2024review} xác định việc thiếu dữ liệu có nhãn là rào cản chính của bài toán này. Các nghiên cứu hiện có đều tự thu thập mẫu nhỏ: \citet{cumming2023fraudfunding} dùng 197 chiến dịch bị tố gian lận, \citet{perez2022callbs} gán nhãn khoảng 700 chiến dịch y tế, còn \citet{lee2022backers} dùng 100 chiến dịch lừa đảo và 150 chiến dịch bình thường. Các bộ này chỉ có thông tin ở cấp chiến dịch, không có địa chỉ IP, thiết bị hay tuổi tài khoản của người ủng hộ, nên không thay được IEEE-CIS cho mô hình chấm từng cam kết.
 
-Vì dữ liệu huấn luyện khác miền, mô hình chỉ cộng thêm điểm khi $m > r$ và cộng tối đa 0,25. Chẳng hạn, một chiến dịch có điểm luật $r = 0{,}2$ thuộc mức Thấp; nếu mô hình chấm $m = 0{,}95$ thì điểm cuối là $0{,}75 \times 0{,}2 + 0{,}25 \times 0{,}95 \approx 0{,}39$, đủ để lên mức Vừa và được quản trị viên xem xét. Mức Cao kéo theo việc chặn giải ngân, nên chỉ được quyết định bởi các luật có bằng chứng giải thích được.
+Theo nguyên tắc AI chỉ hỗ trợ, mô hình chỉ cộng thêm điểm khi $m > r$ và cộng tối đa 0,25. Chẳng hạn, một chiến dịch có điểm luật $r = 0{,}2$ thuộc mức Thấp; nếu mô hình chấm $m = 0{,}95$ thì điểm cuối là $0{,}75 \times 0{,}2 + 0{,}25 \times 0{,}95 \approx 0{,}39$, đủ để lên mức Vừa và được quản trị viên xem xét. Mức Cao kéo theo việc chặn giải ngân, nên chỉ được quyết định bởi các luật có bằng chứng giải thích được.
 
-Cách chấm cũng phải khớp với cách mô hình được huấn luyện. Phiên bản đầu chấm cả chiến dịch bằng số liệu gộp, khiến chiến dịch càng có nhiều lượt ủng hộ càng dễ bị nghi. Hệ thống vì vậy chuyển sang chấm từng cam kết theo chính người ủng hộ và hiệu chỉnh theo số cam kết như mô tả ở Chương~3.
+Cách chấm cũng phải khớp với cách mô hình được huấn luyện. Mô hình học trên từng giao dịch, nên hệ thống chấm từng cam kết theo chính người ủng hộ thay vì dùng số liệu gộp của cả chiến dịch; số liệu gộp sẽ khiến chiến dịch càng nhiều lượt ủng hộ càng dễ bị nghi. Điểm của chiến dịch sau đó được hiệu chỉnh theo số cam kết như mô tả ở Chương~\ref{sec:chuong3}.
 
 \subsubsection{Thử nghiệm mô hình rủi ro lúc duyệt chiến dịch}
 
@@ -346,7 +346,7 @@ Cách dùng mô hình được quy định trước khi huấn luyện: nhóm 1\
     \end{tabularx}
 \end{table}
 
-Trên tập kiểm định, cả hai mức 1\% và 2\% đều chưa đạt ba lần, nên mô hình \textbf{không được đưa vào hệ thống}. Mức 1\% trên tập kiểm tra có vượt ngưỡng, nhưng dựa vào con số này là chọn ngưỡng theo kết quả của chính tập dùng để đánh giá. Phần cảnh báo lúc duyệt tiếp tục dựa trên sàng lọc theo luật (Mục~\ref{sec:sang_loc}) và quản trị viên.
+Trên tập kiểm định, cả hai mức 1\% và 2\% đều dưới ba lần, nên theo quy tắc đặt trước, mô hình được giữ ở mức thử nghiệm; mức 1\% trên tập kiểm tra không được dùng để chọn ngưỡng vì đó là tập đánh giá. Cảnh báo lúc duyệt dựa trên sàng lọc theo luật (Mục~\ref{sec:sang_loc}) và quản trị viên.
 
 Đề tài thử thêm một nguồn thông tin chưa được dùng là tên dự án. Vì tên trên Kickstarter là tiếng Anh còn trên Góp Mầm là tiếng Việt, mỗi tên được mã hóa thành vector ngữ nghĩa bằng mô hình \texttt{paraphrase-multilingual-MiniLM-L12-v2} thuộc họ Sentence-BERT \citep{reimers2019sbert}, được huấn luyện để hai câu cùng nghĩa ở các ngôn ngữ khác nhau có vector gần nhau \citep{reimers2020multilingual}. Một mô hình hồi quy logistic học trên các vector này và điểm của nó được ghép làm đặc trưng thứ bảy. Kết quả trên tập kiểm tra ở Bảng~\ref{tab:ket_qua_rui_ro_ten}.
 
@@ -368,7 +368,7 @@ Trên tập kiểm định, cả hai mức 1\% và 2\% đều chưa đạt ba l�
     \end{tabularx}
 \end{table}
 
-Thêm tên dự án làm nhóm 2\% bị gắn cờ có tỷ lệ bị đình chỉ gần gấp năm lần mặt bằng, vượt điều kiện ba lần; điểm của tên tiếng Anh và tiếng Việt cùng nghĩa cũng tương quan cao (Spearman 0,96). Tuy vậy, mô hình này vẫn \textbf{không được tích hợp vào hệ thống}. Khi chấm thử 217 chiến dịch trong cơ sở dữ liệu Góp Mầm, chiến dịch duy nhất vượt ngưỡng là một lớp tin học miễn phí cho thiếu nhi, tức một lần báo nhầm. Bên cạnh đó, dịch vụ AI phải cài thêm thư viện học sâu và một mô hình khoảng 470 MB trong khi lợi ích chưa được chứng minh. Bước tiếp theo hợp lý là tích lũy hồ sơ bị từ chối trên chính Góp Mầm để huấn luyện lại.
+Thêm tên dự án làm nhóm 2\% bị gắn cờ có tỷ lệ bị đình chỉ gần gấp năm lần mặt bằng, vượt điều kiện ba lần; điểm của tên tiếng Anh và tiếng Việt cùng nghĩa cũng tương quan cao (Spearman 0,96). Mô hình này cũng được giữ ở mức thử nghiệm, vì nhãn của nó đến từ Kickstarter: khi chấm thử 217 chiến dịch trong cơ sở dữ liệu Góp Mầm, chiến dịch duy nhất vượt ngưỡng là một lớp tin học miễn phí cho thiếu nhi. Để dùng trong hệ thống, mô hình cần được huấn luyện lại với hồ sơ bị từ chối trên chính Góp Mầm, như nêu ở hướng phát triển.
 
 \subsubsection{Mô hình gợi ý}
 
@@ -394,7 +394,7 @@ Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 ngư�
     \end{tabularx}
 \end{table}
 
-Kết quả cho thấy cá nhân hóa theo lĩnh vực chỉ ngang với mốc ``phổ biến nhất'', vì người quyên góp thường quay lại các lĩnh vực phổ biến. Vì vậy thuật toán gợi ý luôn kết hợp độ phổ biến của từng dự án với mức quan tâm cá nhân, và giá trị chính của cá nhân hóa nằm ở lý do gợi ý dễ hiểu.
+Ở mức lĩnh vực, phần cá nhân hóa đạt Hit@2 cao nhất (0,722) và tương đương mốc ``phổ biến nhất'' ở các chỉ số còn lại, vì người quyên góp thường quay lại các lĩnh vực phổ biến. Công thức gợi ý vì thế kết hợp độ phổ biến của từng dự án với mức quan tâm cá nhân, đồng thời cho mỗi gợi ý một lý do dễ hiểu.
 
 \subsection{Kiểm thử phân quyền và bảo mật}
 
@@ -404,11 +404,11 @@ Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bố
 
 \subsubsection{Triển khai bằng Docker Compose}
 
-Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up}. Bản chạy bằng Docker đã được thử với cổng SePay ở cả môi trường sandbox và production (tiền thật): hệ thống ghi nhận đúng khoản thanh toán, đối soát được đơn bị lỡ IPN và từ chối IPN thiếu khóa bí mật.
+Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up} và đã được thử với SePay ở cả sandbox và production: hệ thống ghi nhận đúng khoản thanh toán, đối soát được đơn bị lỡ IPN và từ chối IPN thiếu khóa bí mật.
 
 \subsubsection{Triển khai trên AWS}
 
-Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~\ref{fig:kt03}, Bảng~\ref{tab:aws}). Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task; khi triển khai bản mới, task lỗi được tự động quay về bản cũ.
+Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~\ref{fig:kt03}, Bảng~\ref{tab:aws}). Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task; task lỗi khi triển khai được tự động quay về bản cũ. Luồng thanh toán bằng tiền thật đã chạy được trên AWS.
 
 \begin{table}[H]
     \centering
@@ -425,9 +425,7 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
         \hline
         Application Load Balancer & HTTPS (ACM); \texttt{/api/v1/*} tới backend, còn lại frontend \\
         \hline
-        ECS Fargate & Frontend, backend: 2--4 task; AI, Redis: mỗi loại 1 task \\
-        \hline
-        Application Auto Scaling & Theo CPU trung bình 60\% và số yêu cầu mỗi task \\
+        ECS Fargate, Auto Scaling & Frontend, backend: 2--4 task theo CPU 60\% và số yêu cầu; AI, Redis: 1 task \\
         \hline
         Cloud Map & DNS nội bộ cho backend, AI, Redis; AI không qua ALB \\
         \hline
@@ -439,8 +437,6 @@ Hạ tầng AWS tại vùng Singapore được mô tả bằng Terraform (Hình~
         \hline
     \end{tabularx}
 \end{table}
-
-Hệ thống đã được triển khai thành công trên hai vùng sẵn sàng, tên miền chạy qua HTTPS. Luồng thanh toán được thử bằng tiền thật ngay trên AWS: sau khi chiến dịch đạt mục tiêu, người ủng hộ quét mã QR, thông báo của SePay đi qua tường lửa tới backend và khoản ủng hộ được ghi nhận là đã thu. Khi không dùng, hạ tầng được hủy để tiết kiệm chi phí và dựng lại được bằng Terraform.
 
 \hinhngang{KT03_TrienKhai.png}{Mô hình triển khai bằng Docker Compose và trên AWS}{fig:kt03}
 \clearpage
@@ -497,7 +493,7 @@ Tường lửa được thử theo cả hai chiều: phải chặn yêu cầu t�
     \end{tabularx}
 \end{table}
 
-Hình~\ref{fig:cw_tuong_lua} là biểu đồ của CloudWatch trong lúc gửi dồn dập. Ở phút đầu, khoảng 4.000 yêu cầu đi qua trước khi bộ đếm vượt ngưỡng; sang phút tiếp theo gần như toàn bộ yêu cầu từ địa chỉ đó bị từ chối với mã 429. Do tường lửa có độ trễ khoảng nửa phút, giới hạn chặt ở backend vẫn cần thiết.
+Hình~\ref{fig:cw_tuong_lua} là biểu đồ của CloudWatch trong lúc gửi dồn dập. Ở phút đầu, khoảng 4.000 yêu cầu đi qua trước khi bộ đếm vượt ngưỡng; sang phút tiếp theo gần như toàn bộ yêu cầu từ địa chỉ đó bị từ chối với mã 429. Backend vì vậy vẫn giới hạn chặt từng điểm cuối nhạy cảm ngay từ yêu cầu đầu tiên.
 
 \hinhchup{cw-tuong-lua.png}{Số yêu cầu cho qua và bị chặn khi gửi dồn dập}{fig:cw_tuong_lua}
 
@@ -537,16 +533,16 @@ Bảng điều khiển CloudWatch tập hợp tám biểu đồ về lưu lượ
 
 \subsubsection{Hiệu năng và khả năng chịu lỗi}
 
-Hiệu năng được đo từ một máy tại Việt Nam qua Cloudflare, mỗi người dùng ảo lần lượt mở các trang công khai và nghỉ khoảng một giây giữa hai yêu cầu, hệ thống giữ cố định hai container cho mỗi dịch vụ. Bảng~\ref{tab:do_tai} so sánh mạng ban đầu, trong đó container nằm ở subnet công khai, với mạng ba tầng. Chênh lệch giữa hai cột nhỏ và không theo một chiều, nên việc thêm hai tầng mạng không làm chậm hệ thống.
+Hiệu năng được đo từ một máy tại Việt Nam qua Cloudflare, mỗi người dùng ảo lần lượt mở các trang công khai và nghỉ khoảng một giây giữa hai yêu cầu, hệ thống giữ cố định hai container cho mỗi dịch vụ. Bảng~\ref{tab:do_tai} so sánh mạng ba tầng với mạng một tầng đối chứng, trong đó container nằm ở subnet công khai. Chênh lệch nhỏ và không theo một chiều, nên hai tầng mạng thêm vào không làm hệ thống chậm đi.
 
 \begin{table}[H]
     \centering
     \small
-    \caption{Thời gian phản hồi trước và sau khi chia ba tầng}
+    \caption{Thời gian phản hồi của mạng một tầng và mạng ba tầng}
     \label{tab:do_tai}
     \begin{tabularx}{\textwidth}{|P{2.4cm}|Y|Y|Y|Y|Y|Y|}
         \hline
-        \textbf{Người dùng} & \textbf{p50 trước} & \textbf{p50 sau} & \textbf{p95 trước} & \textbf{p95 sau} & \textbf{Lỗi trước} & \textbf{Lỗi sau} \\
+        \textbf{Người dùng} & \textbf{p50\newline 1 tầng} & \textbf{p50\newline 3 tầng} & \textbf{p95\newline 1 tầng} & \textbf{p95\newline 3 tầng} & \textbf{Lỗi\newline 1 tầng} & \textbf{Lỗi\newline 3 tầng} \\
         \hline
         25 & 168 ms & 137 ms & 0,94 s & 0,86 s & 0\% & 0\% \\
         \hline
@@ -559,7 +555,7 @@ Hiệu năng được đo từ một máy tại Việt Nam qua Cloudflare, mỗi
     \end{tabularx}
 \end{table}
 
-Thời gian phản hồi tăng nhanh từ 100 người dùng vì CPU của frontend đạt 100\% khi dựng trang chủ, mỗi container chỉ có 0,25 vCPU; backend và cơ sở dữ liệu vẫn còn dư. Khi bật tự co giãn và giữ 60 người dùng liên tục, frontend tăng từ hai lên bốn container sau khoảng sáu phút, CPU giảm từ khoảng 90\% còn 52\%. Khi tắt lần lượt một container backend và một container frontend trong lúc có 25 người dùng, qua hai lần thử chỉ 1 trong 10.641 yêu cầu bị lỗi và hệ thống đủ lại số container sau khoảng một phút. Đây là dừng có trình tự, chưa phải mất cả một vùng.
+Với 0,25 vCPU mỗi container, frontend chạm giới hạn CPU đầu tiên khi vượt khoảng 100 người dùng, trong khi backend và cơ sở dữ liệu vẫn còn dư. Khi bật tự co giãn và giữ 60 người dùng liên tục, frontend tăng từ hai lên bốn container sau khoảng sáu phút, CPU giảm từ khoảng 90\% còn 52\%. Khi tắt lần lượt một container backend và một container frontend trong lúc có 25 người dùng, qua hai lần thử chỉ 1 trong 10.641 yêu cầu bị lỗi và hệ thống đủ lại số container sau khoảng một phút. Đây là dừng có trình tự, chưa phải mất cả một vùng.
 
 \subsubsection{Phát hiện tài khoản ảo qua địa chỉ IP}
 
@@ -589,7 +585,7 @@ Các luật phân tích địa chỉ IP được kiểm tra bằng sáu kịch b
     \end{tabularx}
 \end{table}
 
-\textbf{Đo trên dữ liệu mô phỏng.} Chưa có dữ liệu gian lận gây quỹ nào kèm IP, thiết bị và tuổi tài khoản của người ủng hộ, nên nhóm mô phỏng 600 chiến dịch cho mỗi kịch bản theo giả định của nhóm và chấm bằng đúng bộ chấm của dịch vụ AI (Bảng~\ref{tab:mo_phong}); kịch bản ``chưa thấy'' không có trong dữ liệu huấn luyện mô hình nhóm tài khoản ảo.
+\textbf{Đo trên dữ liệu mô phỏng.} Chưa có dữ liệu gian lận gây quỹ nào kèm IP, thiết bị và tuổi tài khoản của người ủng hộ, nên nhóm mô phỏng 600 chiến dịch cho mỗi kịch bản theo giả định của nhóm và chấm bằng đúng bộ chấm của dịch vụ AI (Bảng~\ref{tab:mo_phong}). Hai cấu hình được so sánh: bộ luật chưa xét phần tiền mà nhóm nghi vấn nắm giữ, và cấu hình đầy đủ gồm điều kiện về tiền cùng mô hình nhóm tài khoản ảo. Kịch bản ``chưa thấy'' không có trong dữ liệu huấn luyện mô hình nhóm tài khoản ảo.
 
 \begin{table}[H]
     \centering
@@ -598,7 +594,7 @@ Các luật phân tích địa chỉ IP được kiểm tra bằng sáu kịch b
     \label{tab:mo_phong}
     \begin{tabularx}{\textwidth}{|Y|P{1.7cm}|P{1.5cm}|P{1.7cm}|P{1.5cm}|}
         \hline
-        \textbf{Kịch bản} & \textbf{Luật 14/12, từ mức Vừa} & \textbf{Luật 14/12, mức Cao} & \textbf{Hiện tại, từ mức Vừa} & \textbf{Hiện tại, mức Cao} \\
+        \textbf{Kịch bản} & \textbf{Chưa xét tiền, từ mức Vừa} & \textbf{Chưa xét tiền, mức Cao} & \textbf{Đầy đủ, từ mức Vừa} & \textbf{Đầy đủ, mức Cao} \\
         \hline
         Ủng hộ tự nhiên & 0,2\% & 0\% & 0,3\% & 0\% \\
         \hline
@@ -625,7 +621,7 @@ Các luật phân tích địa chỉ IP được kiểm tra bằng sáu kịch b
 
 Điều kiện về tiền ở Mục~\ref{sec:gian_lan} làm báo nhầm từ mức Vừa trên ba kiểu bình thường giảm từ 52,6\% xuống 15,7\% và kiểu ra mắt kéo người quen không còn bị mức Cao, trong khi các kiểu gian lận đã biết vẫn bị phát hiện gần như đầy đủ. Mô hình nhóm tài khoản ảo chỉ đưa kiểu clone né ngưỡng từ 0,2\% lên 14,2\%, đổi lại báo nhầm tăng khoảng một điểm phần trăm, lên 16,7\%; kiểu clone góp tiền nhỏ vẫn gần như không phân biệt được với người thật.
 
-Bản đầu của mô hình dùng cả mức tiền tuyệt đối, đạt 67\% với kiểu clone né ngưỡng nhưng gắn cờ 66 trên 68 chiến dịch bình thường trong dữ liệu mẫu của Góp Mầm, nơi mỗi cam kết vài triệu đồng thay vì khoảng 200 nghìn đồng như mô phỏng. Bỏ đặc trưng này thì chỉ còn hai kịch bản gian lận dựng sẵn bị gắn cờ. Số liệu ở Bảng~\ref{tab:mo_phong} vì vậy chỉ đúng dưới giả định mô phỏng.
+Mô hình nhóm tài khoản ảo chỉ dùng các đặc trưng tương đối như phần tiền, phần người cam kết và mức dồn dập, không dùng mức tiền tuyệt đối. Lý do là mỗi cam kết trong mô phỏng khoảng 200 nghìn đồng, còn trong dữ liệu mẫu của Góp Mầm là vài triệu đồng, nên một ngưỡng tiền học từ mô phỏng sẽ gắn cờ gần hết các chiến dịch bình thường. Số liệu ở Bảng~\ref{tab:mo_phong} vì vậy chỉ đúng dưới giả định mô phỏng.
 
 \subsection{Đánh giá mức độ đáp ứng mục tiêu}
 
@@ -663,4 +659,4 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
 \end{longtable}
 \endgroup
 
-Cả bảy mục tiêu đều có sản phẩm chạy được và số liệu kiểm chứng. Hai điểm cần lưu ý khi đọc kết quả là mô-đun gợi ý mới ngang mốc ``phổ biến nhất'' vì chưa có dữ liệu hành vi thật, và các phép thử mạng dùng kịch bản tự tạo. Cả hai cần được đánh giá lại khi hệ thống có người dùng thật và nhật ký vận hành đủ dài, để hiệu chỉnh các ngưỡng đang đặt theo kinh nghiệm.
+Cả bảy mục tiêu đều có sản phẩm chạy được và số liệu kiểm chứng. Mô-đun gợi ý và các ngưỡng phát hiện tấn công sẽ được đánh giá lại khi hệ thống có người dùng thật và nhật ký vận hành đủ dài.

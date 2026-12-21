@@ -14,7 +14,7 @@ Góp Mầm kết hợp hai hình thức đầu: chiến dịch xã hội có th�
 
 Theo cách xử lý số tiền khi chiến dịch kết thúc, có hai mô hình \citep{cumming2020crowdfunding}. Ở mô hình \textbf{giữ tất cả} (keep-it-all), chủ dự án nhận toàn bộ số tiền đã huy động dù có đạt mục tiêu hay không; mô hình này phổ biến ở các nền tảng từ thiện, cá nhân như GoFundMe. Ngược lại, ở mô hình \textbf{tất cả hoặc không} (all-or-nothing), người ủng hộ chỉ cam kết và tiền chỉ được thu khi chiến dịch đạt mục tiêu trước hạn; mô hình này thường gặp ở các nền tảng dành cho dự án sáng tạo, khởi nghiệp như Kickstarter \citep{kickstarter_rules}.
 
-Mô hình tất cả hoặc không giảm rủi ro cho người ủng hộ, vì một dự án thiếu vốn sẽ không phải thực hiện dở dang. \citet{cumming2020crowdfunding} cũng cho thấy các chiến dịch theo mô hình này có tỷ lệ thành công cao hơn dù thường đặt mục tiêu cao hơn. Nhóm vì vậy chọn mô hình này cho Góp Mầm và điều chỉnh cho điều kiện thanh toán trong nước: chuyển khoản ngân hàng không thể ``giữ chỗ'' trước như thẻ tín dụng, nên người ủng hộ chỉ ghi nhận cam kết khi chiến dịch đang gây quỹ và được gửi mã QR để chuyển khoản sau khi chiến dịch đạt mục tiêu.
+Mô hình tất cả hoặc không giảm rủi ro cho người ủng hộ, vì một dự án thiếu vốn sẽ không phải thực hiện dở dang. \citet{cumming2020crowdfunding} cũng cho thấy các chiến dịch theo mô hình này có tỷ lệ thành công cao hơn dù thường đặt mục tiêu cao hơn. Góp Mầm chọn mô hình này và hiện thực theo hình thức cam kết trước, thanh toán sau, phù hợp với chuyển khoản ngân hàng phổ biến trong nước: người ủng hộ ghi nhận cam kết khi chiến dịch đang gây quỹ và nhận mã QR để chuyển khoản khi chiến dịch đạt mục tiêu.
 
 \subsubsection{Vòng đời chiến dịch và yêu cầu minh bạch}
 
@@ -110,7 +110,7 @@ Cây quyết định nắm bắt tốt quan hệ phi tuyến giữa các đặc 
 \begin{equation}
     F_m(\mathbf{x}) = F_{m-1}(\mathbf{x}) + \eta \, h_m(\mathbf{x}), \qquad h_m \approx -\left.\frac{\partial L(y, F)}{\partial F}\right|_{F = F_{m-1}}
 \end{equation}
-trong đó $\eta$ là tốc độ học và $h_m$ là cây thứ $m$.
+trong đó $L$ là hàm mất mát, $\eta$ là tốc độ học và $h_m$ là cây thứ $m$. Với phân loại nhị phân, $L$ là log-loss, $F_0$ là log-odds của tỷ lệ lớp dương trên tập huấn luyện, và xác suất dự đoán là $p = \sigma(F_M(\mathbf{x}))$ với cùng hàm sigmoid ở công thức hồi quy logistic. Các bản cài đặt hiện đại dùng thêm đạo hàm bậc hai của $L$ và một hệ số phạt L2 để tính giá trị ở mỗi lá cây.
 
 \textbf{HistGradientBoosting} của scikit-learn là một bản tăng cường gradient lấy cảm hứng từ LightGBM \citep{ke2017lightgbm}: giá trị đặc trưng được gom vào tối đa 255 khoảng trước khi tìm điểm chia, nhờ đó huấn luyện nhanh trên hàng trăm nghìn mẫu, hỗ trợ trực tiếp giá trị thiếu và đặc trưng phân loại. Đây là mô hình chính của đề tài.
 
@@ -128,23 +128,26 @@ Chia ngẫu nhiên dữ liệu có yếu tố thời gian có thể làm rò r�
 
 \subsubsection{Thước đo đánh giá mô hình phân loại}
 
-Thước đo đầu tiên là \textbf{ROC-AUC}, diện tích dưới đường cong ROC, bằng xác suất một mẫu dương ngẫu nhiên được chấm điểm cao hơn một mẫu âm ngẫu nhiên \citep{fawcett2006roc}; giá trị 0,5 tương đương đoán ngẫu nhiên. \textbf{PR-AUC} là diện tích dưới đường cong độ chính xác -- độ phủ, phản ánh chất lượng tốt hơn khi dữ liệu mất cân bằng như gian lận; mốc so sánh là tỷ lệ lớp dương \citep{saito2015pr}.
+Thước đo đầu tiên là \textbf{ROC-AUC}, diện tích dưới đường cong ROC, bằng xác suất một mẫu dương ngẫu nhiên được chấm điểm cao hơn một mẫu âm ngẫu nhiên \citep{fawcett2006roc}; giá trị 0,5 tương đương đoán ngẫu nhiên. \textbf{PR-AUC} là diện tích dưới đường cong độ chính xác -- độ phủ (đề tài tính bằng average precision), phản ánh chất lượng tốt hơn khi dữ liệu mất cân bằng như gian lận; mốc so sánh là tỷ lệ lớp dương \citep{saito2015pr}.
 
 Để đánh giá độ tin cậy của xác suất, đề tài dùng \textbf{Brier score}, sai số bình phương trung bình giữa xác suất dự đoán $p_i$ và nhãn thật $y_i$ \citep{brier1950verification}, càng nhỏ càng tốt:
 \begin{equation}
     \text{Brier} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2
 \end{equation}
-Bên cạnh đó là \textbf{sai số hiệu chuẩn kỳ vọng} (ECE): các dự đoán được chia vào $M$ khoảng xác suất $B_m$, rồi lấy trung bình có trọng số độ chênh giữa tỷ lệ thực tế $\text{acc}(B_m)$ và xác suất dự đoán trung bình $\text{conf}(B_m)$ \citep{guo2017calibration}:
+Khi dữ liệu có tỷ lệ các lớp lệch so với thực tế, mỗi mẫu được gán trọng số $w_i$ và Brier được tính theo dạng có trọng số $\sum_{i} w_i (p_i - y_i)^2 / \sum_{i} w_i$.
+
+Bên cạnh đó là \textbf{sai số hiệu chuẩn kỳ vọng} (ECE) cho bài toán nhị phân: các dự đoán được chia vào $M$ khoảng xác suất bằng nhau $B_m$ (đề tài dùng $M = 10$), rồi lấy trung bình có trọng số độ chênh giữa tỷ lệ lớp dương thực tế $\bar{y}(B_m)$ và xác suất dự đoán trung bình $\bar{p}(B_m)$ \citep{guo2017calibration}:
 \begin{equation}
-    \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
+    \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \bar{y}(B_m) - \bar{p}(B_m) \right|
 \end{equation}
-Khi xác suất bị lệch, có thể hiệu chỉnh bằng hồi quy isotonic hoặc hàm sigmoid \citep{niculescu2005predicting}. Để giải thích mô hình, đề tài dùng \textbf{mức quan trọng hoán vị} (permutation importance), tức mức giảm hiệu năng khi xáo trộn ngẫu nhiên giá trị của một đặc trưng \citep{breiman2001rf}.
+Khi xác suất bị lệch, có thể hiệu chỉnh bằng hồi quy isotonic hoặc hàm sigmoid \citep{niculescu2005predicting}. Để giải thích mô hình, đề tài dùng \textbf{mức quan trọng hoán vị} (permutation importance), tức mức giảm ROC-AUC khi xáo trộn ngẫu nhiên giá trị của một đặc trưng \citep{breiman2001rf}.
 
 Với hệ gợi ý, đề tài dùng \textbf{Hit@K} (tỷ lệ trường hợp mục đúng nằm trong $K$ mục đầu) và \textbf{MRR} (trung bình nghịch đảo thứ hạng của mục đúng):
 \begin{equation}
     \text{Hit@}K = \frac{1}{|U|}\sum_{u \in U} \mathbb{1}\left[\text{rank}_u \le K\right], \qquad
     \text{MRR} = \frac{1}{|U|}\sum_{u \in U} \frac{1}{\text{rank}_u}
 \end{equation}
+trong đó $U$ là tập người dùng trong tập kiểm tra và $\text{rank}_u$ là vị trí của mục đúng (mục người dùng $u$ thật sự chọn tiếp theo) trong danh sách xếp hạng dành cho $u$.
 
 \subsubsection{AI có trách nhiệm và con người trong vòng quyết định}
 
