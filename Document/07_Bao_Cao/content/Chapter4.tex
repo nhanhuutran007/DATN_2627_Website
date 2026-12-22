@@ -330,12 +330,15 @@ Mô hình phát hiện gian lận chỉ có tác dụng khi chiến dịch đã 
 
 Cách dùng mô hình được quy định trước khi huấn luyện: nhóm 1\% hoặc 2\% chiến dịch rủi ro nhất được nâng lên mức cảnh báo Vừa, và mô hình chỉ được đưa vào hệ thống khi nhóm bị gắn cờ có tỷ lệ bị đình chỉ cao gấp ít nhất ba lần mặt bằng chung, vì thấp hơn mức này thì gần như mọi cảnh báo đều là báo nhầm. Ngưỡng gắn cờ được chọn trên tập kiểm định. Kết quả ở Bảng~\ref{tab:ket_qua_rui_ro_duyet}.
 
+Trên tập kiểm định, cả hai mức 1\% và 2\% đều dưới ba lần, nên theo quy tắc đặt trước, mô hình được giữ ở mức thử nghiệm; mức 1\% trên tập kiểm tra không được dùng để chọn ngưỡng vì đó là tập đánh giá. Cảnh báo lúc duyệt dựa trên sàng lọc theo luật (Mục~\ref{sec:sang_loc}) và quản trị viên.
+
 \begin{table}[H]
     \centering
     \small
     \caption{Kết quả thử nghiệm mô hình rủi ro lúc duyệt}
     \label{tab:ket_qua_rui_ro_duyet}
-    \begin{tabularx}{\textwidth}{|Y|P{3.2cm}|P{3.2cm}|}
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabularx}{\textwidth}{|Y|P{2.85cm}|P{2.6cm}|}
         \hline
         \tdb{Chỉ số} & \tdb{Tập kiểm định} & \tdb{Tập kiểm tra} \\
         \hline
@@ -352,8 +355,6 @@ Cách dùng mô hình được quy định trước khi huấn luyện: nhóm 1\
     \end{tabularx}
 \end{table}
 
-Trên tập kiểm định, cả hai mức 1\% và 2\% đều dưới ba lần, nên theo quy tắc đặt trước, mô hình được giữ ở mức thử nghiệm; mức 1\% trên tập kiểm tra không được dùng để chọn ngưỡng vì đó là tập đánh giá. Cảnh báo lúc duyệt dựa trên sàng lọc theo luật (Mục~\ref{sec:sang_loc}) và quản trị viên.
-
 Đề tài thử thêm một nguồn thông tin chưa được dùng là tên dự án. Vì tên trên Kickstarter là tiếng Anh còn trên Góp Mầm là tiếng Việt, mỗi tên được mã hóa thành vector ngữ nghĩa bằng mô hình \texttt{paraphrase-multilingual-MiniLM-L12-v2} thuộc họ Sentence-BERT \citep{reimers2019sbert}, được huấn luyện để hai câu cùng nghĩa ở các ngôn ngữ khác nhau có vector gần nhau \citep{reimers2020multilingual}. Một mô hình hồi quy logistic học trên các vector này và điểm của nó được ghép làm đặc trưng thứ bảy. Kết quả trên tập kiểm tra ở Bảng~\ref{tab:ket_qua_rui_ro_ten}.
 
 \begin{table}[H]
@@ -361,7 +362,7 @@ Trên tập kiểm định, cả hai mức 1\% và 2\% đều dưới ba lần, 
     \small
     \caption{Kết quả mô hình rủi ro lúc duyệt khi thêm tên dự án}
     \label{tab:ket_qua_rui_ro_ten}
-    \begin{tabularx}{\textwidth}{|Y|P{3.2cm}|P{3.6cm}|}
+    \begin{tabularx}{\textwidth}{|Y|P{2.2cm}|P{4.9cm}|}
         \hline
         \tdb{Mô hình} & \tdb{ROC-AUC} & \tdb{Nhóm bị gắn cờ 2\%: gấp bao nhiêu lần mặt bằng} \\
         \hline
@@ -385,7 +386,7 @@ Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 ngư�
     \small
     \caption{Kết quả đánh giá gợi ý theo lĩnh vực}
     \label{tab:ket_qua_goi_y}
-    \begin{tabularx}{0.9\textwidth}{|Y|P{2.0cm}|P{2.0cm}|P{2.0cm}|}
+    \begin{tabularx}{\textwidth}{|Y|P{1.7cm}|P{1.7cm}|P{1.7cm}|}
         \hline
         \tdb{Phương pháp} & \tdb{Hit@1} & \tdb{Hit@2} & \tdb{MRR} \\
         \hline
@@ -404,7 +405,7 @@ Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 ngư�
 
 \subsection{Kiểm thử phân quyền và bảo mật}
 
-Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn nhóm người dùng (khách, người dùng thường, chủ dự án đã xác minh, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD được thoát ký tự để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm khi đăng nhập sai 5 lần. Với cơ chế một phiên cho mỗi tài khoản, sau mỗi lần đăng nhập mới, token của thiết bị trước đều bị từ chối với mã 401. Các thao tác nhạy cảm như hoàn tiền, giải ngân và đổi vai trò đều bị từ chối khi thiếu mã OTP hoặc mã đã hết hạn.
+Ma trận phân quyền gồm 38 endpoint quan trọng được thử với bốn nhóm người dùng (khách, người dùng thường, chủ dự án đã xác minh, quản trị viên); mọi trường hợp đều trả đúng mã 401, 403 hoặc 2xx như thiết kế. Về bảo mật, nhóm đã kiểm tra: dữ liệu JSON-LD được thoát ký tự để chống XSS; IPN thiếu hoặc sai khóa bí mật bị từ chối; API công khai không trả mật khẩu băm, email hay số điện thoại; refresh token dùng lại bị phát hiện và thu hồi mọi phiên; tài khoản bị khóa tạm khi đăng nhập sai 5 lần. Với cơ chế một phiên cho mỗi tài khoản, sau mỗi lần đăng nhập mới, token của thiết bị trước đều bị từ chối với mã 401. Các thao tác nhạy cảm như hoàn tiền, giải ngân và đổi vai trò đều bị từ chối khi thiếu mã OTP hoặc mã đã hết hạn.\looseness=-1
 
 \subsection{Triển khai}
 
@@ -414,14 +415,15 @@ Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up} v�
 
 \subsubsection{Môi trường production trên AWS}\label{sec:trien_khai_aws}
 
-Môi trường production chính của nhóm đặt tại vùng Singapore của AWS, mô tả bằng Terraform (Hình~\ref{fig:kt03}, Bảng~\ref{tab:aws}). Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task; task lỗi khi triển khai được tự động quay về bản cũ. Luồng thanh toán bằng tiền thật đã chạy được trên môi trường production này.
+Môi trường production chính của nhóm đặt tại vùng Singapore của AWS, mô tả bằng Terraform (Hình~\ref{fig:kt03}, Bảng~\ref{tab:aws}). Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task; task lỗi khi triển khai được tự động quay về bản cũ. Luồng thanh toán bằng tiền thật đã chạy được tại đây.
 
 \begin{table}[H]
     \centering
     \small
     \caption{Tài nguyên AWS được tạo bằng Terraform}
     \label{tab:aws}
-    \begin{tabularx}{\textwidth}{|P{4.6cm}|Y|}
+    \setlength{\tabcolsep}{2pt}
+    \begin{tabularx}{\textwidth}{|P{4.85cm}|Y|}
         \hline
         \tdb{Tài nguyên} & \tdb{Cấu hình} \\
         \hline
@@ -512,7 +514,8 @@ Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng n�
     \small
     \caption{Kết quả diễn tập phát hiện tấn công}
     \label{tab:do_tan_cong}
-    \begin{tabularx}{\textwidth}{|Y|P{4.4cm}|P{1.8cm}|P{1.8cm}|}
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabularx}{\textwidth}{|Y|P{4.1cm}|P{1.6cm}|P{1.6cm}|}
         \hline
         \tdb{Kịch bản} & \tdb{Cảnh báo} & \tdb{Lần 1} & \tdb{Lần 2} \\
         \hline
@@ -533,7 +536,7 @@ Cơ chế ở Mục~\ref{sec:phat_hien_tan_cong} được diễn tập bằng n�
 
 Cơ chế này cũng được chạy lại trên môi trường staging, nơi chỉ có nhật ký đăng nhập. Một máy giả lập gửi 16 yêu cầu đăng nhập sai qua Nginx; cảnh báo xuất hiện sau 2 phút 23 giây và lên mức Cao ở lượt quét kế tiếp. Mỗi cảnh báo kèm minh chứng để quản trị viên xem trước khi quyết định chặn (Hình~\ref{fig:ui_admin_an_ninh_mang}).
 
-\hinhchup[0.88\textwidth]{ui-admin-an-ninh-mang.png}{Cảnh báo dò mật khẩu kèm minh chứng}{fig:ui_admin_an_ninh_mang}
+\hinhchup[0.8\textwidth]{ui-admin-an-ninh-mang.png}{Cảnh báo dò mật khẩu kèm minh chứng}{fig:ui_admin_an_ninh_mang}
 
 Bảng điều khiển CloudWatch tập hợp tám biểu đồ về lưu lượng, lỗi, thời gian phản hồi, yêu cầu bị chặn và tải của các dịch vụ. Bảy cảnh báo được đặt cho các tình huống cần can thiệp, như API chậm hơn hai giây hoặc tường lửa chặn hơn 100 yêu cầu trong năm phút. Cảnh báo cuối cùng đã hoạt động đúng khi gửi dồn dập.
 
@@ -572,7 +575,7 @@ Các luật phân tích địa chỉ IP được kiểm tra bằng sáu kịch b
     \small
     \caption{Kết quả chấm các kịch bản dùng chung mạng}
     \label{tab:do_ip}
-    \begin{tabularx}{\textwidth}{|Y|P{4.2cm}|}
+    \begin{tabularx}{\textwidth}{|Y|P{3.0cm}|}
         \hline
         \tdb{Kịch bản} & \tdb{Kết quả} \\
         \hline
@@ -593,37 +596,44 @@ Các luật phân tích địa chỉ IP được kiểm tra bằng sáu kịch b
 
 \textbf{Đo trên dữ liệu mô phỏng.} Chưa có dữ liệu gian lận gây quỹ nào kèm IP, thiết bị và tuổi tài khoản của người ủng hộ, nên nhóm mô phỏng 600 chiến dịch cho mỗi kịch bản theo giả định của nhóm và chấm bằng đúng bộ chấm của dịch vụ AI (Bảng~\ref{tab:mo_phong}). Hai cấu hình được so sánh: bộ luật chưa xét phần tiền mà nhóm nghi vấn nắm giữ, và cấu hình đầy đủ gồm điều kiện về tiền cùng mô hình nhóm tài khoản ảo. Kịch bản ``chưa thấy'' không có trong dữ liệu huấn luyện mô hình nhóm tài khoản ảo.
 
-\begin{table}[H]
-    \centering
-    \small
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|L{6.7cm}|P{2.1cm}|P{2.1cm}|P{1.8cm}|P{1.65cm}|}
     \caption{Tỷ lệ chiến dịch bị cảnh báo trên dữ liệu mô phỏng}
-    \label{tab:mo_phong}
-    \begin{tabularx}{\textwidth}{|Y|P{1.7cm}|P{1.5cm}|P{1.7cm}|P{1.5cm}|}
-        \hline
-        \tdb{Kịch bản} & \tdb{Chưa xét tiền, từ mức Vừa} & \tdb{Chưa xét tiền, mức Cao} & \tdb{Đầy đủ, từ mức Vừa} & \tdb{Đầy đủ, mức Cao} \\
-        \hline
-        Ủng hộ tự nhiên & 0,2\% & 0\% & 0,3\% & 0\% \\
-        \hline
-        Ra mắt kéo người quen & 57,7\% & 10,0\% & 27,8\% & 0\% \\
-        \hline
-        Dự án sinh viên chung IP ký túc xá & 100\% & 6,5\% & 21,8\% & 6,5\% \\
-        \hline
-        Nền tảng mới mở, tài khoản dưới 90 ngày (chưa thấy) & 12,2\% & 0\% & 2,3\% & 0\% \\
-        \hline
-        Vòng tài khoản clone & 99,2\% & 94,5\% & 99,7\% & 91,3\% \\
-        \hline
-        Thổi phồng rồi bỏ không trả & 99,0\% & 94,3\% & 99,8\% & 92,0\% \\
-        \hline
-        Chủ dự án tự cam kết bằng tài khoản phụ & 100\% & 50,8\% & 100\% & 50,8\% \\
-        \hline
-        Một máy tính nhiều tài khoản tạo sẵn (chưa thấy) & 100\% & 100\% & 100\% & 100\% \\
-        \hline
-        Clone né từng ngưỡng của luật (chưa thấy) & 0,2\% & 0\% & 14,2\% & 0\% \\
-        \hline
-        Clone góp tiền nhỏ (chưa thấy) & 6,7\% & 0,7\% & 5,0\% & 0\% \\
-        \hline
-    \end{tabularx}
-\end{table}
+    \label{tab:mo_phong} \\
+    \hline
+    \tdb{Kịch bản} & \tdb{Chưa xét tiền, từ mức Vừa} & \tdb{Chưa xét tiền, mức Cao} & \tdb{Đầy đủ, từ mức Vừa} & \tdb{Đầy đủ, mức Cao} \\
+    \hline
+    \endfirsthead
+    \hline
+    \tdb{Kịch bản} & \tdb{Chưa xét tiền, từ mức Vừa} & \tdb{Chưa xét tiền, mức Cao} & \tdb{Đầy đủ, từ mức Vừa} & \tdb{Đầy đủ, mức Cao} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    Ủng hộ tự nhiên & 0,2\% & 0\% & 0,3\% & 0\% \\
+    \hline
+    Ra mắt kéo người quen & 57,7\% & 10,0\% & 27,8\% & 0\% \\
+    \hline
+    Dự án sinh viên chung IP ký túc xá & 100\% & 6,5\% & 21,8\% & 6,5\% \\
+    \hline
+    Nền tảng mới mở, tài khoản dưới 90 ngày (chưa thấy) & 12,2\% & 0\% & 2,3\% & 0\% \\
+    \hline
+    Vòng tài khoản clone & 99,2\% & 94,5\% & 99,7\% & 91,3\% \\
+    \hline
+    Thổi phồng rồi bỏ không trả & 99,0\% & 94,3\% & 99,8\% & 92,0\% \\
+    \hline
+    Chủ dự án tự cam kết bằng tài khoản phụ & 100\% & 50,8\% & 100\% & 50,8\% \\
+    \hline
+    Một máy tính nhiều tài khoản tạo sẵn (chưa thấy) & 100\% & 100\% & 100\% & 100\% \\
+    \hline
+    Clone né từng ngưỡng của luật (chưa thấy) & 0,2\% & 0\% & 14,2\% & 0\% \\
+    \hline
+    Clone góp tiền nhỏ (chưa thấy) & 6,7\% & 0,7\% & 5,0\% & 0\% \\
+    \hline
+\end{longtable}
+\endgroup
 
 Điều kiện về tiền ở Mục~\ref{sec:gian_lan} làm báo nhầm từ mức Vừa trên ba kiểu bình thường giảm từ 52,6\% xuống 15,7\% và kiểu ra mắt kéo người quen không còn bị mức Cao, trong khi các kiểu gian lận đã biết vẫn bị phát hiện gần như đầy đủ. Mô hình nhóm tài khoản ảo chỉ đưa kiểu clone né ngưỡng từ 0,2\% lên 14,2\%, đổi lại báo nhầm tăng khoảng một điểm phần trăm, lên 16,7\%; kiểu clone góp tiền nhỏ vẫn gần như không phân biệt được với người thật.
 
@@ -635,7 +645,8 @@ Bảng~\ref{tab:dap_ung_muc_tieu} đối chiếu kết quả với các mục ti
 
 \begingroup
 \small
-\begin{longtable}{|P{0.9cm}|L{3.2cm}|L{7.6cm}|P{2.0cm}|}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|P{0.9cm}|L{3.8cm}|L{8.3cm}|P{1.4cm}|}
     \caption{Mức độ đáp ứng các mục tiêu của đề tài}
     \label{tab:dap_ung_muc_tieu} \\
     \hline

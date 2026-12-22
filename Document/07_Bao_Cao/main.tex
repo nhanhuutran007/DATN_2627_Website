@@ -61,12 +61,13 @@
 	% --- PHẦN CUỐI CỦA BÁO CÁO ---
 	
 	% Tự động tạo TÀI LIỆU THAM KHẢO
-	% Chỉ liệt kê tài liệu được trích dẫn trong báo cáo (chia nhóm Tiếng Việt / Tiếng Anh bằng tach_tltk.py:
+	% Chỉ liệt kê tài liệu được trích dẫn trong báo cáo (chia nhóm bằng tach_tltk.py:
     % pdflatex main; bibtex main; python tach_tltk.py; pdflatex main; pdflatex main)
-    % Giữ tài liệu tham khảo trong 2 trang: chữ 11pt, giãn dòng đơn, không cách giữa các mục
-    % (apacite dùng \bibliographytypesize cho cỡ chữ của danh mục, mặc định là \normalsize 13pt)
-    {\renewcommand{\bibliographytypesize}{\linespread{1}\fontsize{11pt}{11.2pt}\selectfont}
-    \setlength{\bibitemsep}{0pt}
+    % Danh mục tài liệu theo hướng dẫn của trường (mục 2.6): phần Văn bản quy phạm pháp luật đứng trước,
+    % rồi tới Tài liệu tham khảo kiểu APA chia Tiếng Việt / Tiếng Anh; chữ 12pt như ví dụ mục 2.6.3; dòng cách dòng 19pt để vừa 4 trang
+    {\renewcommand{\bibliographytypesize}{\linespread{1}\fontsize{12pt}{19pt}\selectfont}
+    \setlength{\bibitemsep}{0pt}\urlstyle{same}\frenchspacing
+    \linepenalty=2000 \tolerance=3000 \emergencystretch=1.5em % gom dòng đuôi ngắn để danh mục gọn trong 4 trang
     \bibliography{tailieuthamkhao}}
 	
 	\input{appendix} % Phụ lục mã nguồn

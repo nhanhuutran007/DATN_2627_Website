@@ -97,8 +97,10 @@
 \renewcommand{\cftsecpresnum}{CHƯƠNG }
 \renewcommand{\cftsecaftersnum}{.}
 \renewcommand{\cftsecleader}{\bfseries\cftdotfill{\cftdotsep}}
-\cftsetpnumwidth{2.4em}
-\cftsetrmarg{3em}
+% Dấu chấm dẫn sát nhau và chạy tới tận số trang như Mẫu 6, 7, 8 của trường
+\renewcommand{\cftdotsep}{0.6}
+\cftsetpnumwidth{1.65em}
+\cftsetrmarg{2.4em}
 \setlength{\cftsubsecindent}{0pt}
 \setlength{\cftsubsecnumwidth}{2.4em}
 \setlength{\cftsubsubsecindent}{0.25cm}
@@ -171,10 +173,12 @@
 \newcolumntype{Z}{>{\centering\arraybackslash}X}
 % \tdb{...}: ô tiêu đề bảng, in đậm và căn giữa ở mọi kiểu cột
 \newcommand{\tdb}[1]{\centering\arraybackslash\textbf{#1}}
-% Giữ chữ trong các bảng ở mức dễ đọc, đồng nhất 12pt.
+% Chữ trong bảng 13pt bằng chữ thân bài; mã, đường dẫn trong bảng 11,5pt để không vỡ cột (giống bản Word).
 \usepackage{etoolbox}
-% Trong bảng dùng giãn dòng 1,15 (thân văn bản vẫn 1,5) để bảng gọn, giảm số trang.
-\newcommand{\tabletextsize}{\linespread{1.15}\fontsize{12pt}{14.4pt}\selectfont}
+% Trong bảng dòng cách dòng 16,5pt (thân văn bản vẫn 1.5 lines).
+\newcommand{\mabang}{\fontsize{11.5pt}{16.5pt}\ttfamily}
+\newcommand{\tabletextsize}{\linespread{1}\fontsize{13pt}{16.5pt}\selectfont%
+  \renewcommand{\texttt}[1]{{\mabang\selectfont ##1}}\def\UrlFont{\mabang}}
 \AtBeginEnvironment{tabular}{\tabletextsize}
 \AtBeginEnvironment{tabularx}{\tabletextsize}
 \AtBeginEnvironment{longtable}{\tabletextsize}
@@ -233,6 +237,9 @@
 \makeatletter
 \def\APAC@apcfile{english.apc}
 \makeatother
+% \vbpl{khóa}{Nghị định số …}: dẫn văn bản pháp luật bằng tên và số hiệu, khớp phần A của danh mục tài liệu tham khảo.
+\newcommand{\vbpl}[2]{\nocite{#1}\hyperlink{cite.#1}{#2}}
+\AtBeginDocument{\renewcommand{\doiprefix}{DOI: }} % hướng dẫn của trường, mục 2.6.2
 
 %% 9. CÁC GÓI BỔ SUNG KHÁC
 \usepackage{wrapfig}
@@ -267,7 +274,7 @@
   \renewcommand{\contentsname}{MỤC LỤC}
   \renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
   \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
-  \renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+  \renewcommand{\refname}{DANH MỤC TÀI LIỆU THAM KHẢO}
   \normalsize % Áp dụng cỡ chữ mặc định cho toàn bộ tài liệu
 }
 
@@ -276,6 +283,8 @@
 \newcommand{\khoa}{CÔNG NGHỆ THÔNG TIN}
 \newcommand{\mon}{ĐỒ ÁN TỐT NGHIỆP}
 \newcommand{\chuyennganh}{MẠNG MÁY TÍNH VÀ TRUYỀN THÔNG DỮ LIỆU}
+% Bìa: ngắt hai dòng để giữ đúng cỡ chữ của mẫu (22pt bìa chính, 20pt bìa phụ), không ép nhỏ chữ
+\newcommand{\chuyennganhbia}{MẠNG MÁY TÍNH VÀ\\TRUYỀN THÔNG DỮ LIỆU}
 % Tên đề tài theo đăng ký, dùng chung cho trang bìa và trang phụ bìa:
 % \de và \demota là hai phần của tên đề tài đầy đủ. Trên bìa/phụ bìa in liền thành MỘT đoạn (\tendetai),
 % dấu ~ giữ các từ ghép (DỰ~ÁN, TIẾN~ĐỘ...) không bị tách sang hai dòng.
@@ -324,11 +333,16 @@
   \end{figure}}
 % \hinhngang[ghi chú nhỏ dưới ảnh]{file}{chú thích}{nhãn}: sơ đồ toàn cảnh xoay ngang chiếm trọn một trang.
 \usepackage{rotating}
+% Trong sidewaysfigure \textwidth là chiều cao trang, nên giữ riêng bề rộng vùng chữ để ảnh và chú thích không lấn lề.
+\newlength{\rongchu}
+\AtBeginDocument{\setlength{\rongchu}{\textwidth}}
 \newcommand{\hinhngang}[4][]{%
   \begin{sidewaysfigure}
     \centering
-    \includegraphics[width=\textheight,height=0.9\textwidth,keepaspectratio]{image/#2}
-    \if\relax\detokenize{#1}\relax\else\par\vspace{3pt}{\footnotesize\itshape #1\par}\fi
+    \if\relax\detokenize{#1}\relax
+      \includegraphics[width=\textheight,height=\dimexpr\rongchu-28pt\relax,keepaspectratio]{image/#2}%
+    \else
+      \includegraphics[width=\textheight,height=\dimexpr\rongchu-46pt\relax,keepaspectratio]{image/#2}\par\vspace{3pt}{\footnotesize\itshape #1\par}\fi
     \caption{#3}
     \label{#4}
   \end{sidewaysfigure}}

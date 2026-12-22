@@ -20,7 +20,7 @@ Mô hình tất cả hoặc không giảm rủi ro cho người ủng hộ, vì 
 
 Một chiến dịch thường trải qua các giai đoạn: soạn hồ sơ, xét duyệt, phát hành và kêu gọi trong thời gian giới hạn (Kickstarter cho phép tối đa 60 ngày), chốt kết quả, thu tiền và giải ngân, thực hiện dự án và báo cáo cho người ủng hộ.
 
-Minh bạch là yếu tố quyết định niềm tin. Nghị định 93/2021/NĐ-CP yêu cầu tổ chức, cá nhân vận động đóng góp tự nguyện phải công khai thông tin tiếp nhận, phân phối và sử dụng nguồn đóng góp \citep{nd93_2021}. Một nền tảng gây quỹ vì vậy cần số liệu sinh từ giao dịch đã xác minh, sổ cái công khai, báo cáo chi tiêu kèm chứng từ và nhật ký kiểm toán cho mọi thay đổi quan trọng.
+Minh bạch là yếu tố quyết định niềm tin. \vbpl{nd93_2021}{Nghị định số 93/2021/NĐ-CP} yêu cầu tổ chức, cá nhân vận động đóng góp tự nguyện phải công khai thông tin tiếp nhận, phân phối và sử dụng nguồn đóng góp. Một nền tảng gây quỹ vì vậy cần số liệu sinh từ giao dịch đã xác minh, sổ cái công khai, báo cáo chi tiêu kèm chứng từ và nhật ký kiểm toán cho mọi thay đổi quan trọng.
 
 \subsection{Kiến trúc và công nghệ xây dựng ứng dụng web}
 
@@ -38,7 +38,7 @@ Minh bạch là yếu tố quyết định niềm tin. Nghị định 93/2021/N�
 
 \subsubsection{Xác thực và kiểm soát truy cập}
 
-JSON Web Token (JWT) gồm phần đầu, phần nội dung và chữ ký, cho phép máy chủ xác minh người dùng mà không lưu phiên \citep{rfc7519_jwt}. Hệ thống dùng access token ngắn hạn và refresh token dài hạn hơn; refresh token được \emph{xoay vòng}, token cũ bị dùng lại thì coi là bị đánh cắp và thu hồi mọi phiên. Thao tác nhạy cảm cần thêm mã dùng một lần (OTP) qua email; mật khẩu được băm bằng bcrypt có muối để chống dò vét cạn. Theo OWASP Top 10, rủi ro đứng đầu là \emph{kiểm soát truy cập sai} \citep{owasp_top10_2021}, nên mọi kiểm tra quyền đều đặt ở máy chủ. Dữ liệu cá nhân được xử lý theo Nghị định 13/2023/NĐ-CP, thu thập tối thiểu và chỉ khi chủ thể đồng ý \citep{nd13_2023}.
+JSON Web Token (JWT) gồm phần đầu, phần nội dung và chữ ký, cho phép máy chủ xác minh người dùng mà không lưu phiên \citep{rfc7519_jwt}. Hệ thống dùng access token ngắn hạn và refresh token dài hạn hơn; refresh token được \emph{xoay vòng}, token cũ bị dùng lại thì coi là bị đánh cắp và thu hồi mọi phiên. Thao tác nhạy cảm cần thêm mã dùng một lần (OTP) qua email; mật khẩu được băm bằng bcrypt có muối để chống dò vét cạn. Theo OWASP Top 10, rủi ro đứng đầu là \emph{kiểm soát truy cập sai} \citep{owasp_top10_2021}, nên mọi kiểm tra quyền đều đặt ở máy chủ. Dữ liệu cá nhân được xử lý theo \vbpl{nd13_2023}{Nghị định số 13/2023/NĐ-CP}, thu thập tối thiểu và chỉ khi chủ thể đồng ý.
 
 \subsubsection{Xác thực thông báo thanh toán và ghi nhận đúng một lần}
 
@@ -86,7 +86,7 @@ Cây quyết định nắm bắt tốt quan hệ phi tuyến giữa các đặc 
 \end{equation}
 trong đó $L$ là hàm mất mát, $\eta$ là tốc độ học và $h_m$ là cây thứ $m$. Với phân loại nhị phân, $L$ là log-loss, $F_0$ là log-odds của tỷ lệ lớp dương trên tập huấn luyện, và xác suất dự đoán là $p = \sigma(F_M(\mathbf{x}))$ với cùng hàm sigmoid ở công thức hồi quy logistic. Các bản cài đặt hiện đại dùng thêm đạo hàm bậc hai của $L$ và một hệ số phạt L2 để tính giá trị ở mỗi lá cây.
 
-\textbf{HistGradientBoosting} của scikit-learn là một bản tăng cường gradient lấy cảm hứng từ LightGBM \citep{ke2017lightgbm}: giá trị đặc trưng được gom vào tối đa 255 khoảng trước khi tìm điểm chia, nhờ đó huấn luyện nhanh trên hàng trăm nghìn mẫu, hỗ trợ trực tiếp giá trị thiếu và đặc trưng phân loại. Đây là mô hình chính của đề tài.
+\textbf{HistGradientBoosting} của scikit-learn là một bản tăng cường gradient lấy cảm hứng từ LightGBM \citep{ke2017lightgbm}: giá trị đặc trưng được gom vào tối đa 255 khoảng trước khi tìm điểm chia, nhờ đó huấn luyện nhanh trên hàng trăm nghìn mẫu, hỗ trợ trực tiếp giá trị thiếu và đặc trưng phân loại. Đây là mô hình chính~của~đề~tài.
 
 \subsubsection{Phát hiện bất thường và phát hiện gian lận}
 
@@ -137,8 +137,8 @@ Bảng~\ref{tab:so_sanh_nen_tang} so sánh Góp Mầm với Kickstarter, nền t
 
 \begingroup
 \small
-\setlength{\tabcolsep}{4pt}
-\begin{longtable}{|P{2.8cm}|P{2.7cm}|P{2.8cm}|P{2.3cm}|P{3.3cm}|}
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{|P{2.85cm}|P{2.45cm}|P{3.9cm}|P{1.9cm}|P{3.58cm}|}
     \caption{So sánh Góp Mầm với các nền tảng gây quỹ hiện có}
     \label{tab:so_sanh_nen_tang} \\
     \hline
@@ -168,6 +168,6 @@ Bảng~\ref{tab:so_sanh_nen_tang} so sánh Góp Mầm với Kickstarter, nền t
 \end{longtable}
 \endgroup
 
-Kickstarter có cơ chế tất cả hoặc không và xét duyệt trước nhưng không hỗ trợ thanh toán nội địa. GiveNow đã có thanh toán trong nước và báo cáo giải ngân, nhưng chỉ dành cho tổ chức được cấp phép, theo mô hình giữ tất cả và chưa công bố công cụ AI; giao dịch nghi ngờ vẫn do tổ chức xác thực thủ công. Quyên góp qua mạng xã hội thì thiếu cả xét duyệt lẫn giải trình. Cả ba hình thức đều chưa công bố công cụ AI giúp người vận hành phát hiện giao dịch hay cam kết bất thường. Góp Mầm hướng tới khoảng trống này: mang cơ chế tất cả hoặc không và xét duyệt trước của Kickstarter vào điều kiện thanh toán bằng mã QR trong nước, mở cho cả cá nhân đã xác minh lẫn tổ chức, công khai sổ cái và chứng từ chi tiêu, đồng thời dùng AI để gợi ý dự án, ước lượng khả năng thành công và cảnh báo giao dịch bất thường.
+Kickstarter có cơ chế tất cả hoặc không và xét duyệt trước nhưng không hỗ trợ thanh toán nội địa. GiveNow đã có thanh toán trong nước và báo cáo giải ngân, nhưng chỉ dành cho tổ chức được cấp phép, theo mô hình giữ tất cả và chưa công bố công cụ AI; giao dịch nghi ngờ vẫn do tổ chức xác thực thủ công. Quyên góp qua mạng xã hội thì thiếu cả xét duyệt lẫn giải trình. Cả ba đều chưa công bố AI phát hiện gian lận. Góp Mầm hướng tới khoảng trống này: mang cơ chế tất cả hoặc không và xét duyệt trước của Kickstarter vào điều kiện thanh toán bằng mã QR trong nước, mở cho cả cá nhân đã xác minh lẫn tổ chức, công khai sổ cái và chứng từ chi tiêu, đồng thời dùng AI để gợi ý dự án, ước lượng khả năng thành công và cảnh báo giao dịch bất thường.\looseness=-1
 
-Các nội dung trên được dùng trực tiếp ở Chương~\ref{sec:chuong3}: mô hình tất cả hoặc không quyết định luồng cam kết rồi thanh toán; idempotency, cập nhật có điều kiện và khóa phân tán bảo đảm mỗi khoản tiền chỉ được ghi nhận và giải ngân một lần; phân vùng mạng và cách lấy đúng IP sau proxy là nền cho mạng ba tầng và luật phát hiện cam kết ảo; chia dữ liệu theo thời gian cùng các thước đo đánh giá được dùng để chọn và đánh giá mô hình AI. Khác với các nghiên cứu trên vốn dùng dữ liệu đến năm 2014, đề tài huấn luyện trên dữ liệu Kickstarter tới năm 2026 và kiểm tra thêm trên hai nền tảng Việt Nam là GiveNow và Comicola. Kết quả AI chỉ là gợi ý kèm giải thích và phiên bản mô hình; mọi quyết định khóa hay tạm dừng vẫn do quản trị viên xác nhận, và khi dịch vụ AI gặp sự cố thì hệ thống chuyển sang luật dự phòng thay vì ngừng chấm điểm hay ngừng gợi ý dự án.
+Các nội dung trên được dùng trực tiếp ở Chương~\ref{sec:chuong3}: mô hình tất cả hoặc không quyết định luồng cam kết rồi thanh toán; idempotency, cập nhật có điều kiện và khóa phân tán bảo đảm mỗi khoản tiền chỉ được ghi nhận và giải ngân một lần; phân vùng mạng và cách lấy đúng IP sau proxy là nền cho mạng ba tầng và luật phát hiện cam kết ảo; chia dữ liệu theo thời gian cùng các thước đo đánh giá được dùng để chọn và đánh giá mô hình AI. Khác với các nghiên cứu trên vốn dùng dữ liệu đến năm 2014, đề tài huấn luyện trên dữ liệu Kickstarter tới năm 2026 và kiểm tra thêm trên hai nền tảng Việt Nam là GiveNow và Comicola. Kết quả AI chỉ là gợi ý kèm giải thích và phiên bản mô hình; mọi quyết định khóa hay tạm dừng vẫn do quản trị viên xác nhận, và khi dịch vụ AI gặp sự cố thì hệ thống chuyển sang luật dự phòng.

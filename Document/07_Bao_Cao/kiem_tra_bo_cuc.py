@@ -8,8 +8,8 @@ Phát hiện:
   - chú thích hình/bảng dài hơn 1 dòng hoặc có ngoặc;
   - tham chiếu "??";
   - mục lục, danh mục hình, danh mục bảng có mục bị xuống hàng;
-  - danh mục viết tắt, tài liệu tham khảo dài quá 2 trang;
-  - chữ, hình, bảng lấn xuống lề dưới 3 cm;
+  - danh mục viết tắt dài quá 2 trang, tài liệu tham khảo dài quá 4 trang;
+  - chữ, hình, bảng lấn xuống lề dưới 3 cm, lấn lề trái 3,5 cm hoặc lề phải 2 cm;
   - tổng số trang không tính phụ lục vượt giới hạn.
 
 Chạy:  python kiem_tra_bo_cuc.py [main.pdf]
@@ -28,8 +28,11 @@ HEADING_RE = re.compile(r"^(\d+\.\d+(\.\d+)*\.?|CHƯƠNG \d+\.)\s+\S")
 MAX_PAGES = 150  # báo cáo phải DƯỚI số này, không tính phụ lục
 BOTTOM_MARGIN = 85.04  # lề dưới 3 cm, tính bằng pt
 BOTTOM_SLACK = 7  # phần chân chữ và công thức nằm dưới đường cơ sở của dòng cuối
+LEFT_MARGIN, RIGHT_MARGIN = 99.2, 56.7  # lề trái 3,5 cm, lề phải 2 cm
+SIDE_SLACK = 5
 LISTS = ("MỤC LỤC", "DANH MỤC HÌNH VẼ", "DANH MỤC BẢNG BIỂU")
-PARTS = LISTS + ("DANH MỤC CÁC CHỮ VIẾT TẮT", "TÀI LIỆU THAM KHẢO", "PHỤ LỤC")
+REFERENCES = "DANH MỤC TÀI LIỆU THAM KHẢO"
+PARTS = LISTS + ("DANH MỤC CÁC CHỮ VIẾT TẮT", REFERENCES, "PHỤ LỤC")
 CAPTION_RE = re.compile(r"^(Hình|Bảng) [A-Z0-9]+\.\d+:")
 
 
@@ -105,12 +108,18 @@ def check_parts(doc: fitz.Document) -> list[tuple[int, str, str]]:
         bottom = content_bottom(page, lines)
         if i > 1 and bottom > limit:  # bỏ qua hai trang bìa có khung
             issues.append((i, label, f"nội dung lấn lề dưới {(bottom - limit + BOTTOM_SLACK) / 28.35:.1f} cm"))
-    for name in ("DANH MỤC CÁC CHỮ VIẾT TẮT", "TÀI LIỆU THAM KHẢO"):
+        boxes = [(l["x0"], l["x1"]) for l in lines] + [(im["bbox"][0], im["bbox"][2]) for im in page.get_image_info()]
+        if i > 1 and boxes:
+            left = LEFT_MARGIN - min(b[0] for b in boxes)
+            right = max(b[1] for b in boxes) - (page.rect.width - RIGHT_MARGIN)
+            if max(left, right) > SIDE_SLACK:
+                issues.append((i, label, f"nội dung lấn lề trái {max(left, 0) / 28.35:.1f} cm, lề phải {max(right, 0) / 28.35:.1f} cm"))
+    for name in ("DANH MỤC CÁC CHỮ VIẾT TẮT", REFERENCES):
         found = pages.get(name, [])
         if not found:
             issues.append((0, "-", f"không tìm thấy phần {name}"))
-        elif len(found) > 2:
-            issues.append((found[0], doc[found[0]].get_label(), f"{name} dài {len(found)} trang (tối đa 2)"))
+        elif len(found) > (limit := 4 if name == REFERENCES else 2):
+            issues.append((found[0], doc[found[0]].get_label(), f"{name} dài {len(found)} trang (tối đa {limit})"))
     total = len(doc) - len(pages.get("PHỤ LỤC", []))
     print(f"Tổng {len(doc)} trang, không tính phụ lục: {total} trang")
     if total >= MAX_PAGES:

@@ -11,7 +11,8 @@ Hệ thống có năm tác nhân là người và một nhóm hệ thống bên 
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{|P{3.9cm}|L{10.6cm}|}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{3.3cm}|L{11.5cm}|}
     \caption{Các tác nhân và nhu cầu chính}
     \label{tab:tac_nhan} \\
     \hline
@@ -45,7 +46,8 @@ Yêu cầu chức năng được nhóm theo phân hệ như Bảng~\ref{tab:yeu_
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{|P{0.9cm}|P{3.3cm}|L{10.0cm}|}
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{|P{0.85cm}|P{3.4cm}|L{10.75cm}|}
     \caption{Các nhóm yêu cầu chức năng}
     \label{tab:yeu_cau_chuc_nang} \\
     \hline
@@ -100,6 +102,7 @@ Hình~\ref{fig:uc_tong_quat} là sơ đồ use case tổng quát với các use 
 Các sơ đồ phân rã đi sâu vào từng nhóm tác nhân: người ủng hộ (Hình~\ref{fig:uc01}), chủ dự án (Hình~\ref{fig:uc02}), quản trị viên (Hình~\ref{fig:uc03}) và tổ chức thụ hưởng (Hình~\ref{fig:uc04}). Quan hệ \guillemotleft include\guillemotright{} chỉ bước bắt buộc, \guillemotleft extend\guillemotright{} chỉ hành vi tùy chọn theo điều kiện. Mỗi use case được ánh xạ sang quyền ở máy chủ: khách không cần đăng nhập; người ủng hộ và chủ dự án cần đăng nhập và quyền sở hữu; quản trị viên cần vai trò quản trị, kèm OTP khi hoàn tiền, giải ngân hay đổi vai trò. Đây là cơ sở của ma trận kiểm thử phân quyền ở Chương~\ref{sec:chuong4}.
 
 \hinhngang{UC00_TongQuat.png}{Sơ đồ use case tổng quát}{fig:uc_tong_quat}
+\clearpage
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC01_KhachVaNguoiTaiTro.png}{Use case của khách truy cập và người ủng hộ}{fig:uc01}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC02_ChuDuAn.png}{Use case của chủ dự án}{fig:uc02}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC03_QuanTriVien.png}{Use case của quản trị viên}{fig:uc03}
@@ -172,7 +175,7 @@ Luồng ủng hộ được tách thành hai giai đoạn. Ở giai đoạn \emp
 
 Ở giai đoạn \emph{thanh toán}, khi chiến dịch hết hạn và đạt mục tiêu, tác vụ \texttt{pledge.settlement} chuyển cam kết sang \texttt{awaiting\_payment} và gửi email kèm mã QR SePay; người ủng hộ có bảy ngày để chuyển khoản. Hệ thống nhắc một lần khi còn hai ngày; quá hạn mà chưa trả thì cam kết bị hủy, số tiền bị trừ khỏi tiến độ và suất quà được trả lại. Mã chuyển khoản gắn với đúng một cam kết, nên khi nhận IPN, hệ thống chỉ cần đối chiếu mã và số tiền là biết khoản nào đã được trả. IPN của SePay được xác thực khóa bí mật, đối chiếu mã chuyển khoản và số tiền trước khi đổi trạng thái sang \texttt{completed}. Cam kết quá hạn chuyển sang \texttt{expired}; chiến dịch không đạt thì mọi cam kết chuyển sang \texttt{released}. Sổ cái công khai tách riêng số đã cam kết và số đã thu, để người xem không nhầm số tiền mới được hứa với số tiền nền tảng đã thật sự nhận. Các trạng thái giao dịch được thể hiện ở Hình~\ref{fig:st02}; luồng cam kết và tất toán ở Hình~\ref{fig:sd05} và Hình~\ref{fig:sd06}; luồng thanh toán qua SePay ở Hình~\ref{fig:sd12} và Hình~\ref{fig:sd12b}.
 
-Thiết kế này tuân theo nguyên tắc thanh toán không dùng tiền mặt qua trung gian thanh toán được cấp phép \citep{nd52_2024}: nền tảng không lưu thông tin thẻ; tiền đi từ người ủng hộ vào tài khoản thu của nền tảng qua cổng SePay \citep{sepay_docs}, sau đó được giải ngân một lần cho chủ dự án.
+Thiết kế này tuân theo nguyên tắc thanh toán không dùng tiền mặt qua trung gian thanh toán được cấp phép (\vbpl{nd52_2024}{Nghị định số 52/2024/NĐ-CP}): nền tảng không lưu thông tin thẻ; tiền đi từ người ủng hộ vào tài khoản thu của nền tảng qua cổng SePay \citep{sepay_docs}, sau đó được giải ngân một lần cho chủ dự án.
 
 \hinhngang{ST02_TrangThaiGiaoDich.png}{Sơ đồ trạng thái giao dịch ủng hộ}{fig:st02}
 \hinhngang{SD05_TaiTroDuAn.png}{Sơ đồ tuần tự cam kết ủng hộ}{fig:sd05}
@@ -244,7 +247,8 @@ Bảng~\ref{tab:cong_nghe} tóm tắt công nghệ dùng ở từng tầng của
 
 \begingroup
 \small
-\begin{longtable}{|P{2.4cm}|P{4.4cm}|L{7.0cm}|}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{2.2cm}|P{5.0cm}|L{7.4cm}|}
     \caption{Công nghệ sử dụng theo từng tầng}
     \label{tab:cong_nghe} \\
     \hline
@@ -292,7 +296,8 @@ Backend tổ chức theo 21 module nghiệp vụ (Bảng~\ref{tab:module_backend
 
 \begingroup
 \small
-\begin{longtable}{|P{3.5cm}|L{10.5cm}|}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{3.4cm}|L{11.4cm}|}
     \caption{Các module nghiệp vụ của backend}
     \label{tab:module_backend} \\
     \hline
@@ -391,7 +396,7 @@ Chín tác vụ định kỳ chạy trong backend (Bảng~\ref{tab:cron}). Mỗi
 
 \subsection{Thiết kế cơ sở dữ liệu}
 
-Cơ sở dữ liệu MySQL 8.4 gồm 40 bảng nghiệp vụ với 59 khóa ngoại, chia thành bảy nhóm (Bảng~\ref{tab:nhom_thuc_the}). Thiết kế tuân theo các nguyên tắc:
+Cơ sở dữ liệu MySQL 8.4 gồm 40 bảng nghiệp vụ với 59 khóa ngoại, chia thành bảy nhóm (Bảng~\ref{tab:nhom_thuc_the}, Hình~\ref{fig:erd}--\ref{fig:cd02}). Thiết kế tuân theo các nguyên tắc:
 
 \begin{itemize}
     \item Khóa chính dạng UUID, tránh lộ số lượng bản ghi và dễ gộp dữ liệu.
@@ -547,7 +552,8 @@ Các biện pháp bảo mật được tổ chức theo lớp như Bảng~\ref{t
 
 \begingroup
 \small
-\begin{longtable}{|P{2.8cm}|L{11.2cm}|}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{2.4cm}|L{12.4cm}|}
     \caption{Các biện pháp bảo mật theo lớp}
     \label{tab:bao_mat} \\
     \hline
@@ -625,7 +631,8 @@ Tường lửa AWS WAF xử lý yêu cầu theo thứ tự trong Bảng~\ref{tab
 
 \begingroup
 \small
-\begin{longtable}{|P{0.9cm}|L{4.4cm}|L{6.9cm}|P{1.2cm}|}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{0.9cm}|L{4.0cm}|L{8.3cm}|P{1.1cm}|}
     \caption{Các luật của tường lửa ứng dụng web}
     \label{tab:waf} \\
     \hline
@@ -662,7 +669,8 @@ Tường lửa xử lý từng yêu cầu riêng lẻ nên không cho biết m�
 
 \begingroup
 \small
-\begin{longtable}{|L{3.4cm}|L{2.8cm}|L{5.2cm}|P{2.0cm}|}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{3.6cm}|L{2.2cm}|L{6.5cm}|P{2.0cm}|}
     \caption{Các luật phát hiện tấn công mạng}
     \label{tab:luat_tan_cong} \\
     \hline

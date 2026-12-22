@@ -36,43 +36,43 @@ Warning--No address in nist_800_207
 Warning--No address in rfc6598_cgnat
 You've used 57 entries,
             6951 wiz_defined-function locations,
-            1556 strings with 19506 characters,
-and the built_in function-call counts, 100204 in all, are:
-= -- 12624
-> -- 921
-< -- 4342
+            1585 strings with 19607 characters,
+and the built_in function-call counts, 101024 in all, are:
+= -- 12662
+> -- 924
+< -- 4343
 + -- 4118
 - -- 156
-* -- 5897
-:= -- 17178
+* -- 6101
+:= -- 17208
 add.period$ -- 256
 call.type$ -- 57
 change.case$ -- 996
 chr.to.int$ -- 0
 cite$ -- 122
-duplicate$ -- 2645
-empty$ -- 4231
+duplicate$ -- 2715
+empty$ -- 4353
 format.name$ -- 1380
-if$ -- 19941
+if$ -- 20109
 int.to.chr$ -- 0
 int.to.str$ -- 175
 missing$ -- 0
-newline$ -- 1384
+newline$ -- 1430
 num.names$ -- 456
-pop$ -- 3007
+pop$ -- 3015
 preamble$ -- 1
 purify$ -- 228
 quote$ -- 0
-skip$ -- 6194
+skip$ -- 6190
 stack$ -- 0
-substring$ -- 4650
-swap$ -- 1493
-text.length$ -- 239
+substring$ -- 4654
+swap$ -- 1572
+text.length$ -- 243
 text.prefix$ -- 0
 top$ -- 1
 type$ -- 5328
 warning$ -- 9
-while$ -- 491
+while$ -- 492
 width$ -- 0
-write$ -- 1684
+write$ -- 1730
 (There were 9 warnings)

@@ -1,6 +1,16 @@
 \begin{thebibliography}{}
 
-\item[]\hspace*{-\leftmargin}\textbf{Tiếng Việt}
+\item[]\textbf{A. Văn bản quy phạm pháp luật}
+
+\bibitem [\protect \citeauthoryear {%
+{Quốc hội}%
+}{%
+{Quốc hội}%
+}{%
+{\protect \APACyear {2023}}%
+}]{%
+luat_gddt_2023}
+1. Luật Giao dịch điện tử (Luật số 20/2023/QH15) ngày 22/06/2023.
 
 \bibitem [\protect \citeauthoryear {%
 {Chính phủ}%
@@ -10,26 +20,7 @@
 {\protect \APACyear {2021}}%
 }]{%
 nd93_2021}
-\APACinsertmetastar {%
-nd93_2021}%
-\begin{APACrefauthors}%
-{Chính phủ}.%
-\end{APACrefauthors}%
-\unskip\
-\newblock
-\APACrefYearMonthDay{2021}{}{}.
-\newblock
-\APACrefbtitle {{Nghị định số 93/2021/{NĐ-CP} về vận động,
-  tiếp nhận, phân phối và sử dụng các nguồn đóng góp tự
-  nguyện hỗ trợ khắc phục khó khăn do thiên tai, dịch bệnh,
-  sự cố; hỗ trợ bệnh nhân mắc bệnh hiểm nghèo}.} {{Nghị
-  định số 93/2021/{NĐ-CP} về vận động, tiếp nhận, phân phối
-  và sử dụng các nguồn đóng góp tự nguyện hỗ trợ khắc
-  phục khó khăn do thiên tai, dịch bệnh, sự cố; hỗ trợ bệnh
-  nhân mắc bệnh hiểm nghèo}.}
-\newblock
-\APACrefnote{Ban hành ngày 27/10/2021}
-\PrintBackRefs{\CurrentBib}
+2. Nghị định số 93/2021/NĐ-CP của Chính phủ ngày 27/10/2021 về vận động, tiếp nhận, phân phối và sử dụng các nguồn đóng góp tự nguyện hỗ trợ khắc phục khó khăn do thiên tai, dịch bệnh, sự cố; hỗ trợ bệnh nhân mắc bệnh hiểm nghèo.
 
 \bibitem [\protect \citeauthoryear {%
 {Chính phủ}%
@@ -39,21 +30,7 @@ nd93_2021}%
 {\protect \APACyear {2023}}%
 }]{%
 nd13_2023}
-\APACinsertmetastar {%
-nd13_2023}%
-\begin{APACrefauthors}%
-{Chính phủ}.%
-\end{APACrefauthors}%
-\unskip\
-\newblock
-\APACrefYearMonthDay{2023}{}{}.
-\newblock
-\APACrefbtitle {{Nghị định số 13/2023/{NĐ-CP} về bảo vệ dữ
-  liệu cá nhân}.} {{Nghị định số 13/2023/{NĐ-CP} về bảo vệ
-  dữ liệu cá nhân}.}
-\newblock
-\APACrefnote{Ban hành ngày 17/04/2023}
-\PrintBackRefs{\CurrentBib}
+3. Nghị định số 13/2023/NĐ-CP của Chính phủ ngày 17/04/2023 về bảo vệ dữ liệu cá nhân.
 
 \bibitem [\protect \citeauthoryear {%
 {Chính phủ}%
@@ -63,22 +40,13 @@ nd13_2023}%
 {\protect \APACyear {2024}}%
 }]{%
 nd52_2024}
-\APACinsertmetastar {%
-nd52_2024}%
-\begin{APACrefauthors}%
-{Chính phủ}.%
-\end{APACrefauthors}%
-\unskip\
-\newblock
-\APACrefYearMonthDay{2024}{}{}.
-\newblock
-\APACrefbtitle {{Nghị định số 52/2024/{NĐ-CP} quy định về thanh
-  toán không dùng tiền mặt}.} {{Nghị định số 52/2024/{NĐ-CP} quy
-  định về thanh toán không dùng tiền mặt}.}
-\newblock
-\APACrefnote{Ban hành ngày 15/05/2024}
-\PrintBackRefs{\CurrentBib}
+4. Nghị định số 52/2024/NĐ-CP của Chính phủ ngày 15/05/2024 quy định về thanh toán không dùng tiền mặt.
 
+\item[]\textbf{B. Tài liệu tham khảo}
+
+\item[]\textbf{Tiếng Việt}
+
+\renewcommand{\BRetrieved}[1]{Truy cập {#1}, từ }%
 \bibitem [\protect \citeauthoryear {%
 {Comicola}%
 }{%
@@ -100,7 +68,8 @@ comicola}%
   án sáng tạo}.} {{Comicola Crowdfunding -- Gây quỹ cộng đồng cho
   dự án sáng tạo}.}
 \newblock
-\APACrefnote{\url{https://crowdfunding.comicola.com/}, truy cập 08/12/2026}
+\begin{APACrefURL} [{08/12/2026}]\url{https://crowdfunding.comicola.com/}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -123,34 +92,12 @@ givenow}%
 \APACrefbtitle {{GiveNow -- Nền tảng gây quỹ trực tuyến}.} {{GiveNow
   -- Nền tảng gây quỹ trực tuyến}.}
 \newblock
-\APACrefnote{\url{https://givenow.vn/}, truy cập 20/12/2026}
+\begin{APACrefURL} [{20/12/2026}]\url{https://givenow.vn/} \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
-\bibitem [\protect \citeauthoryear {%
-{Quốc hội}%
-}{%
-{Quốc hội}%
-}{%
-{\protect \APACyear {2023}}%
-}]{%
-luat_gddt_2023}
-\APACinsertmetastar {%
-luat_gddt_2023}%
-\begin{APACrefauthors}%
-{Quốc hội}.%
-\end{APACrefauthors}%
-\unskip\
-\newblock
-\APACrefYearMonthDay{2023}{}{}.
-\newblock
-\APACrefbtitle {{Luật Giao dịch điện tử số 20/2023/{QH15}}.}
-  {{Luật Giao dịch điện tử số 20/2023/{QH15}}.}
-\newblock
-\APACrefnote{Thông qua ngày 22/06/2023}
-\PrintBackRefs{\CurrentBib}
+\item[]\textbf{Tiếng Anh}
 
-\item[]\hspace*{-\leftmargin}\textbf{Tiếng Anh}
-
+\renewcommand{\BRetrieved}[1]{Retrieved {#1}, from }%
 \bibitem [\protect \citeauthoryear {%
 {Amazon Web Services}%
 }{%
@@ -171,7 +118,8 @@ aws_sg_docs}%
 \APACrefbtitle {{Amazon VPC User Guide: Security Groups}.} {{Amazon VPC User
   Guide: Security Groups}.}
 \newblock
-\APACrefnote{\url{https://docs.aws.amazon.com/vpc/}, accessed 2026-12-16}
+\begin{APACrefURL} [{December 16, 2026}]\url{https://docs.aws.amazon.com/vpc/}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -193,14 +141,13 @@ aws_waf_docs}%
 \newblock
 \APACrefbtitle {{AWS WAF Developer Guide}.} {{AWS WAF Developer Guide}.}
 \newblock
-\APACrefnote{\url{https://docs.aws.amazon.com/waf/}, accessed 2026-12-16}
+\begin{APACrefURL} [{December 16, 2026}]\url{https://docs.aws.amazon.com/waf/}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Amershi%
-\ \protect \BOthers {.}}{%
-Amershi%
-\ \protect \BOthers {.}}{%
+Amershi và cộng sự}{%
+Amershi và cộng sự}{%
 {\protect \APACyear {2019}}%
 }]{%
 amershi2019guidelines}
@@ -225,15 +172,13 @@ Amershi, S.%
 \BIn{} \APACrefbtitle {{Proceedings of the 2019 CHI Conference on Human Factors
   in Computing Systems}} {{Proceedings of the 2019 CHI Conference on Human
   Factors in Computing Systems}}\ (\BPGS\ 1--13).
+\newblock
+\APACaddressPublisher{New York, NY}{ACM}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Belleflamme%
-, Lambert%
-\BCBL {}\ \BBA {} Schwienbacher%
-}{%
-Belleflamme%
-\ \protect \BOthers {.}}{%
+Belleflamme và cộng sự}{%
+Belleflamme và cộng sự}{%
 {\protect \APACyear {2014}}%
 }]{%
 belleflamme2014crowdfunding}
@@ -252,15 +197,13 @@ Belleflamme, P.%
   Tapping the right crowd}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Journal of Business Venturing}{29}{5}{585--609}.
+\newblock
+\begin{APACrefDOI} \doi{10.1016/j.jbusvent.2013.07.003} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Bolton%
-\ \BBA {} Hand%
-}{%
-Bolton%
-\ \BBA {} Hand%
-}{%
+Bolton và Hand}{%
+Bolton và Hand}{%
 {\protect \APACyear {2002}}%
 }]{%
 bolton2002fraud}
@@ -278,6 +221,8 @@ Bolton, R\BPBI J.%
   fraud detection: A review}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Statistical Science}{17}{3}{235--255}.
+\newblock
+\begin{APACrefDOI} \doi{10.1214/ss/1042727940} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -300,6 +245,8 @@ Breiman, L.%
 {\BBOQ}\APACrefatitle {Random Forests} {Random forests}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Machine Learning}{45}{1}{5--32}.
+\newblock
+\begin{APACrefDOI} \doi{10.1023/A:1010933404324} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -324,6 +271,9 @@ Brier, G\BPBI W.%
   probability}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Monthly Weather Review}{78}{1}{1--3}.
+\newblock
+\begin{APACrefDOI} \doi{10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2}
+  \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -348,16 +298,13 @@ Burke, R.%
 \newblock
 \APACjournalVolNumPages{User Modeling and User-Adapted
   Interaction}{12}{4}{331--370}.
+\newblock
+\begin{APACrefDOI} \doi{10.1023/A:1021240730564} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Cumming%
-, Hornuf%
-, Karami%
-\BCBL {}\ \BBA {} Schweizer%
-}{%
-Cumming%
-\ \protect \BOthers {.}}{%
+Cumming và cộng sự}{%
+Cumming và cộng sự}{%
 {\protect \APACyear {2023}}%
 }]{%
 cumming2023fraudfunding}
@@ -377,15 +324,13 @@ Cumming, D\BPBI J.%
   {Disentangling crowdfunding from fraudfunding}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Journal of Business Ethics}{182}{4}{1103--1128}.
+\newblock
+\begin{APACrefDOI} \doi{10.1007/s10551-021-04942-w} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Cumming%
-, Leboeuf%
-\BCBL {}\ \BBA {} Schwienbacher%
-}{%
-Cumming%
-\ \protect \BOthers {.}}{%
+Cumming và cộng sự}{%
+Cumming và cộng sự}{%
 {\protect \APACyear {2020}}%
 }]{%
 cumming2020crowdfunding}
@@ -404,6 +349,8 @@ Cumming, D\BPBI J.%
   {Crowdfunding models: Keep-it-all vs. all-or-nothing}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Financial Management}{49}{2}{331--360}.
+\newblock
+\begin{APACrefDOI} \doi{10.1111/fima.12262} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -425,7 +372,8 @@ dbip_lite}%
 \newblock
 \APACrefbtitle {{DB-IP Lite}.} {{DB-IP Lite}.}
 \newblock
-\APACrefnote{\url{https://db-ip.com/db/lite.php}, accessed 2026-12-16}
+\begin{APACrefURL} [{December 16, 2026}]\url{https://db-ip.com/db/lite.php}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -448,17 +396,13 @@ kaggle_donorschoose}%
 \APACrefbtitle {{Data Science for Good: {DonorsChoose.org}}.} {{Data Science
   for Good: {DonorsChoose.org}}.}
 \newblock
-\APACrefnote{\url{https://www.kaggle.com/datasets/donorschoose/io}, accessed
-  2026-12-03}
+\begin{APACrefURL} [{December 3,
+  2026}]\url{https://www.kaggle.com/datasets/donorschoose/io} \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Etter%
-, Grossglauser%
-\BCBL {}\ \BBA {} Thiran%
-}{%
-Etter%
-\ \protect \BOthers {.}}{%
+Etter và cộng sự}{%
+Etter và cộng sự}{%
 {\protect \APACyear {2013}}%
 }]{%
 etter2013launch}
@@ -480,6 +424,8 @@ Etter, V.%
 \BIn{} \APACrefbtitle {{Proceedings of the First ACM Conference on Online
   Social Networks}} {{Proceedings of the First ACM Conference on Online Social
   Networks}}\ (\BPGS\ 177--182).
+\newblock
+\APACaddressPublisher{New York, NY}{ACM}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -503,6 +449,8 @@ Fawcett, T.%
   {ROC} analysis}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Pattern Recognition Letters}{27}{8}{861--874}.
+\newblock
+\begin{APACrefDOI} \doi{10.1016/j.patrec.2005.10.010} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -525,10 +473,10 @@ Fielding, R\BPBI T.%
 \newblock
 \APACrefbtitle {Architectural Styles and the Design of Network-based Software
   Architectures} {Architectural styles and the design of network-based software
-  architectures}\ \APACtypeAddressSchool {\BUPhD}{}{}.
+  architectures}\ \APACtypeAddressSchool {Doctoral dissertation}{}{}.
 \unskip\
 \newblock
-\APACaddressSchool {}{University of California, Irvine}.
+\APACaddressSchool {United States}{University of California, Irvine}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -552,16 +500,13 @@ Friedman, J\BPBI H.%
   Machine} {Greedy function approximation: A gradient boosting machine}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{The Annals of Statistics}{29}{5}{1189--1232}.
+\newblock
+\begin{APACrefDOI} \doi{10.1214/aos/1013203451} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Gont%
-, Krishnan%
-, Narten%
-\BCBL {}\ \BBA {} Draves%
-}{%
-Gont%
-\ \protect \BOthers {.}}{%
+Gont và cộng sự}{%
+Gont và cộng sự}{%
 {\protect \APACyear {2021}}%
 }]{%
 rfc8981_privacy}
@@ -585,13 +530,8 @@ Gont, F.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Greenberg%
-, Pardo%
-, Hariharan%
-\BCBL {}\ \BBA {} Gerber%
-}{%
-Greenberg%
-\ \protect \BOthers {.}}{%
+Greenberg và cộng sự}{%
+Greenberg và cộng sự}{%
 {\protect \APACyear {2013}}%
 }]{%
 greenberg2013crowdfunding}
@@ -613,16 +553,13 @@ Greenberg, M\BPBI D.%
 \BIn{} \APACrefbtitle {{CHI '13 Extended Abstracts on Human Factors in
   Computing Systems}} {{CHI '13 Extended Abstracts on Human Factors in
   Computing Systems}}\ (\BPGS\ 1815--1820).
+\newblock
+\APACaddressPublisher{New York, NY}{ACM}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Guo%
-, Pleiss%
-, Sun%
-\BCBL {}\ \BBA {} Weinberger%
-}{%
-Guo%
-\ \protect \BOthers {.}}{%
+Guo và cộng sự}{%
+Guo và cộng sự}{%
 {\protect \APACyear {2017}}%
 }]{%
 guo2017calibration}
@@ -644,15 +581,13 @@ Guo, C.%
 \BIn{} \APACrefbtitle {{Proceedings of the 34th International Conference on
   Machine Learning}} {{Proceedings of the 34th International Conference on
   Machine Learning}}\ (\BPGS\ 1321--1330).
+\newblock
+\APACaddressPublisher{}{PMLR}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-{IEEE Computational Intelligence Society}%
-\ \BBA {} {Vesta Corporation}%
-}{%
-{IEEE Computational Intelligence Society}%
-\ \BBA {} {Vesta Corporation}%
-}{%
+{IEEE Computational Intelligence Society} và {Vesta Corporation}}{%
+{IEEE Computational Intelligence Society} và {Vesta Corporation}}{%
 {\protect \APACyear {2019}}%
 }]{%
 kaggle_ieee_cis}
@@ -668,17 +603,13 @@ kaggle_ieee_cis}%
 \newblock
 \APACrefbtitle {{IEEE-CIS Fraud Detection}.} {{IEEE-CIS Fraud Detection}.}
 \newblock
-\APACrefnote{\url{https://www.kaggle.com/c/ieee-fraud-detection}, accessed
-  2026-12-03}
+\begin{APACrefURL} [{December 3,
+  2026}]\url{https://www.kaggle.com/c/ieee-fraud-detection} \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Jones%
-, Bradley%
-\BCBL {}\ \BBA {} Sakimura%
-}{%
-Jones%
-\ \protect \BOthers {.}}{%
+Jones và cộng sự}{%
+Jones và cộng sự}{%
 {\protect \APACyear {2015}}%
 }]{%
 rfc7519_jwt}
@@ -700,10 +631,8 @@ Jones, M\BPBI B.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Ke%
-\ \protect \BOthers {.}}{%
-Ke%
-\ \protect \BOthers {.}}{%
+Ke và cộng sự}{%
+Ke và cộng sự}{%
 {\protect \APACyear {2017}}%
 }]{%
 ke2017lightgbm}
@@ -729,6 +658,8 @@ Ke, G.%
 \BIn{} \APACrefbtitle {{Advances in Neural Information Processing Systems 30}}
   {{Advances in Neural Information Processing Systems 30}}\ (\BPGS\
   3146--3154).
+\newblock
+\APACaddressPublisher{Red Hook, NY}{Curran Associates}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -751,7 +682,8 @@ kickstarter_rules}%
 \APACrefbtitle {{Kickstarter Rules and Help Center: All-or-Nothing Funding}.}
   {{Kickstarter Rules and Help Center: All-or-Nothing Funding}.}
 \newblock
-\APACrefnote{\url{https://www.kickstarter.com/rules}, accessed 2026-12-03}
+\begin{APACrefURL} [{December 3, 2026}]\url{https://www.kickstarter.com/rules}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -774,8 +706,9 @@ kaggle_kiva}%
 \APACrefbtitle {{Data Science for Good: Kiva Crowdfunding}.} {{Data Science for
   Good: Kiva Crowdfunding}.}
 \newblock
-\APACrefnote{\url{https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding},
-  accessed 2026-12-03}
+\begin{APACrefURL} [{December 3,
+  2026}]\url{https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -798,16 +731,12 @@ Kleppmann, M.%
 \APACrefbtitle {Designing Data-Intensive Applications} {Designing
   data-intensive applications}.
 \newblock
-\APACaddressPublisher{}{O'Reilly}.
+\APACaddressPublisher{Sebastopol, CA}{O'Reilly}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Krawczyk%
-, Bellare%
-\BCBL {}\ \BBA {} Canetti%
-}{%
-Krawczyk%
-\ \protect \BOthers {.}}{%
+Krawczyk và cộng sự}{%
+Krawczyk và cộng sự}{%
 {\protect \APACyear {1997}}%
 }]{%
 rfc2104_hmac}
@@ -830,12 +759,8 @@ Krawczyk, H.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Lee%
-, Shafqat%
-\BCBL {}\ \BBA {} Kim%
-}{%
-Lee%
-\ \protect \BOthers {.}}{%
+Lee và cộng sự}{%
+Lee và cộng sự}{%
 {\protect \APACyear {2022}}%
 }]{%
 lee2022backers}
@@ -855,15 +780,13 @@ Lee, S.%
   detection of fraudulent crowdfunding campaigns}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Sensors}{22}{19}{7677}.
+\newblock
+\begin{APACrefDOI} \doi{10.3390/s22197677} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Liu%
-, Ting%
-\BCBL {}\ \BBA {} Zhou%
-}{%
-Liu%
-\ \protect \BOthers {.}}{%
+Liu và cộng sự}{%
+Liu và cộng sự}{%
 {\protect \APACyear {2008}}%
 }]{%
 liu2008iforest}
@@ -883,13 +806,13 @@ Liu, F\BPBI T.%
 \BIn{} \APACrefbtitle {{Proceedings of the 8th IEEE International Conference on
   Data Mining}} {{Proceedings of the 8th IEEE International Conference on Data
   Mining}}\ (\BPGS\ 413--422).
+\newblock
+\APACaddressPublisher{}{IEEE}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Machado%
-\ \protect \BOthers {.}}{%
-Machado%
-\ \protect \BOthers {.}}{%
+Machado và cộng sự}{%
+Machado và cộng sự}{%
 {\protect \APACyear {2024}}%
 }]{%
 machado2024review}
@@ -913,12 +836,8 @@ Machado, M.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Mitra%
-\ \BBA {} Gilbert%
-}{%
-Mitra%
-\ \BBA {} Gilbert%
-}{%
+Mitra và Gilbert}{%
+Mitra và Gilbert}{%
 {\protect \APACyear {2014}}%
 }]{%
 mitra2014language}
@@ -940,6 +859,8 @@ Mitra, T.%
   Supported Cooperative Work and Social Computing}} {{Proceedings of the 17th
   ACM Conference on Computer Supported Cooperative Work and Social Computing}}\
   (\BPGS\ 49--61).
+\newblock
+\APACaddressPublisher{New York, NY}{ACM}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -963,15 +884,13 @@ Mollick, E.%
   dynamics of crowdfunding: An exploratory study}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{Journal of Business Venturing}{29}{1}{1--16}.
+\newblock
+\begin{APACrefDOI} \doi{10.1016/j.jbusvent.2013.06.005} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Moriarty%
-\ \BBA {} Farrell%
-}{%
-Moriarty%
-\ \BBA {} Farrell%
-}{%
+Moriarty và Farrell}{%
+Moriarty và Farrell}{%
 {\protect \APACyear {2021}}%
 }]{%
 rfc8996_tls}
@@ -1010,17 +929,14 @@ Mouillé, M.%
 \newblock
 \APACrefbtitle {{Kickstarter Projects}.} {{Kickstarter Projects}.}
 \newblock
-\APACrefnote{\url{https://www.kaggle.com/datasets/kemical/kickstarter-projects},
-  accessed 2026-12-03}
+\begin{APACrefURL} [{December 3,
+  2026}]\url{https://www.kaggle.com/datasets/kemical/kickstarter-projects}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Narten%
-, Huston%
-\BCBL {}\ \BBA {} Roberts%
-}{%
-Narten%
-\ \protect \BOthers {.}}{%
+Narten và cộng sự}{%
+Narten và cộng sự}{%
 {\protect \APACyear {2011}}%
 }]{%
 rfc6177_ipv6}
@@ -1060,7 +976,8 @@ nestjs_docs}%
 \newblock
 \APACrefbtitle {{NestJS} Documentation.} {{NestJS} documentation.}
 \newblock
-\APACrefnote{\url{https://docs.nestjs.com/}, accessed 2026-12-03}
+\begin{APACrefURL} [{December 3, 2026}]\url{https://docs.nestjs.com/}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1084,16 +1001,12 @@ Newman, S.%
   {Building microservices: Designing fine-grained systems}\ (\PrintOrdinal{2}\
   \BEd).
 \newblock
-\APACaddressPublisher{}{O'Reilly}.
+\APACaddressPublisher{Sebastopol, CA}{O'Reilly}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Niculescu-Mizil%
-\ \BBA {} Caruana%
-}{%
-Niculescu-Mizil%
-\ \BBA {} Caruana%
-}{%
+Niculescu-Mizil và Caruana}{%
+Niculescu-Mizil và Caruana}{%
 {\protect \APACyear {2005}}%
 }]{%
 niculescu2005predicting}
@@ -1113,6 +1026,8 @@ Niculescu-Mizil, A.%
 \BIn{} \APACrefbtitle {{Proceedings of the 22nd International Conference on
   Machine Learning}} {{Proceedings of the 22nd International Conference on
   Machine Learning}}\ (\BPGS\ 625--632).
+\newblock
+\APACaddressPublisher{New York, NY}{ACM}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1134,14 +1049,13 @@ owasp_top10_2021}%
 \newblock
 \APACrefbtitle {{OWASP} Top 10.} {{OWASP} top 10.}
 \newblock
-\APACrefnote{\url{https://owasp.org/Top10/}, accessed 2026-12-03}
+\begin{APACrefURL} [{December 3, 2026}]\url{https://owasp.org/Top10/}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Pedregosa%
-\ \protect \BOthers {.}}{%
-Pedregosa%
-\ \protect \BOthers {.}}{%
+Pedregosa và cộng sự}{%
+Pedregosa và cộng sự}{%
 {\protect \APACyear {2011}}%
 }]{%
 pedregosa2011sklearn}
@@ -1168,13 +1082,8 @@ Pedregosa, F.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Perez%
-, Machado%
-, Andrews%
-\BCBL {}\ \BBA {} Kourtellis%
-}{%
-Perez%
-\ \protect \BOthers {.}}{%
+Perez và cộng sự}{%
+Perez và cộng sự}{%
 {\protect \APACyear {2022}}%
 }]{%
 perez2022callbs}
@@ -1193,8 +1102,10 @@ Perez, B.%
 {\BBOQ}\APACrefatitle {I call {BS}: Fraud Detection in Crowdfunding Campaigns}
   {I call {BS}: Fraud detection in crowdfunding campaigns}.{\BBCQ}
 \newblock
-\BIn{} \APACrefbtitle {{Proceedings of the 14th ACM Web Science Conference}.}
-  {{Proceedings of the 14th ACM Web Science Conference}.}
+\BIn{} \APACrefbtitle {{Proceedings of the 14th ACM Web Science Conference}}
+  {{Proceedings of the 14th ACM Web Science Conference}}\ (\BPGS\ 1--11).
+\newblock
+\APACaddressPublisher{New York, NY}{ACM}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1216,16 +1127,13 @@ Ramírez, S.%
 \newblock
 \APACrefbtitle {{FastAPI}.} {{FastAPI}.}
 \newblock
-\APACrefnote{\url{https://fastapi.tiangolo.com/}, accessed 2026-12-03}
+\begin{APACrefURL} [{December 3, 2026}]\url{https://fastapi.tiangolo.com/}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Reimers%
-\ \BBA {} Gurevych%
-}{%
-Reimers%
-\ \BBA {} Gurevych%
-}{%
+Reimers và Gurevych}{%
+Reimers và Gurevych}{%
 {\protect \APACyear {2019}}%
 }]{%
 reimers2019sbert}
@@ -1246,15 +1154,14 @@ Reimers, N.%
 \BIn{} \APACrefbtitle {{Proceedings of the 2019 Conference on Empirical Methods
   in Natural Language Processing}} {{Proceedings of the 2019 Conference on
   Empirical Methods in Natural Language Processing}}\ (\BPGS\ 3982--3992).
+\newblock
+\APACaddressPublisher{Stroudsburg, PA}{Association for Computational
+  Linguistics}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Reimers%
-\ \BBA {} Gurevych%
-}{%
-Reimers%
-\ \BBA {} Gurevych%
-}{%
+Reimers và Gurevych}{%
+Reimers và Gurevych}{%
 {\protect \APACyear {2020}}%
 }]{%
 reimers2020multilingual}
@@ -1275,6 +1182,9 @@ Reimers, N.%
 \BIn{} \APACrefbtitle {{Proceedings of the 2020 Conference on Empirical Methods
   in Natural Language Processing}} {{Proceedings of the 2020 Conference on
   Empirical Methods in Natural Language Processing}}\ (\BPGS\ 4512--4525).
+\newblock
+\APACaddressPublisher{Stroudsburg, PA}{Association for Computational
+  Linguistics}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1302,12 +1212,8 @@ Rescorla, E.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Ricci%
-, Rokach%
-\BCBL {}\ \BBA {} Shapira%
-}{%
-Ricci%
-\ \protect \BOthers {.}}{%
+Ricci và cộng sự}{%
+Ricci và cộng sự}{%
 {\protect \APACyear {2015}}%
 }]{%
 ricci2015recsys}
@@ -1325,17 +1231,12 @@ Ricci, F.%
 \APACrefbtitle {Recommender Systems Handbook} {Recommender systems handbook}\
   (\PrintOrdinal{2}\ \BEd).
 \newblock
-\APACaddressPublisher{}{Springer}.
+\APACaddressPublisher{Boston, MA}{Springer}.
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Rose%
-, Borchert%
-, Mitchell%
-\BCBL {}\ \BBA {} Connelly%
-}{%
-Rose%
-\ \protect \BOthers {.}}{%
+Rose và cộng sự}{%
+Rose và cộng sự}{%
 {\protect \APACyear {2020}}%
 }]{%
 nist_800_207}
@@ -1358,12 +1259,8 @@ Rose, S.%
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Saito%
-\ \BBA {} Rehmsmeier%
-}{%
-Saito%
-\ \BBA {} Rehmsmeier%
-}{%
+Saito và Rehmsmeier}{%
+Saito và Rehmsmeier}{%
 {\protect \APACyear {2015}}%
 }]{%
 saito2015pr}
@@ -1383,6 +1280,8 @@ Saito, T.%
   binary classifiers on imbalanced datasets}.{\BBCQ}
 \newblock
 \APACjournalVolNumPages{PLOS ONE}{10}{3}{e0118432}.
+\newblock
+\begin{APACrefDOI} \doi{10.1371/journal.pone.0118432} \end{APACrefDOI}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1405,7 +1304,8 @@ sepay_docs}%
 \APACrefbtitle {{SePay} Developer Documentation.} {{SePay} developer
   documentation.}
 \newblock
-\APACrefnote{\url{https://developer.sepay.vn/}, accessed 2026-12-03}
+\begin{APACrefURL} [{December 3, 2026}]\url{https://developer.sepay.vn/}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1427,7 +1327,8 @@ nextjs_docs}%
 \newblock
 \APACrefbtitle {{Next.js Documentation}.} {{Next.js Documentation}.}
 \newblock
-\APACrefnote{\url{https://nextjs.org/docs}, accessed 2026-12-03}
+\begin{APACrefURL} [{December 3, 2026}]\url{https://nextjs.org/docs}
+  \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
@@ -1449,19 +1350,13 @@ webrobots_kickstarter}%
 \newblock
 \APACrefbtitle {{Kickstarter Datasets}.} {{Kickstarter Datasets}.}
 \newblock
-\APACrefnote{\url{https://webrobots.io/kickstarter-datasets/}, accessed
-  2026-12-03}
+\begin{APACrefURL} [{December 3,
+  2026}]\url{https://webrobots.io/kickstarter-datasets/} \end{APACrefURL}
 \PrintBackRefs{\CurrentBib}
 
 \bibitem [\protect \citeauthoryear {%
-Weil%
-, Kuarsingh%
-, Donley%
-, Liljenstolpe%
-\BCBL {}\ \BBA {} Azinger%
-}{%
-Weil%
-\ \protect \BOthers {.}}{%
+Weil và cộng sự}{%
+Weil và cộng sự}{%
 {\protect \APACyear {2012}}%
 }]{%
 rfc6598_cgnat}
