@@ -6,7 +6,7 @@
 \setcounter{figure}{0}\renewcommand{\thefigure}{A.\arabic{figure}}
 \setcounter{lstlisting}{0}\renewcommand{\thelstlisting}{A.\arabic{lstlisting}}
 
-Phụ lục bổ sung các nội dung không đưa vào phần chính của báo cáo: trích đoạn mã nguồn tiêu biểu (A.1--A.3), danh sách API chính (A.4), hướng dẫn cài đặt và chạy hệ thống (A.5), danh mục dữ liệu huấn luyện (A.6), danh mục tài liệu, mã nguồn nộp kèm (A.7), sơ đồ chi tiết và wireframe (A.8).
+Phụ lục gồm trích đoạn mã nguồn tiêu biểu (A.1--A.3), danh sách API chính (A.4), hướng dẫn cài đặt và chạy hệ thống (A.5), danh mục dữ liệu huấn luyện (A.6), danh mục tài liệu, mã nguồn nộp kèm (A.7), các bảng bổ sung (A.8), ảnh giao diện và biểu đồ bổ sung (A.9), sơ đồ chi tiết, sơ đồ nghiệp vụ và wireframe (A.10).
 
 \subsection*{A.1 Xử lý thông báo thanh toán IPN của SePay}
 
@@ -264,9 +264,275 @@ Bảng~\ref{tab:nguon_du_lieu} liệt kê các bộ dữ liệu công khai, các
     \item \path{ai-service/data/datasets/}: bộ dữ liệu gốc kèm nguồn và giấy phép (nộp riêng do dung lượng lớn).
 \end{itemize}
 
-\subsection*{A.8 Sơ đồ chi tiết và wireframe}
+\subsection*{A.8 Các bảng bổ sung}
 
-Các hình trong mục này bổ sung cho Chương~\ref{sec:chuong3}. Hình~\ref{fig:erd_ct1} đến Hình~\ref{fig:erd_ct6} phóng to sơ đồ ERD ở Hình~\ref{fig:erd}, mỗi hình gồm một nhóm bảng với đầy đủ cột, kiểu dữ liệu và khóa. Hình~\ref{fig:cd01_ct1} đến Hình~\ref{fig:cd01_ct5} phóng to sơ đồ lớp thực thể ở Hình~\ref{fig:cd01}. Hình~\ref{fig:cd02_ct1} đến Hình~\ref{fig:cd02_ct6} phóng to sơ đồ lớp dịch vụ ở Hình~\ref{fig:cd02}, kèm các phương thức chính của từng lớp. Hình~\ref{fig:w01} đến Hình~\ref{fig:w07} là wireframe các trang chính, bản phác bố cục làm cơ sở cho giao diện đã hiện thực.
+Các bảng trong mục này bổ sung cho phần thiết kế ở Chương~\ref{sec:chuong3} và phần kết quả ở Chương~\ref{sec:chuong4}. Về thiết kế, Bảng~\ref{tab:module_backend} nêu trách nhiệm của từng module backend, Bảng~\ref{tab:cron} nêu chu kỳ của các tác vụ định kỳ và Bảng~\ref{tab:nhom_thuc_the} liệt kê đủ 40 bảng dữ liệu theo từng nhóm thực thể, dùng kèm với sơ đồ ERD ở Hình~\ref{fig:erd} và các hình phóng to từ Hình~\ref{fig:erd_ct1} đến Hình~\ref{fig:erd_ct6}.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{3.4cm}|L{11.4cm}|}
+    \caption{Các module của backend}
+    \label{tab:module_backend} \\
+    \hline
+    \tdb{Module} & \tdb{Trách nhiệm chính} \\
+    \hline
+    \endfirsthead
+    \hline
+    \tdb{Module} & \tdb{Trách nhiệm chính} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    \texttt{auth} & Đăng ký, đăng nhập, làm mới phiên, xác minh email, đặt lại mật khẩu, OTP cho thao tác nhạy cảm \\
+    \hline
+    \texttt{users} & Hồ sơ, xác minh người tạo, tài khoản ngân hàng, khóa và xóa tài khoản (ẩn danh hóa) \\
+    \hline
+    \texttt{campaigns} & Vòng đời chiến dịch, ma trận trạng thái, sàng lọc hồ sơ, tài khoản nhận tiền, thống kê lượt xem \\
+    \hline
+    \texttt{campaign-faqs} & Câu hỏi thường gặp do chủ dự án soạn \\
+    \hline
+    \texttt{categories} & Lĩnh vực chiến dịch và ảnh đại diện \\
+    \hline
+    \texttt{donations} & Cam kết ủng hộ, idempotency, tất toán, IPN SePay, đối soát, hết hạn đơn, sổ cái công khai \\
+    \hline
+    \texttt{finance} & Hoàn tiền, giải ngân, đối soát, tính lại số liệu từ sổ, xuất CSV \\
+    \hline
+    \texttt{rewards} & Mức quà, món quà kèm theo, hạn chọn quà, người nhận quà \\
+    \hline
+    \texttt{progress} & Mốc tiến độ, chi tiêu kèm chứng từ, điểm minh bạch \\
+    \hline
+    \texttt{posts} & Bài cập nhật công khai hoặc chỉ cho người ủng hộ \\
+    \hline
+    \texttt{organizations} & Xác minh tổ chức, cộng tác viên, người đại diện \\
+    \hline
+    \texttt{comments} & Bình luận, hỏi đáp theo luồng \\
+    \hline
+    \texttt{follows} & Theo dõi dự án, nhắc khi dự án sắp kết thúc \\
+    \hline
+    \texttt{moderation} & Báo cáo vi phạm và hàng đợi xử lý \\
+    \hline
+    \texttt{notifications} & Thông báo trong ứng dụng (gộp theo chiến dịch) và email \\
+    \hline
+    \texttt{media} & Tải ảnh, video; kiểm tra loại tệp và dung lượng; dấu vân ảnh \\
+    \hline
+    \texttt{ai} & Gọi dịch vụ AI: gợi ý, dự đoán; ghi hành vi khi được đồng ý \\
+    \hline
+    \texttt{admin} & Tổng quan, cảnh báo rủi ro, người dùng, nhật ký, sao lưu \\
+    \hline
+    \texttt{network-security} & Phát hiện tấn công mạng, chặn địa chỉ IP có thời hạn \\
+    \hline
+    \texttt{support} & Liên hệ hỗ trợ, trợ lý hỏi đáp Gemini, cấu hình email \\
+    \hline
+    \texttt{health} & Kiểm tra trạng thái cho Docker và bộ cân bằng tải \\
+    \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\begin{longtable}{|P{5.1cm}|P{1.7cm}|L{6.8cm}|}
+    \caption{Các tác vụ định kỳ trong backend}
+    \label{tab:cron} \\
+    \hline
+    \tdb{Tác vụ} & \tdb{Chu kỳ} & \tdb{Công việc} \\
+    \hline
+    \endfirsthead
+    \hline
+    \tdb{Tác vụ} & \tdb{Chu kỳ} & \tdb{Công việc} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    \texttt{campaign.expiry} & 2 phút & Chốt chiến dịch hết hạn thành Thành công hoặc Không đạt \\
+    \hline
+    \texttt{pledge.settlement} & 2 phút & Đạt mục tiêu: chuyển cam kết sang chờ thanh toán, gửi email kèm QR, nhắc trước hạn, hết hạn cam kết quá hạn. Không đạt hoặc bị đình chỉ: giải phóng cam kết, hủy khoản đang chờ trả, mở hồ sơ hoàn cho khoản đã thu \\
+    \hline
+    \texttt{donation.expiry} & 10 phút & Đơn thanh toán quá 30 phút chưa trả chuyển sang Hết hạn \\
+    \hline
+    \texttt{follow.ending-reminders} & 1 giờ & Nhắc người theo dõi khi dự án còn dưới 48 giờ gây quỹ \\
+    \hline
+    \texttt{milestone.overdue} & 1 giờ & Đánh dấu mốc chậm tiến độ và gửi nhắc nhở cho chủ dự án \\
+    \hline
+    \texttt{risk-alert.scan} & 6 giờ & Quét chiến dịch và tài khoản, tạo cảnh báo rủi ro cho quản trị \\
+    \hline
+    \texttt{risk-alert.burst-scan} & 10 phút & Quét nhanh chiến dịch nhận cam kết dồn dập trong một giờ, không chờ tới lượt quét 6 giờ \\
+    \hline
+    \texttt{network-security.scan} & 2 phút & Quét nhật ký mạng, tường lửa và đăng nhập; đồng bộ danh sách IP bị chặn \\
+    \hline
+    \texttt{notification.retention} & 3 giờ sáng & Xóa thông báo quá 90 ngày \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{4.2cm}|L{10.65cm}|}
+    \caption{Các nhóm thực thể của cơ sở dữ liệu}
+    \label{tab:nhom_thuc_the} \\
+    \hline
+    \tdb{Nhóm} & \tdb{Thực thể} \\
+    \hline
+    \endfirsthead
+    \hline
+    \tdb{Nhóm} & \tdb{Thực thể} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    Tài khoản và bảo mật & users, user\_bank\_accounts, account\_tombstones, email\_verification\_tokens, password\_reset\_tokens, revoked\_tokens, step\_up\_codes \\
+    \hline
+    Tổ chức thụ hưởng & organizations, organization\_members, organization\_bank\_changes \\
+    \hline
+    Chiến dịch và tiến độ & campaigns, categories, campaign\_payout\_accounts, campaign\_screenings, campaign\_view\_daily, milestones, milestone\_updates, milestone\_update\_attachments, milestone\_revisions, reward\_tiers, reward\_recipients, media\_files \\
+    \hline
+    Tài chính & donations, refund\_requests, campaign\_disbursements \\
+    \hline
+    Cộng đồng & campaign\_posts, campaign\_post\_likes, campaign\_comments, campaign\_faqs, campaign\_follows \\
+    \hline
+    Kiểm duyệt và rủi ro & reports, risk\_alerts, campaign\_risk\_scans, network\_alerts, network\_blocks \\
+    \hline
+    AI và hệ thống & behavior\_events, notifications, audit\_logs, platform\_settings, scheduler\_locks \\
+\end{longtable}
+\endgroup
+
+Về kết quả, Bảng~\ref{tab:compose} liệt kê các dịch vụ của môi trường staging, Bảng~\ref{tab:aws} liệt kê tài nguyên của môi trường production, Bảng~\ref{tab:hoan_vi} cho biết mức quan trọng của từng đặc trưng trong mô hình dự đoán thành công và Bảng~\ref{tab:theo_nhom} tách kết quả của mô hình này theo nhóm dự án.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{2.3cm}|P{4.7cm}|P{1.3cm}|L{5.95cm}|}
+    \caption{Các dịch vụ của môi trường staging bằng Docker Compose}
+    \label{tab:compose} \\
+    \hline
+    \tdb{Dịch vụ} & \tdb{Image / build} & \tdb{Cổng} & \tdb{Ghi chú} \\
+    \hline
+    \endfirsthead
+    \hline
+    \tdb{Dịch vụ} & \tdb{Image / build} & \tdb{Cổng} & \tdb{Ghi chú} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    \texttt{nginx} & nginx:1.27-alpine & 8080 & Dịch vụ duy nhất mở cổng ra ngoài; \texttt{/} tới frontend, \texttt{/api/} tới backend \\
+    \hline
+    \texttt{frontend} & \texttt{frontend/Dockerfile} & 3000 & Chế độ production; SSR gọi backend qua mạng nội bộ \\
+    \hline
+    \texttt{backend} & \texttt{backend/Dockerfile} & 4000 & Healthcheck \texttt{/api/v1/health}; volume lưu ảnh tải lên \\
+    \hline
+    \texttt{ai-service} & \texttt{ai-service/Dockerfile} & 8000 & Gắn thư mục \texttt{models/} chỉ đọc \\
+    \hline
+    \texttt{mysql} & mysql:8.4 & 3306 & Volume dữ liệu riêng; chỉ ở vùng dữ liệu nội bộ \\
+    \hline
+    \texttt{redis} & redis:7-alpine & 6379 & Bộ đếm giới hạn tần suất; chỉ ở vùng dữ liệu nội bộ \\
+    \hline
+    \texttt{phpmyadmin} & phpmyadmin & 8888 & Quản trị CSDL khi phát triển, chỉ mở ở \texttt{127.0.0.1} \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{|P{4.85cm}|L{10.3cm}|}
+    \caption{Tài nguyên AWS được tạo bằng Terraform}
+    \label{tab:aws} \\
+    \hline
+    \tdb{Tài nguyên} & \tdb{Cấu hình} \\
+    \hline
+    \endfirsthead
+    \hline
+    \tdb{Tài nguyên} & \tdb{Cấu hình} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    VPC & 6 subnet, ba tầng trên 2 vùng sẵn sàng; 1 NAT Gateway; S3 gateway endpoint; 6 security group; network ACL cho tầng dữ liệu; Flow Logs \\
+    \hline
+    AWS WAF & Gắn vào bộ cân bằng tải; 1 danh sách IP bị chặn, 2 luật giới hạn tần suất, 4 luật lọc nội dung \\
+    \hline
+    Application Load Balancer & HTTPS (ACM); \texttt{/api/v1/*} tới backend, còn lại frontend \\
+    \hline
+    ECS Fargate, Auto Scaling & Frontend, backend: 2--4 task theo CPU 60\% và số yêu cầu; AI, Redis: 1 task \\
+    \hline
+    Cloud Map & DNS nội bộ cho backend, AI, Redis; AI không qua ALB \\
+    \hline
+    RDS & MySQL 8.4, \texttt{db.t4g.micro}, TLS, không mở công khai \\
+    \hline
+    S3, ECR & Ảnh mã hóa, chặn công khai; 3 kho image \\
+    \hline
+    CloudWatch, SNS & Bảng điều khiển 8 biểu đồ, 7 cảnh báo, nhật ký tập trung \\
+\end{longtable}
+\endgroup
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Mức quan trọng hoán vị của các đặc trưng}
+    \label{tab:hoan_vi}
+    \begin{tabularx}{0.85\textwidth}{|Y|P{3.6cm}|}
+        \hline
+        \tdb{Đặc trưng} & \tdb{Mức giảm ROC-AUC} \\
+        \hline
+        Số dự án chủ dự án từng phát hành & 0,105 \\
+        \hline
+        Lĩnh vực & 0,064 \\
+        \hline
+        Mục tiêu gây quỹ & 0,048 \\
+        \hline
+        Thời hạn gây quỹ & 0,027 \\
+        \hline
+        Số từ trong tên & 0,011 \\
+        \hline
+        Thứ phát hành & 0,009 \\
+        \hline
+        Tháng phát hành & 0,002 \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả mô hình dự đoán thành công theo nhóm trên tập kiểm tra}
+    \label{tab:theo_nhom}
+    \begin{tabularx}{\textwidth}{|Y|P{1.6cm}|P{2.2cm}|P{2.2cm}|P{1.4cm}|}
+        \hline
+        \tdb{Nhóm} & \tdb{Số dự án} & \tdb{Tỷ lệ thành công thực tế} & \tdb{Xác suất dự đoán trung bình} & \tdb{ROC-AUC} \\
+        \hline
+        Dự án đầu tay & 36.560 & 46,4\% & 53,6\% & 0,778 \\
+        \hline
+        Người tạo đã từng làm & 30.471 & 86,0\% & 89,0\% & 0,843 \\
+        \hline
+        Mục tiêu dưới 1.000 USD & 20.897 & 84,2\% & 86,9\% & 0,817 \\
+        \hline
+        Mục tiêu 1.000--5.000 USD & 22.325 & 68,4\% & 73,2\% & 0,795 \\
+        \hline
+        Mục tiêu 5.000--20.000 USD & 16.327 & 50,4\% & 59,4\% & 0,805 \\
+        \hline
+        Mục tiêu 20.000--100.000 USD & 6.747 & 28,2\% & 35,1\% & 0,827 \\
+        \hline
+        Mục tiêu từ 100.000 USD & 735 & 13,9\% & 13,1\% & 0,870 \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsection*{A.9 Ảnh giao diện và biểu đồ bổ sung}
+
+Các ảnh dưới đây bổ sung cho phần kết quả ở Chương~\ref{sec:chuong4}: trang tìm kiếm (Hình~\ref{fig:ui_tim_kiem}), trang thanh toán (Hình~\ref{fig:ui_thanh_toan}), trang tổ chức (Hình~\ref{fig:ui_to_chuc}), tổng quan quản trị (Hình~\ref{fig:ui_admin_tong_quan}), trang giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), nhật ký thao tác (Hình~\ref{fig:ui_admin_nhat_ky}) và biểu đồ chẩn đoán của mô hình thử nghiệm trên dữ liệu Kiva (Hình~\ref{fig:ai_kiva_diag}). Các ảnh giao diện được chụp trên môi trường staging với dữ liệu mẫu như các ảnh ở Chương~\ref{sec:chuong4}, nên số tiền, tên dự án và tên tổ chức trong ảnh chỉ có giá trị minh họa. Biểu đồ Kiva gồm đường hiệu chuẩn và mức quan trọng của các đặc trưng, đọc giống Hình~\ref{fig:ai_success_diag}.
+
+\hinhchup[0.8\textwidth]{ui-tim-kiem.jpg}{Giao diện tìm kiếm và lọc dự án}{fig:ui_tim_kiem}
+\hinhchup[0.78\textwidth]{ui-thanh-toan-qr.png}{Giao diện thanh toán cam kết bằng mã QR SePay}{fig:ui_thanh_toan}
+\hinhchup{ui-trang-to-chuc.jpg}{Giao diện trang tổ chức thụ hưởng}{fig:ui_to_chuc}
+\hinhchup[0.85\textwidth]{ui-admin-tong-quan.png}{Giao diện tổng quan quản trị}{fig:ui_admin_tong_quan}
+\hinhchup{ui-admin-giai-ngan.png}{Giao diện giải ngân cho chủ dự án}{fig:ui_admin_giai_ngan}
+\hinhchup{ui-admin-nhat-ky.png}{Giao diện nhật ký thao tác}{fig:ui_admin_nhat_ky}
+\hinh[width=\textwidth,height=0.4\textheight,keepaspectratio]{ai-kiva-diagnostics.png}{Biểu đồ chẩn đoán mô hình thử nghiệm trên dữ liệu Kiva}{fig:ai_kiva_diag}
+
+\subsection*{A.10 Sơ đồ chi tiết, sơ đồ nghiệp vụ và wireframe}
+
+Các hình trong mục này bổ sung cho Chương~\ref{sec:chuong3}. Hình~\ref{fig:erd_ct1} đến Hình~\ref{fig:erd_ct6} phóng to sơ đồ ERD ở Hình~\ref{fig:erd}, mỗi hình gồm một nhóm bảng với đầy đủ cột, kiểu dữ liệu và khóa. Hình~\ref{fig:cd01_ct1} đến Hình~\ref{fig:cd01_ct5} phóng to sơ đồ lớp thực thể ở Hình~\ref{fig:cd01}. Hình~\ref{fig:cd02_ct1} đến Hình~\ref{fig:cd02_ct6} phóng to sơ đồ lớp dịch vụ ở Hình~\ref{fig:cd02}, kèm các phương thức chính của từng lớp. Hình~\ref{fig:w01} đến Hình~\ref{fig:w07} là wireframe các trang chính, bản phác bố cục làm cơ sở cho giao diện đã hiện thực. Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02} là sơ đồ lớp toàn cảnh, Hình~\ref{fig:kt02} là kiến trúc phân lớp của backend. Hình~\ref{fig:uc01} đến Hình~\ref{fig:uc04} phân rã use case theo từng tác nhân. Hình~\ref{fig:sd12} đến Hình~\ref{fig:sd08} là các sơ đồ tuần tự còn lại, Hình~\ref{fig:ad06} đến Hình~\ref{fig:ad13} là các sơ đồ hoạt động còn lại.
+
+Các sơ đồ này thể hiện từng bước của những luồng đã được tóm tắt ở Chương~\ref{sec:chuong3}. Hai sơ đồ thanh toán qua SePay cho thấy thông báo IPN và thao tác đối soát đều dẫn về cùng một bước ghi nhận có điều kiện. Sơ đồ gợi ý có nhánh dự phòng dùng khi dịch vụ AI không phản hồi. Bốn sơ đồ hoạt động phân biệt việc hệ thống tự làm với việc phải có quản trị viên quyết định. Sơ đồ toàn cảnh có nhiều bảng và lớp nên chữ nhỏ; muốn đọc tên cột hay phương thức thì xem các hình phóng to tương ứng, được cắt theo từng nhóm bảng hoặc nhóm lớp và xếp thành hai cột.
 
 \hinhtrang{ERD_ChiTiet_1.png}{Chi tiết ERD – nhóm định danh và bảo mật}{fig:erd_ct1}
 \hinhtrang{ERD_ChiTiet_2.png}{Chi tiết ERD – nhóm tổ chức thụ hưởng và chiến dịch}{fig:erd_ct2}
@@ -293,3 +559,21 @@ Các hình trong mục này bổ sung cho Chương~\ref{sec:chuong3}. Hình~\ref
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W03_ChiTietDuAn_P2.png}{Wireframe trang chi tiết dự án, phần 2}{fig:w03b}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W04_DangNhap.png}{Wireframe trang đăng nhập}{fig:w04}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W07_TaoChienDich.png}{Wireframe trang tạo chiến dịch}{fig:w07}
+\clearpage
+\hinhngang[Mỗi lớp \guillemotleft entity\guillemotright{} ánh xạ một bảng cùng tên dạng số nhiều; mọi lớp kế thừa BaseEntity (createdAt, updatedAt được lược bỏ).]{CD01_LopThucThe.png}{Sơ đồ lớp thực thể}{fig:cd01}
+\hinhngang{CD02_TangDichVuVaTichHop.png}{Sơ đồ lớp tầng dịch vụ và tích hợp}{fig:cd02}
+\hinhngang{KT02_PhanLopBackend.png}{Kiến trúc phân lớp của backend}{fig:kt02}
+\clearpage
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC01_KhachVaNguoiTaiTro.png}{Use case của khách truy cập và người ủng hộ}{fig:uc01}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC02_ChuDuAn.png}{Use case của chủ dự án}{fig:uc02}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC03_QuanTriVien.png}{Use case của quản trị viên}{fig:uc03}
+\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC04_ToChucThuHuong.png}{Use case của tổ chức thụ hưởng}{fig:uc04}
+\clearpage
+\hinhngang{SD12_TaiTroQuaSePay_P1.png}{Sơ đồ tuần tự thanh toán qua SePay, phần 1}{fig:sd12}
+\hinhngang{SD12_TaiTroQuaSePay_P2.png}{Sơ đồ tuần tự thanh toán qua SePay, phần 2}{fig:sd12b}
+\hinhngang{SD08_GoiYDuAnAI.png}{Sơ đồ tuần tự gợi ý dự án có phương án dự phòng}{fig:sd08}
+\clearpage
+\hinh[width=\textwidth]{AD06_HoanTien.png}{Sơ đồ hoạt động hoàn tiền do quản trị viên xử lý}{fig:ad06}
+\hinh[width=\textwidth]{AD14_GiaiNganChoChuDuAn.png}{Sơ đồ hoạt động giải ngân cho chủ dự án}{fig:ad14}
+\hinh[width=\textwidth]{AD08_CapNhatTienDo.png}{Sơ đồ hoạt động cập nhật tiến độ}{fig:ad08}
+\hinh[width=\textwidth]{AD13_XacMinhToChucVaGayQuyChoToChuc.png}{Sơ đồ hoạt động xác minh tổ chức và gây quỹ cho tổ chức}{fig:ad13}

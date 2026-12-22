@@ -49,8 +49,8 @@ Nội dung chính – hai cách chia thường dùng:
 | 4 | Kiểm thử – đánh giá – kết luận | Triển khai, kết quả, đánh giá (chức năng, mô hình AI, triển khai), bảng đáp ứng mục tiêu |
 | 5 | — | Kết luận: kết quả đạt được, hạn chế, hướng phát triển, kết luận chung |
 
-- **Giới hạn của trường (mục 2.1): phần nội dung từ 30 đến 80 trang**, không tính bìa, bảng biểu, từ viết tắt, mục lục, tài liệu tham khảo, phụ lục. Cách đếm: lấy số trang từ Chương 1 tới hết chương cuối, trừ các trang chỉ có hình/sơ đồ và phần bảng, hình xen trong chữ. Mức "không quá 150 trang" trong hướng dẫn chỉ dành cho Khoa Kỹ thuật công trình (mục 5.2), không phải quy định cho Khoa CNTT.
-- **Mức trần tự đặt cho báo cáo Góp Mầm: dưới 150 trang không tính phụ lục**, để quyển không quá dày. Phụ lục **không được dày hơn phần chính**. Vượt thì chuyển hình/bảng ít quan trọng sang phụ lục trước, sau đó gộp sơ đồ chi tiết và rút gọn đoạn trùng ý; không thu nhỏ chữ hay lề.
+- **Giới hạn của trường (mục 2.1): phần nội dung từ 30 đến 80 trang**, không tính bìa, bảng biểu, từ viết tắt, mục lục, tài liệu tham khảo, phụ lục. Cách đếm của báo cáo này: từ trang 1 (Chương 1) tới trang cuối của chương cuối, **tính cả trang chỉ có hình, bảng**, để hiểu quy định theo cách nào cũng đạt. Mức "không quá 150 trang" trong hướng dẫn chỉ dành cho Khoa Kỹ thuật công trình (mục 5.2), không phải quy định cho Khoa CNTT.
+- Vượt 80 trang thì chuyển hình/bảng ít quan trọng sang phụ lục trước, sau đó gộp sơ đồ chi tiết và rút gọn đoạn trùng ý; không thu nhỏ chữ hay lề. Phụ lục **không được dày hơn phần chính**.
 - GVHD có giới hạn riêng (ví dụ Ch1–Ch4 ≤ 70 trang) thì theo GVHD. Báo cáo quá dày bị đánh giá kém → chuyển cấu hình dài, log, hình minh chứng phụ sang **Phụ lục**.
 - **Hình/bảng không cần thiết hoặc không quan trọng thì đặt vào Phụ lục**: sơ đồ chi tiết đã có hình tổng quan, ảnh giao diện phụ, bảng liệt kê dài, số liệu trung gian. Giữ ở nội dung chính những hình/bảng mà thiếu thì người đọc không hiểu được thiết kế hoặc không có căn cứ cho kết quả. Khi chuyển: đánh số lại A.1, A.2…, sửa câu dẫn ở nội dung chính thành "xem Hình A.1 ở Phụ lục", và giữ lại ý chính của hình/bảng trong đoạn văn.
 - **Tiểu mục tối đa 3 cấp sau số chương** (sâu nhất là 4.1.2.1); đã chia nhóm tiểu mục thì phải có **ít nhất 2 tiểu mục** (có 2.1.1 thì phải có 2.1.2).
@@ -95,8 +95,8 @@ Nội dung chính – hai cách chia thường dùng:
 - Sơ đồ chiếm trọn trang (`\hinhngang`, sơ đồ cao 0,9 trang) đặt **ngay sau một đoạn trọn vẹn** rồi `\clearpage`, chọn đoạn kết thúc gần cuối trang (≥ 90%) để trang trước không thưa; nếu phần chữ của mục không đủ thì viết thêm nội dung thật cho mục đó. Không thêm `\clearpage` ngay trước tiêu đề mục mới (đã có `\FloatBarrier`, dễ sinh trang trắng).
 
 **Sơ đồ (UML, ERD, kiến trúc, wireframe)**
-- **Tên tác nhân in ra cùng một cỡ ở mọi sơ đồ**: tên làn (sơ đồ hoạt động), tên hình người (use case, sơ đồ tuần tự) lấy theo tên làn của Hình 3.14 (AD06); tên thành phần ở đầu đường đời (`:DonationsService`…) cùng một cỡ cho mọi sơ đồ tuần tự, chọn lớn nhất vừa hộp ở hình chật nhất. Mỗi sơ đồ bị thu phóng khác nhau khi vào trang, nên phải đặt cỡ theo tỉ lệ in đo trên PDF (`dong_co_tac_nhan.py --ti-le`), không theo cỡ chữ draw.io. Tên dài thì ngắt dòng (`<br>`), tên hình người có nền trắng để đường nối không cắt chữ.
-- **Mỗi sơ đồ hoạt động nằm trọn trên một trang**, không tách thành nhiều phần (đã thử dàn lại chữ to 9,5pt: sơ đồ dài 1,5–2,6 trang, người dùng không chấp nhận cắt qua trang).
+- **Tên tác nhân in ra cùng một cỡ ở mọi sơ đồ**: tên làn (sơ đồ hoạt động), tên hình người (use case, sơ đồ tuần tự) lấy theo tên làn của các sơ đồ hoạt động (11 pt đậm); tên thành phần ở đầu đường đời (`:DonationsService`…) cùng một cỡ cho mọi sơ đồ tuần tự, chọn lớn nhất vừa hộp ở hình chật nhất. Mỗi sơ đồ bị thu phóng khác nhau khi vào trang, nên phải đặt cỡ theo tỉ lệ in đo trên PDF (`dong_co_tac_nhan.py --ti-le`), không theo cỡ chữ draw.io. Tên dài thì ngắt dòng (`<br>`), tên hình người có nền trắng để đường nối không cắt chữ.
+- **Mỗi sơ đồ hoạt động nằm trọn trên một trang, cùng khổ và cùng cỡ chữ**: không tách thành nhiều phần, không thu nhỏ riêng từng hình. Cả 7 sơ đồ (AD03, 04, 06, 08, 11, 13, 14) sinh bằng `ve_so_do_hoat_dong.py` trên khung 439 × 606 pt (1 đơn vị draw.io = 1 pt in): tên sơ đồ 13, tên làn 11 đậm, khối 11, nhãn nhánh 9,5; ba làn bằng nhau; chèn bằng `\hinh[width=\textwidth]`. Sửa sơ đồ thì sửa nội dung trong script rồi sinh lại cả `.drawio` lẫn PNG; script tự báo chữ tràn khối, đường đi qua khối, nhãn đè nhau. Câu trong khối viết ngắn (2–4 dòng), chi tiết để ở phần văn.
 - Chữ trong sơ đồ phải **đọc được khi in** (≥ ~6 pt sau khi thu vào trang): phóng chữ trong sơ đồ, cho riêng trang dọc hoặc ngang (tỷ lệ ngang ≥ 1,7 → trang ngang).
 - Sơ đồ quá dày (ERD, sơ đồ lớp) → một **hình tổng quan** + các trang **chi tiết** cắt theo nhóm bảng/lớp; nhóm nối tiếp ghi "(tiếp theo)" trong hình, không ghi trong caption.
 - Sơ đồ phải **khớp hệ thống thật ở thời điểm nộp**: ERD dựng lại từ lược đồ CSDL thật (số bảng, khóa ngoại, cột), sơ đồ lớp khớp tên lớp/phương thức trong mã, sơ đồ tuần tự khớp đường dẫn API và tên hàm, sơ đồ trạng thái khớp ma trận trạng thái, tiêu đề sơ đồ ghi đúng số lượng (ví dụ "38 thực thể").
@@ -234,7 +234,7 @@ Nội dung chính – hai cách chia thường dùng:
 
 | Lệnh | Kiểm tra |
 |---|---|
-| `python kiem_tra_bo_cuc.py main.pdf` | Trang lấp dưới 90% (bỏ qua trang chỉ có hình), tiêu đề mồ côi, khoảng trắng lớn giữa trang, dòng cuối đoạn 1–2 chữ, chú thích dài hơn 1 dòng hoặc có ngoặc, "??"; mục lục và danh mục có mục bị xuống hàng, danh mục viết tắt quá 2 trang, TLTK quá 4 trang, nội dung lấn lề dưới, lề trái, lề phải, tổng số trang không tính phụ lục |
+| `python kiem_tra_bo_cuc.py main.pdf` | Trang lấp dưới 90% (bỏ qua trang chỉ có hình), tiêu đề mồ côi, khoảng trắng lớn giữa trang, dòng cuối đoạn 1–2 chữ, chú thích dài hơn 1 dòng hoặc có ngoặc, "??"; mục lục và danh mục có mục bị xuống hàng, danh mục viết tắt quá 2 trang, TLTK quá 4 trang, nội dung lấn lề dưới, lề trái, lề phải, số trang phần nội dung (tối đa 80), tổng số trang không tính phụ lục |
 | `python kiem_tra_vi_tri_hinh.py <thư mục build>` | Mỗi hình/bảng nằm dưới đúng tiêu đề mục trong PDF so với mục chứa nó trong nguồn, và so với mục có lời dẫn đầu tiên |
 | `python kiem_tra_chen_doan.py main.pdf` | Hình/bảng chen vào giữa một đoạn văn (phải không còn dòng nào) |
 | `python dong_co_tac_nhan.py <thư mục to> TÊN:doc\|ngang … --co 13.2 --ti-le ti_le.json` | Đặt cỡ tên tác nhân/thành phần đồng đều giữa các sơ đồ (sau `phong_to_so_do.py`); `--xem` chỉ in cỡ hiện tại |
@@ -281,7 +281,7 @@ Nội dung chính – hai cách chia thường dùng:
 - [ ] Mỗi mục trong mục lục, danh mục hình, danh mục bảng nằm trên 1 dòng
 - [ ] Không chữ, hình, bảng nào lấn lề dưới 3 cm, lề trái 3,5 cm, lề phải 2 cm
 - [ ] Phụ bìa vừa 1 trang; danh mục viết tắt tối đa 2 trang; TLTK tối đa 4 trang
-- [ ] Phần nội dung 30–80 trang theo cách đếm ở Phần 2; cả báo cáo dưới 150 trang không tính phụ lục; phụ lục không dày hơn phần chính
+- [ ] Phần nội dung (Chương 1 tới hết chương cuối, tính cả trang hình) 30–80 trang; phụ lục không dày hơn phần chính
 
 **Tham khảo – viết tắt**
 - [ ] Danh mục TLTK 12 pt; phần A văn bản pháp luật, phần B chia Việt/Anh theo APA; chỉ gồm nguồn được trích

@@ -6,33 +6,7 @@ Chương này trình bày kết quả hiện thực hệ thống theo thiết k�
 
 \subsubsection{Công cụ và môi trường}
 
-Mã nguồn được quản lý bằng Git và GitHub. Hệ thống có hai môi trường dùng chung một bộ image: môi trường staging chạy bằng Docker Compose gồm bảy dịch vụ (Bảng~\ref{tab:compose}), dùng để kiểm thử trước khi phát hành; môi trường production chạy trên AWS (Mục~\ref{sec:trien_khai_aws}). Mô hình AI được huấn luyện trên Google Colab bằng một notebook duy nhất.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Các dịch vụ của môi trường staging bằng Docker Compose}
-    \label{tab:compose}
-    \begin{tabularx}{\textwidth}{|P{2.3cm}|P{4.7cm}|P{1.3cm}|Y|}
-        \hline
-        \tdb{Dịch vụ} & \tdb{Image / build} & \tdb{Cổng} & \tdb{Ghi chú} \\
-        \hline
-        \texttt{nginx} & nginx:1.27-alpine & 8080 & Dịch vụ duy nhất mở cổng ra ngoài; \texttt{/} tới frontend, \texttt{/api/} tới backend \\
-        \hline
-        \texttt{frontend} & \texttt{frontend/Dockerfile} & 3000 & Chế độ production; SSR gọi backend qua mạng nội bộ \\
-        \hline
-        \texttt{backend} & \texttt{backend/Dockerfile} & 4000 & Healthcheck \texttt{/api/v1/health}; volume lưu ảnh tải lên \\
-        \hline
-        \texttt{ai-service} & \texttt{ai-service/Dockerfile} & 8000 & Gắn thư mục \texttt{models/} chỉ đọc \\
-        \hline
-        \texttt{mysql} & mysql:8.4 & 3306 & Volume dữ liệu riêng; chỉ ở vùng dữ liệu nội bộ \\
-        \hline
-        \texttt{redis} & redis:7-alpine & 6379 & Bộ đếm giới hạn tần suất; chỉ ở vùng dữ liệu nội bộ \\
-        \hline
-        \texttt{phpmyadmin} & phpmyadmin & 8888 & Quản trị CSDL khi phát triển, chỉ mở ở \texttt{127.0.0.1} \\
-        \hline
-    \end{tabularx}
-\end{table}
+Mã nguồn được quản lý bằng Git và GitHub. Hệ thống có hai môi trường dùng chung một bộ image: môi trường staging chạy bằng Docker Compose gồm bảy dịch vụ (Bảng~\ref{tab:compose} ở Phụ lục), dùng để kiểm thử trước khi phát hành; môi trường production chạy trên AWS (Mục~\ref{sec:trien_khai_aws}). Mô hình AI được huấn luyện trên Google Colab bằng một notebook duy nhất.
 
 \subsubsection{Quy mô sản phẩm}
 
@@ -47,7 +21,7 @@ Bảng~\ref{tab:quy_mo} tổng hợp quy mô mã nguồn của sản phẩm.
         \hline
         \tdb{Hạng mục} & \tdb{Số lượng} \\
         \hline
-        Module nghiệp vụ của backend & 21 \\
+        Module của backend & 21 \\
         \hline
         Endpoint REST (khai báo trong controller) & 202 \\
         \hline
@@ -70,47 +44,41 @@ Các ảnh giao diện trong mục này được chụp trên môi trường sta
 
 \subsubsection{Phân hệ khách truy cập và người ủng hộ}
 
-\textbf{Trang chủ} giới thiệu dự án nổi bật, khám phá theo lĩnh vực và mục gợi ý cho người đã đăng nhập (Hình~\ref{fig:ui_trang_chu}). \textbf{Trang tìm kiếm} lọc phía máy chủ theo lĩnh vực, trạng thái, địa điểm, mục tiêu, tỷ lệ hoàn thành và thời gian còn lại (Hình~\ref{fig:ui_tim_kiem}). Từ trên xuống, trang chủ có dải ảnh dự án chạy ngang, các con số tổng của nền tảng, tối đa sáu dự án nổi bật do quản trị viên chọn, khu khám phá theo lĩnh vực, các dự án mới đăng, câu chuyện của những dự án đã đạt mục tiêu và phần câu hỏi thường gặp dành cho người ủng hộ. Ở trang tìm kiếm, ô từ khóa tìm theo tên, nội dung hoặc địa phương; mục tiêu vốn được chia bốn khoảng từ dưới 50 triệu đến trên 1 tỷ đồng, còn tiến độ chia theo phần trăm đã đạt. Mọi điều kiện lọc được xử lý ở máy chủ, nên kết quả đúng cả khi dữ liệu nhiều; danh sách tải thêm theo từng trang khi bấm \emph{Xem thêm}. Mỗi thẻ dự án hiện ảnh, lĩnh vực, số tiền đã cam kết và phần trăm đã đạt, kèm nhãn cho dự án được Góp Mầm chọn hoặc sắp ra mắt.
+\textbf{Trang chủ} giới thiệu dự án nổi bật, khám phá theo lĩnh vực và mục gợi ý cho người đã đăng nhập (Hình~\ref{fig:ui_trang_chu}). \textbf{Trang tìm kiếm} lọc phía máy chủ theo lĩnh vực, trạng thái, địa điểm, mục tiêu, tỷ lệ hoàn thành và thời gian còn lại (Hình~\ref{fig:ui_tim_kiem} ở Phụ lục). Từ trên xuống, trang chủ có dải ảnh dự án chạy ngang, các con số tổng của nền tảng, tối đa sáu dự án nổi bật do quản trị viên chọn, khu khám phá theo lĩnh vực, các dự án mới đăng, câu chuyện của những dự án đã đạt mục tiêu và phần câu hỏi thường gặp dành cho người ủng hộ. Ở trang tìm kiếm, ô từ khóa tìm theo tên, nội dung hoặc địa phương; mục tiêu vốn được chia bốn khoảng từ dưới 50 triệu đến trên 1 tỷ đồng, còn tiến độ chia theo phần trăm đã đạt. Mọi điều kiện lọc được xử lý ở máy chủ, nên kết quả đúng cả khi dữ liệu nhiều; danh sách tải thêm theo từng trang khi bấm \emph{Xem thêm}. Mỗi thẻ dự án hiện ảnh, lĩnh vực, số tiền đã cam kết và phần trăm đã đạt, kèm nhãn cho dự án được Góp Mầm chọn hoặc sắp ra mắt.
 
 \hinhchup[0.86\textwidth]{ui-trang-chu.jpg}{Giao diện trang chủ}{fig:ui_trang_chu}
-\hinhchup{ui-tim-kiem.jpg}{Giao diện tìm kiếm và lọc dự án}{fig:ui_tim_kiem}
 
 \textbf{Trang chi tiết dự án} chia ba cột: mục lục bên trái, nội dung ở giữa (câu chuyện, bài cập nhật, kế hoạch, nhật ký chi tiêu kèm chứng từ, hỏi đáp) và thẻ gây quỹ bên phải với thanh tiến độ, sổ cái tách số đã cam kết và số đã thu, cùng các mức quà (Hình~\ref{fig:ui_chi_tiet}). Mỗi chiến dịch có \emph{điểm minh bạch} kèm giải thích theo tiêu chí.
 
 \hinhchup[0.78\textwidth]{ui-chi-tiet-du-an.jpg}{Giao diện trang chi tiết dự án}{fig:ui_chi_tiet}
 
-\textbf{Trang ủng hộ} cho phép chọn số tiền, mức quà, lời động viên và tùy chọn ẩn danh, kèm lời nhắc rằng chưa có khoản nào bị trừ (Hình~\ref{fig:ui_ung_ho}). Khi chiến dịch đạt mục tiêu, người ủng hộ nhận email và thông báo kèm mã QR SePay để chuyển khoản (Hình~\ref{fig:ui_thanh_toan}); trang biên nhận hiển thị trạng thái và mã giao dịch. \textbf{Trang của tôi} tổng hợp các dự án đã ủng hộ, đang theo dõi và các chiến dịch của chính người dùng. Số tiền cam kết phải từ 20.000 đến 100.000.000 đồng; khi chọn mức quà có giao hàng, người ủng hộ khai thêm thông tin người nhận. Lời động viên hiển thị công khai trên trang dự án, còn tên người ủng hộ được ẩn theo mặc định và chỉ hiện khi người đó chọn công khai. Trong lúc chiến dịch còn gây quỹ, người ủng hộ được đổi số tiền hoặc rút cam kết ngay trên trang trạng thái cam kết, trừ trong 24 giờ cuối nếu việc đó làm chiến dịch rơi xuống dưới mục tiêu. Khi đến hạn thanh toán, trang này hiện số tiền, hạn thanh toán bảy ngày và nút chuyển sang trang thanh toán QR của SePay; quá hạn mà chưa trả thì cam kết tự hủy.
+\textbf{Trang ủng hộ} cho phép chọn số tiền, mức quà, lời động viên và tùy chọn ẩn danh, kèm lời nhắc rằng chưa có khoản nào bị trừ (Hình~\ref{fig:ui_ung_ho}). Khi chiến dịch đạt mục tiêu, người ủng hộ nhận email và thông báo kèm mã QR SePay để chuyển khoản (Hình~\ref{fig:ui_thanh_toan} ở Phụ lục); trang biên nhận hiển thị trạng thái và mã giao dịch. \textbf{Trang của tôi} tổng hợp các dự án đã ủng hộ, đang theo dõi và các chiến dịch của chính người dùng. Số tiền cam kết phải từ 20.000 đến 100.000.000 đồng; khi chọn mức quà có giao hàng, người ủng hộ khai thêm thông tin người nhận. Lời động viên hiển thị công khai trên trang dự án, còn tên người ủng hộ được ẩn theo mặc định và chỉ hiện khi người đó chọn công khai. Trong lúc chiến dịch còn gây quỹ, người ủng hộ được đổi số tiền hoặc rút cam kết ngay trên trang trạng thái cam kết, trừ trong 24 giờ cuối nếu việc đó làm chiến dịch rơi xuống dưới mục tiêu. Khi đến hạn thanh toán, trang này hiện số tiền, hạn thanh toán bảy ngày và nút chuyển sang trang thanh toán QR của SePay; quá hạn mà chưa trả thì cam kết tự hủy.
 
-\hinhchup[0.85\textwidth]{ui-ung-ho.jpg}{Giao diện trang cam kết ủng hộ}{fig:ui_ung_ho}
-\hinhchup[0.85\textwidth]{ui-thanh-toan-qr.png}{Giao diện thanh toán cam kết bằng mã QR SePay}{fig:ui_thanh_toan}
+\hinhchup[0.76\textwidth]{ui-ung-ho.jpg}{Giao diện trang cam kết ủng hộ}{fig:ui_ung_ho}
 
 \subsubsection{Phân hệ chủ dự án}
 
 \textbf{Trình tạo chiến dịch} gồm 8 bước, lưu nháp tự động, cho phép gây quỹ cho dự án của mình hoặc cho một tổ chức đã xác minh. Ở bước mục tiêu, AI ước lượng khả năng thành công và đề xuất mức mục tiêu, thời hạn hợp lý (Hình~\ref{fig:ui_tao_chien_dich}).
 
-\hinhchup{ui-tao-chien-dich.png}{Giao diện trình tạo chiến dịch}{fig:ui_tao_chien_dich}
+\hinhchup[0.74\textwidth]{ui-tao-chien-dich.png}{Giao diện trình tạo chiến dịch}{fig:ui_tao_chien_dich}
 
 Sau khi được duyệt, chủ dự án bấm \textbf{Phát hành} để bắt đầu gây quỹ. Bảng điều khiển hiển thị lượt xem, tỷ lệ chuyển đổi, số người theo dõi, biểu đồ theo ngày và thẻ dự đoán khả năng thành công kèm các yếu tố cộng/trừ điểm (Hình~\ref{fig:ui_so_lieu}). Lượt xem lặp lại của cùng một người trong 30 phút chỉ tính một lần và chủ dự án tự xem không được tính; mục nguồn ủng hộ cho biết lượt ủng hộ đến từ kênh chia sẻ nào, giúp chủ dự án biết nên quảng bá ở đâu. Chủ dự án đăng bài cập nhật và báo cáo chi tiêu kèm chứng từ (Hình~\ref{fig:ui_tien_do}). Đầu trang tiến độ là bốn con số: số mốc đã hoàn thành, số đã huy động, số đã báo cáo chi và phần chưa giải trình; tiếp theo là điểm minh bạch kèm mức đạt của từng tiêu chí và câu diễn giải. Mỗi mốc hiện hạn, ngân sách và trạng thái, cùng hai nút \emph{Đổi hạn} và \emph{Hoàn thành}. Khi đăng cập nhật, chủ dự án chọn mốc, khai khoản chi trong đợt và tải ảnh chứng từ; hệ thống từ chối chứng từ đã dùng ở khoản khác hoặc tổng chi vượt số đã thu.
 
-\hinhchup[0.7\textwidth]{ui-so-lieu-du-doan.png}{Bảng số liệu và thẻ dự đoán khả năng thành công của chủ dự án}{fig:ui_so_lieu}
+\hinhchup[0.74\textwidth]{ui-so-lieu-du-doan.png}{Bảng số liệu và thẻ dự đoán khả năng thành công của chủ dự án}{fig:ui_so_lieu}
 \hinhchup[0.75\textwidth]{ui-quan-ly-tien-do.png}{Giao diện báo cáo tiến độ và chi tiêu kèm chứng từ}{fig:ui_tien_do}
 
 \subsubsection{Phân hệ tổ chức thụ hưởng}
 
-Tổ chức đăng ký hồ sơ kèm ảnh giấy phép và theo dõi trạng thái xét duyệt. Tổ chức đã xác minh có trang công khai với sứ mệnh, thông tin pháp lý, số tiền đã huy động, các chiến dịch và đội ngũ cộng tác viên (Hình~\ref{fig:ui_to_chuc}). Người đại diện mời cộng tác viên bằng email, gán từng quyền và gửi yêu cầu đổi tài khoản nhận tiền khi cần.
+Tổ chức đăng ký hồ sơ kèm ảnh giấy phép và theo dõi trạng thái xét duyệt. Tổ chức đã xác minh có trang công khai với sứ mệnh, thông tin pháp lý, số tiền đã huy động, các chiến dịch và đội ngũ cộng tác viên (Hình~\ref{fig:ui_to_chuc} ở Phụ lục). Người đại diện mời cộng tác viên bằng email, gán từng quyền và gửi yêu cầu đổi tài khoản nhận tiền.
 
-\hinhchup{ui-trang-to-chuc.jpg}{Giao diện trang tổ chức thụ hưởng}{fig:ui_to_chuc}
 
 \subsubsection{Phân hệ quản trị}
 
-Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan}) có 11 mục chia theo nhóm kiểm duyệt, tài chính và hệ thống, kèm số việc đang chờ ở từng mục. Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động, điểm rủi ro, nhãn ``Quá 48 giờ'' và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}); hộp quyết định buộc chọn mã quy tắc khi từ chối hoặc đình chỉ. Cảnh báo rủi ro được xếp theo điểm, kèm lý do (Hình~\ref{fig:ui_admin_rui_ro}); từ đó quản trị viên mở được danh sách tài khoản nghi vấn với minh chứng cụ thể (Hình~\ref{fig:ui_admin_minh_chung}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan}), duyệt hoàn tiền hay đổi vai trò đều yêu cầu OTP và được ghi vào nhật ký không sửa, xóa được (Hình~\ref{fig:ui_admin_nhat_ky}).
+Trang quản trị (Hình~\ref{fig:ui_admin_tong_quan} ở Phụ lục) có 11 mục chia theo nhóm kiểm duyệt, tài chính và hệ thống, kèm số việc đang chờ ở từng mục. Hồ sơ chờ duyệt hiển thị kết quả sàng lọc tự động, điểm rủi ro, nhãn ``Quá 48 giờ'' và ước lượng của AI với nhãn ``chỉ tham khảo'' (Hình~\ref{fig:ui_admin_duyet}); hộp quyết định buộc chọn mã quy tắc khi từ chối hoặc đình chỉ. Cảnh báo rủi ro được xếp theo điểm, kèm lý do (Hình~\ref{fig:ui_admin_rui_ro}); từ đó quản trị viên mở được danh sách tài khoản nghi vấn kèm minh chứng (Hình~\ref{fig:ui_admin_minh_chung}). Các thao tác nhạy cảm như giải ngân (Hình~\ref{fig:ui_admin_giai_ngan} ở Phụ lục), duyệt hoàn tiền hay đổi vai trò đều yêu cầu OTP và được ghi vào nhật ký không sửa, xóa được (Hình~\ref{fig:ui_admin_nhat_ky} ở Phụ lục).
 
-\hinhchup[0.85\textwidth]{ui-admin-tong-quan.png}{Giao diện tổng quan quản trị}{fig:ui_admin_tong_quan}
 \hinhchup[0.85\textwidth]{ui-admin-xet-duyet.png}{Giao diện xét duyệt chiến dịch kèm kết quả sàng lọc tự động}{fig:ui_admin_duyet}
-\hinhchup{ui-admin-canh-bao.png}{Giao diện cảnh báo rủi ro}{fig:ui_admin_rui_ro}
+\hinhchup[0.8\textwidth]{ui-admin-canh-bao.png}{Giao diện cảnh báo rủi ro}{fig:ui_admin_rui_ro}
 \hinhchup[0.62\textwidth]{ui-admin-minh-chung.png}{Danh sách tài khoản nghi vấn kèm minh chứng}{fig:ui_admin_minh_chung}
-\hinhchup{ui-admin-giai-ngan.png}{Giao diện giải ngân cho chủ dự án}{fig:ui_admin_giai_ngan}
-\hinhchup{ui-admin-nhat-ky.png}{Giao diện nhật ký thao tác}{fig:ui_admin_nhat_ky}
 
 \subsubsection{Hiện thực các cơ chế bảo đảm tính đúng}
 
@@ -184,69 +152,16 @@ Dữ liệu mới hơn và nhiều năm hơn giúp ROC-AUC tăng từ 0,796 lên
 
 \hinh[width=\textwidth,height=0.4\textheight,keepaspectratio]{ai-success-diagnostics.png}{Biểu đồ chẩn đoán mô hình dự đoán thành công}{fig:ai_success_diag}
 
-\textbf{Mức quan trọng của đặc trưng.} Theo mức giảm ROC-AUC khi hoán vị (Bảng~\ref{tab:hoan_vi}), số dự án chủ dự án từng phát hành là yếu tố quan trọng nhất, tiếp theo là lĩnh vực, mục tiêu và thời hạn. Mục tiêu càng cao thì khả năng thành công càng giảm, phù hợp với nghiên cứu trước \citep{mollick2014dynamics}. Hoán vị số dự án của chủ làm ROC-AUC giảm 0,105, gần gấp đôi lĩnh vực (0,064), còn tháng phát hành gần như không ảnh hưởng (0,002). Vì vậy gợi ý mà thẻ dự đoán đưa cho chủ dự án tập trung vào mục tiêu và thời hạn, hai yếu tố họ còn chỉnh được trước khi phát hành.
+\textbf{Mức quan trọng của đặc trưng.} Theo mức giảm ROC-AUC khi hoán vị (Bảng~\ref{tab:hoan_vi} ở Phụ lục), số dự án chủ dự án từng phát hành là yếu tố quan trọng nhất, tiếp theo là lĩnh vực, mục tiêu và thời hạn. Mục tiêu càng cao thì khả năng thành công càng giảm, phù hợp với nghiên cứu trước \citep{mollick2014dynamics}. Hoán vị số dự án của chủ làm ROC-AUC giảm 0,105, gần gấp đôi lĩnh vực (0,064), còn tháng phát hành gần như không ảnh hưởng (0,002). Vì vậy gợi ý mà thẻ dự đoán đưa cho chủ dự án tập trung vào mục tiêu và thời hạn, hai yếu tố họ còn chỉnh được trước khi phát hành.
 
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Mức quan trọng hoán vị của các đặc trưng}
-    \label{tab:hoan_vi}
-    \begin{tabularx}{0.85\textwidth}{|Y|P{3.6cm}|}
-        \hline
-        \tdb{Đặc trưng} & \tdb{Mức giảm ROC-AUC} \\
-        \hline
-        Số dự án chủ dự án từng phát hành & 0,105 \\
-        \hline
-        Lĩnh vực & 0,064 \\
-        \hline
-        Mục tiêu gây quỹ & 0,048 \\
-        \hline
-        Thời hạn gây quỹ & 0,027 \\
-        \hline
-        Số từ trong tên & 0,011 \\
-        \hline
-        Thứ phát hành & 0,009 \\
-        \hline
-        Tháng phát hành & 0,002 \\
-        \hline
-    \end{tabularx}
-\end{table}
-
-\textbf{Độ tin cậy và kết quả theo nhóm.} Khoảng tin cậy 95\% của ROC-AUC, tính bằng bootstrap 300 lần trên tập kiểm tra, là 0,851--0,856; của Brier đã bù là 0,152--0,156. Kết quả theo nhóm ở Bảng~\ref{tab:theo_nhom} cho thấy mô hình xếp hạng kém hơn với dự án đầu tay (ROC-AUC 0,778 so với 0,843), đúng nhóm chiếm đa số trên một nền tảng mới như Góp Mầm, và đoán cao hơn thực tế ở hầu hết các nhóm. Theo lĩnh vực, ROC-AUC cao nhất ở Technology (0,879) và Games (0,873), thấp nhất ở Film \& Video (0,694), Theater (0,702) và Music (0,724).
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Kết quả mô hình dự đoán thành công theo nhóm trên tập kiểm tra}
-    \label{tab:theo_nhom}
-    \begin{tabularx}{\textwidth}{|Y|P{1.6cm}|P{2.2cm}|P{2.2cm}|P{1.4cm}|}
-        \hline
-        \tdb{Nhóm} & \tdb{Số dự án} & \tdb{Tỷ lệ thành công thực tế} & \tdb{Xác suất dự đoán trung bình} & \tdb{ROC-AUC} \\
-        \hline
-        Dự án đầu tay & 36.560 & 46,4\% & 53,6\% & 0,778 \\
-        \hline
-        Người tạo đã từng làm & 30.471 & 86,0\% & 89,0\% & 0,843 \\
-        \hline
-        Mục tiêu dưới 1.000 USD & 20.897 & 84,2\% & 86,9\% & 0,817 \\
-        \hline
-        Mục tiêu 1.000--5.000 USD & 22.325 & 68,4\% & 73,2\% & 0,795 \\
-        \hline
-        Mục tiêu 5.000--20.000 USD & 16.327 & 50,4\% & 59,4\% & 0,805 \\
-        \hline
-        Mục tiêu 20.000--100.000 USD & 6.747 & 28,2\% & 35,1\% & 0,827 \\
-        \hline
-        Mục tiêu từ 100.000 USD & 735 & 13,9\% & 13,1\% & 0,870 \\
-        \hline
-    \end{tabularx}
-\end{table}
+\textbf{Độ tin cậy và kết quả theo nhóm.} Khoảng tin cậy 95\% của ROC-AUC, tính bằng bootstrap 300 lần trên tập kiểm tra, là 0,851--0,856; của Brier đã bù là 0,152--0,156. Kết quả theo nhóm (Bảng~\ref{tab:theo_nhom} ở Phụ lục) cho thấy mô hình xếp hạng kém hơn với dự án đầu tay (ROC-AUC 0,778 so với 0,843), đúng nhóm chiếm đa số trên một nền tảng mới như Góp Mầm, và đoán cao hơn thực tế ở hầu hết các nhóm. Theo lĩnh vực, ROC-AUC cao nhất ở Technology (0,879) và Games (0,873), thấp nhất ở Film \& Video (0,694), Theater (0,702) và Music (0,724).
 
 Kiểm định chéo theo thời gian có trung bình thấp hơn vì lượt đầu chỉ học 44.688 dự án tới tháng 7/2014 rồi chấm giai đoạn 2014--2016 (tỷ lệ thành công đã bù khoảng 34\%), đạt 0,583; các lượt sau tăng dần lên 0,748, 0,777, 0,847 và 0,860, lượt cuối khớp với tập kiểm tra. Trung bình 0,763 vì vậy là cận dưới thận trọng.
 
 \textbf{Hiệu chỉnh xác suất.} Trên tập kiểm tra, trong khoảng xác suất dự đoán 0,3--0,9 mô hình đoán cao hơn tỷ lệ thực tế 5--12 điểm phần trăm. Độ lệch này phản ánh mặt bằng thành công của giai đoạn 2024--2026. Mô hình được xuất không kèm lớp hiệu chỉnh xác suất: trên tập kiểm định, mô hình gốc đã sát thực tế (ECE đã bù 0,004), trong khi hiệu chỉnh bằng hàm sigmoid (Platt) hoặc hồi quy isotonic \citep{niculescu2005predicting} học trên các giai đoạn cũ cho Brier đã bù 0,202 và 0,178, cao hơn mức 0,148 của mô hình gốc. Mặt bằng xác suất trên Góp Mầm được điều chỉnh bởi lớp tự hiệu chỉnh theo các chiến dịch đã kết thúc (Chương~\ref{sec:chuong3}), và giao diện trình bày xác suất kèm mức so với tỷ lệ nền thay vì một con số tuyệt đối.
 
-\textbf{Thử nghiệm với Kiva.} Mô hình thử trên Kiva cho dự án sinh kế đạt ROC-AUC 0,827 với các đặc trưng tương tự Góp Mầm và 0,896 khi thêm kỳ hạn, cách trả, số người vay (Hình~\ref{fig:ai_kiva_diag}). Mô hình này chỉ dùng để đối chiếu, vì Kiva là cho vay vi mô với 93,6\% khoản vay đủ tiền.
+\textbf{Thử nghiệm với Kiva.} Mô hình thử trên Kiva cho dự án sinh kế đạt ROC-AUC 0,827 với các đặc trưng tương tự Góp Mầm và 0,896 khi thêm kỳ hạn, cách trả, số người vay (Hình~\ref{fig:ai_kiva_diag} ở Phụ lục). Mô hình này chỉ dùng để đối chiếu, vì Kiva là cho vay vi mô với 93,6\% khoản vay đủ tiền.
 
-\hinh[width=\textwidth,height=0.4\textheight,keepaspectratio]{ai-kiva-diagnostics.png}{Biểu đồ chẩn đoán mô hình thử nghiệm trên dữ liệu Kiva}{fig:ai_kiva_diag}
 
 \textbf{Kiểm tra trên dữ liệu nền tảng Việt Nam.} Vì mô hình học từ một nền tảng của Mỹ, nhóm kiểm tra lại trên hai nền tảng trong nước có cơ chế khác nhau: GiveNow \citep{givenow}, nền tảng từ thiện theo mô hình giữ tất cả, và Comicola \citep{comicola}, nền tảng cho sách, truyện tranh, trò chơi với hành vi gần mô hình tất cả hoặc không. Dữ liệu được lấy ngày 08/12/2026 qua REST API công khai, chỉ giữ số liệu cấp chiến dịch, gồm 161 chiến dịch GiveNow và 49 dự án Comicola đã kết thúc. Mỗi chiến dịch được chấm bằng đúng mô hình đang chạy trong hệ thống. Vì API không trả ngày kết thúc, thời hạn gây quỹ được giả định là 30 ngày (Bảng~\ref{tab:kiem_tra_vn}), rồi thử lại với 45 và 60 ngày.
 
@@ -258,10 +173,6 @@ Kiểm định chéo theo thời gian có trung bình thấp hơn vì lượt đ
     \begin{tabularx}{\textwidth}{|Y|P{3.8cm}|P{3.8cm}|}
         \hline
         \tdb{Chỉ số} & \tdb{GiveNow} & \tdb{Comicola} \\
-        \hline
-        Cơ chế gây quỹ & Giữ tất cả & Gần tất cả hoặc không \\
-        \hline
-        Số chiến dịch đã kết thúc & 161 & 49 \\
         \hline
         Tỷ lệ đạt mục tiêu thực tế & 18,6\% & 65,3\% \\
         \hline
@@ -401,7 +312,7 @@ Mô-đun gợi ý được đánh giá ở mức lĩnh vực: với 20.000 ngư�
     \end{tabularx}
 \end{table}
 
-Ở mức lĩnh vực, phần cá nhân hóa đạt Hit@2 cao nhất (0,722) và tương đương mốc ``phổ biến nhất'' ở các chỉ số còn lại, vì người quyên góp thường quay lại các lĩnh vực phổ biến. Công thức gợi ý vì thế kết hợp độ phổ biến của từng dự án với mức quan tâm cá nhân, đồng thời cho mỗi gợi ý một lý do dễ hiểu.
+Ở mức lĩnh vực, phần cá nhân hóa đạt Hit@2 cao nhất (0,722) và tương đương mốc ``phổ biến nhất'' ở các chỉ số còn lại, vì người quyên góp thường quay lại các lĩnh vực phổ biến. Công thức gợi ý vì thế kết hợp độ phổ biến của từng dự án với mức quan tâm cá nhân, đồng thời cho mỗi gợi ý một lý do dễ hiểu. Khi Góp Mầm có đủ lượt ủng hộ thật, phép đo này có thể lặp lại ở mức từng dự án để tinh chỉnh trọng số.
 
 \subsection{Kiểm thử phân quyền và bảo mật}
 
@@ -415,36 +326,7 @@ Toàn bộ hệ thống chạy bằng một lệnh \texttt{docker compose up} v�
 
 \subsubsection{Môi trường production trên AWS}\label{sec:trien_khai_aws}
 
-Môi trường production chính của nhóm đặt tại vùng Singapore của AWS, mô tả bằng Terraform (Hình~\ref{fig:kt03}, Bảng~\ref{tab:aws}). Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task; task lỗi khi triển khai được tự động quay về bản cũ. Luồng thanh toán bằng tiền thật đã chạy được tại đây.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Tài nguyên AWS được tạo bằng Terraform}
-    \label{tab:aws}
-    \setlength{\tabcolsep}{2pt}
-    \begin{tabularx}{\textwidth}{|P{4.85cm}|Y|}
-        \hline
-        \tdb{Tài nguyên} & \tdb{Cấu hình} \\
-        \hline
-        VPC & 6 subnet, ba tầng trên 2 vùng sẵn sàng; 1 NAT Gateway; S3 gateway endpoint; 6 security group; network ACL cho tầng dữ liệu; Flow Logs \\
-        \hline
-        AWS WAF & Gắn vào bộ cân bằng tải; 1 danh sách IP bị chặn, 2 luật giới hạn tần suất, 4 luật lọc nội dung \\
-        \hline
-        Application Load Balancer & HTTPS (ACM); \texttt{/api/v1/*} tới backend, còn lại frontend \\
-        \hline
-        ECS Fargate, Auto Scaling & Frontend, backend: 2--4 task theo CPU 60\% và số yêu cầu; AI, Redis: 1 task \\
-        \hline
-        Cloud Map & DNS nội bộ cho backend, AI, Redis; AI không qua ALB \\
-        \hline
-        RDS & MySQL 8.4, \texttt{db.t4g.micro}, TLS, không mở công khai \\
-        \hline
-        S3, ECR & Ảnh mã hóa, chặn công khai; 3 kho image \\
-        \hline
-        CloudWatch, SNS & Bảng điều khiển 8 biểu đồ, 7 cảnh báo, nhật ký tập trung \\
-        \hline
-    \end{tabularx}
-\end{table}
+Môi trường production chính của nhóm đặt tại vùng Singapore của AWS, mô tả bằng Terraform (Hình~\ref{fig:kt03}); cấu hình từng tài nguyên được liệt kê ở Bảng~\ref{tab:aws} của Phụ lục. Frontend và backend mỗi dịch vụ chạy tối thiểu hai task trải trên hai vùng sẵn sàng, tự co giãn tới bốn task; task lỗi khi triển khai được tự động quay về bản cũ. Luồng thanh toán bằng tiền thật đã chạy được tại đây.
 
 \hinhngang{KT03_TrienKhai.png}{Mô hình triển khai môi trường staging và production}{fig:kt03}
 \clearpage

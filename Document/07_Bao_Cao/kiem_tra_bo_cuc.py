@@ -10,7 +10,8 @@ Phát hiện:
   - mục lục, danh mục hình, danh mục bảng có mục bị xuống hàng;
   - danh mục viết tắt dài quá 2 trang, tài liệu tham khảo dài quá 4 trang;
   - chữ, hình, bảng lấn xuống lề dưới 3 cm, lấn lề trái 3,5 cm hoặc lề phải 2 cm;
-  - tổng số trang không tính phụ lục vượt giới hạn.
+  - tổng số trang không tính phụ lục vượt giới hạn;
+  - phần nội dung (Chương 1 tới hết chương cuối, tính cả trang chỉ có hình) dài quá 80 trang.
 
 Chạy:  python kiem_tra_bo_cuc.py [main.pdf]
 """
@@ -26,6 +27,7 @@ PDF = sys.argv[1] if len(sys.argv) > 1 else "main.pdf"
 BODY_SIZE = 13.0
 HEADING_RE = re.compile(r"^(\d+\.\d+(\.\d+)*\.?|CHƯƠNG \d+\.)\s+\S")
 MAX_PAGES = 150  # báo cáo phải DƯỚI số này, không tính phụ lục
+MAX_BODY_PAGES = 80  # hướng dẫn của trường, mục 2.1: nội dung 30–80 trang
 BOTTOM_MARGIN = 85.04  # lề dưới 3 cm, tính bằng pt
 BOTTOM_SLACK = 7  # phần chân chữ và công thức nằm dưới đường cơ sở của dòng cuối
 LEFT_MARGIN, RIGHT_MARGIN = 99.2, 56.7  # lề trái 3,5 cm, lề phải 2 cm
@@ -122,6 +124,12 @@ def check_parts(doc: fitz.Document) -> list[tuple[int, str, str]]:
             issues.append((found[0], doc[found[0]].get_label(), f"{name} dài {len(found)} trang (tối đa {limit})"))
     total = len(doc) - len(pages.get("PHỤ LỤC", []))
     print(f"Tổng {len(doc)} trang, không tính phụ lục: {total} trang")
+    references, first_chapter = pages.get(REFERENCES), next((i for i, p in enumerate(doc) if p.get_label() == "1"), None)
+    if references and first_chapter is not None:
+        body = references[0] - first_chapter
+        print(f"Phần nội dung (Chương 1 tới hết chương cuối): {body} trang; phụ lục: {len(pages.get('PHỤ LỤC', []))} trang")
+        if body > MAX_BODY_PAGES:
+            issues.append((first_chapter, "1", f"phần nội dung dài {body} trang (tối đa {MAX_BODY_PAGES})"))
     if total >= MAX_PAGES:
         issues.append((0, "-", f"{total} trang không tính phụ lục (phải dưới {MAX_PAGES})"))
     return issues

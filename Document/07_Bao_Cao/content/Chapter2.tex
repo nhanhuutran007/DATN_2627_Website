@@ -30,9 +30,9 @@ Minh bạch là yếu tố quyết định niềm tin. \vbpl{nd93_2021}{Nghị �
 
 \subsubsection{Các công nghệ sử dụng}
 
-\textbf{Next.js} là framework trên React \citep{nextjs_docs}, hỗ trợ render phía máy chủ (SSR) để trang hiển thị nhanh ở lần tải đầu và công cụ tìm kiếm đọc được nội dung, điều cần cho trang chi tiết dự án. \textbf{NestJS} là framework Node.js viết bằng TypeScript, tổ chức ứng dụng thành module gồm controller, service và provider nối với nhau bằng tiêm phụ thuộc \citep{nestjs_docs}; mỗi yêu cầu đi qua \emph{guard} (xác thực, phân quyền) và \emph{pipe} (kiểm tra dữ liệu theo DTO) trước khi tới các lớp controller -- service -- repository. \textbf{TypeORM} ánh xạ bảng thành lớp thực thể, đổi lược đồ bằng migration có hàm hoàn tác và sinh truy vấn có tham số nên hạn chế chèn mã SQL. \textbf{FastAPI} dùng chú thích kiểu để kiểm tra dữ liệu và tự sinh tài liệu OpenAPI \citep{fastapi_docs}, phù hợp để đóng gói mô hình scikit-learn \citep{pedregosa2011sklearn} thành API suy luận nhẹ.
+\textbf{Next.js} là framework trên React \citep{nextjs_docs}, hỗ trợ render phía máy chủ (SSR) để trang hiển thị nhanh ở lần tải đầu và công cụ tìm kiếm đọc được nội dung, điều cần cho trang chi tiết dự án. \textbf{NestJS} là framework Node.js viết bằng TypeScript, tổ chức ứng dụng thành module gồm controller, service và provider nối với nhau bằng tiêm phụ thuộc \citep{nestjs_docs}; mỗi yêu cầu đi qua \emph{guard} (xác thực, phân quyền) và \emph{pipe} (kiểm tra dữ liệu theo đối tượng truyền dữ liệu, DTO) trước khi tới các lớp controller -- service -- repository. \textbf{TypeORM} là thư viện ánh xạ đối tượng -- quan hệ (ORM), đổi lược đồ bằng migration có hàm hoàn tác và sinh truy vấn có tham số nên hạn chế chèn mã SQL. \textbf{FastAPI} dùng chú thích kiểu để kiểm tra dữ liệu và tự sinh tài liệu OpenAPI \citep{fastapi_docs}, phù hợp để đóng gói mô hình scikit-learn \citep{pedregosa2011sklearn} thành API suy luận nhẹ.
 
-\textbf{MySQL} hỗ trợ giao dịch ACID, phù hợp với dữ liệu tiền cần nhất quán; \textbf{Redis} là kho khóa -- giá trị trong bộ nhớ, giữ bộ đếm giới hạn tần suất dùng chung giữa các bản backend. \textbf{Docker} đóng gói ứng dụng thành image, Docker Compose chạy nhiều container bằng một tệp cấu hình. Trên AWS, ECS Fargate chạy container không cần quản lý máy chủ, Application Load Balancer phân phối yêu cầu, RDS cung cấp MySQL được quản lý và CloudWatch thu thập chỉ số, nhật ký; \textbf{Terraform} mô tả toàn bộ hạ tầng dưới dạng mã nên dựng lại hay hủy đều lặp lại được.
+\textbf{MySQL} hỗ trợ giao dịch ACID (nguyên tử, nhất quán, cô lập, bền vững), phù hợp với dữ liệu tiền cần nhất quán; \textbf{Redis} là kho khóa -- giá trị trong bộ nhớ, giữ bộ đếm giới hạn tần suất dùng chung giữa các bản backend. \textbf{Docker} đóng gói ứng dụng thành image, Docker Compose chạy nhiều container bằng một tệp cấu hình. Trên AWS, Elastic Container Service (ECS) Fargate chạy container không cần quản lý máy chủ, Application Load Balancer (ALB) phân phối yêu cầu, Relational Database Service (RDS) cung cấp MySQL được quản lý và CloudWatch thu thập chỉ số, nhật ký; \textbf{Terraform} mô tả hạ tầng dưới dạng mã nên dựng lại được nhiều lần.
 
 \subsection{Bảo mật và tính đúng của giao dịch}
 
@@ -42,7 +42,7 @@ JSON Web Token (JWT) gồm phần đầu, phần nội dung và chữ ký, cho p
 
 \subsubsection{Xác thực thông báo thanh toán và ghi nhận đúng một lần}
 
-Cổng thanh toán báo kết quả qua thông báo tức thời (IPN) gửi tới một URL công khai, nên nền tảng phải xác minh nguồn gốc bằng chữ ký HMAC \citep{rfc2104_hmac} hoặc khóa bí mật trong header như SePay \citep{sepay_docs}, rồi đối chiếu số tiền và mã đơn. Vì yêu cầu có thể bị gửi lại (bấm hai lần, mạng chập chờn, IPN lặp), ba kỹ thuật bảo đảm mỗi giao dịch chỉ được ghi nhận một lần \citep{kleppmann2017ddia}: \textbf{khóa idempotency} để máy chủ trả lại kết quả cũ khi gặp khóa đã xử lý; \textbf{cập nhật có điều kiện} chỉ đổi trạng thái khi bản ghi còn ở trạng thái mong đợi, nên trong hai tiến trình đồng thời chỉ một tiến trình thành công; và \textbf{khóa có thời hạn thuê} (lease) để mỗi lượt tác vụ định kỳ chỉ do một bản ứng dụng chạy, tự hết hạn nếu tiến trình giữ khóa gặp sự cố.
+Cổng thanh toán báo kết quả qua IPN gửi tới một URL công khai, nên nền tảng phải xác minh nguồn gốc bằng mã xác thực băm (HMAC) \citep{rfc2104_hmac} hoặc khóa bí mật trong header như SePay \citep{sepay_docs}, rồi đối chiếu số tiền và mã đơn. Vì yêu cầu có thể bị gửi lại (bấm hai lần, mạng chập chờn, IPN lặp), ba kỹ thuật bảo đảm mỗi giao dịch chỉ được ghi nhận một lần \citep{kleppmann2017ddia}: \textbf{khóa idempotency} để máy chủ trả lại kết quả cũ khi gặp khóa đã xử lý; \textbf{cập nhật có điều kiện} chỉ đổi trạng thái khi bản ghi còn ở trạng thái mong đợi, nên trong hai tiến trình đồng thời chỉ một tiến trình thành công; và \textbf{khóa có thời hạn thuê} (lease) để mỗi lượt tác vụ định kỳ chỉ do một bản ứng dụng chạy, tự hết hạn nếu tiến trình giữ khóa gặp sự cố.
 
 \subsection{Mạng và bảo mật hạ tầng cho ứng dụng web}\label{sec:ly_thuyet_mang}
 
@@ -52,7 +52,7 @@ Trong một mạng phẳng, khi một máy bị chiếm quyền, kẻ tấn côn
 
 Trên AWS, mạng riêng ảo VPC là một miền địa chỉ IP tách biệt, còn \textbf{security group} là tường lửa có trạng thái (stateful) gắn vào từng giao diện mạng: mặc định chặn mọi kết nối vào và chỉ chấp nhận các luật cho phép theo giao thức, cổng, nguồn \citep{aws_sg_docs}. Nguồn của luật có thể là một security group khác, nên chính sách vẫn đúng khi các bản của dịch vụ được thay thế và đổi địa chỉ.
 
-Ở mức mạng con, kiến trúc ba tầng đặt bộ cân bằng tải, ứng dụng và cơ sở dữ liệu vào các subnet có bảng định tuyến riêng. Máy ở subnet riêng ra Internet qua NAT Gateway nên bên ngoài không thể chủ động kết nối vào. Network ACL là tường lửa không trạng thái (stateless) ở biên subnet, bổ sung cho security group. VPC Flow Logs ghi siêu dữ liệu của các luồng IP, gồm địa chỉ, cổng, cờ TCP và kết quả cho phép hay từ chối, nhờ đó phát hiện được hành vi quét cổng hoặc di chuyển ngang mà không cần đọc nội dung gói tin.
+Ở mức mạng con, kiến trúc ba tầng đặt bộ cân bằng tải, ứng dụng và cơ sở dữ liệu vào các subnet có bảng định tuyến riêng. Máy ở subnet riêng ra Internet qua bộ biên dịch địa chỉ mạng (NAT Gateway) nên bên ngoài không thể chủ động kết nối vào. Danh sách kiểm soát truy cập (Network ACL) là tường lửa không trạng thái (stateless) ở biên subnet, bổ sung cho security group. VPC Flow Logs ghi siêu dữ liệu của các luồng IP, gồm địa chỉ, cổng, cờ TCP và kết quả cho phép hay từ chối, nhờ đó phát hiện được quét cổng hoặc di chuyển ngang mà không cần đọc gói tin.
 
 \subsubsection{Tường lửa ứng dụng web và giới hạn tần suất}
 
@@ -64,7 +64,7 @@ Lưu lượng giữa trình duyệt và hệ thống được bảo vệ bằng 
 
 Khi ứng dụng nằm sau proxy, địa chỉ nguồn của gói tin là địa chỉ của proxy gần nhất, còn địa chỉ người dùng được chuyển tiếp trong header \texttt{X-Forwarded-For}. Header này có thể bị giả mạo, nên ứng dụng chỉ được tin những giá trị do proxy của chính mình thêm vào và phải bảo đảm không ai kết nối vòng qua proxy.
 
-Một địa chỉ IP cũng không tương ứng với một người. Với IPv4, cả ký túc xá có thể dùng chung một địa chỉ sau NAT; nhà mạng di động còn dùng CGNAT với dải riêng \texttt{100.64.0.0/10} \citep{rfc6598_cgnat}. Với IPv6, mỗi thiết bị tự đổi 64 bit cuối của địa chỉ theo thời gian \citep{rfc8981_privacy}, còn mỗi điểm truy cập được cấp cả một dải từ /48 tới /64 \citep{rfc6177_ipv6}. Vì vậy, việc so sánh địa chỉ phải dựa trên tiền tố mạng đối với IPv6 và tính tới khả năng dùng chung đối với IPv4.
+Một địa chỉ IP cũng không tương ứng với một người. Với IPv4, cả ký túc xá có thể dùng chung một địa chỉ sau NAT; nhà mạng di động còn dùng NAT cấp nhà mạng (CGNAT) với dải riêng \texttt{100.64.0.0/10} \citep{rfc6598_cgnat}. Với IPv6, mỗi thiết bị tự đổi 64 bit cuối của địa chỉ theo thời gian \citep{rfc8981_privacy}, còn mỗi điểm truy cập được cấp cả một dải từ /48 tới /64 \citep{rfc6177_ipv6}. Vì vậy, việc so sánh địa chỉ phải dựa trên tiền tố mạng đối với IPv6 và tính tới khả năng dùng chung đối với IPv4.
 
 \subsection{Học máy cho các bài toán của đề tài}
 
@@ -86,7 +86,7 @@ Cây quyết định nắm bắt tốt quan hệ phi tuyến giữa các đặc 
 \end{equation}
 trong đó $L$ là hàm mất mát, $\eta$ là tốc độ học và $h_m$ là cây thứ $m$. Với phân loại nhị phân, $L$ là log-loss, $F_0$ là log-odds của tỷ lệ lớp dương trên tập huấn luyện, và xác suất dự đoán là $p = \sigma(F_M(\mathbf{x}))$ với cùng hàm sigmoid ở công thức hồi quy logistic. Các bản cài đặt hiện đại dùng thêm đạo hàm bậc hai của $L$ và một hệ số phạt L2 để tính giá trị ở mỗi lá cây.
 
-\textbf{HistGradientBoosting} của scikit-learn là một bản tăng cường gradient lấy cảm hứng từ LightGBM \citep{ke2017lightgbm}: giá trị đặc trưng được gom vào tối đa 255 khoảng trước khi tìm điểm chia, nhờ đó huấn luyện nhanh trên hàng trăm nghìn mẫu, hỗ trợ trực tiếp giá trị thiếu và đặc trưng phân loại. Đây là mô hình chính~của~đề~tài.
+\textbf{HistGradientBoosting} (HGB) của scikit-learn là một bản tăng cường gradient lấy cảm hứng từ LightGBM \citep{ke2017lightgbm}: giá trị đặc trưng được gom vào tối đa 255 khoảng trước khi tìm điểm chia, nhờ đó huấn luyện nhanh trên hàng trăm nghìn mẫu, hỗ trợ trực tiếp giá trị thiếu và đặc trưng phân loại. Đây là mô hình chính~của~đề~tài.
 
 \subsubsection{Phát hiện bất thường và phát hiện gian lận}
 
