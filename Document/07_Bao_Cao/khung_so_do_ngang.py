@@ -164,10 +164,10 @@ class Ve:
         fx, fy = {"l": (0, f), "r": (1, f), "t": (f, 0), "b": (f, 1)}[c[0]]
         return (x + fx * w, y + fy * h), i, (fx, fy)
 
-    def noi(self, a, b, qua=(), net=False, mui="block", nhan=None):
+    def noi(self, a, b, qua=(), net=False, mui="block", nhan=None, nan=True):
         """Đường nối từ a tới b qua các điểm; phần tử None trong điểm lấy theo tọa độ điểm trước hoặc sau."""
         (pa, ia, ea), (pb, ib, eb) = self.diem(a), self.diem(b)
-        if not qua and ea and eb:  # hai cổng gần thẳng hàng thì nắn cho thẳng
+        if nan and not qua and ea and eb:  # hai cổng gần thẳng hàng thì nắn cho thẳng
             u = 0 if ea[1] in (0, 1) and eb[1] in (0, 1) else 1
             if abs(pa[u] - pb[u]) < 9:
                 k = self.khoi[ib]

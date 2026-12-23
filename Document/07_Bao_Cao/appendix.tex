@@ -530,7 +530,7 @@ Các ảnh dưới đây bổ sung cho phần kết quả ở Chương~\ref{sec:
 
 \subsection*{A.10 Sơ đồ chi tiết, sơ đồ nghiệp vụ và wireframe}
 
-Các hình trong mục này bổ sung cho Chương~\ref{sec:chuong3}. Hình~\ref{fig:erd_ct1} đến Hình~\ref{fig:erd_ct6} phóng to sơ đồ ERD ở Hình~\ref{fig:erd}, mỗi hình gồm một nhóm bảng với đầy đủ cột, kiểu dữ liệu và khóa. Hình~\ref{fig:cd01_ct1} đến Hình~\ref{fig:cd01_ct5} phóng to sơ đồ lớp thực thể ở Hình~\ref{fig:cd01}. Hình~\ref{fig:cd02_ct1} đến Hình~\ref{fig:cd02_ct6} phóng to sơ đồ lớp dịch vụ ở Hình~\ref{fig:cd02}, kèm các phương thức chính của từng lớp. Hình~\ref{fig:w01} đến Hình~\ref{fig:w07} là wireframe các trang chính, bản phác bố cục làm cơ sở cho giao diện đã hiện thực. Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02} là sơ đồ lớp toàn cảnh, Hình~\ref{fig:kt02} là kiến trúc phân lớp của backend. Hình~\ref{fig:uc01} đến Hình~\ref{fig:uc04} phân rã use case theo từng tác nhân. Hình~\ref{fig:sd12} đến Hình~\ref{fig:sd08} là các sơ đồ tuần tự còn lại, Hình~\ref{fig:ad06} đến Hình~\ref{fig:ad13} là các sơ đồ hoạt động còn lại.
+Các hình trong mục này bổ sung cho Chương~\ref{sec:chuong3}. Hình~\ref{fig:erd_ct1} đến Hình~\ref{fig:erd_ct6} phóng to sơ đồ ERD ở Hình~\ref{fig:erd_day_du}, mỗi hình gồm một nhóm bảng với đầy đủ cột, kiểu dữ liệu và khóa. Hình~\ref{fig:cd01_ct1} đến Hình~\ref{fig:cd01_ct5} phóng to sơ đồ lớp thực thể ở Hình~\ref{fig:cd01}. Hình~\ref{fig:cd02_ct1} đến Hình~\ref{fig:cd02_ct6} phóng to sơ đồ lớp dịch vụ ở Hình~\ref{fig:cd02}, kèm các phương thức chính của từng lớp. Hình~\ref{fig:w01} đến Hình~\ref{fig:w07} là wireframe các trang chính, bản phác bố cục làm cơ sở cho giao diện đã hiện thực. Hình~\ref{fig:erd_day_du} là ERD đầy đủ 40 bảng, Hình~\ref{fig:cd01} và Hình~\ref{fig:cd02} là sơ đồ lớp toàn cảnh, Hình~\ref{fig:kt02} là kiến trúc phân lớp của backend. Hình~\ref{fig:uc01} đến Hình~\ref{fig:uc04} phân rã use case theo từng tác nhân. Hình~\ref{fig:sd12} đến Hình~\ref{fig:sd08} là các sơ đồ tuần tự còn lại, Hình~\ref{fig:ad06} đến Hình~\ref{fig:ad13} là các sơ đồ hoạt động còn lại.
 
 Các sơ đồ này thể hiện từng bước của những luồng đã được tóm tắt ở Chương~\ref{sec:chuong3}. Hai sơ đồ thanh toán qua SePay cho thấy thông báo IPN và thao tác đối soát đều dẫn về cùng một bước ghi nhận có điều kiện. Sơ đồ gợi ý có nhánh dự phòng dùng khi dịch vụ AI không phản hồi. Bốn sơ đồ hoạt động phân biệt việc hệ thống tự làm với việc phải có quản trị viên quyết định. Sơ đồ toàn cảnh có nhiều bảng và lớp nên chữ nhỏ; muốn đọc tên cột hay phương thức thì xem các hình phóng to tương ứng, được cắt theo từng nhóm bảng hoặc nhóm lớp và xếp thành hai cột.
 
@@ -560,14 +560,15 @@ Các sơ đồ này thể hiện từng bước của những luồng đã đư�
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W04_DangNhap.png}{Wireframe trang đăng nhập}{fig:w04}
 \hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{W07_TaoChienDich.png}{Wireframe trang tạo chiến dịch}{fig:w07}
 \clearpage
+\hinhngang[PK: khóa chính; FK: khóa ngoại; UQ: thuộc chỉ mục duy nhất; NN: NOT NULL. Đầu $\|$ là đúng một, $\circ|$ là không hoặc một, chân chim là nhiều. Bảng migrations của TypeORM không vẽ.]{ERD_GopMam.png}{Sơ đồ ERD vật lý đầy đủ 40 bảng}{fig:erd_day_du}
 \hinhngang[Mỗi lớp \guillemotleft entity\guillemotright{} ánh xạ một bảng cùng tên dạng số nhiều; mọi lớp kế thừa BaseEntity (createdAt, updatedAt được lược bỏ).]{CD01_LopThucThe.png}{Sơ đồ lớp thực thể}{fig:cd01}
 \hinhngang{CD02_TangDichVuVaTichHop.png}{Sơ đồ lớp tầng dịch vụ và tích hợp}{fig:cd02}
 \hinhngang{KT02_PhanLopBackend.png}{Kiến trúc phân lớp của backend}{fig:kt02}
 \clearpage
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC01_KhachVaNguoiTaiTro.png}{Use case của khách truy cập và người ủng hộ}{fig:uc01}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC02_ChuDuAn.png}{Use case của chủ dự án}{fig:uc02}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC03_QuanTriVien.png}{Use case của quản trị viên}{fig:uc03}
-\hinh[width=\textwidth,height=0.9\textheight,keepaspectratio]{UC04_ToChucThuHuong.png}{Use case của tổ chức thụ hưởng}{fig:uc04}
+\hinh[width=\textwidth]{UC01_KhachVaNguoiTaiTro.png}{Use case của khách truy cập và người ủng hộ}{fig:uc01}
+\hinh[width=\textwidth]{UC02_ChuDuAn.png}{Use case của chủ dự án}{fig:uc02}
+\hinh[width=\textwidth]{UC03_QuanTriVien.png}{Use case của quản trị viên}{fig:uc03}
+\hinh[width=\textwidth]{UC04_ToChucThuHuong.png}{Use case của tổ chức thụ hưởng}{fig:uc04}
 \clearpage
 \hinhngang{SD12_TaiTroQuaSePay_P1.png}{Sơ đồ tuần tự thanh toán qua SePay, phần 1}{fig:sd12}
 \hinhngang{SD12_TaiTroQuaSePay_P2.png}{Sơ đồ tuần tự thanh toán qua SePay, phần 2}{fig:sd12b}

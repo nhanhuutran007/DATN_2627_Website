@@ -6,7 +6,7 @@ Chương này trình bày kết quả phân tích yêu cầu và thiết kế h�
 
 \subsubsection{Các tác nhân của hệ thống}
 
-Hệ thống có năm tác nhân là người và một nhóm hệ thống bên ngoài (Bảng~\ref{tab:tac_nhan}). Về mặt dữ liệu, vai trò chỉ có hai giá trị \texttt{user} và \texttt{admin}; người ủng hộ, chủ dự án và người đại diện tổ chức đều là tài khoản người dùng bình thường. Chủ dự án phải hoàn tất bước \emph{xác minh người tạo}, gồm email, họ tên pháp lý, số điện thoại và đồng ý điều khoản, trước lần gửi duyệt đầu tiên. Tài khoản quản trị chỉ do một quản trị viên khác cấp.
+Hệ thống có năm tác nhân là người và một nhóm hệ thống bên ngoài (Bảng~\ref{tab:tac_nhan}). Về mặt dữ liệu, vai trò chỉ có hai giá trị \texttt{user} và \texttt{admin}; người ủng hộ, chủ dự án và người đại diện tổ chức đều là tài khoản người dùng. Chủ dự án phải hoàn tất bước \emph{xác minh người tạo}, gồm email, họ tên pháp lý, số điện thoại và đồng ý điều khoản, trước lần gửi duyệt đầu tiên. Tài khoản quản trị do quản trị viên khác cấp, chỉ dùng để quản trị, không được tạo chiến dịch hay cam kết ủng hộ.
 
 \begingroup
 \small
@@ -286,9 +286,9 @@ Chín tác vụ định kỳ chạy trong backend (Bảng~\ref{tab:cron} ở Ph�
 
 \subsection{Thiết kế cơ sở dữ liệu}
 
-Cơ sở dữ liệu MySQL 8.4 gồm 40 bảng nghiệp vụ với 59 khóa ngoại, chia thành bảy nhóm: tài khoản và bảo mật, tổ chức thụ hưởng, chiến dịch và tiến độ, tài chính, cộng đồng, kiểm duyệt và rủi ro, AI và hệ thống (Bảng~\ref{tab:nhom_thuc_the} ở Phụ lục). Quan hệ giữa các bảng được thể hiện ở Hình~\ref{fig:erd} và Hình~\ref{fig:mo_hinh_quan_he}.
+Cơ sở dữ liệu MySQL 8.4 gồm 40 bảng nghiệp vụ với 59 khóa ngoại, chia thành bảy nhóm: tài khoản và bảo mật, tổ chức thụ hưởng, chiến dịch và tiến độ, tài chính, cộng đồng, kiểm duyệt và rủi ro, AI và hệ thống (Bảng~\ref{tab:nhom_thuc_the} ở Phụ lục). Quan hệ giữa các bảng lõi được thể hiện ở Hình~\ref{fig:erd} và Hình~\ref{fig:mo_hinh_quan_he}.
 
-\hinhngang[PK: khóa chính; FK: khóa ngoại; UQ: thuộc chỉ mục duy nhất; NN: NOT NULL. Đầu $\|$ là đúng một, $\circ|$ là không hoặc một, chân chim là nhiều. Bảng migrations của TypeORM không vẽ.]{ERD_GopMam.png}{Sơ đồ ERD vật lý của hệ thống}{fig:erd}
+\hinhngang{ERD_BangLoi.png}{Sơ đồ ERD vật lý của chín bảng lõi}{fig:erd}
 \sodongang{content/chen}{Mô hình quan hệ lõi theo ký hiệu Chen}{fig:mo_hinh_quan_he}
 
 Thiết kế cơ sở dữ liệu tuân theo năm nguyên tắc sau:
@@ -301,7 +301,7 @@ Thiết kế cơ sở dữ liệu tuân theo năm nguyên tắc sau:
     \item Số liệu quỹ không lưu thành bộ đếm do người dùng nhập mà tính từ bảng \texttt{donations} theo trạng thái, tách khoản cam kết và khoản đã thu.
 \end{itemize}
 
-Sơ đồ ERD vật lý ở Hình~\ref{fig:erd} thể hiện đủ 40 bảng và quan hệ khóa ngoại theo ký hiệu chân chim; mô hình quan hệ lõi theo ký hiệu Chen ở Hình~\ref{fig:mo_hinh_quan_he} gồm 14 thực thể của luồng gây quỹ. Sơ đồ lớp thực thể (Hình~\ref{fig:cd01}), sơ đồ lớp dịch vụ (Hình~\ref{fig:cd02}) và phần phóng to để đọc rõ từng cột, từng phương thức được đặt ở Phụ lục: ERD ở Hình~\ref{fig:erd_ct1}--\ref{fig:erd_ct6}, lớp thực thể ở Hình~\ref{fig:cd01_ct1}--\ref{fig:cd01_ct5} và lớp dịch vụ ở Hình~\ref{fig:cd02_ct1}--\ref{fig:cd02_ct6}.
+Sơ đồ ERD vật lý ở Hình~\ref{fig:erd} gồm chín bảng lõi với các cột chính, theo ký hiệu chân chim; mô hình quan hệ lõi theo ký hiệu Chen ở Hình~\ref{fig:mo_hinh_quan_he} gồm 14 thực thể. Phụ lục có ERD đầy đủ 40 bảng (Hình~\ref{fig:erd_day_du}), sơ đồ lớp thực thể (Hình~\ref{fig:cd01}), sơ đồ lớp dịch vụ (Hình~\ref{fig:cd02}) và phần phóng to từng cột, từng phương thức: ERD ở Hình~\ref{fig:erd_ct1}--\ref{fig:erd_ct6}, lớp thực thể ở Hình~\ref{fig:cd01_ct1}--\ref{fig:cd01_ct5} và lớp dịch vụ ở Hình~\ref{fig:cd02_ct1}--\ref{fig:cd02_ct6}.
 
 Ngoài khóa ngoại, nhiều quy tắc nghiệp vụ được giữ bằng chỉ mục duy nhất ngay trong cơ sở dữ liệu: mỗi khoản ủng hộ có khóa idempotency và mã chuyển khoản không trùng, mỗi chứng từ chỉ gắn vào một báo cáo tiến độ, mỗi chiến dịch chỉ có một bản ghi giải ngân. Nhờ vậy, kể cả khi hai yêu cầu đến cùng lúc, dữ liệu vẫn không thể rơi vào trạng thái sai như giải ngân hai lần.
 
