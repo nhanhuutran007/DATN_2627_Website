@@ -32,7 +32,7 @@ const ACTION_LABELS: Record<StepUpPurpose, string> = {
   [StepUpPurpose.REFUND_REQUEST]: "lưu tài khoản nhận hoàn tiền",
   [StepUpPurpose.ADMIN_REFUND]: "xử lý hoàn tiền",
   [StepUpPurpose.ADMIN_BACKUP]: "sao lưu hoặc khôi phục dữ liệu",
-  [StepUpPurpose.ADMIN_USERS]: "đổi vai trò hoặc xóa tài khoản",
+  [StepUpPurpose.ADMIN_USERS]: "đổi vai trò, xóa tài khoản hoặc xử lý cam kết",
   [StepUpPurpose.CAMPAIGN_PAYOUT]: "khai báo tài khoản nhận tiền của chiến dịch",
   [StepUpPurpose.ADMIN_DISBURSE]: "giải ngân tiền gây quỹ cho chủ dự án",
   [StepUpPurpose.ACCOUNT_BANK]: "lưu hoặc đổi tài khoản ngân hàng của bạn",

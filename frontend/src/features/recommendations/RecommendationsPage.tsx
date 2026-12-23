@@ -52,7 +52,7 @@ export function RecommendationsPage() {
         )}
         {user && !user.aiTrackingConsent && (
           <p className="hint">
-            {t("Bật \"Cá nhân hóa gợi ý\" trong")} <Link href="/ho-so">{t("Cài đặt tài khoản")}</Link> {t("để gợi ý sát với bạn hơn.")}
+            {t("Bật \"Gợi ý cá nhân hóa\" trong")} <Link href="/ho-so">{t("Cài đặt tài khoản")}</Link> {t("để gợi ý sát với bạn hơn.")}
           </p>
         )}
       </header>
