@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>body{margin:0;background:#fff} #g{display:inline-block;background:#fff}</style>
+<script src="viewer.js"></script>
+</head><body><div id="g"></div>
+<script>
+async function render(file, scale) {
+  const xml = await (await fetch(file + "?t=" + Date.now())).text();
+  const el = document.getElementById("g");
+  el.innerHTML = "";
+  const doc = mxUtils.parseXml(xml);
+  let node = doc.documentElement;
+  if (node.nodeName === "mxfile") {
+    const d = node.getElementsByTagName("diagram")[0];
+    const m = d.getElementsByTagName("mxGraphModel")[0];
+    node = m || mxUtils.parseXml(Graph.decompress(mxUtils.getTextContent(d))).documentElement;
+  }
+  const container = document.createElement("div");
+  el.appendChild(container);
+  container.style.position = "relative";
+  const graph = new Graph(container);
+  graph.setEnabled(false);
+  graph.foldingEnabled = false;
+  new mxCodec(node.ownerDocument).decode(node, graph.getModel());
+  graph.view.setScale(scale);
+  let b = graph.getGraphBounds();
+  graph.view.setTranslate(graph.view.translate.x - b.x / scale + 12 / scale, graph.view.translate.y - b.y / scale + 12 / scale);
+  b = graph.getGraphBounds();
+  const w = Math.ceil(b.x + b.width + 12), h = Math.ceil(b.y + b.height + 12);
+  container.style.width = w + "px"; container.style.height = h + "px";
+  const svg = container.querySelector("svg");
+  svg.style.width = w + "px"; svg.style.height = h + "px"; svg.style.minWidth = w + "px"; svg.style.minHeight = h + "px";
+  await document.fonts.ready;
+  window.__graph = graph;
+  return {w, h};
+}
+// Hộp điểm ảnh của các đỉnh cấp 1: {id: [x, y, w, h]}
+function boxes() {
+  const g = window.__graph, out = {};
+  for (const id in g.model.cells) {
+    const c = g.model.cells[id], st = g.view.getState(c);
+    if (st && c.vertex && c.parent && c.parent.id === '1') out[id] = [st.x, st.y, st.width, st.height];
+  }
+  return out;
+}
+// Hộp chữ đo thật (đơn vị draw.io) cho phong_to_so_do.py --nhan: {id: [x, y, w, h, la_duong_noi]}
+function measure() {
+  const g = window.__graph, s = g.view.scale, t = g.view.translate, out = {};
+  for (const id in g.model.cells) {
+    const c = g.model.cells[id], st = g.view.getState(c);
+    if (!st || !st.text || !st.text.boundingBox || !c.value) continue;
+    const b = st.text.boundingBox;
+    out[id] = [b.x / s - t.x, b.y / s - t.y, b.width / s, b.height / s, c.edge ? 1 : 0];
+  }
+  return out;
+}
+const q=new URLSearchParams(location.search); window.onload=()=>render(q.get("f"),+q.get("s")).then(r=>{document.title="xong "+r.w+" "+r.h});
+</script></body></html>
