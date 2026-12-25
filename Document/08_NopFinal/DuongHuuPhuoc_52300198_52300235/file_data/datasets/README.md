@@ -1,59 +1,36 @@
-# Bộ dữ liệu công khai dùng huấn luyện mô hình AI
+# Link tải các bộ dữ liệu
 
-Thư mục này chứa **bản sao các bộ dữ liệu gốc** mà notebook
-[`notebooks/train_real_data_colab.ipynb`](../../notebooks/train_real_data_colab.ipynb) dùng để huấn
-luyện, để mở ra trình bày khi cần. Dữ liệu nặng vài GB nên **không đưa lên Git** (chỉ file README
-này được theo dõi); tải về bằng:
+Dữ liệu gốc nặng tới vài GB và một số bộ không cho phát hành lại, nên thư mục này chỉ để link tải từ nguồn gốc.
 
-```powershell
-# từ thư mục ai-service; bộ trên Kaggle cần token (biến KAGGLE_API_TOKEN hoặc ~/.kaggle/access_token)
-..\scripts\python-ai.cmd scripts/download_datasets.py                 # tất cả
-..\scripts\python-ai.cmd scripts/download_datasets.py kiva webrobots  # chọn bộ
-..\scripts\python-ai.cmd scripts/download_datasets.py --manifest-only # chỉ viết lại MANIFEST.md
-```
+## Dữ liệu huấn luyện mô hình
 
-Cuộc thi IEEE-CIS phải bấm *Accept* luật trên Kaggle trước khi tải. Nếu lỗi chữ có dấu trên
-PowerShell, thêm `-X utf8` sau `python-ai.cmd`.
-
-## Cấu trúc
-
-```
-datasets/
-├── MANIFEST.md              # bảng tổng quan (tạo tự động): nguồn, giấy phép, số file, dung lượng, ngày tải
-├── kickstarter_kaggle/      # Kickstarter 2009–2018 (Kaggle) — mô hình dự đoán thành công, mục 2
-├── kickstarter_webrobots/   # Kickstarter 2009–2026 (Web Robots, mỗi năm 1 đợt) — mục 2b
-├── kiva/                    # Kiva, khoản vay cộng đồng 2014–2017 — mô hình thử nghiệm nhóm sinh kế, mục 5b
-├── ieee_cis/                # IEEE-CIS Fraud Detection — phát hiện giao dịch bất thường, mục 3
-└── donorschoose/            # DonorsChoose.org — gợi ý dự án (mục 4) + mô hình Giáo dục (mục 5)
-```
-
-Trong mỗi thư mục con:
-
-- **File dữ liệu gốc** đúng như tải từ nguồn (CSV, hoặc `Kickstarter_<ngày>.json.gz` của Web Robots:
-  mỗi dòng một dự án dạng JSON).
-- **`SOURCE.json`**: trang nguồn, giấy phép, ngày tải, dùng cho mô hình nào, định nghĩa nhãn,
-  kích thước và **SHA-256** từng file (chứng minh đúng bản đã dùng).
-- **`_xem_nhanh/`**: 1.000 dòng đầu mỗi file dạng CSV (UTF-8, mở thẳng bằng Excel). File gốc hàng
-  trăm MB–vài GB nên Excel không mở trọn được; khi trình bày nên mở các file này.
-
-## Bộ dữ liệu và cách dùng
-
-| Bộ | Nguồn / giấy phép | Dùng cho | Nhãn | Ghi chú khi trình bày |
+| Bộ dữ liệu | Dùng cho | Link tải | File cần dùng | Giấy phép |
 |---|---|---|---|---|
-| Kickstarter (Kaggle) | [kemical/kickstarter-projects](https://www.kaggle.com/datasets/kemical/kickstarter-projects), CC BY-NC-SA 4.0 | Dự đoán khả năng thành công | `state` = successful / failed | Đủ cả dự án thất bại, dừng ở 01/2018; dùng `ks-projects-201801.csv` |
-| Kickstarter (Web Robots) | [webrobots.io/kickstarter-datasets](https://webrobots.io/kickstarter-datasets/), miễn phí, không ghi giấy phép | Dữ liệu mới tới 2026 + đặc trưng `has_video`, `owner_campaign_count` | trạng thái cuối cùng qua các đợt | Ảnh chụp trang khám phá → thiếu dự án thất bại; notebook đo và hiệu chỉnh độ lệch (mục 2b) |
-| Kiva | [kiva/data-science-for-good-kiva-crowdfunding](https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding), CC0 | Mô hình thử nghiệm cho dự án sinh kế (chưa đưa vào hệ thống) | đủ tiền (`funded_amount ≥ loan_amount`) / hết hạn | ~93% khoản đủ tiền; chỉ dùng `kiva_loans.csv` |
-| IEEE-CIS | [cuộc thi ieee-fraud-detection](https://www.kaggle.com/competitions/ieee-fraud-detection/data), luật cuộc thi (phi thương mại, không phát hành lại) | Phát hiện giao dịch bất thường | `isFraud` | Dùng `train_transaction.csv` (590.540 giao dịch, ~3,5% gian lận) |
-| DonorsChoose | [hanselhansel/donorschoose](https://www.kaggle.com/datasets/hanselhansel/donorschoose), CC0 | Gợi ý theo lĩnh vực + mô hình riêng Giáo dục | Fully Funded / Expired | `Projects.csv` 2,1 GB, `Donations.csv` 0,5 GB |
+| Kickstarter Projects (Kaggle, 2009–2018) | Dự đoán khả năng thành công | <https://www.kaggle.com/datasets/kemical/kickstarter-projects> | `ks-projects-201801.csv` | CC BY-NC-SA 4.0 |
+| Kickstarter (Web Robots, đợt 16/11/2026) | Dự đoán khả năng thành công, bổ sung dữ liệu mới | [Tải trực tiếp (121 MB)](https://s3.amazonaws.com/weruns/forfun/Kickstarter/Kickstarter_2026-11-16T07_32_37_797Z.json.gz) · [Các đợt khác](https://webrobots.io/kickstarter-datasets/) | `.json.gz`, mỗi dòng một dự án | Miễn phí, không ghi giấy phép |
+| IEEE-CIS Fraud Detection | Phát hiện giao dịch bất thường | <https://www.kaggle.com/competitions/ieee-fraud-detection/data> | `train_transaction.csv` | Luật cuộc thi: phi thương mại, không phát hành lại |
+| DonorsChoose.org | Gợi ý dự án theo lĩnh vực; mô hình thử nghiệm Giáo dục | <https://www.kaggle.com/datasets/hanselhansel/donorschoose> | `Projects.csv`, `Donations.csv` | CC0 |
+| Kiva | Mô hình thử nghiệm nhóm sinh kế | <https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding> | `kiva_loans.csv` | CC0 |
 
-Không bộ nào chứa dữ liệu người dùng Góp Mầm. Chỉ dùng cho học tập/nghiên cứu, không phát hành
-lại (đặc biệt IEEE-CIS và Web Robots).
+Các bộ trên Kaggle cần đăng nhập tài khoản Kaggle; riêng IEEE-CIS phải chấp nhận luật cuộc thi trước khi tải.
 
-## Gợi ý trình bày
+SHA-256 của file Web Robots đợt 16/11/2026, để kiểm tra tải đúng bản:
+`48b00f5a24f0f6aab4abd90174d9e9678ed259c30463c9b1686d7ed911289f40`
 
-1. Mở `MANIFEST.md` → tổng quan nguồn, giấy phép, dung lượng.
-2. Mở `<bộ>/_xem_nhanh/*.csv` bằng Excel → các cột thật, giải thích cột nào là đặc trưng, cột nào
-   là nhãn, cột nào **bị loại** vì chỉ biết sau khi gây quỹ (vd. `pledged`, `backers_count`).
-3. Mở notebook (kết quả in ở từng mục) hoặc các file `*_metrics.json` /
-   `webrobots_comparison.json` trong `ai-service/models/` (sau khi chép từ `gopmam_models.zip`) →
-   kết quả huấn luyện trên chính các file này.
+## Dữ liệu Việt Nam dùng để đánh giá
+
+Hai nguồn này không có file tải sẵn; nhóm thu thập số liệu công khai cấp dự án bằng script trong
+`source_code/ai-service/scripts/`. Số liệu trên trang thay đổi theo thời gian nên lần thu thập sau có thể khác.
+
+| Nguồn | Trang gốc | Script |
+|---|---|---|
+| Comicola Crowdfunding | <https://crowdfunding.comicola.com/> | `scrape_comicola.py` (bản đã thu thập ngày 08/12/2026: `../vn/comicola_campaigns.csv`) |
+| GiveNow | <https://givenow.vn/> | `scrape_givenow.py` |
+
+## Tải bằng script
+
+Từ thư mục `source_code/ai-service` (bộ trên Kaggle cần biến môi trường `KAGGLE_API_TOKEN`):
+
+```
+python scripts/download_datasets.py
+```
