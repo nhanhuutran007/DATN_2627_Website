@@ -1,0 +1,72 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Node.js
+node_modules/
+.next/
+dist/
+.test-dist/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# AI data and trained artifacts
+ai-service/data/raw/*
+ai-service/models/*.pkl
+ai-service/models/*.joblib
+!ai-service/data/raw/.gitkeep
+!ai-service/models/README.md
+# Mô hình dùng khi chạy được commit để máy nào clone về cũng chấm bằng AI (không lùi về luật);
+# mô hình thật tạo bằng ai-service/notebooks/train_real_data_colab.ipynb, cùng phiên bản thư viện
+# ghim trong requirements.txt
+!ai-service/models/success_model.pkl
+!ai-service/models/fraud_classifier.pkl
+# Mô hình nhóm tài khoản ảo: học trên dữ liệu mô phỏng bằng ai-service/scripts/train_backer_ring_model.py
+!ai-service/models/backer_ring_classifier.pkl
+
+# Terraform (state có thể chứa mật khẩu/secret; lock file .terraform.lock.hcl vẫn được commit)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+
+# Cơ sở dữ liệu GeoIP/ASN (tải bằng backend/scripts/download-geoip.mjs, cập nhật hằng tháng)
+backend/geoip/
+
+# Runtime files
+.tools/
+logs/
+uploads/
+tmp/
+*.log
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Mã nguồn/dữ liệu của dự án cũ, không thuộc đồ án này
+baocao/
+nhlsports*.sql
+
+# Bộ dữ liệu mẫu (dump SQL + ảnh upload, có email thật) – chỉ lưu cục bộ, gửi trực tiếp cho nhóm
+infra/database_mau/
+# bộ dữ liệu công khai dùng huấn luyện (tải bằng ai-service/scripts/download_datasets.py, vài GB)
+ai-service/data/datasets/*
+!ai-service/data/datasets/README.md

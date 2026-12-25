@@ -1,0 +1,7 @@
+# Moi truong rieng cho giao dien demo (khong dua vao image Docker cua ai-service).
+# scikit-learn/numpy/joblib ghim giong requirements.txt de nap duoc models/*.pkl.
+# Giu file nay chi co ky tu ASCII: pip tren Windows doc theo bang ma cp1252.
+scikit-learn==1.9.1
+numpy==2.5.4
+joblib==1.6.0
+streamlit>=1.50,<2

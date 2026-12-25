@@ -1,0 +1,33 @@
+{
+  "name": "@crowdfunding/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.22.3"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/features/support/faq.test.mjs src/features/admin/riskReasons.test.mjs src/features/admin/riskFormulas.test.mjs src/lib/i18n/en.test.mjs src/lib/referral.test.mjs src/lib/story-sections.test.mjs"
+  },
+  "dependencies": {
+    "@ckeditor/ckeditor5-react": "11.2.0",
+    "ckeditor5": "48.5.2",
+    "next": "16.3.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "sanitize-html": "2.17.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/sanitize-html": "2.16.2",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.3.4",
+    "typescript": "^6.0.3"
+  }
+}

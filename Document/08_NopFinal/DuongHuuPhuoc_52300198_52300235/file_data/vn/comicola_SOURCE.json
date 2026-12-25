@@ -1,0 +1,17 @@
+{
+  "name": "Comicola Crowdfunding — dự án gây quỹ cộng đồng đổi quà tại Việt Nam",
+  "url": "https://crowdfunding.comicola.com/all-campaigns/",
+  "collected_at": "2026-12-08T08:38:55+00:00",
+  "method": "Đọc trang danh sách và trang dự án công khai (robots.txt cho phép); chỉ lấy thông tin cấp dự án, bỏ bảng người ủng hộ.",
+  "rows": 51,
+  "ended_with_label": 49,
+  "succeeded": 32,
+  "failed_requests": [],
+  "notes": [
+    "Nhãn 'Thành công' trên trang hiện cho mọi dự án (kể cả 0%); succeeded tự tính = đã kết thúc và đã gây >= mục tiêu.",
+    "Không có ngày bắt đầu/kết thúc gây quỹ; date_published là ngày đăng trang (mốc gần đúng của ngày ra mắt).",
+    "contest_batch = đợt 'Sáng tạo Liên Quân' (mở cùng ngày 24/05/2022, đều không đạt mục tiêu): báo kết quả cả khi có và khi bỏ.",
+    "Không chứa dữ liệu cá nhân của người ủng hộ."
+  ],
+  "contest_batch_rows": 9
+}

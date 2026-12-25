@@ -1,0 +1,9 @@
+[
+  "ks_category_id",
+  "goal_amount",
+  "duration_days",
+  "name_words",
+  "launch_month",
+  "launch_weekday",
+  "owner_campaign_count"
+]

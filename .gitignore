@@ -70,3 +70,7 @@ infra/database_mau/
 # bộ dữ liệu công khai dùng huấn luyện (tải bằng ai-service/scripts/download_datasets.py, vài GB)
 ai-service/data/datasets/*
 !ai-service/data/datasets/README.md
+
+# Bản sao bộ dữ liệu trong thư mục nộp: file Kickstarter vượt giới hạn 100 MB của GitHub, giấy phép không cho phát hành lại
+/Document/08_NopFinal/DuongHuuPhuoc_52300198_52300235/file_data/datasets/*
+!/Document/08_NopFinal/DuongHuuPhuoc_52300198_52300235/file_data/datasets/README.md

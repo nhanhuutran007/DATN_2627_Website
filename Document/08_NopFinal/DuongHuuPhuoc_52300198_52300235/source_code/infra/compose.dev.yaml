@@ -1,0 +1,28 @@
+# Chồng lên compose.yaml khi phát triển, để vào thẳng từng dịch vụ từ máy mình:
+#   docker compose --env-file .env -f infra/compose.yaml -f infra/compose.dev.yaml up -d
+# Mọi cổng chỉ nghe trên 127.0.0.1: máy khác trong LAN/Internet không kết nối được. Không dùng trên máy chủ thật.
+
+services:
+  frontend:
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  backend:
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-4000}:4000"
+
+  # Ba dịch vụ dưới nằm trong mạng `internal` (không mở cổng được) nên gắn thêm vùng quản trị.
+  ai-service:
+    networks: [app, mgmt]
+    ports:
+      - "127.0.0.1:${AI_SERVICE_PORT:-8000}:8000"
+
+  mysql:
+    networks: [data, mgmt]
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
+
+  redis:
+    networks: [data, mgmt]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"

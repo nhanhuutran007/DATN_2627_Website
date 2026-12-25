@@ -1,0 +1,197 @@
+{
+  "model_version": "2026.12-susp.3",
+  "notebook_updated": "2026-12-14",
+  "trained_at": "2026-12-14T16:52:37+00:00",
+  "adopted": false,
+  "model": "hist_gradient_boosting (có giám sát, class_weight=balanced)",
+  "task": "Chiến dịch giống các dự án từng bị Kickstarter đình chỉ (chấm lúc tạo/duyệt)",
+  "label": "state = suspended (1) / successful, failed, canceled (0)",
+  "risk_output": "phân vị rủi ro so với phân phối điểm tập valid (campaign_risk_reference.json)",
+  "alert_percentile": null,
+  "alert_selection": {
+    "chosen_on": "valid",
+    "candidate_shares": [
+      0.01,
+      0.02
+    ],
+    "min_lift": 3.0,
+    "valid": {
+      "1%": {
+        "flagged": 373,
+        "flagged_share": 0.010019071154207741,
+        "per_1000_campaigns": 10.0,
+        "precision": 0.0160857908847185,
+        "lift": 2.5268266196083755,
+        "recall": 0.02531645569620253
+      },
+      "2%": {
+        "flagged": 745,
+        "flagged_share": 0.0200112815278412,
+        "per_1000_campaigns": 20.0,
+        "precision": 0.0174496644295302,
+        "lift": 2.7410698609577206,
+        "recall": 0.05485232067510549
+      }
+    }
+  },
+  "system_contribution_test": null,
+  "features": [
+    "ks_category_id",
+    "goal_amount",
+    "duration_days",
+    "name_words",
+    "launch_month",
+    "launch_weekday"
+  ],
+  "dataset": {
+    "name": "Kickstarter Projects (Kaggle kemical/kickstarter-projects, ks-projects-201801)",
+    "rows": 372293,
+    "suspended": 1845,
+    "suspended_rate": 0.004956,
+    "period": "2009-04-21 → 2018-01-02",
+    "usd_to_vnd": 25000,
+    "ks_categories": [
+      "Art",
+      "Comics",
+      "Crafts",
+      "Dance",
+      "Design",
+      "Fashion",
+      "Film & Video",
+      "Food",
+      "Games",
+      "Journalism",
+      "Music",
+      "Photography",
+      "Publishing",
+      "Technology",
+      "Theater"
+    ],
+    "category_mapping": {
+      "Technology": "Công nghệ",
+      "Games": "Công nghệ",
+      "Design": "Công nghệ",
+      "Food": "Khởi nghiệp",
+      "Fashion": "Khởi nghiệp",
+      "Crafts": "Khởi nghiệp",
+      "Publishing": "Giáo dục",
+      "Journalism": "Giáo dục",
+      "Art": "Văn hóa",
+      "Comics": "Văn hóa",
+      "Dance": "Văn hóa",
+      "Film & Video": "Văn hóa",
+      "Music": "Văn hóa",
+      "Photography": "Văn hóa",
+      "Theater": "Văn hóa"
+    },
+    "name_suffix_removed": "(Suspended) / (Canceled) ở cuối tên được xóa trước khi đếm số từ"
+  },
+  "split": {
+    "strategy": "time_order_3way",
+    "fit_rows": 260605,
+    "valid_rows": 37229,
+    "test_rows": 74459,
+    "exported_model_trained_on": "fit (70%) — để ngưỡng và bảng phân vị chọn trên valid khớp với mô hình"
+  },
+  "valid_metrics": {
+    "roc_auc": 0.6272052892266363,
+    "pr_auc": 0.01083505420393148,
+    "pr_auc_random_baseline": 0.006366004996105187,
+    "top_1pct": {
+      "precision": 0.016129032258064516,
+      "lift": 2.533619164284742,
+      "recall": 0.02531645569620253
+    },
+    "top_2pct": {
+      "precision": 0.01747311827956989,
+      "lift": 2.7447540946418036,
+      "recall": 0.05485232067510549
+    },
+    "top_5pct": {
+      "precision": 0.015583019881783988,
+      "lift": 2.44784914421492,
+      "recall": 0.12236286919831224
+    },
+    "top_10pct": {
+      "precision": 0.011821601289629231,
+      "lift": 1.8569890059561462,
+      "recall": 0.18565400843881857
+    }
+  },
+  "test_metrics": {
+    "roc_auc": 0.632918627662185,
+    "pr_auc": 0.012560936164683522,
+    "pr_auc_random_baseline": 0.0065942330678628504,
+    "top_1pct": {
+      "precision": 0.020161290322580645,
+      "lift": 3.0574124564746077,
+      "recall": 0.03054989816700611
+    },
+    "top_2pct": {
+      "precision": 0.016118200134318333,
+      "lift": 2.444287298984132,
+      "recall": 0.048879837067209775
+    },
+    "top_5pct": {
+      "precision": 0.01477700161203654,
+      "lift": 2.240897684380099,
+      "recall": 0.1120162932790224
+    },
+    "top_10pct": {
+      "precision": 0.014775016789791807,
+      "lift": 2.2405966907354546,
+      "recall": 0.2240325865580448
+    }
+  },
+  "baselines": {
+    "goal_only": {
+      "roc_auc": 0.5159144753739493,
+      "pr_auc": 0.007648335955829439,
+      "pr_auc_random_baseline": 0.0065942330678628504,
+      "top_1pct": {
+        "precision": 0.005376344086021506,
+        "lift": 0.8153099883932288,
+        "recall": 0.008146639511201629
+      },
+      "top_2pct": {
+        "precision": 0.010073875083948958,
+        "lift": 1.5276795618650825,
+        "recall": 0.03054989816700611
+      },
+      "top_5pct": {
+        "precision": 0.010746910263299301,
+        "lift": 1.629743770458254,
+        "recall": 0.0814663951120163
+      },
+      "top_10pct": {
+        "precision": 0.009670920080591,
+        "lift": 1.4665723793904792,
+        "recall": 0.14663951120162932
+      }
+    },
+    "random": {
+      "roc_auc": 0.5179242479711599,
+      "pr_auc": 0.006964509504880967
+    }
+  },
+  "time_series_cv_roc_auc": {
+    "mean": 0.593945903643919,
+    "std": 0.03768676050575247
+  },
+  "permutation_importance_roc_auc": {
+    "ks_category_id": 0.1179,
+    "goal_amount": 0.0248,
+    "duration_days": 0.0044,
+    "launch_month": -0.0036,
+    "name_words": -0.0049,
+    "launch_weekday": -0.0076
+  },
+  "adoption_rule": "ROC-AUC test >= 0.6, hơn mốc 'chỉ nhìn mục tiêu' và nhóm bị gắn cờ trên test có lift >= 3.0",
+  "ensemble": "risk = max(0.75 * luật + 0.25 * mô hình, luật); chiến dịch có phân vị >= alert_percentile được nâng lên tối thiểu 0,35 (mức Vừa), không bao giờ tự lên mức Cao",
+  "limitations": [
+    "'Bị đình chỉ' không đồng nghĩa 'lừa đảo': Kickstarter còn đình chỉ vì vi phạm quy định khác.",
+    "Chỉ có thông tin lúc ra mắt; nhiều dự án bị đình chỉ vì hành vi trong lúc gây quỹ (mô hình không thấy) — phần đó do tầng luật xử lý.",
+    "Dữ liệu Kickstarter 2009–2018 (chủ yếu Mỹ); hành vi ở Việt Nam có thể khác.",
+    "Mô hình chỉ đưa chiến dịch vào danh sách cần xem; quản trị viên xác nhận mọi cảnh báo."
+  ]
+}

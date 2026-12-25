@@ -1,0 +1,32 @@
+# Sao chép thành terraform.tfvars (đã .gitignore) rồi thay bằng giá trị ngẫu nhiên, vd:
+#   python -c "import secrets; print(secrets.token_hex(32))"
+db_password            = "change-me-at-least-12-chars" # không chứa / @ " hoặc khoảng trắng
+jwt_access_secret      = "change-me-at-least-32-characters-long"
+jwt_refresh_secret     = "change-me-at-least-32-characters-long"
+payment_webhook_secret = "change-me-at-least-32-characters-long"
+ai_api_key             = "change-me-at-least-32-characters-long"
+
+# --- Tên miền riêng (tùy chọn, xem README.md) ---
+# domain_name      = "example.com"
+# enable_https     = false # bật true SAU KHI thêm bản ghi acm_validation_records vào DNS
+# trust_proxy_hops = 2     # 2 nếu đặt Cloudflare (proxy bật) trước ALB, mặc định 1
+
+# --- Gửi email qua SMTP (tùy chọn; để trống thì email chỉ ghi log) ---
+# smtp_host = "smtp.example.com"
+# smtp_port = 465
+# smtp_user = "change-me"
+# smtp_pass = "change-me"
+# mail_from = "Góp Mầm <no-reply@example.com>"
+
+# Cổng thanh toán SePay (production = tiền thật; ví demo tự tắt)
+sepay_env         = "sandbox"
+sepay_merchant_id = ""
+sepay_secret_key  = ""
+sepay_ipn_secret  = ""
+# Đăng nhập Google (OAuth Client ID dạng web, không phải secret); để trống = ẩn nút Google
+google_client_id = ""
+# Trợ lý AI hộp hỗ trợ (Gemini API key, lấy ở Google AI Studio); để trống = chỉ dùng bộ hỏi đáp có sẵn
+chatbot_api_key = ""
+# Lớp biên và giám sát (tùy chọn)
+# waf_block   = true # false = tường lửa chỉ ghi nhận, dùng khi dò chặn nhầm
+# alarm_email = "ban@example.com" # nhận cảnh báo CloudWatch

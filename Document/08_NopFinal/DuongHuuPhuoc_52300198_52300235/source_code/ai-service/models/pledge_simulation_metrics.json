@@ -1,0 +1,222 @@
+{
+  "generated_at": "2026-12-18T09:59:40+00:00",
+  "note": "Dữ liệu mô phỏng theo giả định của nhóm; là phép kiểm thử, không phải bằng chứng hiệu quả ngoài thực tế. Mô hình học ở mục 2 không được đưa vào hệ thống.",
+  "per_scenario": 600,
+  "seed": 2026,
+  "system": {
+    "organic": {
+      "label": "Ủng hộ tự nhiên",
+      "fraud": false,
+      "before_medium_or_high": 0.0017,
+      "before_high": 0.0,
+      "rules_1214_medium_or_high": 0.0017,
+      "rules_1214_high": 0.0,
+      "medium_or_high": 0.0033,
+      "high": 0.0,
+      "model_changed_level": 0.0017,
+      "top_reasons": {
+        "ML_CLASSIFIER": 3,
+        "RULE_UNPAID_PLEDGES": 1,
+        "ML_BACKER_RING": 1
+      }
+    },
+    "friends_launch": {
+      "label": "Ra mắt kéo người quen",
+      "fraud": false,
+      "before_medium_or_high": 0.5767,
+      "before_high": 0.1,
+      "rules_1214_medium_or_high": 0.5767,
+      "rules_1214_high": 0.1,
+      "medium_or_high": 0.2783,
+      "high": 0.0,
+      "model_changed_level": 0.135,
+      "top_reasons": {
+        "RULE_NEW_ACCOUNT_BACKERS": 115,
+        "ML_CLASSIFIER": 65,
+        "RULE_SINGLE_CAMPAIGN_BACKERS": 54,
+        "RULE_CLONE_PATTERN": 52
+      }
+    },
+    "campus": {
+      "label": "Dự án sinh viên (chung IP ký túc xá)",
+      "fraud": false,
+      "before_medium_or_high": 1.0,
+      "before_high": 0.7617,
+      "rules_1214_medium_or_high": 1.0,
+      "rules_1214_high": 0.065,
+      "medium_or_high": 0.2183,
+      "high": 0.065,
+      "model_changed_level": 0.0433,
+      "top_reasons": {
+        "RULE_SHARED_IP_BACKERS": 72,
+        "RULE_SHARED_DEVICE_BACKERS": 39,
+        "ML_CLASSIFIER": 15,
+        "ML_BACKER_RING": 12
+      }
+    },
+    "clone_ring": {
+      "label": "Vòng tài khoản clone",
+      "fraud": true,
+      "before_medium_or_high": 0.9917,
+      "before_high": 0.925,
+      "rules_1214_medium_or_high": 0.9917,
+      "rules_1214_high": 0.945,
+      "medium_or_high": 0.9967,
+      "high": 0.9133,
+      "model_changed_level": 0.0167,
+      "top_reasons": {
+        "ML_BACKER_RING": 590,
+        "RULE_NEW_ACCOUNT_BACKERS": 530,
+        "RULE_SHARED_DEVICE_BACKERS": 489,
+        "RULE_SHARED_IP_BACKERS": 413
+      }
+    },
+    "inflate_abandon": {
+      "label": "Thổi phồng rồi bỏ không trả",
+      "fraud": true,
+      "before_medium_or_high": 0.99,
+      "before_high": 0.9333,
+      "rules_1214_medium_or_high": 0.99,
+      "rules_1214_high": 0.9433,
+      "medium_or_high": 0.9983,
+      "high": 0.92,
+      "model_changed_level": 0.0233,
+      "top_reasons": {
+        "ML_BACKER_RING": 593,
+        "RULE_NEW_ACCOUNT_BACKERS": 539,
+        "RULE_SHARED_DEVICE_BACKERS": 488,
+        "RULE_SHARED_IP_BACKERS": 407
+      }
+    },
+    "self_pledge": {
+      "label": "Chủ dự án tự cam kết bằng tài khoản phụ",
+      "fraud": true,
+      "before_medium_or_high": 1.0,
+      "before_high": 0.5083,
+      "rules_1214_medium_or_high": 1.0,
+      "rules_1214_high": 0.5083,
+      "medium_or_high": 1.0,
+      "high": 0.5083,
+      "model_changed_level": 0.0617,
+      "top_reasons": {
+        "ML_BACKER_RING": 600,
+        "RULE_SHARED_IP_WITH_OWNER": 563,
+        "ML_CLASSIFIER": 5,
+        "RULE_UNPAID_PLEDGES": 2
+      }
+    },
+    "evasive_clone": {
+      "label": "Clone né luật (chưa từng thấy lúc huấn luyện)",
+      "fraud": true,
+      "before_medium_or_high": 0.0017,
+      "before_high": 0.0,
+      "rules_1214_medium_or_high": 0.0017,
+      "rules_1214_high": 0.0,
+      "medium_or_high": 0.1417,
+      "high": 0.0,
+      "model_changed_level": 0.1417,
+      "top_reasons": {
+        "ML_BACKER_RING": 85,
+        "ML_CLASSIFIER": 3
+      }
+    },
+    "laptop_aged": {
+      "label": "Một laptop nhiều Gmail tạo sẵn (chưa thấy lúc huấn luyện)",
+      "fraud": true,
+      "before_medium_or_high": 1.0,
+      "before_high": 1.0,
+      "rules_1214_medium_or_high": 1.0,
+      "rules_1214_high": 1.0,
+      "medium_or_high": 1.0,
+      "high": 1.0,
+      "model_changed_level": 0.0,
+      "top_reasons": {
+        "RULE_DORMANT_SHARED_IP": 600,
+        "RULE_SHARED_DEVICE_BACKERS": 350,
+        "ML_BACKER_RING": 252,
+        "RULE_SHARED_IP_WITH_OWNER": 169
+      }
+    },
+    "clone_small": {
+      "label": "Clone góp tiền nhỏ (chưa thấy lúc huấn luyện / chỉnh luật)",
+      "fraud": true,
+      "before_medium_or_high": 0.0667,
+      "before_high": 0.0067,
+      "rules_1214_medium_or_high": 0.0667,
+      "rules_1214_high": 0.0067,
+      "medium_or_high": 0.05,
+      "high": 0.0,
+      "model_changed_level": 0.0383,
+      "top_reasons": {
+        "ML_CLASSIFIER": 51,
+        "RULE_NEW_ACCOUNT_BACKERS": 17,
+        "ML_BACKER_RING": 3,
+        "RULE_CLONE_PATTERN": 2
+      }
+    },
+    "young_platform": {
+      "label": "Bình thường trên nền tảng mới mở (chưa thấy lúc huấn luyện)",
+      "fraud": false,
+      "before_medium_or_high": 0.1217,
+      "before_high": 0.0,
+      "rules_1214_medium_or_high": 0.1217,
+      "rules_1214_high": 0.0,
+      "medium_or_high": 0.0233,
+      "high": 0.0,
+      "model_changed_level": 0.0183,
+      "top_reasons": {
+        "ML_BACKER_RING": 12,
+        "RULE_UNPAID_PLEDGES": 3,
+        "ML_CLASSIFIER": 1
+      }
+    }
+  },
+  "normal_false_alarm_rate_medium": 0.1667,
+  "normal_false_alarm_rate_medium_by_ruleset": {
+    "v1213": 0.5261,
+    "v1214": 0.5261,
+    "current": 0.1667
+  },
+  "rulesets": {
+    "v1213": "trước 14/12: chung IP tới 1,0",
+    "v1214": "14/12: chung IP tối đa 0,6 + luật thiết bị / tài khoản tạo sẵn",
+    "current": "18/12: dấu hiệu yếu cần nhóm nghi vấn nắm phần lớn số tiền cam kết (không thì 0,2), mẫu tài khoản mới tối đa 0,6"
+  },
+  "learned_model": {
+    "trained_on": [
+      "organic",
+      "friends_launch",
+      "campus",
+      "clone_ring",
+      "inflate_abandon",
+      "self_pledge"
+    ],
+    "threshold_false_alarm_rate_on_valid": 0.05,
+    "medium_or_high_by_scenario": {
+      "organic": 0.005,
+      "friends_launch": 0.09,
+      "campus": 0.0217,
+      "clone_ring": 1.0,
+      "inflate_abandon": 1.0,
+      "self_pledge": 1.0,
+      "evasive_clone": 0.8267,
+      "laptop_aged": 0.2883,
+      "clone_small": 0.0033,
+      "young_platform": 0.4067
+    },
+    "evasive_vs_normal_roc_auc": {
+      "system": 0.3459,
+      "learned": 0.9451
+    },
+    "top_features": {
+      "shared_ip_owner": 0.1384,
+      "new7_ratio": 0.02,
+      "young_money_share": 0.0169,
+      "burst_24h": 0.0002,
+      "device_switch_max": 0.0002,
+      "max_ip_group": 0.0001,
+      "median_log_age": 0.0001,
+      "top_backer_share": 0.0001
+    }
+  }
+}

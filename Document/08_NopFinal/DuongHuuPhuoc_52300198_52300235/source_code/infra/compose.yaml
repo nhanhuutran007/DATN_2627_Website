@@ -1,0 +1,207 @@
+name: crowdfunding-platform
+
+# Phân vùng mạng (infra/README.md): chỉ Nginx mở cổng ra ngoài. Cần vào thẳng backend/AI/MySQL/Redis khi phát
+# triển thì chồng thêm infra/compose.dev.yaml (các cổng đó chỉ nghe trên 127.0.0.1).
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    networks:
+      edge:
+        # IP cố định để backend chỉ tin X-Forwarded-For do đúng máy này gửi (TRUSTED_PROXIES).
+        ipv4_address: ${NGINX_EDGE_IP:-172.28.10.10}
+    ports:
+      - "${STAGING_HTTP_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  frontend:
+    networks: [edge]
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
+    environment:
+      NODE_ENV: production
+      # SSR gọi thẳng backend trong mạng Docker (URL tương đối /api/v1 chỉ dùng được ở trình duyệt)
+      API_INTERNAL_URL: http://backend:4000/api/v1
+      # URL công khai cho canonical/Open Graph/sitemap
+      SITE_URL: ${SITE_URL:-http://localhost:8080}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--spider",
+          "http://127.0.0.1:3000/api/health",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    # Cầu nối duy nhất giữa vùng biên và hai vùng trong
+    networks: [edge, app, data]
+    build:
+      context: ../backend
+    environment:
+      NODE_ENV: ${APP_ENV:-development}
+      PORT: 4000
+      CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      # Backend đọc DB_* (backend/src/config/database.config.ts), không đọc DATABASE_URL
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${MYSQL_USER:-crowdfunding_app}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-local-only-change-me}
+      DB_DATABASE: ${MYSQL_DATABASE:-crowdfunding}
+      # TLS tới MySQL (chứng chỉ tự sinh của MySQL 8, không xác minh CA). mysql2 bản mới không cho
+      # xác thực caching_sha2_password qua kết nối không mã hóa sau khi MySQL khởi động lại.
+      DB_SSL: ${DB_SSL:-true}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-local-only-change-me}@redis:6379
+      # Gốc service, không kèm /api/v1: ai.gateway.ts tự nối "/api/v1/..."
+      AI_SERVICE_URL: http://ai-service:8000
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-access-secret-change-me}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-local-refresh-secret-change-me}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-local-webhook-secret-change-me}
+      # Cổng SePay (để trống merchant/secret = ẩn kênh SePay)
+      SEPAY_ENV: ${SEPAY_ENV:-sandbox}
+      SEPAY_MERCHANT_ID: ${SEPAY_MERCHANT_ID:-}
+      SEPAY_SECRET_KEY: ${SEPAY_SECRET_KEY:-}
+      SEPAY_IPN_SECRET: ${SEPAY_IPN_SECRET:-}
+      # Trợ lý AI hộp hỗ trợ; để trống = chỉ dùng bộ hỏi đáp có sẵn
+      CHATBOT_API_KEY: ${CHATBOT_API_KEY:-}
+      CHATBOT_MODEL: ${CHATBOT_MODEL:-gemini-3.8-flash}
+      # Đăng nhập Google (để trống = ẩn nút Google)
+      # Mặc định dùng client ID của nhóm; đặt GOOGLE_CLIENT_ID= (rỗng) trong .env để ẩn nút Google
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID-69370430860-ctpq4a1k1adggkt6687d373c2b2bo5ck.apps.googleusercontent.com}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.28.10.10}
+      # Gốc URL frontend để tạo link trong email (vd. đặt lại mật khẩu)
+      FRONTEND_URL: ${SITE_URL:-http://localhost:8080}
+      # Gửi email thật qua SMTP (vd. Gmail + App Password). Để trống SMTP_HOST thì email chỉ ghi vào log.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      # Ảnh tải lên: lưu ra volume (AWS dùng STORAGE_DRIVER=s3)
+      STORAGE_DRIVER: local
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--spider",
+          "http://127.0.0.1:4000/api/v1/health",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  ai-service:
+    networks: [app]
+    build:
+      context: ../ai-service
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      AI_MODEL_PATH: ${AI_MODEL_PATH:-/app/models/success_model.pkl}
+    volumes:
+      - ../ai-service/models:/app/models:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  mysql:
+    image: mysql:8.4
+    networks: [data]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-crowdfunding}
+      MYSQL_USER: ${MYSQL_USER:-crowdfunding_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-local-only-change-me}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-gopmam@123}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    networks: [data]
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-local-only-change-me}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-local-only-change-me} # cho redis-cli trong healthcheck
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    networks: [data, mgmt]
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "127.0.0.1:${PMA_PORT:-8888}:80"   # Chỉ localhost — truy cập qua SSH tunnel
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+networks:
+  # Vùng biên (DMZ): nơi duy nhất nhận kết nối từ ngoài, qua Nginx. Backend cần ra Internet (SMTP, SePay, Google).
+  edge:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.28.10.0/24}
+          gateway: ${EDGE_GATEWAY:-172.28.10.1}
+          # Cấp IP động từ nửa trên để không chiếm mất IP cố định của Nginx
+          ip_range: ${EDGE_DYNAMIC_RANGE:-172.28.10.128/25}
+  # Vùng ứng dụng và vùng dữ liệu: `internal` = không có đường ra Internet, không mở cổng ra máy chủ.
+  app:
+    internal: true
+  data:
+    internal: true
+  # Vùng quản trị: để phpMyAdmin (và compose.dev.yaml) mở cổng trên 127.0.0.1.
+  mgmt:
+
+volumes:
+  mysql_data:
+  redis_data:
+  uploads_data:
