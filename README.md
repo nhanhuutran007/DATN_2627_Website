@@ -98,7 +98,7 @@ Các nền tảng gây quỹ thông thường còn tồn tại một số hạn 
 | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Website responsive dùng được trên máy tính và thiết bị di động | Ứng dụng di động native                                                  |
 | Toàn bộ vòng đời chiến dịch, từ bản nháp đến kết thúc          | Ký quỹ, giải ngân tự động cho chủ dự án/tổ chức (yêu cầu pháp lý với trung gian thanh toán) |
-| Ví demo (sandbox) và cổng **SePay** (QR chuyển khoản), webhook/IPN có xác thực | Lưu trữ thông tin thẻ ngân hàng                                          |
+| Cam kết trước, trả tiền sau qua cổng **SePay** (QR chuyển khoản), IPN có xác thực; thanh toán thử khi chưa cấu hình SePay | Lưu trữ thông tin thẻ ngân hàng                                          |
 | Ba mô-đun AI: gợi ý, dự đoán, phát hiện gian lận               | eKYC / xác thực danh tính pháp lý chuyên sâu                             |
 | Xác minh tổ chức bằng giấy phép do quản trị viên đối chiếu     | Tra cứu tự động cơ sở dữ liệu đăng ký tổ chức của cơ quan nhà nước       |
 | Kiểm duyệt có con người tham gia (human-in-the-loop)           | AI tự động khóa, từ chối hoặc xóa                                        |
@@ -114,7 +114,7 @@ Các nền tảng gây quỹ thông thường còn tồn tại một số hạn 
 | **Người tạo dự án** | Soạn và chỉnh sửa chiến dịch; **xác minh người tạo** (email, họ tên pháp lý, số điện thoại, đồng ý điều khoản) trước khi gửi xét duyệt; theo dõi số liệu; công bố cập nhật và mốc tiến độ. Không phải vai trò chọn lúc đăng ký: cùng một tài khoản vừa tài trợ vừa tạo dự án được. |
 | **Người đại diện tổ chức** | Đăng ký hồ sơ tổ chức kèm ảnh giấy phép; bổ sung khi được yêu cầu; cập nhật logo, sứ mệnh, liên hệ; theo dõi các chiến dịch gây quỹ cho tổ chức. Là một tài khoản người dùng bình thường, không phải vai trò riêng. |
 | **Quản trị viên**  | Xét duyệt, thu hồi duyệt, tạm dừng, đình chỉ và kết thúc chiến dịch; xác minh tổ chức; quản lý tài khoản (khóa/mở, đổi vai trò, xóa tài khoản chưa hoạt động); xử lý báo cáo vi phạm; xem cảnh báo rủi ro AI; tra cứu nhật ký kiểm toán; sao lưu/khôi phục dữ liệu. |
-| **Hệ thống ngoài** | Cổng thanh toán (ví demo sandbox và SePay), dịch vụ email, lưu trữ tệp, đăng nhập Google. Được đóng gói qua interface để thay nhà cung cấp mà không ảnh hưởng nghiệp vụ lõi. |
+| **Hệ thống ngoài** | Cổng thanh toán SePay, trợ lý AI (Gemini API), dịch vụ email, lưu trữ tệp, đăng nhập Google. Được đóng gói qua interface để thay nhà cung cấp mà không ảnh hưởng nghiệp vụ lõi. |
 
 Vai trò trong hệ thống chỉ có `user` và `admin` (như Kickstarter: một loại tài khoản cho cả người tài trợ lẫn người tạo dự án). Khác biệt giữa hai tác nhân nằm ở **xác minh người tạo** (điều kiện gửi duyệt dự án) và ở hoạt động thật của tài khoản: nhãn "Người tạo dự án"/"Người ủng hộ" tính từ dữ liệu, quyền quản lý dự án kiểm tra theo quyền sở hữu từng dự án. Người dùng **không thể tự đăng ký vai trò `admin`**.
 
@@ -126,7 +126,7 @@ Vai trò trong hệ thống chỉ có `user` và `admin` (như Kickstarter: mộ
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------: |
 | **Tài khoản & phân quyền** | Đăng ký, đăng nhập JWT (access + refresh token), phân quyền theo vai trò và quyền sở hữu, trang hồ sơ cá nhân `/ho-so` (ảnh đại diện, liên hệ), đăng xuất phía server (thu hồi token theo `jti`) và đăng xuất khỏi mọi thiết bị, **mỗi tài khoản chỉ một phiên đăng nhập** (đăng nhập ở máy mới thì máy cũ bị đăng xuất kèm thông báo lý do), khóa tạm thời sau 5 lần đăng nhập sai trong 15 phút. Trang đăng nhập nhập email trước: email đã có tài khoản → nhập mật khẩu, chưa có → tạo tài khoản ngay trong cùng thẻ; chính sách mật khẩu (≥ 8 ký tự, chữ hoa, chữ thường, chữ số, ký tự đặc biệt) kiểm tra ở cả trình duyệt và máy chủ; **đăng nhập bằng Google** (xác minh ID token phía server) hoạt động khi cấu hình `GOOGLE_CLIENT_ID`. **Refresh token xoay vòng** (mỗi token dùng một lần; dùng lại token cũ → vô hiệu mọi phiên). **Đổi mật khẩu qua email** như quên mật khẩu (gửi liên kết tới email tài khoản → đặt mật khẩu mới; dùng được cả cho tài khoản Google). **Xác minh bổ sung bằng mã OTP qua email** trước thao tác nhạy cảm: API đổi mật khẩu bằng mật khẩu cũ, yêu cầu hoàn tiền, admin duyệt/hoàn tiền, xuất danh sách tài khoản nhận hoàn, sao lưu/khôi phục dữ liệu, đổi vai trò và xóa tài khoản. |     ✅     |
 | **Quản lý chiến dịch**     | Tạo chiến dịch toàn màn hình theo 8 bước (chọn gây quỹ cho dự án của mình hoặc cho một tổ chức đã xác minh), gửi duyệt, kiểm duyệt theo ma trận chuyển trạng thái, tạm dừng/tiếp tục, tự động chốt chiến dịch hết hạn (thành công/không đạt); lĩnh vực chiến dịch do quản trị viên quản lý; tìm kiếm và lọc **phía server** theo lĩnh vực, trạng thái, địa điểm, khoảng mục tiêu vốn, tỷ lệ hoàn thành, thời gian còn lại, sắp xếp theo mức phổ biến/thời gian/tỷ lệ hoàn thành, phân trang "Xem thêm"; bảng điều khiển chủ dự án có lượt xem thật (chống đếm trùng), tỷ lệ chuyển đổi, người theo dõi và biểu đồ số tiền/lượt xem theo ngày; trang **Bắt đầu gây quỹ** `/bat-dau-gay-quy` (các bước, lĩnh vực chọn sẵn khi tạo chiến dịch, hỏi đáp). |     ✅      |
-| **Tài trợ & giao dịch**    | Tạo giao dịch với idempotency key, thanh toán qua ví demo hoặc **cổng SePay** (QR chuyển khoản: form ký HMAC ở server, IPN xác thực `X-Secret-Key` + đối chiếu số tiền, đối soát với API tra cứu của SePay khi IPN bị lỡ, email xác nhận cho người ủng hộ và chủ dự án), webhook xác thực chữ ký HMAC và chống phát lại, chặn tài trợ vào chiến dịch đã hết hạn, sổ cái giao dịch công khai, **lời động viên** công khai (lời nhắn người ủng hộ gửi kèm khoản đã xác nhận, hiển thị ở trang dự án); đủ trạng thái thành công/thất bại/**hết hạn** (đơn chờ quá 30 phút tự chuyển)/**đã hủy** (người ủng hộ hủy hoặc cổng báo hủy)/hoàn tiền, thanh toán thành công đến muộn vẫn được ghi nhận và đánh dấu để quản trị viên xem xét. **Gây quỹ "tất cả hoặc không"** cho kênh thẻ và ví demo: lúc ủng hộ chỉ ghi nhận **cam kết** (tính vào tiến độ), hệ thống chỉ trừ tiền khi chiến dịch hết hạn và đạt mục tiêu; không đạt hoặc bị hủy thì giải phóng cam kết, không trừ đồng nào; trừ tiền thất bại có 7 ngày để người ủng hộ thử lại trước khi cam kết bị hủy (job tất toán 10 phút/lần). Kênh thẻ Stripe đã gỡ hẳn (09/12/2026). Từ 22/11/2026, **SePay chỉ dùng để nạp tiền vào ví Góp Mầm**; người ủng hộ dùng số dư ví (tiền được giữ trong ví đến khi chiến dịch chốt kết quả), máy chủ từ chối tạo khoản ủng hộ SePay mới, còn các khoản SePay cũ vẫn được IPN, đối soát và hoàn tiền như trước. |     ✅     |
+| **Tài trợ & giao dịch**    | **Cam kết trước, trả tiền sau** (tất cả hoặc không): lúc ủng hộ chỉ ghi nhận cam kết (`pledged`, có idempotency key), tính ngay vào tiến độ và chưa thu tiền. Dự án hết hạn và đạt mục tiêu thì cam kết chuyển sang chờ thanh toán (`awaiting_payment`), người ủng hộ được mời quét **QR SePay** trong 7 ngày, nhắc một lần khi còn 2 ngày; quá hạn thì cam kết hết hiệu lực và bị trừ khỏi tổng. Dự án không đạt hoặc bị hủy thì cam kết được giải phóng, không thu đồng nào. Người ủng hộ rút hoặc đổi được cam kết trước khi dự án kết thúc (24 giờ cuối không được làm dự án tụt xuống dưới mục tiêu). Mỗi khoản từ 20.000đ đến 100 triệu đồng, mỗi dự án một cam kết mở; người tạo không tự ủng hộ dự án của mình. SePay: form ký HMAC ở server, IPN xác thực `X-Secret-Key` + đối chiếu số tiền, đối soát với API tra cứu khi IPN bị lỡ. Sổ cái công khai tách **Đã cam kết** và **Đã thu**; **lời động viên** hiển thị ở trang dự án. Kênh thẻ Stripe và ví Góp Mầm đã gỡ (09/12/2026). |     ✅     |
 | **Mức quà tặng**           | Chủ dự án tạo mức ủng hộ kèm quà (số lượng giới hạn, ngày giao dự kiến, **ảnh minh họa, danh sách món "Bao gồm", quà cần giao tận nơi hay không, hạn chọn quà**); người ủng hộ chọn quà khi tài trợ và khai họ tên, số điện thoại, địa chỉ nhận quà (chỉ chủ dự án và quản trị viên xem được); suất quà chỉ được tính khi giao dịch đã xác nhận.                                                                                                                                                                                                                                                                                                                              |     ✅     |
 | **Hoàn tiền & đối soát**   | Theo mô hình Kickstarter, người ủng hộ **không tự yêu cầu hoàn tiền**: rút cam kết trước khi dự án kết thúc, dự án không đạt thì cam kết tự giải phóng. Hoàn tiền chỉ là **ngoại lệ do quản trị viên xử lý** khi tiền đã thu nhưng chưa giải ngân (chiến dịch bị dừng sau khi thu: hệ thống mở hồ sơ hoàn cho từng khoản; quản trị viên chỉ đóng được chiến dịch thất bại khi đã xử lý hết hồ sơ đang chờ), biên nhận điện tử (`/bien-nhan/[id]`), lịch sử ủng hộ cá nhân (10 khoản gần nhất, "Xem thêm" từng 10 khoản), báo cáo đối soát và xuất CSV cho quản trị viên. SePay không có API hoàn tiền nên khoản qua SePay được **hoàn thủ công qua chuyển khoản**: người ủng hộ bổ sung tài khoản nhận hoàn vào hồ sơ, quản trị viên xuất danh sách CSV kèm tài khoản, chuyển khoản trả lại rồi nhập mã giao dịch thật (tùy chọn ảnh chứng từ) — hệ thống lưu mã này thay cho mã của cổng và ghi nhật ký kiểm toán. Việc bổ sung tài khoản nhận hoàn cần mã OTP.                                                                                                                                                                                                                                                                                                                               |     ✅     |
 | **Tải ảnh lên**            | Tải ảnh bìa/ảnh chiến dịch (kiểm tra loại và dung lượng), lưu cục bộ hoặc Amazon S3 qua lớp lưu trữ trừu tượng.                                                                                                                                                                                                                                                                                                                                                                            |     ✅     |
@@ -134,7 +134,7 @@ Vai trò trong hệ thống chỉ có `user` và `admin` (như Kickstarter: mộ
 | **Kiểm duyệt nội dung**    | Báo cáo vi phạm chiến dịch và bình luận (chặn tự báo cáo và báo cáo trùng), hàng đợi xử lý của quản trị viên, bắt buộc ghi chú kết luận, tùy chọn tạm dừng chiến dịch hoặc ẩn bình luận.                                                                                                                                                                                                                                                                                                   |     ✅     |
 | **Quản trị**               | Dashboard tổng quan, quản lý người dùng (khóa/mở khóa; **đổi vai trò** và **xóa tài khoản chưa có hoạt động**, cả hai cần mã OTP, không tự đổi/xóa chính mình; tài khoản đã có giao dịch/nội dung chỉ được khóa để giữ lịch sử), duyệt chiến dịch theo đúng ma trận trạng thái (duyệt → kích hoạt, **thu hồi duyệt** trước khi phát hành, **tạm dừng/cho tiếp tục/kết thúc** chiến dịch đang gây quỹ — cho tiếp tục được bù thời gian tạm dừng, trong lúc tạm dừng người ủng hộ vẫn rút/đổi được cam kết, **đình chỉ** chiến dịch vi phạm để hủy mọi cam kết và hoàn khoản đã thu kể cả khi đã đạt mục tiêu hoặc đã thành công nhưng chưa giải ngân, đóng chiến dịch đã chốt; từ chối/đình chỉ phải dẫn chiếu quy tắc bị vi phạm; khóa tài khoản, kể cả hệ thống tự khóa vì bỏ cam kết, tự tạm dừng chiến dịch đang gây quỹ của người đó và tạm ngưng tổ chức người đó đại diện; nhắc chiến dịch tạm dừng quá 7 ngày), xử lý cảnh báo rủi ro (xếp theo điểm rủi ro), lọc giao dịch liên quan tới cảnh báo đang mở (kèm mức rủi ro), xem nhật ký kiểm toán (lọc theo đối tượng, hành động, người thực hiện), xem chi tiết từng giao dịch; số việc đang chờ hiển thị trên thanh điều hướng quản trị; chọn **dự án nổi bật** cho trang chủ, quản lý lĩnh vực (thêm, đổi tên, sắp xếp, ngừng nhận), **xuất thống kê CSV** theo chiến dịch và theo ngày đã ẩn dữ liệu cá nhân; **sao lưu và khôi phục** toàn bộ dữ liệu (file JSON nén, khôi phục trong một transaction và phải gõ xác nhận); cập nhật **thông tin liên hệ hỗ trợ** hiển thị ở trang `/lien-he`. |     ✅      |
 | **Trí tuệ nhân tạo**       | Gợi ý dự án, dự đoán khả năng thành công, chấm điểm rủi ro gian lận; có giải thích, phiên bản mô hình và phương án dự phòng. Ước lượng thành công chỉ hiển thị cho chủ dự án (kèm gợi ý cải thiện) và quản trị viên (tham khảo khi xét duyệt), không công khai để tránh ảnh hưởng người ủng hộ; xác suất luôn kèm **mức so với mặt bằng chung** (khoảng 40% dự án trong dữ liệu huấn luyện đạt mục tiêu) thay vì đọc như ngưỡng đậu/rớt 50%. Chỉ ghi nhận hành vi khi người dùng **đồng ý** (opt-in, rút lại sẽ xóa lịch sử); lượt bấm vào dự án từ kết quả tìm kiếm cũng là một tín hiệu cho gợi ý. Cảnh báo gian lận ghi rõ được chấm bằng luật kết hợp mô hình hay chỉ bằng luật dự phòng. |     ✅      |
-| **Giao diện**              | Trang chủ, danh sách và chi tiết dự án, đăng nhập/đăng ký, tạo chiến dịch (mô tả soạn bằng trình soạn thảo định dạng, HTML được làm sạch ở máy chủ), dashboard chủ dự án, trang quản trị; SEO (metadata, Open Graph, sitemap, JSON-LD). Bố cục tham khảo các nền tảng gây quỹ phổ biến: header ba phần có menu thả xuống, trang chi tiết dự án có thẻ gây quỹ dính bên phải (vòng tiến độ, người ủng hộ gần nhất/lớn nhất), trang ủng hộ riêng toàn màn hình, thẻ dự án tối giản (ảnh, tên, người tổ chức, thanh tiến độ, số đã nhận), footer gọn, hero trang chủ với dải ảnh các dự án đang gây quỹ tự trôi ngang (kéo được bằng chuột/ngón tay); trang khám phá theo lĩnh vực, trang riêng từng lĩnh vực, trang tìm kiếm `/tim-kiem` với bộ lọc dạng nút bo tròn, trang tạo chiến dịch toàn màn hình 8 bước, trang Cài đặt (tài khoản/thông báo, đổi tab chỉ thay phần nội dung, không tải lại trang), giao diện trên laptop/PC hiển thị ở mức 90%, **Trang của tôi** `/dashboard` (tổng số đã ủng hộ, dự án đã ủng hộ/đang theo dõi, chiến dịch của mình), thông báo quyền riêng tư lần đầu truy cập + trang `/chinh-sach-bao-mat`, hiệu ứng tải khi chuyển trang (che ngay trang cũ, không nháy nội dung mới); hộp hỗ trợ hỏi đáp nhanh ở góc màn hình (gõ câu hỏi tự do hoặc chọn gợi ý, trả lời theo câu hỏi thường gặp soạn sẵn); đăng nhập xong quay lại trang đang xem. |     ✅     |
+| **Giao diện**              | Trang chủ, danh sách và chi tiết dự án, đăng nhập/đăng ký, tạo chiến dịch (mô tả soạn bằng trình soạn thảo định dạng, HTML được làm sạch ở máy chủ), dashboard chủ dự án, trang quản trị; SEO (metadata, Open Graph, sitemap, JSON-LD). Bố cục tham khảo các nền tảng gây quỹ phổ biến: header ba phần có menu thả xuống, trang chi tiết dự án có thẻ gây quỹ dính bên phải (vòng tiến độ, người ủng hộ gần nhất/lớn nhất), trang ủng hộ riêng toàn màn hình, thẻ dự án tối giản (ảnh, tên, người tổ chức, thanh tiến độ, số đã nhận), footer gọn, hero trang chủ với dải ảnh các dự án đang gây quỹ tự trôi ngang (kéo được bằng chuột/ngón tay); trang khám phá theo lĩnh vực, trang riêng từng lĩnh vực, trang tìm kiếm `/tim-kiem` với bộ lọc dạng nút bo tròn, trang tạo chiến dịch toàn màn hình 8 bước, trang Cài đặt (tài khoản/thông báo, đổi tab chỉ thay phần nội dung, không tải lại trang), giao diện trên laptop/PC hiển thị ở mức 90%, **Trang của tôi** `/dashboard` (tổng số đã ủng hộ, dự án đã ủng hộ/đang theo dõi, chiến dịch của mình), thông báo quyền riêng tư lần đầu truy cập + trang `/chinh-sach-bao-mat`, hiệu ứng tải khi chuyển trang (che ngay trang cũ, không nháy nội dung mới); hộp hỗ trợ hỏi đáp nhanh ở góc màn hình (gõ câu hỏi tự do hoặc chọn gợi ý, **trợ lý AI** dùng Gemini trả lời câu gõ tự do dựa trên thông tin công khai của dự án khi có `CHATBOT_API_KEY`; chưa cấu hình hoặc gặp lỗi thì dùng bộ câu hỏi thường gặp soạn sẵn); đăng nhập xong quay lại trang đang xem. |     ✅     |
 | **Thông báo**              | Thông báo trong ứng dụng (chuông trên thanh điều hướng, trang `/thong-bao`) và email cho các quyết định xét duyệt; thông báo khi dự án cập nhật tiến độ, hoàn thành hoặc đổi lịch mốc, nhắc chủ dự án khi mốc quá hạn; xác minh email, quên/đặt lại mật khẩu. |     ✅      |
 | **Tương tác cộng đồng**    | Bình luận/hỏi đáp trên trang dự án, trả lời theo luồng (đánh dấu phản hồi của chủ dự án), báo cáo bình luận vi phạm; theo dõi dự án (nhận thông báo cập nhật như người ủng hộ; **nhắc một lần khi dự án còn dưới 48 giờ** nếu chưa ủng hộ) và chia sẻ (sao chép liên kết, Facebook, X, LinkedIn, Telegram, WhatsApp, email). |     ✅      |
 | **Tổ chức thụ hưởng**      | Tổ chức (quỹ, NGO, doanh nghiệp xã hội…) đăng ký hồ sơ kèm ảnh giấy phép; quản trị viên xác minh, yêu cầu bổ sung, từ chối hoặc tạm ngưng (bắt buộc ghi lý do, ghi nhật ký kiểm toán, thông báo người đại diện). Sau khi xác minh, thông tin pháp lý bị khóa; ảnh giấy phép và ghi chú của quản trị viên không bao giờ lộ ra API công khai. Tổ chức đã xác minh có trang công khai `/to-chuc/[slug]` (sứ mệnh, thông tin pháp lý, số tiền đã huy động tính từ giao dịch đã xác nhận, các chiến dịch gây quỹ cho tổ chức) và danh bạ `/to-chuc` (tìm theo tên, lọc theo loại hình). Mọi người có thể **gây quỹ cho tổ chức**: trang `/gay-quy-cho-to-chuc` giới thiệu và liệt kê các chiến dịch đang gây quỹ cho tổ chức, nút "Gây quỹ cho tổ chức" mở form tạo chiến dịch với tổ chức đã chọn sẵn; trang dự án và trang ủng hộ hiện rõ đơn vị thụ hưởng. Trang `/danh-cho-to-chuc` hướng dẫn tổ chức đăng ký. Người đại diện **mời cộng tác viên** bằng email, gán chức danh và từng quyền (sửa hồ sơ, đăng cập nhật, báo cáo tiến độ, quản lý mức quà, tạo dự án cho tổ chức); người được mời chấp nhận/từ chối lời mời, trang tổ chức hiện đội ngũ. |     ✅      |
@@ -183,27 +183,36 @@ stateDiagram-v2
 
 ### 6.2. Luồng tài trợ và xác nhận thanh toán
 
-Trạng thái giao dịch chỉ được cập nhật sau khi **xác minh** phản hồi từ cổng thanh toán: chữ ký HMAC với ví demo, khóa `X-Secret-Key` và đối chiếu số tiền với IPN của SePay (khi lỡ IPN, hệ thống đối soát bằng API tra cứu đơn của SePay). Trình duyệt không bao giờ gọi trực tiếp webhook.
+Người ủng hộ chỉ **cam kết** khi dự án đang gây quỹ và chỉ trả tiền khi dự án đạt mục tiêu. Khoản tiền được ghi nhận "đã thu" sau khi máy chủ **xác minh** IPN của SePay: khóa `X-Secret-Key` và đối chiếu số tiền (khi lỡ IPN, hệ thống đối soát bằng API tra cứu đơn của SePay).
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor D as Người tài trợ
+    actor D as Người ủng hộ
     participant FE as Frontend
     participant BE as Backend
-    participant PG as Cổng thanh toán (ví demo / SePay)
-    D->>FE: Chọn số tiền, xác nhận
+    participant PG as SePay
+    D->>FE: Chọn số tiền, mức quà
     FE->>BE: POST /donations (Idempotency-Key)
-    BE->>BE: Kiểm tra chiến dịch đang gây quỹ, chưa hết hạn
-    BE->>PG: Tạo phiên thanh toán
-    PG-->>FE: Trang thanh toán (ví demo hoặc QR SePay)
-    PG->>BE: Webhook HMAC (ví demo) / IPN X-Secret-Key (SePay)
-    BE->>BE: Xác minh, đối chiếu số tiền, chống phát lại, cập nhật có điều kiện
-    BE-->>FE: Giao dịch thành công
-    FE-->>D: Hiển thị kết quả, cập nhật tiến độ quỹ
+    BE->>BE: Kiểm tra dự án đang gây quỹ, giới hạn cam kết
+    BE-->>FE: Đã cam kết (pledged), chưa thu tiền
+    Note over BE: Dự án hết hạn, job tất toán chạy 2 phút/lần
+    alt Đạt mục tiêu
+        BE-->>D: Mời thanh toán trong 7 ngày (awaiting_payment)
+        D->>FE: Mở trang thanh toán
+        FE->>BE: POST /donations/:id/sepay-checkout
+        BE-->>FE: Form thanh toán đã ký
+        FE->>PG: Mở trang QR SePay
+        D->>PG: Quét QR chuyển khoản
+        PG->>BE: IPN (X-Secret-Key)
+        BE->>BE: Xác minh, đối chiếu số tiền, chống xử lý trùng
+        BE-->>D: Đã thu (completed)
+    else Không đạt hoặc bị hủy
+        BE-->>D: Giải phóng cam kết (released), không thu tiền
+    end
 ```
 
-Với **ví demo**, bước "thành công" ở trên chỉ tạo **cam kết** (`pledged`): tiền chưa bị trừ. Khi chiến dịch chốt kết quả, job tất toán trừ tiền mọi cam kết nếu đạt mục tiêu (lỗi → `charge_failed`, người ủng hộ có 7 ngày để thử lại), hoặc giải phóng cam kết (`released`) nếu không đạt/bị hủy. Khoản SePay đã thu ngay của chiến dịch không đạt được tự tạo yêu cầu hoàn để quản trị viên chuyển khoản trả lại.
+Quá 7 ngày chưa trả, cam kết hết hiệu lực (`expired`) và bị trừ khỏi tổng. Nếu dự án bị đình chỉ sau khi đã thu tiền nhưng chưa giải ngân, hệ thống mở hồ sơ hoàn để quản trị viên chuyển khoản trả lại.
 
 ### 6.3. Xác minh tổ chức và gây quỹ cho tổ chức
 
@@ -273,8 +282,9 @@ flowchart LR
     BE --> DB[(MySQL 8)]
     BE --> RD[(Redis 7<br/>Rate limit)]
     BE -- REST nội bộ --> AI[AI Service<br/>FastAPI + scikit-learn]
-    BE --> PAY[Cổng thanh toán<br/>Ví demo · SePay]
-    PAY -- Webhook / IPN --> BE
+    BE --> PAY[Cổng thanh toán<br/>SePay]
+    PAY -- IPN --> BE
+    BE --> LLM[Gemini API<br/>Trợ lý hỏi đáp]
 ```
 
 Kiến trúc backend theo mô-đun nghiệp vụ, mỗi mô-đun tổ chức theo lớp **Controller → Service → Repository (TypeORM) → Entity**. Các tích hợp ngoài (thanh toán, AI, email, lưu trữ) nằm trong `backend/src/integrations/` dưới dạng interface, luôn có bản giả lập (sandbox) để kiểm thử.
@@ -304,9 +314,9 @@ Các nhóm bảng chính:
 | Tài khoản            | `users` (kèm trạng thái đồng ý cá nhân hóa AI), token xác minh email/đặt lại mật khẩu, `revoked_tokens` (token đã đăng xuất), `step_up_codes` (mã OTP cho thao tác nhạy cảm) |
 | Tổ chức              | `organizations` (hồ sơ, giấy phép, người đại diện, trạng thái xác minh), `organization_members` (cộng tác viên và quyền); `campaigns.organization_id` trỏ tới tổ chức thụ hưởng |
 | Chiến dịch & tiến độ | `campaigns`, `categories`, `milestones`, `milestone_updates`, `milestone_update_attachments` (chứng từ chi tiêu), `milestone_revisions` (lịch sử thay đổi kế hoạch), `campaign_posts` + `campaign_post_likes` (bài cập nhật dạng tin tức), `reward_tiers`, `media_files` |
-| Giao dịch            | `donations` (kèm trạng thái cam kết `pledged`/`charge_failed`/`released`, không lưu thông tin thẻ), `refund_requests`, `reward_recipients` (người nhận quà, tách riêng để không lộ qua API giao dịch) |
+| Giao dịch            | `donations` (kèm trạng thái cam kết `pledged`/`awaiting_payment`/`released`, không lưu thông tin thẻ), `refund_requests`, `reward_recipients` (người nhận quà, tách riêng để không lộ qua API giao dịch) |
 | Cộng đồng            | `campaign_comments`, `campaign_follows` (kèm thời điểm đã nhắc sắp hết hạn), `campaign_view_daily`                                                  |
-| Kiểm duyệt & rủi ro  | `reports`, `risk_alerts`, `network_alerts`, `network_blocks`                                                                                                     |
+| Kiểm duyệt & rủi ro  | `reports`, `campaign_screenings` (kết quả duyệt tự động), `risk_alerts`, `network_alerts`, `network_blocks`                                                                                                     |
 | AI                   | `behavior_events` (chỉ ghi khi người dùng đồng ý)                                                                            |
 | Hệ thống             | `notifications`, `audit_logs`, `platform_settings` (cấu hình do quản trị viên chỉnh, như liên hệ hỗ trợ)                    |
 
@@ -323,7 +333,7 @@ Tài liệu chi tiết: [ERD](docs/database/erd.md) · [Migration](backend/datab
 - Mật khẩu băm bcrypt; JWT access/refresh token; không bao giờ trả `passwordHash` hay thông tin khóa tài khoản ra API. Email và số điện thoại chỉ trả về ở API người dùng và quản trị.
 - Phân quyền theo vai trò **và** quyền sở hữu, kiểm tra ở server (`JwtAuthGuard`, `RolesGuard`).
 - Giới hạn tần suất yêu cầu; khóa tạm tài khoản khi đăng nhập sai nhiều lần.
-- Webhook thanh toán xác minh chữ ký HMAC, chống phát lại bằng timestamp, idempotent và cập nhật có điều kiện để tránh xử lý trùng khi có yêu cầu đồng thời.
+- IPN SePay xác minh `X-Secret-Key` và đối chiếu số tiền (webhook ví demo: chữ ký HMAC, chống phát lại bằng timestamp), idempotent và cập nhật có điều kiện để tránh xử lý trùng khi có yêu cầu đồng thời.
 - `helmet`, CORS giới hạn nguồn; kiểm tra dữ liệu đầu vào bằng DTO; ORM tham số hóa truy vấn để chống SQL injection.
 - Bí mật (secret) nằm ngoài mã nguồn; repo chỉ chứa `.env.example` với giá trị giữ chỗ.
 - Không lưu thông tin thẻ; chủ dự án không xem được thông tin thanh toán nhạy cảm của người tài trợ.
@@ -413,8 +423,7 @@ cd ai-service; ..\scripts\python-ai.cmd -m uvicorn app.main:app --reload
 
 ### 11.4. Thanh toán
 
-Mặc định chỉ bật **ví demo (sandbox)**, không phát sinh giao dịch tiền thật. Để bật **SePay** (QR chuyển khoản, dùng để nạp tiền vào ví Góp Mầm), điền `SEPAY_ENV`, `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY` (và tùy chọn `SEPAY_IPN_SECRET`) trong `.env` (Docker) hoặc `backend/.env` (phát triển), rồi khai báo IPN URL `https://<tên-miền>/api/v1/payments/sepay/ipn` trên trang quản lý SePay. Khi `SEPAY_ENV=production`, ví demo và nạp thử tự tắt. Với Docker, sửa `.env` xong phải tạo lại container (`docker compose up -d backend`); `restart` không nạp lại biến môi trường.
-
+Người ủng hộ cam kết trước và trả tiền qua **SePay** (QR chuyển khoản) khi dự án đạt mục tiêu. Để bật SePay, điền `SEPAY_ENV`, `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY` (và tùy chọn `SEPAY_IPN_SECRET`) trong `.env` (Docker) hoặc `backend/.env` (phát triển), rồi khai báo IPN URL `https://<tên-miền>/api/v1/payments/sepay/ipn` trên trang quản lý SePay. Khi chưa cấu hình SePay, môi trường demo cho **thanh toán thử** khoản đang chờ trả, không có tiền thật; cách này tự tắt khi SePay được bật. Với Docker, sửa `.env` xong phải tạo lại container (`docker compose --env-file .env -f infra/compose.yaml up -d backend`); `restart` không nạp lại biến môi trường.
 
 Để thử webhook ví demo có chữ ký từ dòng lệnh:
 
@@ -422,6 +431,10 @@ Mặc định chỉ bật **ví demo (sandbox)**, không phát sinh giao dịch 
 cd backend
 ..\scripts\npm-local.cmd run sign-webhook
 ```
+
+### 11.5. Trợ lý AI của hộp hỗ trợ (tùy chọn)
+
+Điền `CHATBOT_API_KEY` (Gemini API, tạo ở Google AI Studio) trong `.env` hoặc `backend/.env`; `CHATBOT_MODEL` mặc định là `gemini-3.8-flash`. Để trống thì hộp hỗ trợ chỉ dùng bộ câu hỏi thường gặp. Trợ lý chỉ đọc thông tin công khai của dự án, không đọc dữ liệu cá nhân hay giao dịch.
 
 ---
 
@@ -431,10 +444,10 @@ cd backend
 | ----------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unit test backend | `node --test`            | Xác thực, người dùng, chiến dịch (chuyển trạng thái, tự chốt hết hạn), tài trợ, sổ cái, tiến độ (chứng từ chi tiêu, chậm tiến độ, lịch sử kế hoạch), kiểm duyệt, quản trị (dự án nổi bật, lĩnh vực, xuất thống kê, sao lưu/khôi phục), tổ chức (đăng ký, khóa thông tin pháp lý, ma trận xét duyệt, xung đột lợi ích, cộng tác viên), cam kết tất cả hoặc không (tất toán, trừ thẻ lỗi, giải phóng), bài cập nhật, nhắc người theo dõi, cảnh báo rủi ro, rate limit, kiểm toán, tuần tự hóa dữ liệu nhạy cảm |
 | Test AI service   | `pytest`                 | Gợi ý (kể cả độ tương đồng lĩnh vực học được), dự đoán (chọn đúng tập đặc trưng của mô hình), phát hiện gian lận (mô hình có giám sát, phân vị rủi ro, chỉ nêu tín hiệu rõ làm lý do, dự phòng bằng luật), công thức dự phòng của dự đoán, health báo đúng mô hình đang dùng, bảo mật |
-| Unit test frontend | `node --test`           | Hộp hỏi đáp nhanh: bỏ dấu, khớp từ khóa câu hỏi gõ tự do với câu hỏi thường gặp                                                                                                            |
+| Unit test frontend | `node --test`           | Hộp hỏi đáp nhanh, diễn giải và công thức cảnh báo rủi ro, bản dịch tiếng Anh, nguồn ủng hộ, tách mục câu chuyện dự án |
 | Kiểm tra tĩnh     | TypeScript, ESLint, Ruff | Kiểu dữ liệu, quy ước mã                                                                                                                                                                    |
 | Smoke test        | Docker Compose + Nginx   | Toàn bộ 6 dịch vụ                                                                                                                                                                           |
-| Kiểm thử thủ công | Bộ test case [`TESTCASE_GOPMAM.xlsx`](Document/05_KiemThu/TESTCASE_GOPMAM.xlsx) | 198 test case trong 14 nhóm module: chức năng, phân quyền, bảo mật, giao diện/responsive, tích hợp, phi chức năng; chạy trên Docker Compose local với dữ liệu seed |
+| Kiểm thử thủ công | Bộ test case [`TESTCASE_GOPMAM.xlsx`](Document/05_KiemThu/TESTCASE_GOPMAM.xlsx) | 204 test case trong 14 nhóm module: chức năng, phân quyền, bảo mật, giao diện/responsive, tích hợp, phi chức năng; chạy trên Docker Compose local với dữ liệu seed |
 
 ```powershell
 .\scripts\npm-local.cmd run check          # typecheck + lint + unit test
@@ -444,17 +457,28 @@ cd backend
 cd backend; ..\scripts\npm-local.cmd run test:coverage   # unit test backend kèm độ phủ mã
 ```
 
-Lần chạy ngày 26/11/2026 (sau khi đổi luồng duyệt/phát hành): backend 721 test, frontend 37 test đều đạt; typecheck và ESLint không báo lỗi (chưa build lại, AI service không đổi). Lần chạy 25/11/2026: backend 678 test, frontend 36 test, AI service 49 test đều đạt; typecheck, ESLint, Ruff và build không báo lỗi. Lần chạy trước (23/11/2026): backend 621 test; AI service 34 test (17/11/2026, Ruff không báo lỗi). Độ phủ của unit test backend (đo ngày 14/11/2026) là 89,1% dòng lệnh, 79,3% nhánh và 83,3% hàm, tính trên các file được test nạp vào (service, guard, DTO); phần lớn controller được kiểm tra qua smoke test và kiểm thử thủ công nên không nằm trong phép đo này.
+**Lần chạy ngày 26/12/2026:** backend 944 test, frontend 71 test, AI service 104 test đều đạt; typecheck và ESLint không báo lỗi (không build lại trong lần này). Ruff còn 97 cảnh báo về cách viết mã, gần hết là dòng dài quá 100 ký tự, nằm trong hai notebook, một script cào dữ liệu và `tests/test_fraud.py`; mã dịch vụ trong `app/` không có cảnh báo.
 
-**Kết quả kiểm thử thủ công (đợt 14–16/11/2026):**
+Độ phủ của unit test backend (đo ngày 14/11/2026, chưa đo lại) là 89,1% dòng lệnh, 79,3% nhánh và 83,3% hàm, tính trên các file được test nạp vào (service, guard, DTO); phần lớn controller được kiểm tra qua smoke test và kiểm thử thủ công nên không nằm trong phép đo này.
+
+**Kết quả kiểm thử thủ công** (theo cột Trạng thái trong file test case, kịch bản cập nhật ngày 03/12/2026):
 
 | Tổng số TC | Pass | Fail | Blocked | Chưa chạy | Tỷ lệ đã chạy | Tỷ lệ Pass / tổng |
 | :--------: | :--: | :--: | :-----: | :-------: | :-----------: | :---------------: |
-| 198        | 164  | 5    | 2       | 27        | 86,4%         | 82,8%             |
+| 204        | 169  | 4    | 2       | 29        | 85,8%         | 82,8%             |
 
-12/14 nhóm module đã chạy hết; còn **09 – Bình luận, theo dõi và thông báo** (13 TC) và **10 – Báo cáo vi phạm và kiểm duyệt** (10 TC) chưa chạy, cùng 4 TC của nhóm Chiến dịch; thống kê theo từng module nằm ở sheet `ThongKe` của file test case.
+29 TC chưa chạy nằm ở bốn nhóm: Ủng hộ (9), Thanh toán SePay (8), Chiến dịch (6) và Hoàn tiền, biên nhận, mức quà (6). 4 TC Fail thuộc nhóm Chiến dịch (2), Tổ chức (1) và Phi chức năng (1); lỗi của đợt kiểm thử tháng 11 đã sửa ngày 17/11/2026 (xem [mục 15.1](#151-kết-quả-đạt-được)), cần chạy lại để cập nhật trạng thái.
 
-Ngày 17/11/2026 đã sửa toàn bộ 5 test case Fail cùng các góp ý ghi trong những test case Pass (xem [mục 15.1](#151-kết-quả-đạt-được)); các test case này được ghi "(Đã fix 17/11)" ở cột Ghi chú và cần chạy lại để cập nhật trạng thái.
+**Kiểm chứng AI trên 50 ca có nhãn (25/12/2026):** 20 ca dự đoán lấy kết quả thật của dự án Việt Nam đã kết thúc; 20 tình huống gian lận và 10 ca gợi ý do hai thành viên gán nhãn độc lập trước khi chấm. File: [`KIEMCHUNG_AI_50CA_DaGhep.xlsx`](Document/05_KiemThu/KIEMCHUNG_AI_50CA_DaGhep.xlsx).
+
+| Chức năng | Kết quả | Tiêu chí đặt trước | Kết luận |
+| --------- | ------- | ------------------ | :------: |
+| Dự đoán thành công | Đúng 45% (Comicola 7/10, GiveNow 2/10) | Cao hơn mốc đoán theo số đông (70%) | Chưa đạt |
+| Gian lận: bắt được ca cần xem lại | 100% | ≥ 80% | Đạt |
+| Gian lận: báo nhầm ca không cần | 30,8% | ≤ 20% | Chưa đạt |
+| Gợi ý: nhãn nằm trong 2 vị trí đầu | 90% | ≥ 80% | Đạt |
+
+Mẫu rất nhỏ nên bảng này chỉ minh họa quy trình; bằng chứng chính là các tập kiểm tra lớn ở [mục 7](#7-các-mô-đun-trí-tuệ-nhân-tạo).
 
 Kịch bản kiểm thử đầu-cuối (E2E) tự động theo luồng _đăng ký chủ dự án → nộp hồ sơ → xét duyệt → phát hành → nhận tài trợ → cập nhật tiến độ_ chưa có; luồng này hiện được kiểm tra bằng bộ test case thủ công ở trên. Xem thêm [`docs/testing/`](docs/testing/README.md).
 
@@ -509,8 +533,9 @@ DATN_2627_Website/
 │   │   ├── modules/          # auth, users, campaigns, categories, organizations,
 │   │   │                     #   donations, payments, progress, rewards, finance,
 │   │   │                     #   comments, follows, posts, media, moderation, admin,
-│   │   │                     #   ai, notifications, support, health
-│   │   ├── integrations/     # ai, payment (ví demo, SePay), email, storage,
+│   │   │                     #   ai, notifications, support, health,
+│   │   │                     #   campaign-faqs, network-security
+│   │   ├── integrations/     # ai, payment (SePay, demo), email, storage, network,
 │   │   │                     #   identity (Google) — interface + bản giả lập
 │   │   └── common/           # Guard, interceptor, tiện ích dùng chung
 │   ├── database/migrations/  # Migration TypeORM có rollback
@@ -522,15 +547,17 @@ DATN_2627_Website/
 │   ├── data/                 # Hướng dẫn dữ liệu; data/raw (không đưa vào Git)
 │   └── tests/
 ├── infra/                    # Docker Compose, Nginx, Terraform
-├── docs/                     # Tài liệu kỹ thuật: kiến trúc, API, cơ sở dữ liệu, kiểm thử, vận hành
+├── docs/                     # Tài liệu kỹ thuật: kiến trúc, API, cơ sở dữ liệu, bảo mật, kiểm thử, vận hành
 ├── Document/                 # Tài liệu báo cáo đồ án (Word/PDF/draw.io/LaTeX)
 │   ├── 00_DeCuong/           # Đề cương gốc (main.pdf)
 │   ├── 01_TaiLieuPhanTich/   # SRS, actor, use case, cơ chế AI
 │   ├── 02_TaiLieuThietKe/    # ERD, kiến trúc hệ thống, wireframe/UI-UX
 │   ├── 03_SoDoUML/           # Use case, activity, sequence, class, state
 │   ├── 04_HuongDanSuDung/
-│   ├── 05_KiemThu/           # Bộ test case TESTCASE_GOPMAM.xlsx
-│   └── 06_ThuyetTrinh/       # Slide bảo vệ, kịch bản demo, hướng dẫn trả lời hội đồng
+│   ├── 05_KiemThu/           # Bộ test case TESTCASE_GOPMAM.xlsx, 50 ca kiểm chứng AI
+│   ├── 06_ThuyetTrinh/       # Slide bảo vệ, kịch bản demo, hướng dẫn trả lời hội đồng
+│   ├── 07_Bao_Cao/           # Báo cáo cuối kỳ (LaTeX, main.pdf)
+│   └── 08_NopFinal/          # Bộ hồ sơ nộp: báo cáo, poster, mã nguồn, tài liệu
 └── scripts/                  # Script chạy Node/Python cục bộ
 ```
 
@@ -554,10 +581,10 @@ DATN_2627_Website/
 - Refresh token xoay vòng có phát hiện dùng lại; mã OTP qua email cho thao tác nhạy cảm (đổi mật khẩu, hoàn tiền).
 - Giao diện người dùng được thiết kế lại theo hướng tối giản, tập trung vào thao tác ủng hộ và thông tin minh bạch: thẻ dự án gọn, "Trang của tôi" tổng hợp tác động của người ủng hộ, các trang tổ chức và gây quỹ cho tổ chức.
 - Hệ thống chạy thống nhất bằng Docker Compose; hạ tầng AWS mô tả bằng Terraform; API mô tả đầy đủ bằng OpenAPI.
-- Mô hình dự đoán được huấn luyện lại với 6 đặc trưng (bản `2026.11-real.2`), giải thích yếu tố ảnh hưởng theo từng chiến dịch; gợi ý chỉ lấy chiến dịch đang gây quỹ; tín hiệu gian lận tính theo từng tài khoản.
+- Mô hình dự đoán dùng 7 đặc trưng (bản `2026.12-real.8`), kèm mô hình riêng cho lĩnh vực Giáo dục (`2026.12-edu.3`); giải thích yếu tố ảnh hưởng theo từng chiến dịch; gợi ý chỉ lấy chiến dịch đang gây quỹ; tín hiệu gian lận tính theo từng tài khoản.
 - Báo cáo đối soát và các file xuất tính ranh giới ngày theo giờ Việt Nam; có trang 404 và trang báo lỗi riêng; dữ liệu mẫu đủ mốc tiến độ, khoản chi và chứng từ để trình diễn.
-- Unit test backend đạt độ phủ 89% dòng lệnh trên các file nghiệp vụ được kiểm thử.
-- Bộ 198 test case thủ công đã chạy 171 TC (86%), 164 TC đạt; test tự chốt chiến dịch hết hạn kiểm tra cả thông báo cho chủ dự án và người ủng hộ.
+- Unit test backend đạt độ phủ 89% dòng lệnh trên các file nghiệp vụ được kiểm thử (đo ngày 14/11/2026).
+- Bộ 204 test case thủ công đã chạy 175 TC (85,8%), 169 TC đạt; test tự chốt chiến dịch hết hạn kiểm tra cả thông báo cho chủ dự án và người ủng hộ.
 - Sửa theo kết quả kiểm thử thủ công (17/11/2026):
   - `TC_NFR_011`: hồ sơ chưa phát hành (nháp, chờ duyệt, cần bổ sung, bị từ chối) chỉ chủ dự án và quản trị viên xem được; người khác nhận 404. Chủ dự án xem bản xem trước ngay tại trang dự án.
   - `TC_CAMP_011`: chủ dự án có nút **Sửa** để mở lại hồ sơ cần bổ sung, bị từ chối hoặc bản nháp trong trình tạo chiến dịch (nạp lại mốc, mức quà, tổ chức thụ hưởng, kèm lý do của quản trị viên) rồi gửi duyệt lại.
@@ -669,16 +696,25 @@ DATN_2627_Website/
 - Minh chứng an ninh mạng (17/12/2026): mỗi cảnh báo có phần **Minh chứng** (nguồn nhật ký, điều kiện báo, số sự kiện, luật, cổng, đích); `node infra/scripts/demo-attack-local.mjs` diễn tập dò mật khẩu ngay trên Docker; [bảng minh chứng và câu hỏi dễ gặp](docs/security/minh-chung-an-ninh-mang.md). Thanh bên trang quản trị tự co theo chiều cao màn hình để không che mục cuối.
 - Kiểm thử lại phần mạng trên AWS (17/12/2026, không có migration mới): tường lửa và phân vùng mạng đạt; diễn tập lần hai phát hiện đủ 5 kịch bản trong 52–168 giây, không báo nhầm truy cập bình thường. Đã che mã OTP trong nhật ký gửi email. Báo cáo và sơ đồ kiến trúc cập nhật theo mạng ba tầng. Hạ tầng AWS **đã tắt** để tiết kiệm chi phí (giữ image, kho ảnh và bản sao lưu CSDL).
 
-_Cập nhật lần cuối: 17/12/2026._
+- Huấn luyện lại mô hình (18/12/2026): dự đoán thành công và gian lận lên bản `2026.12-real.8`; thêm mô hình nhóm tài khoản ảo `2026.12-sim.1` học trên dữ liệu mô phỏng.
+- Giải thích luồng tiền cho người dùng (19/12/2026): trang `/bat-dau-gay-quy` có mục mô tả cam kết → xét mục tiêu → 7 ngày thanh toán → giải ngân một lần, thêm 2 câu hỏi thường gặp; các bước ở trang chủ sửa theo.
+- Sửa câu chữ (23/12/2026): nhật ký kiểm toán có nhãn cho mọi hành động, sửa nội dung hộp nhập mã OTP và tên trang gợi ý cá nhân hóa.
+- Kiểm chứng AI trên 50 ca có nhãn (25/12/2026), kết quả ở [mục 12](#12-kiểm-thử).
+
+> Các mục có ngày ở trên là nhật ký thay đổi, mô tả hệ thống tại thời điểm đó. Phần đã bị thay thế về sau (ví Góp Mầm, thẻ Stripe, tự hoàn tiền) không còn trong bản hiện tại; cách hoạt động hiện nay xem mục 5 và 6.
+
+_Cập nhật lần cuối: 26/12/2026._
 
 ### 15.2. Hạn chế
 
 - Mô hình AI được huấn luyện trên dữ liệu công khai của nền tảng nước ngoài (Kickstarter, DonorsChoose, IEEE-CIS); hiệu năng trên người dùng Việt Nam cần đánh giá lại khi nền tảng có dữ liệu thật.
 - Hoàn tiền khoản SePay phải chuyển khoản thủ công (SePay không có API hoàn tiền); giải ngân cho chủ dự án là admin chuyển khoản thủ công rồi ghi mã chuyển khoản, chưa chuyển tiền tự động hay trực tiếp tới tổ chức thụ hưởng.
 - Xác minh tổ chức dựa trên ảnh giấy phép do quản trị viên đối chiếu thủ công; chưa tra cứu được nguồn dữ liệu đăng ký chính thức.
-- Chưa có kiểm thử đầu-cuối tự động; 23 test case thủ công của nhóm tương tác cộng đồng và kiểm duyệt chưa chạy.
+- Chưa có kiểm thử đầu-cuối tự động; 29 test case thủ công (chủ yếu về ủng hộ, thanh toán SePay, hoàn tiền) chưa chạy.
 - Chống trùng ảnh giấy phép tổ chức chỉ so khớp từng byte (SHA-256): ảnh chụp lại hay cắt/nén khác đi vẫn qua được, quản trị viên vẫn phải đối chiếu bằng mắt. Ảnh tải lên trước ngày 17/11/2026 chưa có dấu vân nên chỉ so được theo đường dẫn.
-- Chưa có kênh thẻ (Stripe chưa hỗ trợ pháp nhân Việt Nam nên đã gỡ); ví demo theo cam kết nên tiền chỉ được tính là "đã thu" sau khi chiến dịch đạt mục tiêu. Các tính năng ngày 20/11/2026 chưa có trong bộ test case thủ công, OpenAPI và tài liệu CSDL (đang dừng ở migration `1790000000017`).
+- Chưa có kênh thẻ (Stripe chưa hỗ trợ pháp nhân Việt Nam nên đã gỡ). Người ủng hộ có thể không trả tiền sau khi dự án đạt mục tiêu, nên số thực thu có thể thấp hơn số cam kết.
+- Trên 50 ca kiểm chứng, mô hình dự đoán chưa hơn cách đoán theo số đông với dự án Việt Nam, và cảnh báo gian lận còn báo nhầm 30,8% ca bình thường; quản trị viên phải xem lại trước khi quyết định.
+- Tài liệu cơ sở dữ liệu trong `docs/database/` chưa có các bảng thêm sau migration `1790000000017` (như `organization_members`, `campaign_posts`, `campaign_screenings`, `network_alerts`).
 - File CSV xuất thống kê không đặt được độ rộng cột: mở bằng Excel, cột ngày có thể hiện `#####` cho tới khi nới rộng cột.
 
 ### 15.3. Hướng phát triển
@@ -702,6 +738,8 @@ _Cập nhật lần cuối: 17/12/2026._
 | Kiểm thử               | [`docs/testing/`](docs/testing/README.md)                                                  |
 | Bộ test case thủ công  | [`TESTCASE_GOPMAM.xlsx`](Document/05_KiemThu/TESTCASE_GOPMAM.xlsx)                         |
 | Vận hành               | [`docs/operations/`](docs/operations/README.md)                                            |
+| Bảo mật mạng           | [`mang-va-phan-tich-ip.md`](docs/security/mang-va-phan-tich-ip.md) · [`minh-chung-an-ninh-mang.md`](docs/security/minh-chung-an-ninh-mang.md) |
+| Báo cáo cuối kỳ        | [`Document/07_Bao_Cao/main.pdf`](Document/07_Bao_Cao/main.pdf)                             |
 | Hạ tầng                | [`infra/README.md`](infra/README.md)                                                       |
 | Dữ liệu và mô hình AI  | [`ai-service/data/README.md`](ai-service/data/README.md)                                   |
 
