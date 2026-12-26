@@ -21,7 +21,7 @@ Mã nguồn frontend nằm trong \texttt{frontend/src/} và chia thành bốn th
         \hline
         \texttt{src/app/} & Định tuyến: mỗi thư mục con chứa \texttt{page.tsx} là một địa chỉ trang (URL tiếng Việt). Thư mục trong ngoặc vuông là phần thay đổi của URL. File ở đây chủ yếu lấy dữ liệu và ghép các thành phần từ \texttt{features/} & \texttt{du-an/[slug]/page.tsx} $\rightarrow$ \texttt{/du-an/<slug>}; \texttt{admin/[section]/} $\rightarrow$ \texttt{/admin/cho-duyet} \\
         \hline
-        \texttt{src/features/} & Chức năng theo nghiệp vụ, 21 nhóm. Mỗi nhóm chứa form, nút, danh sách cùng state và xử lý sự kiện của nghiệp vụ đó & \texttt{donations/DonationPanel.tsx}, \texttt{follows/FollowCampaignButton.tsx} \\
+        \texttt{src/features/} & Chức năng theo nghiệp vụ, 25 nhóm. Mỗi nhóm chứa form, nút, danh sách cùng state và xử lý sự kiện của nghiệp vụ đó & \texttt{donations/DonationPanel.tsx}, \texttt{follows/FollowCampaignButton.tsx} \\
         \hline
         \texttt{src/components/} & Thành phần giao diện dùng chung, không gắn với một nghiệp vụ & \texttt{layout/SiteHeader.tsx}, \texttt{ui/Icon.tsx} \\
         \hline
@@ -98,7 +98,7 @@ Các trang được nối với nhau theo năm luồng chính (Hình~\ref{fig:di
 
         % Luồng tạo chiến dịch
         \node[pg] (guide) at (0,-3.6) {\texttt{/bat-dau-gay-quy}};
-        \node[key] (wizard) at (3.6,-3.6) {\texttt{/tao-chien-dich}\\Wizard 9 bước};
+        \node[key] (wizard) at (3.6,-3.6) {\texttt{/tao-chien-dich}\\Wizard 8 bước};
         \node[pg] (dash) at (7.2,-3.6) {\texttt{/dashboard}};
         \node[pg] (review) at (10.6,-3.6) {\texttt{/admin/cho-duyet}};
         \draw[call] (guide) -- (wizard);
@@ -230,9 +230,9 @@ Backend gồm 21 module, trách nhiệm của từng module được nêu trong 
     \endhead
     \texttt{auth} & Đăng ký, đăng nhập JWT, refresh token xoay vòng, đăng nhập Google, xác minh email, đặt lại mật khẩu, OTP cho thao tác nhạy cảm (\texttt{StepUpGuard}) \\
     \hline
-    \texttt{users} & Hồ sơ, thông tin liên hệ của chủ dự án, tài khoản ngân hàng mặc định, khóa/mở và xóa tài khoản (ẩn danh hóa, lưu dấu vết định danh dạng băm) \\
+    \texttt{users} & Hồ sơ, thông tin liên hệ của chủ dự án, tài khoản ngân hàng mặc định, xác minh người tạo dự án, khóa/mở và xóa tài khoản (ẩn danh hóa, lưu dấu vết định danh dạng băm) \\
     \hline
-    \texttt{campaigns} & Vòng đời chiến dịch, ma trận chuyển trạng thái, sàng lọc hồ sơ khi gửi duyệt, chủ dự án tự phát hành và tự hủy, tài khoản nhận tiền, job \texttt{campaign.expiry}, thống kê lượt xem \\
+    \texttt{campaigns} & Vòng đời chiến dịch, ma trận chuyển trạng thái, sàng lọc hồ sơ khi gửi duyệt, trang “Sắp ra mắt”, chủ dự án tự phát hành và tự hủy, tài khoản nhận tiền, job \texttt{campaign.expiry}, thống kê lượt xem \\
     \hline
     \texttt{campaign-faqs} & Câu hỏi thường gặp do chủ dự án soạn \\
     \hline
@@ -240,7 +240,7 @@ Backend gồm 21 module, trách nhiệm của từng module được nêu trong 
     \hline
     \texttt{donations} & Cam kết ủng hộ với idempotency key, giới hạn số lần bỏ cam kết, tất toán khi chiến dịch đạt mục tiêu (job \texttt{pledge.settlement}), nhận IPN SePay, hết hạn đơn (\texttt{donation.expiry}), sổ cái công khai \\
     \hline
-    \texttt{finance} & Hoàn tiền (tự hoàn theo cấu hình), giải ngân một lần cho chủ dự án, biên nhận, xuất CSV \\
+    \texttt{finance} & Hồ sơ hoàn tiền do hệ thống tự mở, quản trị viên chuyển khoản và duyệt; đối soát; giải ngân một lần cho chủ dự án, biên nhận, xuất CSV \\
     \hline
     \texttt{rewards} & Mức quà, món quà kèm theo, hạn chọn quà và danh sách người nhận quà \\
     \hline
@@ -248,7 +248,7 @@ Backend gồm 21 module, trách nhiệm của từng module được nêu trong 
     \hline
     \texttt{posts} & Bài cập nhật dự án (đánh số, công khai hoặc chỉ người ủng hộ), lượt thích \\
     \hline
-    \texttt{organizations} & Hồ sơ và xác minh tổ chức thụ hưởng; mời cộng tác viên và phân quyền (sửa hồ sơ, đăng cập nhật, báo cáo tiến độ, quản lý quà) \\
+    \texttt{organizations} & Hồ sơ và xác minh tổ chức thụ hưởng; mời cộng tác viên và phân quyền (sửa hồ sơ, đăng cập nhật, báo cáo tiến độ, quản lý quà, tạo chiến dịch); yêu cầu đổi tài khoản ngân hàng của tổ chức \\
     \hline
     \texttt{comments} & Bình luận và hỏi đáp theo luồng, bình luận trên bài cập nhật \\
     \hline
@@ -266,7 +266,7 @@ Backend gồm 21 module, trách nhiệm của từng module được nêu trong 
     \hline
     \texttt{network-}\newline\texttt{security} & Phát hiện tấn công từ nhật ký tường lửa, Flow Logs và nhật ký đăng nhập (job \texttt{network-security.scan}); quản trị viên xác nhận bằng OTP mới chặn IP, lệnh chặn có thời hạn \\
     \hline
-    \texttt{support} & Liên hệ, cấu hình email theo loại, chế độ duyệt và tự hoàn tiền (\texttt{platform\_settings}) \\
+    \texttt{support} & Liên hệ, chatbot hỗ trợ (Gemini), cấu hình email theo loại, chế độ duyệt (\texttt{platform\_settings}) \\
     \hline
     \texttt{health} & Kiểm tra trạng thái sống cho Docker và load balancer \\
     \hline
@@ -302,7 +302,9 @@ Dịch vụ AI chỉ làm nhiệm vụ suy luận. Việc huấn luyện chạy 
         \hline
         \texttt{/api/v1/predict} & Xác suất chiến dịch đạt mục tiêu, kèm giải thích các yếu tố ảnh hưởng & Luật kinh nghiệm, đánh dấu \texttt{fallback=true} \\
         \hline
-        \texttt{/api/v1/fraud} & Điểm rủi ro gian lận kèm bằng chứng & Chỉ dùng luật nghiệp vụ \\
+        \texttt{/api/v1/estimate} & Ước lượng khi soạn chiến dịch & Luật kinh nghiệm \\
+        \hline
+        \texttt{/api/v1/fraud/score} & Điểm rủi ro gian lận kèm bằng chứng & Chỉ dùng luật nghiệp vụ \\
         \hline
         \texttt{/api/v1/health} & Trạng thái dịch vụ và mô hình & -- \\
         \hline
@@ -339,7 +341,7 @@ Cấu trúc thư mục của dịch vụ AI được trình bày trong Bảng~\r
     \end{tabularx}
 \end{table}
 
-Các file mô hình dùng khi chạy (\texttt{.pkl}) và chỉ số đánh giá (\texttt{.json}) được đưa vào Git, nên môi trường mới chạy ngay bằng mô hình đã huấn luyện. Mô hình dự đoán thành công hiện dùng là HistGradientBoosting phiên bản \texttt{2026.12-real.3}, học trên dữ liệu Kickstarter của 15 lĩnh vực có trọng số theo độ mới; khi không nạp được mô hình, dịch vụ mới lùi về luật dự phòng.
+Các file mô hình dùng khi chạy (\texttt{.pkl}) và chỉ số đánh giá (\texttt{.json}) được đưa vào Git, nên môi trường mới chạy ngay bằng mô hình đã huấn luyện. Mô hình dự đoán thành công hiện dùng là HistGradientBoosting phiên bản \texttt{2026.12-real.8} với 7 đặc trưng, học trên 335.154 dự án Kickstarter do Web Robots thu thập (ROC-AUC 0,854 trên 67.031 dự án kiểm tra); khi không nạp được mô hình, dịch vụ mới lùi về luật dự phòng.
 
 \subsection{Cơ sở dữ liệu và bộ nhớ đệm}
 
@@ -350,7 +352,7 @@ MySQL 8.4 lưu toàn bộ dữ liệu nghiệp vụ; chi tiết từng bảng đ
     \item Xóa mềm cho các dữ liệu quan trọng để có thể truy vết.
     \item Schema chỉ thay đổi qua migration có thứ tự và có rollback, không dùng chế độ tự đồng bộ của ORM.
     \item Tương thích cả MySQL 8 và MariaDB để có thể đưa lên hosting thông thường.
-    \item 36 bảng nghiệp vụ, 55 khóa ngoại; dữ liệu ngân hàng và địa chỉ nhận quà tách bảng riêng (1-1) để không lộ qua API công khai.
+    \item 40 bảng nghiệp vụ, 59 khóa ngoại; dữ liệu ngân hàng và địa chỉ nhận quà tách bảng riêng (1-1) để không lộ qua API công khai.
 \end{itemize}
 
 Redis 7 chỉ giữ bộ đếm giới hạn tần suất. Mất dữ liệu Redis không làm mất dữ liệu nghiệp vụ. Khóa điều phối job định kỳ đặt trong MySQL (không phải Redis) để không phụ thuộc thêm thành phần.
@@ -370,7 +372,7 @@ Mỗi tích hợp nằm trong \texttt{backend/src/integrations/} dưới dạng 
         \hline
         \texttt{SepayGateway} & Tạo form thanh toán QR, xác thực IPN (\texttt{X-Secret-Key}), tra cứu đơn & \texttt{SEPAY\_ENV} (sandbox / production), \texttt{SEPAY\_MERCHANT\_ID}, \texttt{SEPAY\_SECRET\_KEY} \\
         \hline
-        \texttt{PaymentGateway}, \texttt{CardPledgeGateway} & \texttt{DemoWalletGateway}, \texttt{StripeGateway} & Chỉ còn để đọc và hoàn tiền dữ liệu cũ; khoản ủng hộ mới chỉ đi qua SePay \\
+        \texttt{PaymentGateway} & \texttt{DemoWalletGateway} & Chỉ còn để đọc và hoàn tiền dữ liệu cũ; khoản ủng hộ mới chỉ đi qua SePay \\
         \hline
         \texttt{StorageGateway} & \texttt{LocalStorageGateway}, \texttt{S3StorageGateway} & \texttt{STORAGE\_DRIVER=local} hoặc \texttt{s3} \\
         \hline
@@ -379,6 +381,10 @@ Mỗi tích hợp nằm trong \texttt{backend/src/integrations/} dưới dạng 
         \texttt{GoogleIdentityGateway} & Xác minh ID token Google & Để trống \texttt{GOOGLE\_CLIENT\_ID} thì ẩn nút Google \\
         \hline
         \texttt{AiGateway} & REST tới dịch vụ AI, timeout 3 giây & \texttt{AI\_SERVICE\_URL}, \texttt{AI\_TIMEOUT\_MS}, \texttt{AI\_API\_KEY} \\
+        \hline
+        \texttt{NetworkTelemetry-}\newline\texttt{Gateway} & \texttt{AwsNetworkTelemetryGateway} (đọc nhật ký tường lửa, Flow Logs; cập nhật danh sách chặn của AWS WAF), \texttt{LocalNetworkTelemetryGateway} & Bản cục bộ dùng khi không chạy trên AWS \\
+        \hline
+        Chatbot hỗ trợ & Gemini API, gọi từ module \texttt{support} & Chưa cấu hình khóa API thì tắt chatbot \\
         \hline
     \end{tabularx}
 \end{table}

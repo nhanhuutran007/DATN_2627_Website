@@ -23,7 +23,7 @@ Người dùng và quản trị viên chỉ đi qua reverse proxy. Backend là t
 
 \begin{itemize}
     \item \textbf{Ranh giới rõ ràng:} nghiệp vụ, phân quyền và trạng thái tiền chỉ nằm ở backend. Frontend chỉ ẩn/hiện giao diện và không được tin cậy.
-    \item \textbf{Số liệu truy vết được:} số tiền đã huy động và số liệu quỹ được tính từ giao dịch đã xác minh; mọi thay đổi quan trọng được ghi nhật ký kiểm toán.
+    \item \textbf{Số liệu truy vết được:} tiến độ tính từ cam kết còn hiệu lực, số tiền đã thu chỉ tính từ giao dịch SePay đã xác minh; mọi thay đổi quan trọng được ghi nhật ký kiểm toán.
     \item \textbf{AI chỉ hỗ trợ ra quyết định:} kết quả AI không tự khóa, từ chối hay xóa dữ liệu; luôn có phương án dự phòng khi AI không sẵn sàng.
     \item \textbf{Tích hợp qua interface:} thanh toán, email, lưu trữ tệp, đăng nhập Google và AI đều có bản giả lập để phát triển và kiểm thử mà không cần dịch vụ thật.
     \item \textbf{Không lưu trạng thái phiên:} xác thực bằng JWT, bộ đếm tần suất ở Redis và job định kỳ có khóa thuê trong MySQL, nên chạy được nhiều bản backend phía sau load balancer (trên AWS tự co giãn 2--4 task).
@@ -49,7 +49,7 @@ Phần web dùng chung TypeScript cho cả frontend và backend; phần AI tách
         \hline
         Xác thực & @nestjs/jwt, passport-jwt, bcrypt, google-auth-library & JWT không trạng thái; xác minh ID token Google phía máy chủ \\
         \hline
-        Tác vụ định kỳ & @nestjs/schedule 12, khóa \texttt{scheduler\_locks} & Tám job: chốt chiến dịch, tất toán cam kết, hết hạn đơn, tự hoàn tiền, nhắc theo dõi, nhắc mốc, quét rủi ro, dọn thông báo \\
+        Tác vụ định kỳ & @nestjs/schedule 12, khóa \texttt{scheduler\_locks} & Chín job: chốt chiến dịch, tất toán cam kết (kèm mở hồ sơ hoàn tiền), quét an ninh mạng, hết hạn đơn, quét rủi ro nhanh và định kỳ, nhắc theo dõi, nhắc mốc, dọn thông báo \\
         \hline
         Dịch vụ AI & Python 3.12, FastAPI 0.141, scikit-learn 1.9.1 (HistGradientBoosting), pandas, NumPy & API suy luận nhẹ; scikit-learn ghim đúng phiên bản dùng khi huấn luyện mô hình \\
         \hline
@@ -57,7 +57,7 @@ Phần web dùng chung TypeScript cho cả frontend và backend; phần AI tách
         \hline
         Bộ nhớ đệm & Redis 7 (ioredis) & Bộ đếm giới hạn tần suất dùng chung giữa các instance \\
         \hline
-        Thanh toán & SePay (QR chuyển khoản, IPN, API tra cứu đơn) & Phù hợp chuyển khoản nội địa; có môi trường sandbox. Ví demo và Stripe chỉ còn để đọc dữ liệu cũ \\
+        Thanh toán & SePay (QR chuyển khoản, IPN, API tra cứu đơn) & Phù hợp chuyển khoản nội địa; có môi trường sandbox. Ví demo chỉ còn để đọc dữ liệu cũ \\
         \hline
         Email, lưu trữ & Nodemailer (SMTP), ổ đĩa cục bộ hoặc Amazon S3 & Đổi nhà cung cấp bằng biến môi trường \\
         \hline

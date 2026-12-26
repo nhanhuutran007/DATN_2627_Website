@@ -22,7 +22,7 @@ UC04_ToChucThuHuong        - Phân rã: Tổ chức thụ hưởng              
 ----------------------------------------------------------
 AD01_DangKyVaXacMinhEmail     - Đăng ký tài khoản và xác minh email     Link:
 AD02_DangNhap                 - Đăng nhập (khóa tạm sau 5 lần sai)      Link:
-AD03_TaoVaGuiDuyetChienDich   - Tạo chiến dịch 9 bước, TK nhận tiền, sàng lọcLink:
+AD03_TaoVaGuiDuyetChienDich   - Tạo chiến dịch 8 bước, TK nhận tiền, sàng lọcLink:
 AD04_XetDuyetChienDich        - Xét duyệt; chủ dự án phát hành          Link:
 AD05_TaiTroDuAn               - Cam kết ủng hộ (trả sau khi đạt mục tiêu)Link:
 AD06_HoanTien                 - Hoàn tiền (OTP, hoàn thủ công SePay)    Link:
@@ -59,7 +59,7 @@ SD14_GiaiNganChoChuDuAn       - Giải ngân một lần cho chủ dự án     
 ----------------------------------------------------------
 4. CLASS DIAGRAM      (ảnh lưu tại: 04_ClassDiagram/)
 ----------------------------------------------------------
-CD01_LopThucThe               - Lớp thực thể (domain model, 36 entity)  Link:
+CD01_LopThucThe               - Lớp thực thể (domain model, 40 entity)  Link:
 CD02_TangDichVuVaTichHop      - Tầng service + gateway tích hợp         Link:
 
 

@@ -51,7 +51,7 @@ Chín tác vụ định kỳ chạy trong process backend bằng \texttt{@nestjs
         \hline
         \texttt{campaign.expiry} & 2 phút & Chiến dịch đang gây quỹ đã hết hạn chuyển sang Thành công hoặc Không đạt mục tiêu \\
         \hline
-        \texttt{pledge.settlement} & 2 phút & Chiến dịch đạt mục tiêu: chuyển cam kết sang chờ thanh toán và gửi email kèm QR; nhắc một lần trước hạn; quá hạn thì hết hạn cam kết và trừ khỏi số đã huy động. Chiến dịch không đạt: giải phóng cam kết \\
+        \texttt{pledge.settlement} & 2 phút & Chiến dịch đạt mục tiêu: chuyển cam kết sang chờ thanh toán và gửi email kèm QR; nhắc một lần trước hạn; quá hạn thì hết hạn cam kết và trừ khỏi số đã huy động. Chiến dịch không đạt hoặc bị hủy: giải phóng cam kết, mở hồ sơ hoàn tiền cho khoản đã thu \\
         \hline
         \texttt{donation.expiry} & 10 phút & Khoản ủng hộ khởi tạo (pending) chưa thành cam kết quá 30 phút chuyển sang Hết hạn \\
         \hline
@@ -65,7 +65,7 @@ Chín tác vụ định kỳ chạy trong process backend bằng \texttt{@nestjs
         \hline
         \texttt{network-security.scan} & 2 phút & Quét nhật ký mạng, tường lửa và đăng nhập để tạo cảnh báo tấn công; đồng bộ danh sách IP bị chặn \\
         \hline
-        \texttt{notification.retention} & 03:00 hằng ngày & Xóa thông báo đã đọc quá hạn lưu trữ \\
+        \texttt{notification.retention} & 03:00 hằng ngày & Xóa thông báo quá 90 ngày \\
         \hline
     \end{tabularx}
 \end{table}
@@ -198,9 +198,9 @@ Mọi kiểm tra quyền và trạng thái tiền đều nằm ở backend. Các
     \endhead
     Xác thực & Mật khẩu băm bcrypt; JWT access và refresh token; refresh token xoay vòng, dùng lại token cũ sẽ vô hiệu mọi phiên; thu hồi token theo \texttt{jti} khi đăng xuất; mỗi tài khoản một phiên hoạt động, đăng nhập mới kết thúc phiên cũ (\texttt{session\_revoked}); khóa tạm tài khoản sau 5 lần đăng nhập sai trong 15 phút \\
     \hline
-    Xác minh bổ sung & Mã OTP qua email (\texttt{StepUpGuard}, header \texttt{X-Step-Up-Token}) trước thao tác nhạy cảm: đổi mật khẩu, yêu cầu hoàn tiền, đổi tài khoản ngân hàng mặc định, đổi tài khoản nhận tiền của chiến dịch, xóa tài khoản; phía quản trị viên: duyệt hoàn tiền, sao lưu, quản lý người dùng, giải ngân \\
+    Xác minh bổ sung & Mã OTP qua email (\texttt{StepUpGuard}, header \texttt{X-Step-Up-Token}) trước thao tác nhạy cảm: đổi mật khẩu, khai báo tài khoản nhận hoàn tiền, đổi tài khoản ngân hàng mặc định, yêu cầu đổi tài khoản của tổ chức, đổi tài khoản nhận tiền của chiến dịch, xóa tài khoản; phía quản trị viên: duyệt hoàn tiền, sao lưu, quản lý người dùng, giải ngân, duyệt đổi tài khoản của tổ chức, chặn địa chỉ mạng \\
     \hline
-    Phân quyền & Theo vai trò (\texttt{user}, \texttt{campaign\_owner}, \texttt{admin}), theo quyền sở hữu và theo quyền cộng tác viên của tổ chức (\texttt{editProfile}, \texttt{postUpdates}, \texttt{reportProgress}, \texttt{manageRewards}), kiểm tra ở máy chủ bằng \texttt{JwtAuthGuard}, \texttt{RolesGuard}; không thể tự đăng ký vai trò quản trị viên \\
+    Phân quyền & Theo vai trò (\texttt{user}, \texttt{admin}), theo quyền sở hữu và theo quyền cộng tác viên của tổ chức (\texttt{editProfile}, \texttt{postUpdates}, \texttt{reportProgress}, \texttt{manageRewards}, \texttt{createCampaigns}), kiểm tra ở máy chủ bằng \texttt{JwtAuthGuard}, \texttt{RolesGuard}; không thể tự đăng ký vai trò quản trị viên \\
     \hline
     Dữ liệu đầu vào & DTO và \texttt{ValidationPipe}; ORM tham số hóa truy vấn chống SQL injection; HTML mô tả được làm sạch ở máy chủ; kiểm tra loại và dung lượng ảnh tải lên \\
     \hline

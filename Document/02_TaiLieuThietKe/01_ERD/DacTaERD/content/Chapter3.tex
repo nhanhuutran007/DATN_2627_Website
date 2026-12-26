@@ -1,6 +1,6 @@
 \section{MỐI QUAN HỆ (RELATIONSHIPS)}\label{sec:chuong3}
 
-Hệ thống có 55 quan hệ có khóa ngoại: 49 quan hệ 1-N và 6 quan hệ 1-1 (các quan hệ số 31, 38, 43, 45, 46, 47 trong Bảng~\ref{tab:quan_he}). ``Bắt buộc'' nghĩa là cột khóa ngoại NOT NULL.
+Hệ thống có 59 quan hệ có khóa ngoại: 52 quan hệ 1-N và 7 quan hệ 1-1 (các quan hệ số 31, 38, 43, 45, 46, 47, 59 trong Bảng~\ref{tab:quan_he}). ``Bắt buộc'' nghĩa là cột khóa ngoại NOT NULL.
 
 {\small
 \begin{longtable}{|c|P{3.6cm}|P{4.9cm}|p{4.4cm}|}
@@ -28,11 +28,11 @@ Hệ thống có 55 quan hệ có khóa ngoại: 49 quan hệ 1-N và 6 quan h�
     \hline
     7 & \textbf{MILESTONES - MILESTONE\_\allowbreak{}UPDATES} \newline 1-N (One-to-Many) & milestone\_\allowbreak{}updates.milestone\_\allowbreak{}id $\rightarrow$ milestones.id & Một mốc có nhiều bài cập nhật \newline \textit{Bắt buộc:} Bắt buộc \\
     \hline
-    8 & \textbf{DONATIONS - REFUND\_\allowbreak{}REQUESTS} \newline 1-N (One-to-Many) & refund\_\allowbreak{}requests.donation\_\allowbreak{}id $\rightarrow$ donations.id & Một khoản ủng hộ có thể có nhiều yêu cầu hoàn (gửi lại sau khi bị từ chối) \newline \textit{Bắt buộc:} Bắt buộc \\
+    8 & \textbf{DONATIONS - REFUND\_\allowbreak{}REQUESTS} \newline 1-N (One-to-Many) & refund\_\allowbreak{}requests.donation\_\allowbreak{}id $\rightarrow$ donations.id & Một khoản ủng hộ có thể có nhiều hồ sơ hoàn tiền (mở lại sau khi bị từ chối) \newline \textit{Bắt buộc:} Bắt buộc \\
     \hline
-    9 & \textbf{USERS - REFUND\_\allowbreak{}REQUESTS (Người yêu cầu)} \newline 1-N (One-to-Many) & refund\_\allowbreak{}requests.user\_\allowbreak{}id $\rightarrow$ users.id & Một người dùng gửi nhiều yêu cầu hoàn tiền \newline \textit{Bắt buộc:} Bắt buộc \\
+    9 & \textbf{USERS - REFUND\_\allowbreak{}REQUESTS (Người được hoàn)} \newline 1-N (One-to-Many) & refund\_\allowbreak{}requests.user\_\allowbreak{}id $\rightarrow$ users.id & Một người dùng có nhiều hồ sơ hoàn tiền \newline \textit{Bắt buộc:} Bắt buộc \\
     \hline
-    10 & \textbf{USERS - REFUND\_\allowbreak{}REQUESTS (Người duyệt)} \newline 1-N (One-to-Many) & refund\_\allowbreak{}requests.reviewed\_\allowbreak{}by $\rightarrow$ users.id & Một quản trị viên duyệt nhiều yêu cầu hoàn tiền \newline \textit{Bắt buộc:} Không bắt buộc (NULL khi chưa xử lý) \\
+    10 & \textbf{USERS - REFUND\_\allowbreak{}REQUESTS (Người duyệt)} \newline 1-N (One-to-Many) & refund\_\allowbreak{}requests.reviewed\_\allowbreak{}by $\rightarrow$ users.id & Một quản trị viên xử lý nhiều hồ sơ hoàn tiền \newline \textit{Bắt buộc:} Không bắt buộc (NULL khi chưa xử lý) \\
     \hline
     11 & \textbf{CAMPAIGNS - CAMPAIGN\_\allowbreak{}COMMENTS} \newline 1-N (One-to-Many) & campaign\_\allowbreak{}comments.campaign\_\allowbreak{}id $\rightarrow$ campaigns.id & Một chiến dịch có nhiều bình luận \newline \textit{Bắt buộc:} Bắt buộc \\
     \hline
@@ -124,12 +124,20 @@ Hệ thống có 55 quan hệ có khóa ngoại: 49 quan hệ 1-N và 6 quan h�
     \hline
     55 & \textbf{USERS - PLATFORM\_\allowbreak{}SETTINGS (Người cập nhật)} \newline 1-N (One-to-Many) & platform\_\allowbreak{}settings.updated\_\allowbreak{}by $\rightarrow$ users.id (ON DELETE SET NULL) & Một quản trị viên sửa nhiều mục cấu hình \newline \textit{Bắt buộc:} Không bắt buộc (NULL khi tài khoản đã xóa) \\
     \hline
+    56 & \textbf{ORGANIZATIONS - ORGANIZATION\_\allowbreak{}BANK\_\allowbreak{}CHANGES} \newline 1-N (One-to-Many) & organization\_\allowbreak{}bank\_\allowbreak{}changes.organization\_\allowbreak{}id $\rightarrow$ organizations.id (ON DELETE CASCADE) & Một tổ chức có nhiều yêu cầu đổi tài khoản theo thời gian \newline \textit{Bắt buộc:} Bắt buộc \newline \textit{Lưu ý:} Tối đa một yêu cầu đang chờ (kiểm ở tầng dịch vụ) \\
+    \hline
+    57 & \textbf{USERS - ORGANIZATION\_\allowbreak{}BANK\_\allowbreak{}CHANGES (Người yêu cầu)} \newline 1-N (One-to-Many) & organization\_\allowbreak{}bank\_\allowbreak{}changes.requested\_\allowbreak{}by $\rightarrow$ users.id & Người đại diện gửi nhiều yêu cầu đổi tài khoản \newline \textit{Bắt buộc:} Bắt buộc \\
+    \hline
+    58 & \textbf{USERS - ORGANIZATION\_\allowbreak{}BANK\_\allowbreak{}CHANGES (Người duyệt)} \newline 1-N (One-to-Many) & organization\_\allowbreak{}bank\_\allowbreak{}changes.reviewed\_\allowbreak{}by $\rightarrow$ users.id & Một quản trị viên xử lý nhiều yêu cầu \newline \textit{Bắt buộc:} Không bắt buộc (NULL khi chưa xử lý) \\
+    \hline
+    59 & \textbf{CAMPAIGNS - CAMPAIGN\_\allowbreak{}RISK\_\allowbreak{}SCANS (Lần chấm rủi ro)} \newline 1-1 (One-to-One) & campaign\_\allowbreak{}risk\_\allowbreak{}scans.campaign\_\allowbreak{}id $\rightarrow$ campaigns.id (ON DELETE CASCADE) & Mỗi chiến dịch giữ một mốc chấm rủi ro gần nhất \newline \textit{Bắt buộc:} Không bắt buộc phía CAMPAIGNS \newline \textit{Lưu ý:} Khóa chính chính là khóa ngoại \\
+    \hline
 \end{longtable}
 }
 
 \subsection{Tham chiếu logic (không có khóa ngoại)}
 
-Sáu cột trong Bảng~\ref{tab:tham_chieu_logic} trỏ tới bảng khác nhưng cố ý không đặt khóa ngoại.
+Mười cột trong Bảng~\ref{tab:tham_chieu_logic} trỏ tới bảng khác nhưng cố ý không đặt khóa ngoại.
 
 \begin{table}[htbp]
     \centering
@@ -151,6 +159,14 @@ Sáu cột trong Bảng~\ref{tab:tham_chieu_logic} trỏ tới bảng khác như
         campaigns.category & categories.name & Lưu tên danh mục; đổi tên được đồng bộ ở tầng dịch vụ \\
         \hline
         account\_\allowbreak{}tombstones.reused\_\allowbreak{}by & users.id & Chỉ để đối chiếu; không ràng buộc vòng đời tài khoản mới \\
+        \hline
+        network\_\allowbreak{}alerts.resolved\_\allowbreak{}by & users.id & Giữ cảnh báo độc lập với vòng đời tài khoản quản trị \\
+        \hline
+        network\_\allowbreak{}blocks.alert\_\allowbreak{}id & network\_\allowbreak{}alerts.id & Lệnh chặn có thể tạo tay, không cần cảnh báo; xóa cảnh báo cũ không ảnh hưởng lệnh chặn \\
+        \hline
+        network\_\allowbreak{}blocks.created\_\allowbreak{}by & users.id & Giữ lịch sử chặn kể cả khi tài khoản quản trị bị xóa \\
+        \hline
+        network\_\allowbreak{}blocks.lifted\_\allowbreak{}by & users.id & NULL khi hệ thống tự gỡ lúc hết hạn; giữ lịch sử như trên \\
         \hline
     \end{tabularx}
 \end{table}
