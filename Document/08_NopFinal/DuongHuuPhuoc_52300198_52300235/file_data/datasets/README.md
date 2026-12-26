@@ -6,10 +6,10 @@ Dữ liệu gốc nặng tới vài GB và một số bộ không cho phát hàn
 
 | Bộ dữ liệu | Dùng cho | Link tải | File cần dùng | Giấy phép |
 |---|---|---|---|---|
-| Kickstarter Projects (Kaggle, 2009–2018) | Dự đoán khả năng thành công | <https://www.kaggle.com/datasets/kemical/kickstarter-projects> | `ks-projects-201801.csv` | CC BY-NC-SA 4.0 |
-| Kickstarter (Web Robots, đợt 16/11/2026) | Dự đoán khả năng thành công, bổ sung dữ liệu mới | [Tải trực tiếp (121 MB)](https://s3.amazonaws.com/weruns/forfun/Kickstarter/Kickstarter_2026-11-16T07_32_37_797Z.json.gz) · [Các đợt khác](https://webrobots.io/kickstarter-datasets/) | `.json.gz`, mỗi dòng một dự án | Miễn phí, không ghi giấy phép |
+| Kickstarter Projects (Kaggle, 2009–2018) | Đo mức thiếu dự án thất bại của bộ Web Robots (bù độ lệch chọn mẫu) | <https://www.kaggle.com/datasets/kemical/kickstarter-projects> | `ks-projects-201801.csv` | CC BY-NC-SA 4.0 |
+| Kickstarter (Web Robots, đợt 16/11/2026) | Dự đoán khả năng thành công (dữ liệu huấn luyện chính của bản đang dùng, gộp nhiều đợt 2018–2026) | [Tải trực tiếp (121 MB)](https://s3.amazonaws.com/weruns/forfun/Kickstarter/Kickstarter_2026-11-16T07_32_37_797Z.json.gz) · [Các đợt khác](https://webrobots.io/kickstarter-datasets/) | `.json.gz`, mỗi dòng một dự án | Miễn phí, không ghi giấy phép |
 | IEEE-CIS Fraud Detection | Phát hiện giao dịch bất thường | <https://www.kaggle.com/competitions/ieee-fraud-detection/data> | `train_transaction.csv` | Luật cuộc thi: phi thương mại, không phát hành lại |
-| DonorsChoose.org | Gợi ý dự án theo lĩnh vực; mô hình thử nghiệm Giáo dục | <https://www.kaggle.com/datasets/hanselhansel/donorschoose> | `Projects.csv`, `Donations.csv` | CC0 |
+| DonorsChoose.org | Gợi ý dự án theo lĩnh vực; mô hình dự đoán thành công riêng cho lĩnh vực Giáo dục (đang dùng) | <https://www.kaggle.com/datasets/hanselhansel/donorschoose> | `Projects.csv`, `Donations.csv` | CC0 |
 | Kiva | Mô hình thử nghiệm nhóm sinh kế | <https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding> | `kiva_loans.csv` | CC0 |
 
 Các bộ trên Kaggle cần đăng nhập tài khoản Kaggle; riêng IEEE-CIS phải chấp nhận luật cuộc thi trước khi tải.
