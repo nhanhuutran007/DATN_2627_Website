@@ -75,13 +75,13 @@
 
 `[DEMO]` Mở sơ đồ kiến trúc trong README (mục 8.1).
 
-> *"Hệ thống gồm 3 ứng dụng độc lập đặt sau **Nginx** làm reverse proxy:"*
+> *"Hệ thống gồm 3 ứng dụng độc lập đặt sau **một cổng vào duy nhất** (Nginx ở môi trường staging, bộ cân bằng tải ALB trên AWS):"*
 > - *"**Frontend** Next.js 16, React 19 – render phía server để tối ưu SEO."*
 > - *"**Backend** NestJS 12 với TypeORM – chia theo mô-đun nghiệp vụ: auth, users, campaigns, donations, payments, progress, organizations, finance, moderation, admin, network-security, ai… (21 mô-đun); mỗi mô-đun theo lớp Controller → Service → Repository → Entity."*
 > - *"**AI service** viết bằng FastAPI + scikit-learn, tách riêng để nếu AI lỗi thì nghiệp vụ chính, nhất là thanh toán, vẫn chạy."*
 > - *"Dữ liệu lưu ở **MySQL 8**, **Redis 7** dùng giới hạn tần suất truy cập."*
 >
-> *"Toàn bộ chạy bằng **Docker Compose**; ngoài ra nhóm đã viết **Terraform** và triển khai thành công lên AWS (ECS Fargate, ALB, RDS): mạng chia ba tầng, cơ sở dữ liệu không có đường ra Internet, có tường lửa AWS WAF, giám sát CloudWatch và tự co giãn từ 2 tới 4 bản."*
+> *"Hệ thống có hai môi trường dùng chung một bộ image Docker. Môi trường **staging** chạy bằng Docker Compose để kiểm thử trước; môi trường **production** chạy chính thức trên **AWS** (ECS Fargate, ALB, RDS), dựng bằng Terraform: mạng chia ba tầng, cơ sở dữ liệu không có đường ra Internet, có tường lửa AWS WAF, giám sát CloudWatch và tự co giãn từ 2 tới 4 bản."*
 >
 > *"Cơ sở dữ liệu có 40 bảng, khóa chính UUID, xóa mềm cho dữ liệu quan trọng, thay đổi schema chỉ qua migration có rollback, và mọi thay đổi quan trọng đều ghi **nhật ký thao tác**."*
 
@@ -201,7 +201,7 @@
 
 ## 6. Ba mô-đun AI (≈ 3 phút)
 
-> *"Phần AI chạy trong dịch vụ riêng. Cả 3 mô-đun đều được **huấn luyện trên dữ liệu công khai thật** bằng notebook Google Colab, mọi kết quả đều có **giải thích**, **phiên bản mô hình** và **phương án dự phòng** khi AI lỗi."*
+> *"Phần AI chạy trong dịch vụ riêng. Cả 3 mô-đun đều được **huấn luyện trên dữ liệu công khai thật** bằng notebook Google Colab, mọi kết quả đều kèm **lời giải thích** và có **phương án dự phòng** khi AI lỗi."*
 
 | Mô-đun | Dữ liệu huấn luyện | Phương pháp | Kết quả | Ai dùng | Dự phòng |
 |---|---|---|---|---|---|
@@ -273,7 +273,7 @@
 | **Admin có thể lạm quyền không?** | Thao tác nhạy cảm cần OTP; không tự đổi vai trò/xóa mình; không tự xét tổ chức mình đại diện; mọi thao tác ghi nhật ký thao tác trước/sau. |
 | **Dữ liệu cá nhân được bảo vệ thế nào?** | Ẩn hash/email/SĐT khỏi API công khai; thông tin người nhận quà và tài khoản nhận hoàn chỉ chủ dự án/admin xem; audit che số tài khoản còn 4 số cuối; xuất CSV ẩn danh (`CDA-…`); hành vi AI chỉ ghi khi opt-in; có trang chính sách bảo mật. |
 | **Minh chứng an ninh mạng ở đâu?** | Chạy tại chỗ `node infra/scripts/verify-network.mjs` (phân vùng) và mở tab An ninh mạng → Minh chứng; số đo trên AWS ở mục 4.6 của báo cáo. 5/5 kịch bản là kết quả diễn tập hai lượt, không phải tỷ lệ phát hiện thực tế. |
-| **Triển khai thực tế thế nào?** | Docker Compose; Terraform lên AWS Singapore (ECS Fargate, ALB, RDS, WAF, CloudWatch) trên 2 vùng sẵn sàng, đã chạy qua tên miền HTTPS và thanh toán thử bằng tiền thật, sau đó tắt để tránh chi phí; dựng lại được bằng Terraform. |
+| **Triển khai thực tế thế nào?** | Hai môi trường dùng chung một bộ image Docker: staging chạy bằng Docker Compose để kiểm thử; production dựng bằng Terraform trên AWS Singapore (ECS Fargate, ALB, RDS, WAF, CloudWatch), 2 vùng sẵn sàng, đã chạy qua tên miền HTTPS và thanh toán thử bằng tiền thật, sau đó tắt để tránh chi phí; dựng lại được bằng Terraform. |
 
 ## PHỤ LỤC B — Phương án dự phòng khi demo trục trặc
 
