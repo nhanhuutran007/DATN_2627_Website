@@ -14,14 +14,14 @@
 ## 0. Chuẩn bị trước buổi giới thiệu (làm tối nay / sáng mai)
 
 - [ ] Bật Docker, build lại nếu vừa pull, chạy đủ 7 dịch vụ (nginx, frontend, backend, ai-service, mysql, redis, phpmyadmin). Mở `http://localhost:8080`.
-- [ ] **Seed lại dữ liệu sát giờ trình bày** (ngày trong seed tính theo lúc chạy — để các chiến dịch "sắp hết hạn", "mốc quá hạn" hiện đúng).
+- [ ] **Seed lại dữ liệu sát giờ trình bày** (ngày trong seed tính theo lúc chạy — để các chiến dịch "sắp hết hạn", "mốc quá hạn" hiện đúng). Cảnh báo "Bếp cơm 0 đồng" không có trong bộ seed chính: trong `backend/` chạy thêm `npm run seed:risk-test -- --tong-hop`, rồi vào **Cảnh báo rủi ro** bấm **Quét lại**.
 - [ ] Kiểm tra AI: `http://localhost:8000/api/v1/health` (cần chạy kèm `-f infra/compose.dev.yaml`) báo `ready`, mô hình dự đoán và gian lận `2026.12-real.8`, nhóm tài khoản ảo `2026.12-sim.1`.
-- [ ] Chuẩn bị **3 trình duyệt / 3 cửa sổ ẩn danh** đã đăng nhập sẵn, đỡ mất thời gian gõ:
+- [ ] Chuẩn bị **3 cửa sổ ở 3 trình duyệt riêng**, cửa sổ 2 và 3 đăng nhập sẵn cho đỡ mất thời gian gõ. Không mở nhiều cửa sổ ẩn danh của cùng một trình duyệt: chúng dùng chung phiên, đăng nhập tài khoản sau sẽ đè tài khoản trước.
   | Cửa sổ | Tài khoản | Vai trò |
   |---|---|---|
-  | 1 | (chưa đăng nhập) → sau đó `user1@gopmam.com` | Khách → Người ủng hộ |
-  | 2 | `owner2@gopmam.com` (Trần Thị Bích) | Chủ dự án — có chiến dịch demo "Hỗ trợ nông dân trồng rau sạch hữu cơ" |
-  | 3 | `admin@gopmam.com` | Quản trị viên |
+  | 1 (Chrome) | (chưa đăng nhập) → sau đó `user1@gopmam.com` | Khách → Người ủng hộ |
+  | 2 (Chrome ẩn danh) | `owner2@gopmam.com` (Trần Thị Bích) | Chủ dự án — có chiến dịch demo "Hỗ trợ nông dân trồng rau sạch hữu cơ" |
+  | 3 (Edge) | `admin@gopmam.com` | Quản trị viên |
   Mật khẩu chung: `Test@123`.
 - [ ] Mở sẵn hộp thư (hoặc log backend) để lấy **mã OTP** khi demo thao tác nhạy cảm của admin.
 - [ ] Chuẩn bị sẵn 1 chiến dịch **đã đạt mục tiêu** có khoản cam kết ở trạng thái **chờ thanh toán** (để demo quét QR SePay một khoản nhỏ), và 1 chiến dịch đang gây quỹ để demo cam kết mới.
@@ -265,7 +265,7 @@
 | **Làm sao đảm bảo tiền được dùng đúng mục đích?** | Số liệu quỹ sinh từ giao dịch đã xác minh (không nhập tay); mỗi khoản chi bắt buộc ảnh chứng từ, tổng chi ≤ số đã huy động, chặn dùng lại ảnh; mốc quá hạn bị đánh dấu công khai; đổi kế hoạch phải ghi lý do và lưu lịch sử; điểm minh bạch 0–100; người ủng hộ có thể báo cáo vi phạm, admin có thể tạm dừng. Giới hạn: chưa có ký quỹ/giải ngân theo mốc — là hướng phát triển. |
 | **Làm sao tránh xử lý giao dịch 2 lần?** | Idempotency key khi tạo cam kết; IPN SePay kiểm tra khóa bí mật, mã chuyển khoản và số tiền; cập nhật có điều kiện (chỉ đổi khi đang `awaiting_payment`) nên 2 IPN đến cùng lúc chỉ một cái thành công. |
 | **Nếu mất IPN của SePay?** | Màn hình chờ tự gọi đối soát định kỳ, admin có nút "Đối soát SePay" gọi API tra cứu đơn; chỉ ghi nhận khi trạng thái CAPTURED và đúng số tiền. |
-| **ROC-AUC 0,854 có phải đúng 85% không?** | Không. Đó là khả năng xếp đúng thứ tự một dự án đạt và một dự án không đạt (khoảng tin cậy 95% 0,851–0,856). Trên cùng tập kiểm tra, hồi quy logistic đạt 0,832, Gradient Boosting 0,848; kiểm định chéo theo thời gian 0,763 ± 0,099 vì lượt đầu chỉ học dữ liệu tới 2014. Mô hình chỉ dùng thông tin có lúc tạo chiến dịch để tránh rò rỉ nhãn. Kết quả để tham khảo, không phải ngưỡng đậu/rớt. |
+| **ROC-AUC 0,854 có phải đúng 85% không?** | Không. Đó là khả năng xếp đúng thứ tự một dự án đạt và một dự án không đạt (khoảng tin cậy 95% 0,851–0,856). Trên cùng tập kiểm tra, hồi quy logistic đạt 0,832, Gradient Boosting 0,850; kiểm định chéo theo thời gian 0,763 ± 0,099 vì lượt đầu chỉ học dữ liệu tới 2014. Mô hình chỉ dùng thông tin có lúc tạo chiến dịch để tránh rò rỉ nhãn. Kết quả để tham khảo, không phải ngưỡng đậu/rớt. |
 | **Tại sao AI không tự khóa tài khoản gian lận?** | Nguyên tắc human-in-the-loop: mô hình có cảnh báo sai; cáo buộc gian lận ảnh hưởng uy tín người thật → AI chỉ tạo cảnh báo có bằng chứng, admin quyết định, mọi quyết định ghi nhật ký thao tác. |
 | **Người nhà chung Wi-Fi với chủ dự án ủng hộ có bị cảnh báo không?** | Không, nếu họ góp ít tiền: một người chung IP với chủ dự án cần nắm từ 25% tổng tiền cam kết, nhóm chung IP hay nhóm tài khoản mới cần từ 50%, dưới mức đó điểm luật chỉ còn 0,2. Trùng ngân hàng, cùng thiết bị, từ hai người chung IP với chủ dự án vẫn tính đủ. |
 | **Lĩnh vực Y tế / Môi trường không có trong Kickstarter thì sao?** | Chấm bằng trung bình các lĩnh vực đã học và hiển thị ghi chú rõ (`caveats`). |
