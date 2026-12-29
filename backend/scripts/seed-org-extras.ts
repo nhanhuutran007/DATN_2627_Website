@@ -107,7 +107,7 @@ const ORG_CAMPAIGNS: CampaignSeed[] = [
 ];
 
 /** Mức quà theo tiêu đề chiến dịch (cả chiến dịch cũ của seed gốc lẫn dự án tổ chức mới). */
-const REWARD_TIERS: Record<string, TierSeed[]> = {
+export const REWARD_TIERS: Record<string, TierSeed[]> = {
   "Xây dựng thư viện cộng đồng cho trẻ em vùng cao": [
     { title: "Tên bạn trên bảng vinh danh", description: "Tên của bạn (hoặc tên bạn muốn tặng) được ghi trên bảng vinh danh đặt tại cửa thư viện.", minAmount: 100_000, requiresShipping: false, items: [{ name: "Tên trên bảng vinh danh", quantity: 1 }], deliveryAfterEndDays: 30 },
     { title: "Bộ bưu thiếp tranh thiếu nhi", description: "5 bưu thiếp in tranh do các em ở Bản Hồ vẽ, kèm thư cảm ơn viết tay.", minAmount: 300_000, quantityLimit: 100, requiresShipping: true, imageUrl: "/images/cover-reading.webp", items: [{ name: "Bưu thiếp tranh thiếu nhi", quantity: 5 }, { name: "Thư cảm ơn viết tay", quantity: 1 }], deliveryAfterEndDays: 45 },

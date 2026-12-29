@@ -412,6 +412,10 @@ cd ..
 # yêu cầu hoàn tiền + báo cáo vi phạm đang chờ, bình luận bị ẩn, bài chỉ cho người ủng hộ, tổ chức bị từ chối/
 # tạm ngưng, tài khoản bị khóa user9, ví user3 có nạp tiền và đủ 3 kiểu yêu cầu rút:
 #   ..\scripts\npm-local.cmd run seed:coverage
+# Chuẩn bị demo trực tiếp (slide 29), chạy lại trước mỗi lần tập hoặc trình bày: dự án đang gây quỹ, dự án đã chi kèm
+# chứng từ, khoản 50.000 ₫ chờ thanh toán của user1, hồ sơ chờ duyệt, cảnh báo gian lận và dò mật khẩu:
+#   scripts\demo-data.cmd                 (Docker đang chạy; thêm --kiem-tra để chỉ xem đã sẵn sàng chưa, --xoa để xóa)
+#   infra\terraform\deploy.ps1 demo       (trên AWS)
 # Đưa DB mẫu cũ về đúng luồng cam kết trước, thu tiền sau (các script seed ở trên đã tự gọi):
 #   ..\scripts\npm-local.cmd run seed:pledges
 

@@ -23,6 +23,7 @@
     "seed:pledges": "ts-node scripts/normalize-sample-pledges.ts",
     "seed:coverage": "ts-node scripts/seed-coverage.ts",
     "seed:risk-test": "ts-node scripts/seed-risk-test.ts",
+    "seed:demo": "ts-node scripts/seed-demo.ts",
     "sign-webhook": "ts-node scripts/sign-webhook.ts"
   },
   "dependencies": {

@@ -6,12 +6,13 @@
   .\deploy.ps1 push        # build 3 image (linux/amd64) và đẩy lên ECR
   .\deploy.ps1 migrate     # chạy migration trên RDS bằng one-off ECS task
   .\deploy.ps1 seed        # nạp dữ liệu mẫu (bỏ qua nếu DB đã có user)
+  .\deploy.ps1 demo        # đưa dữ liệu demo slide 29 về trạng thái ban đầu (chạy trước mỗi lần trình bày)
   .\deploy.ps1 redeploy    # buộc các ECS service kéo lại image mới
   .\deploy.ps1 status      # trạng thái service + URL website
 #>
 param(
   [Parameter(Mandatory = $true, Position = 0)]
-  [ValidateSet("push", "migrate", "seed", "redeploy", "status")]
+  [ValidateSet("push", "migrate", "seed", "demo", "redeploy", "status")]
   [string]$Action,
   [string]$ImageTag = "latest"
 )
@@ -132,6 +133,7 @@ switch ($Action) {
   "push" { Push-Images }
   "migrate" { Invoke-BackendTask -Label "migration" -Command @("node_modules/.bin/typeorm-ts-node-commonjs", "-d", "typeorm.config.ts", "migration:run") }
   "seed" { Invoke-BackendTask -Label "seed" -Command @("node_modules/.bin/ts-node", "scripts/seed.ts") }
+  "demo" { Invoke-BackendTask -Label "demo" -Command @("node_modules/.bin/ts-node", "scripts/seed-demo.ts", "--khong-cho") }
   "redeploy" { Update-Services }
   "status" { Show-Status }
 }

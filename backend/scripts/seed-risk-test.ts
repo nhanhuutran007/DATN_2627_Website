@@ -29,12 +29,17 @@ const DAY_MS = 86_400_000;
 
 const email = (name: string) => `${name}@${EMAIL_DOMAIN}`;
 
-async function clean(ds: DataSource): Promise<void> {
-  const users: Array<{ id: string }> = await ds.query(`SELECT id FROM users WHERE email LIKE ?`, [`%@${EMAIL_DOMAIN}`]);
+/** Tài khoản chỉ thuộc hai kịch bản tổng hợp (11 và 12); `donor-*` dùng chung với các kịch bản khác. */
+const COMPOSITE_USERS = `email REGEXP '^(owner-c|owner-d|kitchen-[0-9]+|roof-relative)@'`;
+
+/** `compositeOnly`: chỉ xóa hai kịch bản tổng hợp, giữ nguyên các kịch bản "[RISK TEST] …". */
+export async function clean(ds: DataSource, compositeOnly = false): Promise<void> {
+  const inScope = compositeOnly ? `email LIKE ? AND ${COMPOSITE_USERS}` : `email LIKE ?`;
+  const users: Array<{ id: string }> = await ds.query(`SELECT id FROM users WHERE ${inScope}`, [`%@${EMAIL_DOMAIN}`]);
   // Kịch bản tổng hợp mang tên thường (không có tiền tố) nên nhận ra theo chủ dự án test.
   const campaigns: Array<{ id: string }> = await ds.query(
-    `SELECT id FROM campaigns WHERE title LIKE ? OR owner_id IN (SELECT id FROM users WHERE email LIKE ?)`,
-    [`${PREFIX}%`, `%@${EMAIL_DOMAIN}`],
+    `SELECT id FROM campaigns WHERE ${compositeOnly ? "" : "title LIKE ? OR "}owner_id IN (SELECT id FROM users WHERE ${inScope})`,
+    [...(compositeOnly ? [] : [`${PREFIX}%`]), `%@${EMAIL_DOMAIN}`],
   );
   const userIds = users.map((u) => u.id);
   const campaignIds = campaigns.map((c) => c.id);
@@ -68,7 +73,8 @@ async function clean(ds: DataSource): Promise<void> {
   console.log(`[risk-test] Đã xóa ${campaignIds.length} chiến dịch, ${userIds.length} tài khoản test.`);
 }
 
-async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
+/** `kitchenBurstAgoMs`: tám tài khoản mới của "Bếp cơm 0 đồng" bắt đầu cam kết dồn dập cách đây bao lâu. */
+export async function seed(ds: DataSource, compositeOnly: boolean, kitchenBurstAgoMs = 25 * HOUR_MS): Promise<void> {
   const userRepo = ds.getRepository(User);
   const campaignRepo = ds.getRepository(Campaign);
   const donationRepo = ds.getRepository(Donation);
@@ -145,7 +151,11 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   const old = new Date(now - 400 * DAY_MS);
   // 10 người ủng hộ "cũ", dùng chung cho các kịch bản cần lịch sử bình thường.
   const pool: User[] = [];
-  for (let i = 1; i <= 10; i += 1) pool.push(await makeUser(`Người ủng hộ cũ ${i}`, `donor-${i}`, new Date(now - 200 * DAY_MS)));
+  for (let i = 1; i <= 10; i += 1) {
+    // Đã có sẵn khi chỉ tạo lại kịch bản tổng hợp bên cạnh các kịch bản khác.
+    const existing = await userRepo.findOneBy({ email: email(`donor-${i}`) });
+    pool.push(existing ?? (await makeUser(`Người ủng hộ cũ ${i}`, `donor-${i}`, new Date(now - 200 * DAY_MS))));
+  }
 
   // Kịch bản 1–10 ("[RISK TEST] …", mỗi kịch bản một luật); `--tong-hop` bỏ qua để chỉ tạo kịch bản tổng hợp.
   const ruleScenarios: Campaign[] = [];
@@ -347,7 +357,7 @@ async function seed(ds: DataSource, compositeOnly: boolean): Promise<void> {
   for (let i = 0; i < 4; i += 1) {
     await donate(kitchen, pool[i], 300_000 + i * 100_000, DonationStatus.PLEDGED, new Date(now - (5 - i) * DAY_MS - 3 * HOUR_MS));
   }
-  const burstStart = now - 25 * HOUR_MS;
+  const burstStart = now - kitchenBurstAgoMs;
   for (let i = 0; i < 8; i += 1) {
     const pledgeAt = new Date(burstStart + i * 7 * 60_000);
     const fresh = await makeUser(
