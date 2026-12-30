@@ -64,6 +64,8 @@ export type CampaignProgress = {
   totalBudget: number;
   totalExpense: number;
   totalRaised: number;
+  /** Dự án đã kết thúc và đạt mục tiêu: chủ dự án được ghi khoản chi. */
+  canReportExpense: boolean;
   backerCount: number;
   lastUpdateAt: string | null;
   revisionCount: number;

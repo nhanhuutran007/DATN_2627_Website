@@ -398,7 +398,44 @@ describe("ProgressService", () => {
           equal(err.status, status);
         });
 
+    // Khoản chi chỉ có sau khi dự án kết thúc và đạt mục tiêu.
+    const funded = () => {
+      repos.campaignRepo.findOne = async () => ({ ...repos.mockCampaign, status: CampaignStatus.SUCCESS });
+    };
+
+    it("chưa kết thúc gây quỹ → chặn khoản chi dù đã có khoản thu, vẫn đăng được tiến độ", async () => {
+      for (const status of [CampaignStatus.APPROVED, CampaignStatus.ACTIVE, CampaignStatus.PAUSED]) {
+        repos.campaignRepo.findOne = async () => ({ ...repos.mockCampaign, status });
+        await expectStatus(
+          service.addMilestoneUpdate(
+            MILESTONE_ID,
+            { content: "Chi khi đang gây quỹ", expenseAmount: 1000, receipts: [{ mediaId: RECEIPT_ID }] },
+            makeUser(),
+          ),
+          409,
+        );
+        const update = await service.addMilestoneUpdate(MILESTONE_ID, { content: "Đã khảo sát xong" }, makeUser());
+        equal(update.expenseAmount, undefined);
+        equal((await service.getCampaignProgress(CAMPAIGN_ID)).canReportExpense, false);
+      }
+    });
+
+    it("canReportExpense chỉ mở khi dự án đã kết thúc và đạt mục tiêu", async () => {
+      const cases: [CampaignStatus, number, boolean][] = [
+        [CampaignStatus.SUCCESS, 50000000, true],
+        [CampaignStatus.ENDED, 5000000, true],
+        [CampaignStatus.ENDED, 50000000, false],
+        [CampaignStatus.FAILED, 50000000, false],
+        [CampaignStatus.CANCELLED, 50000000, false],
+      ];
+      for (const [status, goalAmount, expected] of cases) {
+        repos.campaignRepo.findOne = async () => ({ ...repos.mockCampaign, status, goalAmount });
+        equal((await service.getCampaignProgress(CAMPAIGN_ID)).canReportExpense, expected, `${status} ${goalAmount}`);
+      }
+    });
+
     it("should add an expense update with receipts", async () => {
+      funded();
       const update = await service.addMilestoneUpdate(
         MILESTONE_ID,
         {
@@ -428,6 +465,7 @@ describe("ProgressService", () => {
     });
 
     it("should require receipts when reporting an expense", async () => {
+      funded();
       await expectStatus(
         service.addMilestoneUpdate(MILESTONE_ID, { content: "Đã chi tiền", expenseAmount: 300000 }, makeUser()),
         400,
@@ -435,6 +473,7 @@ describe("ProgressService", () => {
     });
 
     it("should reject expenses beyond the confirmed raised amount", async () => {
+      funded();
       // Đã chi 1.000.000, đã huy động 5.000.000 → còn tối đa 4.000.000
       await expectStatus(
         service.addMilestoneUpdate(
@@ -447,6 +486,7 @@ describe("ProgressService", () => {
     });
 
     it("should reject receipts uploaded by someone else", async () => {
+      funded();
       repos.mediaRepo.find = async () => [{ ...repos.mockReceipt, ownerId: "someone-else" }];
       await expectStatus(
         service.addMilestoneUpdate(
@@ -459,6 +499,7 @@ describe("ProgressService", () => {
     });
 
     it("should reject media that is not an expense receipt", async () => {
+      funded();
       repos.mediaRepo.find = async () => [{ ...repos.mockReceipt, purpose: MediaPurpose.CAMPAIGN_IMAGE }];
       await expectStatus(
         service.addMilestoneUpdate(
@@ -471,6 +512,7 @@ describe("ProgressService", () => {
     });
 
     it("should reject a receipt already attached to another update", async () => {
+      funded();
       repos.attachmentRepo.count = async () => 1;
       await expectStatus(
         service.addMilestoneUpdate(

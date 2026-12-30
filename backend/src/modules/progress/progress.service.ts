@@ -60,6 +60,12 @@ const REPORTABLE_STATUSES = [
 ];
 
 /**
+ * Đã kết thúc gây quỹ. Người ủng hộ chỉ trả tiền sau khi dự án đạt mục tiêu, nên trước đó chủ dự án chỉ
+ * đăng được tiến độ, chưa ghi được khoản chi (`ended` không đạt mục tiêu đã bị `assertReportable` loại).
+ */
+const SPENDABLE_STATUSES = [CampaignStatus.SUCCESS, CampaignStatus.ENDED];
+
+/**
  * Trạng thái một mốc theo thời gian: quá hạn mà chưa hoàn thành là `overdue`;
  * nếu chủ dự án đã đăng cập nhật cho mốc đó sau hạn thì là `overdue_explained`.
  */
@@ -75,6 +81,8 @@ export type CampaignProgressResult = {
   totalBudget: number;
   totalExpense: number;
   totalRaised: number;
+  /** Dự án đã kết thúc và đạt mục tiêu: chủ dự án được ghi khoản chi. */
+  canReportExpense: boolean;
   backerCount: number;
   lastUpdateAt: Date | null;
   revisionCount: number;
@@ -382,6 +390,11 @@ export class ProgressService {
 
     const expense = Number(dto.expenseAmount ?? 0);
     const receiptInputs = dto.receipts ?? [];
+    if (expense > 0 && !SPENDABLE_STATUSES.includes(campaign.status)) {
+      throw new ConflictException(
+        "Dự án chưa kết thúc gây quỹ nên chưa có tiền để chi. Bạn vẫn đăng được cập nhật tiến độ, bỏ trống khoản chi.",
+      );
+    }
     if (expense > 0 && receiptInputs.length === 0) {
       throw new BadRequestException("Báo cáo chi tiêu cần kèm ít nhất một chứng từ (ảnh hóa đơn/biên lai).");
     }
@@ -538,6 +551,7 @@ export class ProgressService {
       totalBudget,
       totalExpense,
       totalRaised,
+      canReportExpense: reportable && SPENDABLE_STATUSES.includes(campaign.status),
       backerCount: campaign.backerCount,
       lastUpdateAt,
       revisionCount: revisions.length,

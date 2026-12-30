@@ -3746,6 +3746,13 @@ button {
   border: 0;
 }
 
+.field input:disabled,
+.form-field input:disabled {
+  background: var(--soft);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 .field textarea,
 .form-field textarea {
   line-height: 1.6;

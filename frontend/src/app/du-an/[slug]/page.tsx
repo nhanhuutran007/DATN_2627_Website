@@ -203,6 +203,12 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
   const ownerInitial = campaign.owner.charAt(0).toUpperCase();
   const stateById = new Map((progress?.milestoneStates ?? []).map((item) => [item.id, item.state]));
   const transparencyScore = progress?.transparencyScore;
+  // Tất cả hoặc không: dự án chưa kết thúc hoặc không đạt mục tiêu thì chưa thu tiền, nên không có khoản chi.
+  const spendingNote = !progress || progress.canReportExpense
+    ? t("Mỗi khoản chi kèm ảnh chứng từ; tổng chi không vượt số tiền đã được xác nhận.")
+    : ["failed", "cancelled", "ended"].includes(campaign.apiStatus ?? "")
+      ? t("Dự án không thu tiền của người ủng hộ nên không có khoản chi.")
+      : t("Dự án chưa kết thúc gây quỹ nên chưa có khoản chi. Người ủng hộ chỉ trả tiền khi dự án đạt mục tiêu; sau đó mỗi khoản chi được đăng kèm ảnh chứng từ.");
 
   // Thanh tab ngang dưới tiêu đề (như Kickstarter): mỗi tab một nội dung riêng, chỉ các mục thực sự hiển thị.
   const tocItems: DetailTocItem[] = [
@@ -452,7 +458,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                 <p className="hint">{t("Dữ liệu mẫu không có nhật ký tiến độ.")}</p>
               </>
             )}
-            <p className="section-note">{t("Mỗi khoản chi kèm ảnh chứng từ; tổng chi không vượt số tiền đã được xác nhận.")}</p>
+            <p className="section-note">{spendingNote}</p>
           </section>
           </DetailTabPanel>
 

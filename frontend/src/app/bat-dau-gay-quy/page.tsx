@@ -121,26 +121,26 @@ const moneyFlow: Array<{ icon: IconName; when: string; title: string; text: stri
   {
     icon: "hand-heart",
     when: "Trong thời gian gây quỹ",
-    title: "Người ủng hộ cam kết, chưa trả tiền",
-    text: "Mỗi lượt ủng hộ là một cam kết. Thanh tiến độ cộng tổng cam kết, nhưng chưa có đồng nào được chuyển. Người ủng hộ có thể rút cam kết trước khi dự án kết thúc.",
+    title: "Cam kết, chưa trả tiền",
+    text: "Thanh tiến độ cộng các cam kết. Người ủng hộ rút lại được trước ngày kết thúc.",
   },
   {
     icon: "flag",
     when: "Ngày kết thúc",
     title: "Đạt mục tiêu mới thu tiền",
-    text: "Tổng cam kết đạt mục tiêu: người ủng hộ nhận email mời thanh toán bằng mã QR SePay. Không đạt: mọi cam kết tự hủy, không ai bị trừ tiền và dự án không nhận được khoản nào.",
+    text: "Không đạt thì mọi cam kết tự hủy, không ai bị trừ tiền.",
   },
   {
     icon: "clock",
-    when: "Tối đa 7 ngày sau khi kết thúc",
+    when: "Trong 7 ngày tiếp theo",
     title: "Người ủng hộ thanh toán",
-    text: "Mỗi người có 7 ngày để chuyển khoản. Cam kết quá hạn chưa trả sẽ tự hủy, nên số tiền thực thu có thể thấp hơn tổng cam kết đã hiển thị.",
+    text: "Chuyển khoản bằng mã QR. Quá hạn chưa trả thì cam kết tự hủy.",
   },
   {
     icon: "wallet",
     when: "Sau khi thu xong",
     title: "Giải ngân một lần cho bạn",
-    text: "Khi không còn cam kết chờ thanh toán, quản trị viên chuyển toàn bộ số đã thu vào tài khoản nhận tiền bạn khai lúc tạo chiến dịch, kèm mã giao dịch và chứng từ. Giải ngân tạm hoãn nếu chiến dịch còn cảnh báo rủi ro mức Cao chưa xử lý.",
+    text: "Toàn bộ số đã thu được chuyển vào tài khoản nhận tiền của bạn.",
   },
 ];
 
@@ -167,7 +167,7 @@ const faqs: Array<{ question: string; answer: string }> = [
   {
     question: "Khi có người ủng hộ, tôi có nhận được tiền ngay không?",
     answer:
-      "Không. Trong thời gian gây quỹ, người ủng hộ chỉ cam kết và chưa trả tiền. Tiền chỉ được thu khi dự án kết thúc và đạt mục tiêu; người ủng hộ có 7 ngày để thanh toán, sau đó quản trị viên chuyển một lần toàn bộ số đã thu vào tài khoản nhận tiền của bạn. Nếu dự án không đạt mục tiêu, bạn không nhận được khoản nào.",
+      "Không. Trong thời gian gây quỹ, người ủng hộ chỉ cam kết và chưa trả tiền. Tiền chỉ được thu khi dự án kết thúc và đạt mục tiêu; người ủng hộ có 7 ngày để thanh toán, sau đó quản trị viên chuyển một lần toàn bộ số đã thu vào tài khoản nhận tiền của bạn; việc chuyển tạm hoãn nếu còn cảnh báo rủi ro mức Cao chưa xử lý. Nếu dự án không đạt mục tiêu, bạn không nhận được khoản nào.",
   },
   {
     question: "Số tiền tôi nhận có bằng tổng cam kết hiển thị trên trang không?",

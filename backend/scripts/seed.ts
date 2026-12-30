@@ -1,6 +1,6 @@
 import * as bcrypt from "bcryptjs";
 
-import { normalizeSamplePledges } from "./normalize-sample-pledges";
+import { FIRST_EXPENSE_DAYS, normalizeSamplePledges, PLAN_MESSAGE, UNFUNDED_UPDATE } from "./normalize-sample-pledges";
 import { createSeedDataSource, markVerifiedCreators } from "./seed-data-source";
 import { seedOrganizationExtras } from "./seed-org-extras";
 import { User, UserRole } from "../src/modules/users/entities/user.entity";
@@ -137,11 +137,11 @@ const SUPPORT_MESSAGES = [
   "Một việc làm ý nghĩa. Chúc dự án lan tỏa tới nhiều người hơn nữa.",
   "Ủng hộ hết mình! Mong được thấy hình ảnh nghiệm thu trong thời gian tới.",
   "Cả nhà mình cùng góp, chúc các em có điều kiện học tập tốt hơn.",
-  "Đã đọc kỹ kế hoạch và chứng từ chi, rất yên tâm khi ủng hộ.",
+  PLAN_MESSAGE,
 ];
 
-// Chiến dịch có kế hoạch theo mốc. Mốc đã hoàn thành đều có bài cập nhật kèm khoản chi
-// và chứng từ, để trang dự án có đủ nhật ký, sổ chi và điểm minh bạch khi trình diễn.
+// Chiến dịch có kế hoạch theo mốc. Mốc đã hoàn thành đều có bài cập nhật; chỉ dự án đã đạt mục tiêu
+// và thu tiền mới có khoản chi kèm chứng từ (sổ chi, điểm minh bạch), dự án đang gây quỹ thì chưa.
 const MILESTONE_CAMPAIGNS = [0, 1, 3, 4, 6, 14, 15];
 
 /** Ảnh hiện trường cho bài cập nhật (ảnh minh họa có sẵn của frontend). */
@@ -363,13 +363,18 @@ async function seed() {
         budget: Math.round((seedRow.goal * [0.2, 0.5, 0.3][step]) / 100_000) * 100_000,
         sortOrder: step,
         isCompleted: done,
-        completedAt: done ? at(Math.max(0, seedRow.startedDaysAgo - 10 - step * 15)) : undefined,
+        // Dự án đã xong: làm từng mốc sau khi kết thúc gây quỹ và thu tiền, trước hạn mốc 2 ngày.
+        completedAt: done
+          ? at(Math.max(0, finished
+              ? seedRow.startedDaysAgo - seedRow.durationDays - FIRST_EXPENSE_DAYS - step * 20
+              : seedRow.startedDaysAgo - 10))
+          : undefined,
       });
     });
   });
   const milestones = await milestoneRepo.save(milestoneRows.map((row) => milestoneRepo.create(row)));
 
-  // Nhật ký tiến độ: mỗi mốc đã hoàn thành có một bài cập nhật kèm khoản chi và chứng từ.
+  // Nhật ký tiến độ: mỗi mốc đã hoàn thành có một bài cập nhật; dự án đã thu tiền thì kèm khoản chi và chứng từ.
   // Tổng chi mỗi chiến dịch = 60% ngân sách các mốc đã xong, luôn nhỏ hơn số đã huy động.
   const mediaRepo = dataSource.getRepository(MediaFile);
   const updateRepo = dataSource.getRepository(MilestoneUpdate);
@@ -380,17 +385,19 @@ async function seed() {
     if (!milestone.isCompleted) continue;
     const campaignIndex = campaigns.findIndex((campaign) => campaign.id === milestone.campaignId);
     const postedAt = milestone.completedAt ?? at(1);
+    const funded = campaigns[campaignIndex].status === CampaignStatus.SUCCESS;
     const update = await updateRepo.save(
       updateRepo.create({
         milestoneId: milestone.id,
-        content: UPDATE_CONTENTS[milestone.sortOrder] ?? UPDATE_CONTENTS[0],
+        content: funded ? (UPDATE_CONTENTS[milestone.sortOrder] ?? UPDATE_CONTENTS[0]) : UNFUNDED_UPDATE,
         imageUrl: UPDATE_PHOTOS[campaignIndex],
-        expenseAmount: Math.round((Number(milestone.budget ?? 0) * 0.6) / 100_000) * 100_000,
+        expenseAmount: funded ? Math.round((Number(milestone.budget ?? 0) * 0.6) / 100_000) * 100_000 : undefined,
         createdAt: postedAt,
         updatedAt: postedAt,
       }),
     );
     updateCount += 1;
+    if (!funded) continue;
     for (const [order, sample] of RECEIPT_SAMPLES.entries()) {
       receiptSeq += 1;
       const media = await mediaRepo.save(
@@ -423,7 +430,7 @@ async function seed() {
     await updateRepo.save(
       updateRepo.create({
         milestoneId: showcaseNext.id,
-        content: "Lớp tập huấn kỹ thuật canh tác hữu cơ đầu tiên đã có 42 hộ tham gia. Khung nhà màng dự kiến về tới xã trong tuần sau; nhóm sẽ đăng hóa đơn ngay khi thanh toán.",
+        content: "Buổi giới thiệu kỹ thuật canh tác hữu cơ đầu tiên đã có 42 hộ tham gia và đăng ký. Dự án chưa thu tiền nên chưa có khoản chi nào; hóa đơn sẽ được đăng ngay khi thanh toán.",
         imageUrl: "/images/cover-farm.webp",
         createdAt: at(2, 16),
         updatedAt: at(2, 16),
@@ -491,8 +498,8 @@ async function seed() {
       adminNotes: "Đã đối chiếu: hình ảnh do chủ dự án tự chụp tại địa phương, không có nội dung phản cảm. Không vi phạm.",
       resolvedBy: admin.id, resolvedAt: at(8, 10) },
     { campaignId: activeCampaigns[1].id, reporterId: donors[6].id, reason: ReportReason.OTHER, status: ReportStatus.RESOLVED, createdAt: at(15, 11),
-      description: "Chiến dịch đã báo hoàn thành mốc 1 nhưng chưa thấy hóa đơn, chứng từ chi tiêu nào được đăng.",
-      adminNotes: "Chủ dự án chưa đăng chứng từ chi cho mốc 1. Đã yêu cầu bổ sung; chủ dự án đã cập nhật hóa đơn sau 2 ngày.",
+      description: "Chiến dịch đã báo hoàn thành mốc 1 nhưng chưa thấy ảnh hay tài liệu khảo sát nào được đăng.",
+      adminNotes: "Chủ dự án chưa đăng ảnh cho mốc 1. Đã yêu cầu bổ sung; chủ dự án đã đăng ảnh khảo sát sau 2 ngày.",
       resolvedBy: admin.id, resolvedAt: at(13, 16) },
   ];
   await reportRepo.save(reportRows.map((row) => reportRepo.create(row)));

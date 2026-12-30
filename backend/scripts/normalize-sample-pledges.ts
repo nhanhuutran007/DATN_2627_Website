@@ -6,6 +6,8 @@
  * 1. Dự án đang gây quỹ / tạm dừng: khoản `completed` → `pledged` (chưa thu tiền).
  * 2. Dự án đã đạt mục tiêu: giữ `completed`, ngày thu dời về sau khi dự án kết thúc.
  * 3. Khoản lặp lại của cùng một người → chuyển sang tài khoản ủng hộ mẫu khác (`@mau.gopmam.example`, không gửi email).
+ * 4. Khoản chi mẫu (chứng từ trong `/images/seed/`) chỉ có ở dự án đã kết thúc và đã thu tiền: dự án khác thì bỏ
+ *    khoản chi, giữ bài tiến độ; ngày chi dời về sau khi kết thúc gây quỹ.
  * Tổng tiền và số lượt của dự án không đổi. Không đụng tới khoản SePay do người dùng tạo trên web
  * (khóa `donation-…`), dữ liệu `seed:risk-test` và dự án mô phỏng cho AI.
  *
@@ -25,6 +27,14 @@ const POOL_DOMAIN = "mau.gopmam.example";
 /** Tài khoản đăng nhập thử giữ ít cam kết mở để còn chỗ cam kết khi demo (giới hạn hệ thống: 5). */
 const MAX_OPEN_KEPT = 2;
 const MAX_OPEN_POOL = 5;
+/** Người ủng hộ có 7 ngày để trả tiền sau khi dự án kết thúc; khoản chi mẫu đầu tiên nằm sau đó. */
+export const FIRST_EXPENSE_DAYS = 8;
+/** Bài tiến độ mẫu của dự án chưa thu tiền. */
+export const UNFUNDED_UPDATE =
+  "Đã khảo sát thực địa, lấy ba báo giá và chốt nhà cung cấp có giá tốt nhất. Dự án chưa thu tiền nên chưa có khoản chi nào; hóa đơn sẽ được đăng ngay khi thanh toán.";
+/** Lời nhắn mẫu cũ nhắc tới chứng từ chi ở cả dự án chưa thu tiền. */
+const OLD_MESSAGE = "Đã đọc kỹ kế hoạch và chứng từ chi, rất yên tâm khi ủng hộ.";
+export const PLAN_MESSAGE = "Đã đọc kỹ kế hoạch và ngân sách, rất yên tâm khi ủng hộ.";
 
 const SURNAMES = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Phan", "Vũ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý"];
 const MIDDLES = ["Minh", "Thu", "Quốc", "Ngọc", "Hải", "Thanh", "Khánh", "Gia", "Bảo", "Hoài", "Anh"];
@@ -61,10 +71,56 @@ async function addPoolUser(manager: EntityManager, index: number, passwordHash: 
   return saved.id;
 }
 
+/** Bước 4 ở đầu file. Chạy sau khi các khoản thu đã được chuẩn hóa. */
+export async function normalizeSampleExpenses(manager: EntityManager): Promise<{ removed: number; moved: number }> {
+  const rows: Array<{ id: string; milestoneId: string; postedAt: Date; targetDate: Date | null; endDate: Date; funded: number }> =
+    await manager.query(`
+      SELECT u.id, m.id AS milestoneId, u.created_at AS postedAt, m.target_date AS targetDate, c.end_date AS endDate,
+             (c.status IN ('success', 'ended')
+               AND EXISTS (SELECT 1 FROM donations d WHERE d.campaign_id = c.id AND d.status = 'completed')) AS funded
+      FROM milestone_updates u JOIN milestones m ON m.id = u.milestone_id JOIN campaigns c ON c.id = m.campaign_id
+      WHERE c.is_simulated = 0 AND u.expense_amount > 0
+        AND EXISTS (SELECT 1 FROM milestone_update_attachments a WHERE a.milestone_update_id = u.id AND a.url LIKE '/images/seed/%')`);
+  const stats = { removed: 0, moved: 0 };
+  for (const row of rows) {
+    if (!Number(row.funded)) {
+      const receipts: Array<{ id: string }> = await manager.query(
+        "SELECT media_file_id AS id FROM milestone_update_attachments WHERE milestone_update_id = ?",
+        [row.id],
+      );
+      await manager.query("DELETE FROM milestone_update_attachments WHERE milestone_update_id = ?", [row.id]);
+      await manager.query("DELETE FROM media_files WHERE id IN (?) AND storage_key LIKE 'seed/%'", [receipts.map((receipt) => receipt.id)]);
+      await manager.query(
+        "UPDATE milestone_updates SET expense_amount = NULL, content = ?, updated_at = updated_at WHERE id = ?",
+        [UNFUNDED_UPDATE, row.id],
+      );
+      stats.removed += 1;
+    } else if (new Date(row.postedAt) < new Date(row.endDate)) {
+      const earliest = new Date(row.endDate).getTime() + FIRST_EXPENSE_DAYS * DAY_MS;
+      const planned = row.targetDate ? new Date(row.targetDate).getTime() - 2 * DAY_MS : earliest;
+      const spentAt = new Date(Math.min(Date.now(), Math.max(earliest, planned)));
+      await manager.query("UPDATE milestone_updates SET created_at = ?, updated_at = ? WHERE id = ?", [spentAt, spentAt, row.id]);
+      await manager.query(
+        `UPDATE milestone_update_attachments a JOIN media_files f ON f.id = a.media_file_id
+            SET a.created_at = ?, a.updated_at = ?, f.created_at = ? WHERE a.milestone_update_id = ?`,
+        [spentAt, spentAt, spentAt, row.id],
+      );
+      await manager.query(
+        "UPDATE milestones SET completed_at = ?, updated_at = updated_at WHERE id = ? AND is_completed = 1",
+        [spentAt, row.milestoneId],
+      );
+      stats.moved += 1;
+    }
+  }
+  await manager.query("UPDATE donations SET message = ?, updated_at = updated_at WHERE message = ?", [PLAN_MESSAGE, OLD_MESSAGE]);
+  return stats;
+}
+
 export async function normalizeSamplePledges(dataSource: DataSource): Promise<void> {
   // Mật khẩu ngẫu nhiên không lưu lại: các tài khoản này chỉ để hiển thị, không đăng nhập được.
   const passwordHash = await bcrypt.hash(randomBytes(24).toString("hex"), 10);
   const stats = { pledged: 0, dated: 0, reassigned: 0, newUsers: 0 };
+  let expenses = { removed: 0, moved: 0 };
 
   await dataSource.transaction(async (manager) => {
     const rows: Row[] = await manager.query(`
@@ -150,11 +206,15 @@ export async function normalizeSamplePledges(dataSource: DataSource): Promise<vo
         stats.dated += 1;
       }
     }
+    expenses = await normalizeSampleExpenses(manager);
   });
 
   console.log(
     `[pledges] ${stats.pledged} khoản của dự án đang gây quỹ → cam kết, ${stats.dated} khoản dời ngày thu về sau khi kết thúc, ` +
       `${stats.reassigned} khoản lặp → người ủng hộ khác (${stats.newUsers} tài khoản mẫu mới).`,
+  );
+  console.log(
+    `[pledges] Bỏ ${expenses.removed} khoản chi ở dự án chưa thu tiền, dời ${expenses.moved} khoản chi về sau khi kết thúc gây quỹ.`,
   );
 }
 

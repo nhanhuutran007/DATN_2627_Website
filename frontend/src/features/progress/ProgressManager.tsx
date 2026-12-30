@@ -202,7 +202,7 @@ export function ProgressManager({ campaignId, readOnly = false }: ProgressManage
           {readOnly ? (
             <p className="hint">{t("Chiến dịch đã kết thúc không thành công nên không đăng thêm cập nhật.")}</p>
           ) : (
-            <UpdateForm milestones={milestones} states={stateById} remaining={remaining} onPosted={onPosted} />
+            <UpdateForm milestones={milestones} states={stateById} remaining={remaining} canSpend={progress.canReportExpense} onPosted={onPosted} />
           )}
         </>
       )}
@@ -312,10 +312,12 @@ type UpdateFormProps = {
   milestones: ApiMilestone[];
   states: Map<string, MilestoneState>;
   remaining: number;
+  /** Chỉ mở khoản chi khi dự án đã kết thúc và đạt mục tiêu; trước đó người ủng hộ chưa trả tiền. */
+  canSpend: boolean;
   onPosted: () => void;
 };
 
-function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps) {
+function UpdateForm({ milestones, states, remaining, canSpend, onPosted }: UpdateFormProps) {
   const t = useT();
   const id = useId();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -419,12 +421,17 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
           <span>{t("Khoản chi trong đợt này (₫)")}</span>
           <input
             inputMode="numeric"
-            placeholder={t("0 nếu chỉ cập nhật tiến độ")}
+            placeholder={canSpend ? t("0 nếu chỉ cập nhật tiến độ") : t("Chưa thu tiền")}
+            disabled={!canSpend}
             value={expense > 0 ? expense.toLocaleString("vi-VN") : ""}
             onChange={(event) => setExpenseText(event.target.value)}
             aria-describedby={`${id}-expense-hint`}
           />
-          <small id={`${id}-expense-hint`}>{t("Còn")} {formatVnd(remaining)} {t("chưa giải trình. Có khoản chi thì phải kèm chứng từ.")}</small>
+          <small id={`${id}-expense-hint`}>
+            {canSpend
+              ? <>{t("Còn")} {formatVnd(remaining)} {t("chưa giải trình. Có khoản chi thì phải kèm chứng từ.")}</>
+              : t("Dự án đạt mục tiêu và thu tiền xong mới ghi được khoản chi.")}
+          </small>
         </label>
       </div>
 
@@ -442,7 +449,7 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
 
       <ImageUploader label={t("Ảnh hiện trường (tùy chọn)")} value={photo} onChange={setPhoto} purpose="progress_image" disabled={busy} />
 
-      <fieldset className="expense-receipt-field">
+      {canSpend && <fieldset className="expense-receipt-field">
         <legend>{t("Chứng từ chi tiêu")} {expense > 0 && <span className="required-mark">*</span>}</legend>
         {receipts.length > 0 && (
           <ul className="expense-receipt-edit">
@@ -486,7 +493,7 @@ function UpdateForm({ milestones, states, remaining, onPosted }: UpdateFormProps
           aria-hidden="true"
           onChange={pickReceipts}
         />
-      </fieldset>
+      </fieldset>}
 
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="progress-form-actions">

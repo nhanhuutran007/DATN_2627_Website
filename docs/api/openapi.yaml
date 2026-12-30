@@ -1568,7 +1568,8 @@ paths:
       summary: Thêm bài cập nhật/chứng từ chi tiêu cho một mốc
       description: >-
         Chỉ chủ dự án/admin, khi chiến dịch ở `approved/active/paused/success/ended`.
-        Có `expenseAmount > 0` thì bắt buộc kèm `receipts` (ảnh `expense_receipt` do
+        `expenseAmount > 0` chỉ nhận khi chiến dịch đã kết thúc và đạt mục tiêu
+        (`canReportExpense` của tiến độ), bắt buộc kèm `receipts` (ảnh `expense_receipt` do
         chính người đăng tải lên, mỗi ảnh chỉ dùng một lần) và tổng chi đã báo cáo
         không vượt số tiền đã huy động được xác nhận. Ghi audit `milestone_update.create`,
         thông báo cho người ủng hộ/theo dõi.
@@ -1597,7 +1598,8 @@ paths:
           description: Thiếu chứng từ khi khai chi tiêu, chứng từ không hợp lệ hoặc trùng
         "409":
           description: >-
-            Chiến dịch chưa phát hành/đã thất bại/bị hủy, tổng chi vượt số đã huy động,
+            Chiến dịch chưa phát hành/đã thất bại/bị hủy, khai khoản chi khi chưa kết thúc
+            gây quỹ, tổng chi vượt số đã huy động,
             hoặc chứng từ đã dùng cho báo cáo khác
 
   /ai/health:
@@ -5416,6 +5418,9 @@ components:
         totalRaised:
           type: number
           description: Tổng giao dịch `completed`, không tính từ counter người dùng nhập
+        canReportExpense:
+          type: boolean
+          description: Chiến dịch đã kết thúc và đạt mục tiêu nên được ghi khoản chi
         backerCount:
           type: integer
         overdueMilestones:
