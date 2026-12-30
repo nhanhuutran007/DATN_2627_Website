@@ -322,7 +322,7 @@ Các nhóm bảng chính:
 
 Nguyên tắc thiết kế: khóa chính **UUID**; **xóa mềm** cho dữ liệu quan trọng; **nhật ký kiểm toán** cho mọi thay đổi quan trọng; schema chỉ thay đổi qua **migration có thứ tự và có rollback** (không dùng auto-sync), tương thích cả MySQL 8 và MariaDB.
 
-Tài liệu chi tiết: [ERD](docs/database/erd.md) · [Migration](backend/database/migrations/) · [Seed](backend/scripts/seed.ts).
+Tài liệu chi tiết: [ERD](Document/02_TaiLieuThietKe/01_ERD/ERD_GopMam.png) · [Migration](backend/database/migrations/) · [Seed](backend/scripts/seed.ts).
 
 ---
 
@@ -720,7 +720,6 @@ _Cập nhật lần cuối: 26/12/2026._
 - Chống trùng ảnh giấy phép tổ chức chỉ so khớp từng byte (SHA-256): ảnh chụp lại hay cắt/nén khác đi vẫn qua được, quản trị viên vẫn phải đối chiếu bằng mắt. Ảnh tải lên trước ngày 17/11/2026 chưa có dấu vân nên chỉ so được theo đường dẫn.
 - Chưa có kênh thẻ (Stripe chưa hỗ trợ pháp nhân Việt Nam nên đã gỡ). Người ủng hộ có thể không trả tiền sau khi dự án đạt mục tiêu, nên số thực thu có thể thấp hơn số cam kết.
 - Trên 50 ca kiểm chứng, mô hình dự đoán chưa hơn cách đoán theo số đông với dự án Việt Nam, và cảnh báo gian lận còn báo nhầm 30,8% ca bình thường; quản trị viên phải xem lại trước khi quyết định.
-- Tài liệu cơ sở dữ liệu trong `docs/database/` chưa có các bảng thêm sau migration `1790000000017` (như `organization_members`, `campaign_posts`, `campaign_screenings`, `network_alerts`).
 - File CSV xuất thống kê không đặt được độ rộng cột: mở bằng Excel, cột ngày có thể hiện `#####` cho tới khi nới rộng cột.
 
 ### 15.3. Hướng phát triển
