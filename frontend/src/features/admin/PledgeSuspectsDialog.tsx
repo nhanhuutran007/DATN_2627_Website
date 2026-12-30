@@ -23,6 +23,7 @@ const SIGNAL_LABEL: Record<PledgeSuspectSignal, string> = {
   single_campaign: "Chưa ủng hộ dự án nào khác",
   burst: "Cam kết trong đợt dồn dập",
   unpaid: "Đã bỏ cam kết không thanh toán",
+  large_amount: "Khoản ủng hộ lớn bất thường",
 };
 
 const STRONG: PledgeSuspectSignal[] = ["shared_ip_owner", "same_bank_owner"];
@@ -47,14 +48,26 @@ function peerNames(peers: Array<{ name: string }>): string {
   return peers.slice(0, PEERS_SHOWN).map((peer) => peer.name).join(", ") + (rest > 0 ? ` +${rest}` : "");
 }
 
-/** Minh chứng của từng nhãn: chung IP, cùng dải mạng, trung tâm dữ liệu, trùng ngân hàng. */
+/** Minh chứng của từng nhãn: khoản lớn bất thường, chung IP, cùng dải mạng, trung tâm dữ liệu, trùng ngân hàng. */
 function SuspectEvidence({ suspect }: { suspect: PledgeSuspect }) {
   const t = useT();
+  const locale = useLocale();
   const time = (value: string | null) => (value ? formatDateTime(value) : "—");
   const bankUses = (uses: BankUse[]) =>
     uses.map(({ bankName, source }) => [bankName, `(${t(BANK_SOURCE_LABEL[source])})`].filter(Boolean).join(" ")).join(", ");
   const lines: Array<{ key: string; text: string; title?: string }> = [];
 
+  if (suspect.largeAmount) {
+    const { amount, median, ratio } = suspect.largeAmount;
+    lines.push({
+      key: "amount",
+      text: t("Khoản {amount} gấp {ratio} lần một khoản ủng hộ thông thường của dự án (trung vị {median}).", {
+        amount: formatVnd(amount),
+        ratio: ratio.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 1 }),
+        median: formatVnd(median),
+      }),
+    });
+  }
   suspect.sharedBanks.forEach((bank, index) =>
     lines.push({
       key: `bank-${index}`,
@@ -241,7 +254,7 @@ export function PledgeSuspectsDialog({ campaignId, campaignTitle, onClose, onVie
               </span>
             </div>
             <p className="suspect-note">
-              {t("Chỉ là gợi ý để kiểm tra, không phải kết luận: người nhà hay bạn bè dùng chung wifi cũng có thể trùng IP.")}
+              {t("Chỉ là gợi ý để kiểm tra, không phải kết luận: người góp nhiều có thể chỉ là hào phóng, người nhà hay bạn bè dùng chung wifi cũng có thể trùng IP.")}
             </p>
 
             {data.reasons.length > 0 && (

@@ -693,7 +693,7 @@ DATN_2627_Website/
   - Khóa tài khoản (tay hoặc tự động vì bỏ cam kết) tạm dừng dự án của người đó, tạm ngưng tổ chức họ đại diện và gỡ trang "Sắp ra mắt"; thanh điều hướng quản trị nhắc chiến dịch tạm dừng quá 7 ngày.
 - Bảo mật mạng và giám sát trên AWS (16/12/2026, không có migration mới), đã chạy tại gopmam.com:
   - **AWS WAF** gắn vào load balancer: chặn SQL injection, XSS, đọc file hệ thống và giới hạn yêu cầu theo IP; mỗi dịch vụ một **security group** (AI, Redis, MySQL chỉ nhận kết nối từ backend; load balancer chỉ nhận từ Cloudflare); bảng **CloudWatch** 8 biểu đồ và 7 cảnh báo. Thay cho ModSecurity và Prometheus/Grafana vốn chỉ chạy được ở Docker. Kiểm tra lại bằng `node infra/scripts/verify-aws.mjs https://gopmam.com`.
-  - Phân tích IP người ủng hộ theo dải mạng, nhà mạng và quốc gia (GeoIP đóng sẵn trong image backend); hộp thoại "Tài khoản nghi vấn" nêu minh chứng chung IP, cùng dải mạng, trung tâm dữ liệu/VPN, trùng ngân hàng và các lần đổi quốc gia.
+  - Phân tích IP người ủng hộ theo dải mạng, nhà mạng và quốc gia (GeoIP đóng sẵn trong image backend); hộp thoại "Tài khoản nghi vấn" nêu người góp khoản lớn bất thường và minh chứng chung IP, cùng dải mạng, trung tâm dữ liệu/VPN, trùng ngân hàng và các lần đổi quốc gia.
   - Mỗi tài khoản chỉ giữ một phiên đăng nhập; thiết bị cũ được báo lý do bị đăng xuất.
   - Giao dịch SePay thật trên AWS được xác nhận qua IPN: cam kết → dự án đạt mục tiêu → quét QR → "Đã thu".
 - Sổ cái theo luồng cam kết trước, thu tiền sau (16/12/2026): tách tổng **Đã cam kết** và **Đã thu**, mỗi khoản có trạng thái và ngày thu; `npm run seed:pledges` đưa dữ liệu mẫu cũ về đúng luồng (mỗi người một cam kết cho mỗi dự án).

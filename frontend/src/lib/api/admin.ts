@@ -179,7 +179,8 @@ export type PledgeSuspectSignal =
   | "new_account"
   | "single_campaign"
   | "burst"
-  | "unpaid";
+  | "unpaid"
+  | "large_amount";
 
 export type PledgeSuspect = {
   userId: string;
@@ -200,6 +201,8 @@ export type PledgeSuspect = {
   /** Chỉ có khi mang dấu hiệu `hosting_ip`; nhà cung cấp ở `networks`. */
   hosting: { addresses: number; lastUsedAt: string | null } | null;
   sharedBanks: SuspectSharedBank[];
+  /** Chỉ có khi mang dấu hiệu `large_amount`: khoản lớn nhất của người này so với trung vị của dự án. */
+  largeAmount?: { amount: number; median: number; ratio: number } | null;
 };
 
 export type SuspectSharedIp = {

@@ -125,6 +125,29 @@ export function logAmountZScore(amounts: readonly number[]): number {
   return Number(((Math.max(...logs) - mean) / std).toFixed(6));
 }
 
+/** z từ mức này trở lên thì luật "số tiền biến động bất thường" được nêu lý do (z / 5 ≥ `REASON_MIN_SCORE` = 0,3 ở ai-service). */
+export const AMOUNT_OUTLIER_Z = 1.5;
+
+/**
+ * Các khoản làm bật luật "số tiền biến động bất thường": cùng công thức và ngưỡng với `logAmountZScore`,
+ * nhưng xét từng khoản thay vì chỉ khoản lớn nhất. Trả kèm trung vị để nêu minh chứng.
+ */
+export function amountOutliers<T extends { amount: number }>(donations: readonly T[]): { median: number; outliers: T[] } {
+  const valid = donations.filter(({ amount }) => Number.isFinite(amount) && amount > 0);
+  if (valid.length < 2) return { median: 0, outliers: [] };
+  const middle = median(valid.map(({ amount }) => amount));
+  const logs = valid.map(({ amount }) => Math.log(amount));
+  const mean = logs.reduce((sum, value) => sum + value, 0) / logs.length;
+  const std = Math.sqrt(logs.reduce((sum, value) => sum + (value - mean) ** 2, 0) / logs.length);
+  if (!Number.isFinite(std) || std <= 0) return { median: middle, outliers: [] };
+  return {
+    median: middle,
+    outliers: valid.filter(
+      ({ amount }, index) => amount >= MIN_AMOUNT_OUTLIER_RATIO * middle && (logs[index] - mean) / std >= AMOUNT_OUTLIER_Z,
+    ),
+  };
+}
+
 /**
  * Mã lĩnh vực của mô hình dự đoán (khớp `CATEGORY_IDS` trong ai-service/app/services/catalog.py):
  * 0 Môi trường, 1 Khởi nghiệp, 2 Giáo dục, 3 Y tế, 4 Văn hóa, 5 Công nghệ.

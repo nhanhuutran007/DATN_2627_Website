@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 
 import { accessPointKey, isPublicIp, normalizeIp, subnetKey } from "../../common/network/ip-address";
 import { type IpNetwork, IpIntelService } from "../../common/network/ip-intel.service";
+import { amountOutliers } from "../ai/ai.service";
 import { COUNTED_DONATION_STATUSES, DonationStatus } from "../donations/entities/donation.entity";
 import type { RiskReason } from "./entities/risk-alert.entity";
 
@@ -76,7 +77,8 @@ export type SuspectSignal =
   | "new_account"
   | "single_campaign"
   | "burst"
-  | "unpaid";
+  | "unpaid"
+  | "large_amount";
 
 const STRONG_SIGNALS: SuspectSignal[] = ["shared_ip_owner", "same_bank_owner"];
 /** Chỉ để admin biết, không đủ để coi là nghi vấn. */
@@ -138,6 +140,8 @@ export type PledgeSuspect = {
   /** Chỉ có khi mang dấu hiệu `hosting_ip` (nhà cung cấp xem ở `networks`). */
   hosting: { addresses: number; lastUsedAt: Date | null } | null;
   sharedBanks: SuspectSharedBank[];
+  /** Chỉ có khi mang dấu hiệu `large_amount`: khoản lớn nhất của người này so với trung vị của dự án. */
+  largeAmount: { amount: number; median: number; ratio: number } | null;
 };
 
 export type PledgeIntegrity = {
@@ -331,7 +335,7 @@ export class PledgeIntegrityService {
     const n = backers.length;
     const ids = backers.map((b) => b.userId);
 
-    const [otherCampaigns, ips, activeDays, ownerBanks, backerBanks, unpaidRows] = await Promise.all([
+    const [otherCampaigns, ips, activeDays, ownerBanks, backerBanks, unpaidRows, donationRows] = await Promise.all([
       n
         ? this.dataSource.query(
             `SELECT user_id AS userId, COUNT(DISTINCT campaign_id) AS campaigns FROM donations
@@ -379,6 +383,13 @@ export class PledgeIntegrityService {
           WHERE campaign_id = ? AND payment_requested_at IS NOT NULL`,
         [DonationStatus.EXPIRED, DonationStatus.COMPLETED, campaignId],
       ),
+      // Từng khoản, cùng tập trạng thái với đặc trưng `amount_z_score` gửi sang dịch vụ AI.
+      n
+        ? this.dataSource.query(
+            `SELECT user_id AS userId, amount AS pledgeAmount FROM donations WHERE campaign_id = ? AND status IN (?)`,
+            [campaignId, [...COUNTED_DONATION_STATUSES]],
+          )
+        : [],
     ]);
 
     const campaignsOf = new Map<string, number>(
@@ -605,6 +616,23 @@ export class PledgeIntegrityService {
       if (Number(b.expired) > 0) mark(b.userId, "unpaid");
     }
 
+    // Người góp khoản làm bật "Số tiền biến động bất thường": luật nằm ở phần chấm giao dịch nên không vào điểm ở đây.
+    const { median: medianAmount, outliers } = amountOutliers(
+      (donationRows as Array<{ userId: string; pledgeAmount: string | number }>).map((row) => ({
+        userId: row.userId,
+        amount: Number(row.pledgeAmount) || 0,
+      })),
+    );
+    const largestOf = new Map<string, number>();
+    for (const { userId, amount } of outliers) {
+      largestOf.set(userId, Math.max(largestOf.get(userId) ?? 0, amount));
+      mark(userId, "large_amount");
+    }
+    const largeAmountOf = (userId: string): PledgeSuspect["largeAmount"] => {
+      const amount = largestOf.get(userId);
+      return amount === undefined ? null : { amount, median: medianAmount, ratio: round(amount / medianAmount) };
+    };
+
     // Đặc trưng riêng cho mô hình nhóm tài khoản ảo ở ai-service (`backer_ring.py`, khớp `ring_features` của
     // scripts/simulate_pledge_fraud.py): độ tập trung tiền, độ dồn cam kết theo ngày/tuần, lịch sử ủng hộ.
     const ringFeatures = (): Record<string, number> => {
@@ -668,10 +696,13 @@ export class PledgeIntegrityService {
     const fired = new Set(reasons.map((reason) => reason.group));
     const sufficient: SuspectSignal[] = [
       ...STRONG_SIGNALS,
+      "large_amount",
       ...(fired.has("RULE_SHARED_IP_BACKERS") ? (["shared_ip_group"] as const) : []),
       ...(fired.has("RULE_SAME_SUBNET_BACKERS") ? (["same_subnet"] as const) : []),
       ...(fired.has("RULE_HOSTING_IP_BACKERS") ? (["hosting_ip"] as const) : []),
     ];
+    /** Tự nó đủ để xem xét (trùng chủ dự án, khoản lớn bất thường): xếp trước, không để chìm dưới nhóm đông dấu hiệu yếu. */
+    const leads = (s: PledgeSuspect) => Number(s.signals.some((x) => x === "large_amount" || STRONG_SIGNALS.includes(x)));
     const suspects = backers
       .map((b): PledgeSuspect => ({
         userId: b.userId,
@@ -688,10 +719,11 @@ export class PledgeIntegrityService {
         sharedIps: sharedIpsOf(b.userId),
         hosting: hostingOf(b.userId),
         sharedBanks: sharedBanksOf(b.userId),
+        largeAmount: largeAmountOf(b.userId),
       }))
-      // Một tín hiệu đủ mạnh (IP/ngân hàng trùng chủ dự án, hoặc luật tầng mạng đã bật) hoặc từ 2 tín hiệu yếu trở lên.
+      // Một tín hiệu đủ mạnh (IP/ngân hàng trùng chủ dự án, khoản lớn bất thường, hoặc luật tầng mạng đã bật) hoặc từ 2 tín hiệu yếu trở lên.
       .filter((s) => s.signals.some((x) => sufficient.includes(x)) || s.signals.filter((x) => !INFO_SIGNALS.includes(x)).length >= 2)
-      .sort((a, b) => b.signals.length - a.signals.length || b.amount - a.amount);
+      .sort((a, b) => leads(b) - leads(a) || b.signals.length - a.signals.length || b.amount - a.amount);
 
     return { features, reasons, score, suspects, countryChanges: (countryChanges ?? []).slice(-COUNTRY_CHANGES_SHOWN).reverse() };
   }

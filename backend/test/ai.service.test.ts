@@ -21,6 +21,7 @@ import {
   launchCalendar,
   logAmountZScore,
   amountMaxToMedianRatio,
+  amountOutliers,
   MIN_AMOUNT_OUTLIER_RATIO,
   maxDonationsPerDonor,
 } from "../src/modules/ai/ai.service";
@@ -366,6 +367,13 @@ describe("AiService", () => {
       const spike = [...Array.from({ length: 11 }, () => 4_208_000), 42_080_000];
       ok(logAmountZScore(spike) > 3);
       equal(amountMaxToMedianRatio(spike), 10);
+
+      // Từng khoản làm bật luật, cùng ngưỡng với khoản lớn nhất ở trên.
+      const pick = (list: number[]) => amountOutliers(list.map((amount) => ({ amount }))).outliers.map((x) => x.amount);
+      deepEqual(pick(spike), [Math.max(...spike)]);
+      deepEqual(pick(amounts), []);
+      deepEqual(pick([100_000]), []);
+      deepEqual(pick([100_000, 100_000]), []);
     });
 
     it("needs the largest amount to be at least twice the median", () => {

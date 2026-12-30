@@ -50,9 +50,12 @@ export const PLEDGE_INTEGRITY_GROUPS: ReadonlySet<string> = new Set([
   "RULE_UNPAID_PLEDGES",
 ]);
 
-/** Cảnh báo có nguyên nhân thuộc nhóm tài khoản clone, hoặc chủ dự án đổi quốc gia IP, thì có minh chứng để xem. */
-export function hasPledgeIntegrityReason(reasons: ReadonlyArray<{ group: string }> | null | undefined): boolean {
-  return (reasons ?? []).some((reason) => PLEDGE_INTEGRITY_GROUPS.has(reason.group) || reason.group === "RULE_IP_CHANGES");
+/** Nguyên nhân khác cũng có người hoặc minh chứng để xem: khoản lớn bất thường (dịch vụ AI, luật dự phòng), chủ dự án đổi quốc gia IP. */
+const OTHER_SUSPECT_GROUPS: ReadonlySet<string> = new Set(["RULE_BIG_JUMP", "amount", "RULE_IP_CHANGES"]);
+
+/** Cảnh báo mở được hộp thoại "Tài khoản nghi vấn" (xem minh chứng, hủy cam kết chưa trả). */
+export function hasSuspectReason(reasons: ReadonlyArray<{ group: string }> | null | undefined): boolean {
+  return (reasons ?? []).some(({ group }) => PLEDGE_INTEGRITY_GROUPS.has(group) || OTHER_SUSPECT_GROUPS.has(group));
 }
 
 const ML_CLASSIFIER = /^Mô hình học máy xếp vào nhóm (\d+)% rủi ro cao nhất$/;

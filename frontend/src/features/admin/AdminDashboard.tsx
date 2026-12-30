@@ -27,7 +27,7 @@ import { AuditLogViewer } from "@/features/admin/AuditLogViewer";
 import { PledgeSuspectsDialog } from "@/features/admin/PledgeSuspectsDialog";
 import { AdminAccountMenu } from "@/features/admin/AdminAccountMenu";
 import { riskRuleFormula, riskScoreFormula } from "@/features/admin/riskFormulas";
-import { hasPledgeIntegrityReason, RISK_STRENGTH_LABEL, riskFindings, riskReasonText, type RiskFinding } from "@/features/admin/riskReasons";
+import { hasSuspectReason, RISK_STRENGTH_LABEL, riskFindings, riskReasonText, type RiskFinding } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
 import { AccountKind } from "@/features/admin/AccountKind";
 import {
@@ -1298,7 +1298,7 @@ export function AdminDashboard() {
     const disabled = busy === alert.id;
     return (
       <div className="risk-actions">
-        {alert.entityType === "campaign" && hasPledgeIntegrityReason(alert.reasons) && (
+        {alert.entityType === "campaign" && hasSuspectReason(alert.reasons) && (
           <button type="button" onClick={() => setSuspectCampaign({ id: alert.entityId, title: alert.entityName })}>
             {t("Tài khoản nghi vấn")}
           </button>

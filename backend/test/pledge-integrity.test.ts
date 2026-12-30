@@ -62,6 +62,7 @@ function fakeDataSource(data: {
       if (sql.includes("FROM audit_logs")) return data.ips ?? [];
       if (sql.includes("WHERE user_id = ?")) return (data.ownerBanks ?? []).map((number) => ({ number, bankName: data.ownerBankName, source: "payout" }));
       if (sql.includes("user_id IN (?)") && sql.includes("user_bank_accounts")) return data.backerBanks ?? [];
+      if (sql.includes("AS pledgeAmount")) return data.backers.map((b) => ({ userId: b.userId, pledgeAmount: `${b.amount ?? 100_000}.00` }));
       if (sql.includes("payment_requested_at IS NOT NULL")) return [data.unpaid ?? { expired: 0, paid: 0 }];
       return [];
     },
@@ -317,6 +318,32 @@ describe("PledgeIntegrityService.analyze", () => {
     const result = await service.analyze(CAMPAIGN_ID, NOW);
     equal(result.reasons.length, 0);
     equal(result.suspects.length, 0);
+  });
+
+  it("một khoản lớn bất thường: người góp có trong danh sách dù không có dấu hiệu nào khác, điểm không đổi", async () => {
+    const usual = Array.from({ length: 58 }, (_, i) => ({
+      userId: `u${i}`,
+      createdAt: new Date(NOW.getTime() - 200 * DAY),
+      firstAt: new Date(NOW.getTime() - (i + 1) * DAY),
+    }));
+    const big: Backer = { ...usual[0], userId: "big", amount: 45_000_000 };
+    const analyze = (backers: Backer[]) =>
+      new PledgeIntegrityService(
+        fakeDataSource({ backers, campaignsOf: Object.fromEntries(backers.map((b) => [b.userId, 3])) }),
+      ).analyze(CAMPAIGN_ID, NOW);
+
+    const result = await analyze([...usual, big]);
+    deepEqual(result.suspects.map((s) => s.userId), ["big"]);
+    deepEqual(result.suspects[0].signals, ["large_amount"]);
+    deepEqual(result.suspects[0].largeAmount, { amount: 45_000_000, median: 100_000, ratio: 450 });
+    // Đứng trước nhóm có nhiều dấu hiệu yếu hơn.
+    const weak = [1, 2, 3].map((i) => ({ ...fresh(i), userId: `weak-${i}` }));
+    equal((await analyze([...weak, ...usual, big])).suspects[0].userId, "big");
+    // Luật số tiền thuộc phần chấm giao dịch: không cộng thêm điểm ở đây.
+    equal(result.score, 0);
+
+    // Khoản gấp chưa tới 2 lần khoản thường gặp thì không nêu.
+    equal((await analyze([...usual, { ...big, amount: 190_000 }])).suspects.length, 0);
   });
 });
 
