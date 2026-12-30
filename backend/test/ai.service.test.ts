@@ -675,6 +675,29 @@ describe("AiService", () => {
       }
     });
 
+    it("should name the account behind a burst of donations at scan time", async () => {
+      const rows = ["u1", "u2", "u2", "u2", "u2"].map((userId, i) => ({ id: `d${i}`, userId, amount: "100000", createdAt: new Date() }));
+      repos.donationRepo.find = async (opts: any) => (opts?.where?.createdAt ? rows : []);
+      repos.userRepo.findOne = async ({ where }: any) => ({ id: where.id, name: `Tên ${where.id}` });
+      gateway.getFraudScore = async () => ({
+        riskScore: 0.4,
+        level: "MEDIUM",
+        method: "ENSEMBLE",
+        reasons: [
+          { group: "RULE_HIGH_VOLUME", label: "x", weight: 0.4 },
+          { group: "RULE_BIG_JUMP", label: "y", weight: 0.3 },
+        ],
+        evidences: {},
+        fallback: false,
+      });
+      const result = await service.getFraudScore({ campaignId: CAMPAIGN_ID });
+      ok(result.available);
+      if (result.available) {
+        deepEqual(result.data.reasons[0].subject, { userId: "u2", name: "Tên u2" });
+        equal(result.data.reasons[1].subject, undefined);
+      }
+    });
+
     it("should score a user entity", async () => {
       const result = await service.getFraudScore({ userId: USER_ID });
       equal(result.available, true);

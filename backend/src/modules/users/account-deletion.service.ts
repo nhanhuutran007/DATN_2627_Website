@@ -255,22 +255,26 @@ export class AccountDeletionService {
       "SELECT u.id FROM user_bank_accounts b JOIN users u ON u.id = b.user_id WHERE u.status = ? AND u.id <> ? AND REPLACE(REPLACE(b.bank_account_number, ' ', ''), '-', '') = ? LIMIT 1",
       [UserStatus.BANNED, user.id, digits],
     );
-    const matchedUserId = tombstone?.userId ?? liveBanned[0]?.id;
+    // Còn tài khoản đang bị khóa thì nêu tài khoản đó vì admin mở xem được; đã xóa thì chỉ còn mã.
+    const deleted = !liveBanned[0];
+    const matchedUserId = liveBanned[0]?.id ?? tombstone?.userId;
     if (!matchedUserId) return false;
 
     const reasons = [
       {
         group: "ban_evasion",
-        label: `Số tài khoản ngân hàng trùng với tài khoản đã bị khóa vì vi phạm${tombstone ? " (đã xóa)" : ""}`,
+        label: `Số tài khoản ngân hàng trùng với tài khoản đã bị khóa vì vi phạm${deleted ? " (đã xóa)" : ""}`,
         weight: 1,
         contribution: BAN_EVASION_SCORE,
+        // Không lưu tên: danh sách cảnh báo tra tên lúc xem nên tài khoản xóa sau này cũng không lộ tên cũ.
+        subject: { userId: matchedUserId, name: "", ...(deleted ? { deleted: true } : {}) },
       },
     ];
     const existing = await this.riskAlertRepo.findOne({
       where: { entityType: RiskEntityType.USER, entityId: user.id, method: RiskMethod.RULE, status: In([RiskAlertStatus.OPEN]) },
     });
     if (existing) {
-      if (!existing.reasons.some((r) => r.group === "ban_evasion")) existing.reasons = [...existing.reasons, ...reasons];
+      existing.reasons = [...existing.reasons.filter((r) => r.group !== "ban_evasion"), ...reasons];
       // Mức Cao thì điểm cũng phải ở mức Cao; khi dấu hiệu lách lệnh cấm quyết định điểm thì nó nhận toàn bộ.
       if (existing.score <= BAN_EVASION_SCORE) {
         existing.score = BAN_EVASION_SCORE;

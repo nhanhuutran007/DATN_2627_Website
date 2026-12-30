@@ -119,6 +119,11 @@ function makeService(opts: {
       }
       return opts.existingOpen ?? null;
     },
+    // Cảnh báo gần nhất admin đã quyết định
+    findOne: async ({ where }: { where: unknown }) => {
+      scanWheres.push(where);
+      return null;
+    },
     findBy: async (where: unknown) => {
       scanWheres.push(where);
       return opts.openAlerts ?? [];
@@ -313,8 +318,8 @@ describe("RiskAlertService", () => {
       });
 
       await service.generateWarnings(user);
-      // Lấy cảnh báo mở để chấm lại + upsert + dọn cảnh báo cũ
-      equal(scanWheres.length, 3);
+      // Lấy cảnh báo mở để chấm lại + upsert + quyết định gần nhất của admin + dọn cảnh báo cũ
+      equal(scanWheres.length, 4);
       for (const where of scanWheres as { method: { type: string; value: unknown } }[]) {
         equal(where.method.type, "not");
         equal(where.method.value, RiskMethod.RECEIPT);
@@ -449,7 +454,7 @@ describe("RiskAlertService", () => {
   describe("list", () => {
     it("should return a paged list of alerts", async () => {
       const { makeListRepo } = buildListRepo();
-      const service = new RiskAlertService(null as any, null as any, makeListRepo() as any, makeAiService(async () => ({ available: false })), makeAuditRecorder().service);
+      const service = new RiskAlertService({ find: async () => [] } as any, null as any, makeListRepo() as any, makeAiService(async () => ({ available: false })), makeAuditRecorder().service);
       const result = await service.list({ limit: 10, offset: 0 });
       ok(Array.isArray(result.items));
       equal(result.total, 1);

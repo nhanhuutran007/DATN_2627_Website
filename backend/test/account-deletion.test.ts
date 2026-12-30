@@ -220,10 +220,30 @@ describe("Chống lách lệnh cấm khi đăng ký lại", () => {
     equal(alerts[0].entityType, RiskEntityType.USER);
     equal(alerts[0].entityId, "new");
     equal(alerts[0].level, RiskAlertLevel.HIGH);
+    // Tài khoản đã xóa: chỉ ghi mã, không khôi phục tên.
+    deepEqual(alerts[0].reasons[0].subject, { userId: "old", name: "", deleted: true });
 
     const clean = makeDeps();
     equal(await clean.service.flagBannedBankReuse({ id: "new", name: "Bình", email: "b@x.com" }, "123456789"), false);
     equal(clean.alerts.length, 0);
+  });
+
+  it("trùng với tài khoản đang bị khóa: lưu đúng tài khoản đó, cả khi cảnh báo cũ chưa ghi", async () => {
+    const deps = makeDeps();
+    (deps.service as any).dataSource.query = async () => [{ id: "banned-1" }];
+    await deps.service.flagBannedBankReuse({ id: "new", name: "Bình", email: "b@x.com" }, "0071000123");
+    deepEqual(deps.alerts[0].reasons[0].subject, { userId: "banned-1", name: "" });
+
+    const open = {
+      score: 0.9,
+      level: RiskAlertLevel.HIGH,
+      reasons: [{ group: "ban_evasion", label: "x", weight: 1, contribution: 0.9 }],
+      evidences: {},
+    };
+    (deps.service as any).riskAlertRepo.findOne = async () => open;
+    await deps.service.flagBannedBankReuse({ id: "new", name: "Bình", email: "b@x.com" }, "0071000123");
+    equal(deps.alerts.at(-1).reasons.length, 1);
+    equal(deps.alerts.at(-1).reasons[0].subject.userId, "banned-1");
   });
 
   it("gộp vào cảnh báo đang mở: điểm lên mức Cao và dấu hiệu lách lệnh cấm nhận toàn bộ điểm", async () => {

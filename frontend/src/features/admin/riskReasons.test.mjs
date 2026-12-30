@@ -2,17 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hasSuspectReason, riskContributions, riskFindings, riskReasonText } from "./riskReasons.ts";
+import { riskContributions, riskFindings, riskReasonText } from "./riskReasons.ts";
 
 const t = (text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? ""));
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.005, `${actual} ≠ ${expected}`);
-
-test("nút Tài khoản nghi vấn: có khi lý do là khoản lớn bất thường hoặc tài khoản ảo", () => {
-  for (const group of ["RULE_BIG_JUMP", "amount", "RULE_SHARED_IP_WITH_OWNER", "RULE_IP_CHANGES"]) assert.equal(hasSuspectReason([{ group }]), true, group);
-  assert.equal(hasSuspectReason([{ group: "RULE_MANY_FAILED" }]), false);
-  assert.equal(hasSuspectReason([]), false);
-  assert.equal(hasSuspectReason(null), false);
-});
 
 test("dịch vụ AI: luật nặng nhất góp 75%, mô hình góp phần còn lại, luật khác là tín hiệu phụ", () => {
   const reasons = [

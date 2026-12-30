@@ -5544,6 +5544,17 @@ button.admin-account {
   gap: 6px;
 }
 
+/* Thẻ cảnh báo về chủ dự án có 5 nút: xếp hai hàng để phần chữ không bị ép hẹp. */
+.risk-actions.has-owner {
+  max-width: 400px;
+}
+
+@media (min-width: 641px) {
+  .risk-actions.has-owner {
+    justify-content: flex-end;
+  }
+}
+
 .admin-actions button,
 .risk-actions button,
 .admin-table-card td > button {
@@ -10077,6 +10088,60 @@ html:has(dialog:modal) .admin-sidebar {
   border-radius: 0;
   font-size: 0.8rem;
   overflow-wrap: anywhere;
+}
+
+/* Câu nói rõ danh sách lấy từ đâu, hoặc vì sao không hoàn tiền được. */
+.suspect-basis {
+  margin: 0 0 10px;
+  color: var(--text-2);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* Từng khoản đã thanh toán kèm nút hoàn. */
+.suspect-paid {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suspect-list .suspect-paid li {
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  color: var(--text-2);
+  border: 0;
+  border-radius: 0;
+  font-size: 0.85rem;
+}
+
+.suspect-paid button {
+  flex: none;
+  padding: 5px 12px;
+  color: var(--navy);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--white);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.suspect-paid-more {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.suspect-paid button:hover:not(:disabled) {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.suspect-paid button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .suspect-actions {

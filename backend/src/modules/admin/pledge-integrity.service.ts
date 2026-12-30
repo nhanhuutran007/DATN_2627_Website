@@ -6,7 +6,9 @@ import { accessPointKey, isPublicIp, normalizeIp, subnetKey } from "../../common
 import { type IpNetwork, IpIntelService } from "../../common/network/ip-intel.service";
 import { amountOutliers } from "../ai/ai.service";
 import { COUNTED_DONATION_STATUSES, DonationStatus } from "../donations/entities/donation.entity";
-import type { RiskReason } from "./entities/risk-alert.entity";
+import type { RiskAlert, RiskReason } from "./entities/risk-alert.entity";
+import { REASON_MIN_WEIGHT } from "./risk-alert-decision";
+import { topSignals } from "./risk-top-signal";
 
 /**
  * Phát hiện chủ dự án dùng tài khoản clone cam kết để thổi phồng tiến độ (cấp chiến dịch).
@@ -78,11 +80,28 @@ export type SuspectSignal =
   | "single_campaign"
   | "burst"
   | "unpaid"
-  | "large_amount";
+  | "large_amount"
+  // Người mà lý do của cảnh báo chỉ thẳng (xem `review`), không phải dấu hiệu tài khoản clone.
+  | "high_volume"
+  | "failed_payments"
+  | "model_flagged";
 
 const STRONG_SIGNALS: SuspectSignal[] = ["shared_ip_owner", "same_bank_owner"];
 /** Chỉ để admin biết, không đủ để coi là nghi vấn. */
 const INFO_SIGNALS: SuspectSignal[] = ["shared_nat_owner"];
+/** Tự nó đủ để xem xét dù không phải liên kết với chủ dự án: khoản lớn bất thường và người mà lý do chỉ thẳng. */
+const NAMED_SIGNALS: SuspectSignal[] = ["large_amount", "high_volume", "failed_payments", "model_flagged"];
+/** Luật tính theo tỷ lệ của cả nhóm → dấu hiệu của từng người làm nó bật. */
+const RATIO_RULE_SIGNAL: Record<string, SuspectSignal> = {
+  RULE_PLEDGE_BURST: "burst",
+  RULE_NEW_ACCOUNT_BACKERS: "new_account",
+  RULE_SINGLE_CAMPAIGN_BACKERS: "single_campaign",
+  RULE_UNPAID_PLEDGES: "unpaid",
+};
+/** Số người cam kết nêu ra khi không ai có dấu hiệu riêng. */
+const BACKERS_SHOWN = 20;
+/** Số khoản lớn nhất nêu ra khi không khoản nào tự vượt ngưỡng bất thường. */
+const LARGEST_PLEDGES_SHOWN = 5;
 
 /** Minh chứng cho dấu hiệu "cùng dải mạng": dải nào, bao nhiêu IP, cùng với ai. Không chứa IP cụ thể. */
 export type SuspectSubnet = {
@@ -125,11 +144,12 @@ export type PledgeSuspect = {
   name: string;
   email: string;
   accountCreatedAt: Date;
-  firstPledgeAt: Date;
+  firstPledgeAt: Date | null;
   amount: number;
   /** Số cam kết chưa trả của người này cho dự án (hủy được). */
   openPledges: number;
-  status: "open" | "expired" | "paid";
+  /** `none`: chưa có khoản nào thành công (vd. chỉ có đơn thanh toán thất bại). */
+  status: "open" | "expired" | "paid" | "none";
   signals: SuspectSignal[];
   /** Nhà mạng / quốc gia đã dùng (không trả IP thô); rỗng khi chưa cài dữ liệu GeoIP. */
   networks: IpNetwork[];
@@ -152,6 +172,39 @@ export type PledgeIntegrity = {
   suspects: PledgeSuspect[];
   /** Các lần đổi quốc gia IP của chủ dự án, mới nhất trước; rỗng khi chưa có dữ liệu GeoIP. */
   countryChanges: CountryChange[];
+};
+
+/** Khoản đã thanh toán, để admin hoàn từng khoản ngay trong danh sách. */
+export type PaidDonation = { id: string; amount: number; paymentMethod: string | null; transferCode: string | null; paidAt: Date | null };
+
+/** Số liệu đi kèm khi lý do của cảnh báo chỉ thẳng vào người này. */
+export type NamedDetail = {
+  /** Số lần ủng hộ trong 1 giờ, đếm lúc quét. */
+  highVolume?: number;
+  failedPayments?: { count: number; lastAt: Date | null };
+};
+
+export type ReviewedSuspect = PledgeSuspect & { paidDonations: PaidDonation[]; named?: NamedDetail };
+
+export type PledgeReview = Omit<PledgeIntegrity, "suspects"> & {
+  suspects: ReviewedSuspect[];
+  /** Đã giải ngân cho chủ dự án: không hoàn tiền qua hệ thống được nữa. */
+  disbursed: boolean;
+  /**
+   * Danh sách dựa vào đâu: `direct` = lý do chỉ ra được từng người; `ring` = mô hình chấm cả dự án; `combined` =
+   * nhiều dấu hiệu nhỏ cộng lại (hai trường hợp này liệt kê người có ít nhất một dấu hiệu); `everyone` = không ai có
+   * dấu hiệu riêng nên nêu những người cam kết nhiều tiền nhất.
+   */
+  basis: "direct" | "ring" | "combined" | "everyone";
+};
+
+type AnalyzeOptions = {
+  /** Người được lý do của cảnh báo chỉ thẳng. */
+  named?: ReadonlyMap<string, readonly SuspectSignal[]>;
+  /** Cho phép liệt kê người chỉ có một dấu hiệu khi không luật nào chỉ ra được ai. */
+  allowSingleSignal?: boolean;
+  /** Cảnh báo có lý do số tiền: không khoản nào tự vượt ngưỡng bất thường thì nêu người góp khoản lớn nhất. */
+  nameLargest?: boolean;
 };
 
 const ignorePrivateIps = () => process.env.RISK_IGNORE_PRIVATE_IPS !== "false";
@@ -309,6 +362,13 @@ function bankUses(rows: BankRow[], number: string): BankUse[] {
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
 
+/** Liên kết cứng với chủ dự án trước, rồi người được cảnh báo chỉ thẳng, rồi nhiều dấu hiệu và nhiều tiền. */
+function sortSuspects<T extends PledgeSuspect>(suspects: T[]): T[] {
+  const rank = ({ signals }: PledgeSuspect) =>
+    signals.some((x) => STRONG_SIGNALS.includes(x)) ? 2 : signals.some((x) => NAMED_SIGNALS.includes(x)) ? 1 : 0;
+  return suspects.sort((a, b) => rank(b) - rank(a) || b.signals.length - a.signals.length || b.amount - a.amount);
+}
+
 @Injectable()
 export class PledgeIntegrityService {
   constructor(
@@ -319,6 +379,127 @@ export class PledgeIntegrityService {
   ) {}
 
   async analyze(campaignId: string, now = new Date()): Promise<PledgeIntegrity> {
+    const { widened: _widened, everyone: _everyone, ...analysis } = await this.compute(campaignId, now);
+    return analysis;
+  }
+
+  /**
+   * Danh sách để admin xử lý một cảnh báo: ngoài dấu hiệu tài khoản clone còn nêu người mà lý do của cảnh báo chỉ
+   * thẳng (ủng hộ dồn dập, thanh toán thất bại, cam kết đáng ngờ nhất), kèm các khoản đã thanh toán.
+   */
+  async review(campaignId: string, alert: Pick<RiskAlert, "reasons" | "evidences"> | null, now = new Date()): Promise<PledgeReview> {
+    const listed = (alert?.reasons ?? []).filter((reason) => reason.weight > 0);
+    const combined = alert !== null && listed.length === 0;
+    const reasons = combined ? topSignals(alert.evidences ?? {}) : listed;
+    const details = await this.namedPeople(campaignId, reasons, alert?.evidences ?? {});
+    const named = new Map([...details].map(([userId, { signals }]) => [userId, signals]));
+
+    const ring = reasons.some((reason) => reason.group === "ML_BACKER_RING");
+    const { widened, everyone, ...analysis } = await this.compute(campaignId, now, {
+      named,
+      allowSingleSignal: ring || combined,
+      nameLargest: reasons.some(({ group }) => group === "RULE_BIG_JUMP" || group === "amount"),
+    });
+    const listedIds = new Set(analysis.suspects.map((suspect) => suspect.userId));
+    const outsiders = await this.outsiders([...named.keys()].filter((id) => !listedIds.has(id)), named);
+    const suspects = sortSuspects([...analysis.suspects, ...outsiders]);
+
+    const [paid, disbursed] = await Promise.all([
+      this.paidDonations(campaignId, suspects.map((suspect) => suspect.userId)),
+      this.disbursedIds([campaignId]),
+    ]);
+    return {
+      ...analysis,
+      suspects: suspects.map((suspect) => {
+        const detail = details.get(suspect.userId)?.detail;
+        return { ...suspect, paidDonations: paid.get(suspect.userId) ?? [], ...(detail ? { named: detail } : {}) };
+      }),
+      disbursed: disbursed.has(campaignId),
+      basis: everyone ? "everyone" : widened ? (ring ? "ring" : "combined") : "direct",
+    };
+  }
+
+  /** Người mà từng lý do của cảnh báo chỉ thẳng, kèm số liệu. */
+  private async namedPeople(
+    campaignId: string,
+    reasons: readonly RiskReason[],
+    evidences: Record<string, number>,
+  ): Promise<Map<string, { signals: SuspectSignal[]; detail: NamedDetail }>> {
+    const people = new Map<string, { signals: SuspectSignal[]; detail: NamedDetail }>();
+    const name = (userId: string, signal: SuspectSignal, detail: NamedDetail = {}) => {
+      const person = people.get(userId) ?? { signals: [], detail: {} };
+      if (!person.signals.includes(signal)) person.signals.push(signal);
+      Object.assign(person.detail, detail);
+      people.set(userId, person);
+    };
+    const groups = new Set(reasons.map((reason) => reason.group));
+    for (const { group, subject } of reasons) {
+      if (!subject) continue;
+      if (group === "RULE_HIGH_VOLUME" || group === "frequency") name(subject.userId, "high_volume", { highVolume: evidences.contribution_count_1h });
+      if (group === "ML_CLASSIFIER") name(subject.userId, "model_flagged");
+    }
+    if (groups.has("RULE_MANY_FAILED") || groups.has("payment")) {
+      const rows: Array<{ userId: string; failedCount: string | number; lastAt: Date | string | null }> = await this.dataSource.query(
+        `SELECT user_id AS userId, COUNT(*) AS failedCount, MAX(created_at) AS lastAt FROM donations
+          WHERE campaign_id = ? AND status = ? GROUP BY user_id`,
+        [campaignId, DonationStatus.FAILED],
+      );
+      for (const row of rows) {
+        name(row.userId, "failed_payments", {
+          failedPayments: { count: Number(row.failedCount), lastAt: row.lastAt ? new Date(row.lastAt) : null },
+        });
+      }
+    }
+    return people;
+  }
+
+  /** Người được nêu tên nhưng không nằm trong số người cam kết (vd. mọi đơn đều thất bại). */
+  private async outsiders(ids: string[], named: ReadonlyMap<string, readonly SuspectSignal[]>): Promise<PledgeSuspect[]> {
+    if (ids.length === 0) return [];
+    const rows: Array<{ userId: string; name: string; email: string; createdAt: Date | string }> = await this.dataSource.query(
+      `SELECT id AS userId, name, email, created_at AS createdAt FROM users WHERE id IN (?)`,
+      [ids],
+    );
+    return rows.map((row) => ({
+      userId: row.userId,
+      name: row.name,
+      email: row.email,
+      accountCreatedAt: new Date(row.createdAt),
+      firstPledgeAt: null,
+      amount: 0,
+      openPledges: 0,
+      status: "none",
+      signals: [...(named.get(row.userId) ?? [])],
+      networks: [],
+      subnets: [],
+      sharedIps: [],
+      hosting: null,
+      sharedBanks: [],
+      largeAmount: null,
+    }));
+  }
+
+  private async paidDonations(campaignId: string, userIds: string[]): Promise<Map<string, PaidDonation[]>> {
+    const byUser = new Map<string, PaidDonation[]>();
+    if (userIds.length === 0) return byUser;
+    const rows: Array<Omit<PaidDonation, "amount" | "paidAt"> & { userId: string; amount: string | number; paidAt: Date | string | null }> =
+      await this.dataSource.query(
+        `SELECT id, user_id AS userId, amount, payment_method AS paymentMethod, transfer_code AS transferCode,
+                COALESCE(completed_at, created_at) AS paidAt
+           FROM donations WHERE campaign_id = ? AND user_id IN (?) AND status = ?
+          ORDER BY amount DESC, created_at DESC`,
+        [campaignId, userIds, DonationStatus.COMPLETED],
+      );
+    for (const { userId, id, amount, paymentMethod, transferCode, paidAt } of rows) {
+      byUser.set(userId, [
+        ...(byUser.get(userId) ?? []),
+        { id, amount: Number(amount), paymentMethod: paymentMethod ?? null, transferCode: transferCode ?? null, paidAt: paidAt ? new Date(paidAt) : null },
+      ]);
+    }
+    return byUser;
+  }
+
+  private async compute(campaignId: string, now: Date, options: AnalyzeOptions = {}): Promise<PledgeIntegrity & { widened: boolean; everyone: boolean }> {
     const [campaign] = await this.dataSource.query(`SELECT owner_id AS ownerId FROM campaigns WHERE id = ?`, [campaignId]);
     const ownerId: string | undefined = campaign?.ownerId;
     const backers: BackerRow[] = ownerId
@@ -614,17 +795,22 @@ export class PledgeIntegrityService {
       }
       if (isBurst && firstAt(b) >= burst.start && firstAt(b) <= burst.start + HOUR_MS) mark(b.userId, "burst");
       if (Number(b.expired) > 0) mark(b.userId, "unpaid");
+      for (const signal of options.named?.get(b.userId) ?? []) mark(b.userId, signal);
     }
 
     // Người góp khoản làm bật "Số tiền biến động bất thường": luật nằm ở phần chấm giao dịch nên không vào điểm ở đây.
-    const { median: medianAmount, outliers } = amountOutliers(
-      (donationRows as Array<{ userId: string; pledgeAmount: string | number }>).map((row) => ({
-        userId: row.userId,
-        amount: Number(row.pledgeAmount) || 0,
-      })),
-    );
+    const pledges = (donationRows as Array<{ userId: string; pledgeAmount: string | number }>).map((row) => ({
+      userId: row.userId,
+      amount: Number(row.pledgeAmount) || 0,
+    }));
+    const { median: medianAmount, outliers } = amountOutliers(pledges);
+    const top = pledges.reduce((max, { amount }) => Math.max(max, amount), 0);
+    const large =
+      outliers.length === 0 && options.nameLargest && medianAmount > 0
+        ? pledges.filter(({ amount }) => amount === top && amount > medianAmount).slice(0, LARGEST_PLEDGES_SHOWN)
+        : outliers;
     const largestOf = new Map<string, number>();
-    for (const { userId, amount } of outliers) {
+    for (const { userId, amount } of large) {
       largestOf.set(userId, Math.max(largestOf.get(userId) ?? 0, amount));
       mark(userId, "large_amount");
     }
@@ -694,16 +880,20 @@ export class PledgeIntegrityService {
 
     // Luật tầng mạng đã bật thì nêu đúng những tài khoản làm nó bật, dù mỗi người chỉ có một dấu hiệu.
     const fired = new Set(reasons.map((reason) => reason.group));
+    const realReasons = reasons.filter((reason) => reason.weight >= REASON_MIN_WEIGHT).map((reason) => reason.group);
+    // Không luật nào chỉ ra được ai (đổi quốc gia IP là việc của chủ dự án).
+    const widened = options.allowSingleSignal === true && !realReasons.some((group) => group !== "RULE_IP_CHANGES");
     const sufficient: SuspectSignal[] = [
       ...STRONG_SIGNALS,
-      "large_amount",
+      ...NAMED_SIGNALS,
+      // Luật tỷ lệ là lý do thật thì phải thấy được những người làm nó bật.
+      ...realReasons.flatMap((group) => RATIO_RULE_SIGNAL[group] ?? []),
       ...(fired.has("RULE_SHARED_IP_BACKERS") ? (["shared_ip_group"] as const) : []),
       ...(fired.has("RULE_SAME_SUBNET_BACKERS") ? (["same_subnet"] as const) : []),
       ...(fired.has("RULE_HOSTING_IP_BACKERS") ? (["hosting_ip"] as const) : []),
     ];
-    /** Tự nó đủ để xem xét (trùng chủ dự án, khoản lớn bất thường): xếp trước, không để chìm dưới nhóm đông dấu hiệu yếu. */
-    const leads = (s: PledgeSuspect) => Number(s.signals.some((x) => x === "large_amount" || STRONG_SIGNALS.includes(x)));
-    const suspects = backers
+    const minSignals = widened ? 1 : 2;
+    const people = backers
       .map((b): PledgeSuspect => ({
         userId: b.userId,
         name: b.name,
@@ -720,12 +910,15 @@ export class PledgeIntegrityService {
         hosting: hostingOf(b.userId),
         sharedBanks: sharedBanksOf(b.userId),
         largeAmount: largeAmountOf(b.userId),
-      }))
-      // Một tín hiệu đủ mạnh (IP/ngân hàng trùng chủ dự án, khoản lớn bất thường, hoặc luật tầng mạng đã bật) hoặc từ 2 tín hiệu yếu trở lên.
-      .filter((s) => s.signals.some((x) => sufficient.includes(x)) || s.signals.filter((x) => !INFO_SIGNALS.includes(x)).length >= 2)
-      .sort((a, b) => leads(b) - leads(a) || b.signals.length - a.signals.length || b.amount - a.amount);
+      }));
+    const flagged = people
+      // Một tín hiệu đủ mạnh (IP/ngân hàng trùng chủ dự án, khoản lớn bất thường, hoặc dấu hiệu của luật đã bật) hoặc từ 2 tín hiệu yếu trở lên.
+      .filter((s) => s.signals.some((x) => sufficient.includes(x)) || s.signals.filter((x) => !INFO_SIGNALS.includes(x)).length >= minSignals);
+    // Cảnh báo của cả dự án mà không ai có dấu hiệu riêng: vẫn nêu người đã cam kết để admin có chỗ xem.
+    const everyone = widened && flagged.length === 0;
+    const suspects = sortSuspects(everyone ? people : flagged).slice(0, everyone ? BACKERS_SHOWN : undefined);
 
-    return { features, reasons, score, suspects, countryChanges: (countryChanges ?? []).slice(-COUNTRY_CHANGES_SHOWN).reverse() };
+    return { features, reasons, score, suspects, countryChanges: (countryChanges ?? []).slice(-COUNTRY_CHANGES_SHOWN).reverse(), widened, everyone };
   }
 
   /**

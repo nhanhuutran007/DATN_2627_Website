@@ -27,7 +27,8 @@ import { AuditLogViewer } from "@/features/admin/AuditLogViewer";
 import { PledgeSuspectsDialog } from "@/features/admin/PledgeSuspectsDialog";
 import { AdminAccountMenu } from "@/features/admin/AdminAccountMenu";
 import { riskRuleFormula, riskScoreFormula } from "@/features/admin/riskFormulas";
-import { hasSuspectReason, RISK_STRENGTH_LABEL, riskFindings, riskReasonText, type RiskFinding } from "@/features/admin/riskReasons";
+import { alertButtons, subjectText } from "@/features/admin/riskActions";
+import { RISK_STRENGTH_LABEL, riskFindings, riskReasonText, type RiskFinding } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
 import { AccountKind } from "@/features/admin/AccountKind";
 import {
@@ -71,8 +72,7 @@ import type { ApiCampaignStatus } from "@/lib/api/campaigns";
 import { MIN_MODERATION_REASON, MODERATION_CODE_LABEL } from "@/lib/moderation-codes";
 import { fetchAdminCategories } from "@/lib/api/categories";
 import { syncSepayDonation } from "@/lib/api/donations";
-import { needsManualRefund, refundDonationDirectly } from "@/lib/api/finance";
-import { useManualRefundDialog } from "@/features/admin/ManualRefundDialog";
+import { useDirectRefund } from "@/features/admin/useDirectRefund";
 import {
   fetchAdminComments,
   hideComment,
@@ -393,7 +393,7 @@ export function AdminDashboard() {
   const user = useAuthUser();
   const isAdmin = user?.role === "admin";
   const dialog = useDialog();
-  const [manualRefundDialog, openManualRefund] = useManualRefundDialog();
+  const [manualRefundDialog, refundDirectly] = useDirectRefund();
   // Mục đang xem lấy từ URL: /admin là tổng quan, /admin/<slug> là từng mục riêng.
   const pathname = usePathname();
   const slug = pathname.replace(/^\/admin\/?/, "").split("/")[0] ?? "";
@@ -698,7 +698,7 @@ export function AdminDashboard() {
     }
   }
 
-  async function handleModerate(campaign: AdminCampaign, status: ModerateDecision) {
+  async function handleModerate(campaign: Pick<AdminCampaign, "id" | "title" | "status">, status: ModerateDecision) {
     const needsReason = status === "needs_info" || status === "rejected";
     const revoking = campaign.status === "approved";
     // Quy tắc bị vi phạm: bắt buộc khi từ chối/đình chỉ, tùy chọn khi yêu cầu bổ sung/tạm dừng.
@@ -810,7 +810,8 @@ export function AdminDashboard() {
       await moderateCampaign(campaign.id, status, reason, code);
       setReviewing(null);
       await Promise.all([
-        loadCampaigns(campaignFilter, campaignPaging.page),
+        // Tạm dừng được ngay từ thẻ cảnh báo: tải lại danh sách đang mở.
+        showing("rui-ro", "gian-lan") ? loadRisks(riskFilter, riskPaging.page) : loadCampaigns(campaignFilter, campaignPaging.page),
         reloadOverview(),
       ]);
       showNotice(t("Đã cập nhật trạng thái chiến dịch \"{title}\".", { title: campaign.title }));
@@ -1057,53 +1058,15 @@ export function AdminDashboard() {
   }
 
   async function handleDirectRefund(donation: AdminDonation) {
-    if (needsManualRefund(donation.paymentMethod)) {
-      const manual = await openManualRefund({
-        title: t("Hoàn tiền trực tiếp (thủ công)"),
-        amount: money(donation.amount),
-        notesLabel: t("Lý do hoàn tiền (lưu nhật ký và gửi người ủng hộ)"),
-        confirmLabel: t("Đã chuyển khoản — ghi nhận hoàn"),
-        bank: null,
-        transferCode: donation.transferCode,
-      });
-      if (!manual) return;
-      setBusy(donation.id);
-      setNotice(null);
-      try {
-        await refundDonationDirectly(donation.id, manual.notes, {
-          transferReference: manual.transferReference,
-          proofMediaId: manual.proofMediaId,
-        });
-        await Promise.all([loadDonations(donationFilter, donationPaging.page), reloadOverview()]);
-        showNotice(t("Đã ghi nhận hoàn {v1} qua chuyển khoản (mã {transferReference}).", { v1: money(donation.amount), transferReference: manual.transferReference }));
-      } catch (err) {
-        showActionError(err, t("Không hoàn được giao dịch"));
-      } finally {
-        setBusy(null);
-      }
-      return;
-    }
-    const result = await dialog.prompt({
-      title: t("Hoàn tiền trực tiếp"),
-      message: (
-        <>
-          {t("Hoàn")} <b>{money(donation.amount)}</b> {t("cho khoản ủng hộ vào")} <b>{donation.campaign?.title ?? t("chiến dịch")}</b> {t("qua cổng thanh toán. Số tiền của chiến dịch sẽ giảm tương ứng; thao tác không hoàn tác được.")}
-        </>
-      ),
-      label: t("Lý do hoàn tiền (lưu nhật ký và gửi người ủng hộ)"),
-      minLength: 5,
-      maxLength: 500,
-      confirmLabel: t("Hoàn tiền"),
-      tone: "danger",
-    });
-    if (!result) return;
-    const input = result.value;
-    setBusy(donation.id);
     setNotice(null);
     try {
-      await refundDonationDirectly(donation.id, input);
+      const done = await refundDirectly(
+        { ...donation, campaignTitle: donation.campaign?.title },
+        () => setBusy(donation.id),
+      );
+      if (!done) return;
       await Promise.all([loadDonations(donationFilter, donationPaging.page), reloadOverview()]);
-      showNotice(t("Đã hoàn {v1} qua cổng thanh toán sandbox.", { v1: money(donation.amount) }));
+      showNotice(done);
     } catch (err) {
       showActionError(err, t("Không hoàn được giao dịch"));
     } finally {
@@ -1248,6 +1211,24 @@ export function AdminDashboard() {
     );
   };
 
+  /** Tài khoản đứng sau một nguyên nhân: bấm tên để mở hồ sơ, tài khoản đã xóa chỉ còn mã. */
+  const renderSubject = (group: string, subject: NonNullable<RiskFinding["subject"]>) => {
+    const { prefix, name } = subjectText(group, subject, t);
+    return (
+      <span className="risk-finding-detail">
+        {prefix}
+        {name && (
+          <>
+            {" "}
+            <button className="link-inline" type="button" title={t("Xem thông tin tài khoản")} onClick={() => setViewingUserId(subject.userId)}>
+              {name}
+            </button>
+          </>
+        )}
+      </span>
+    );
+  };
+
   // Cảnh báo cũ còn lưu cả luật điểm 0: chỉ hiện luật thực sự kích hoạt, nặng nhất trước
   /** Từng nguyên nhân kèm số liệu chứng minh, xếp theo mức ảnh hưởng tới điểm. */
   const renderRiskFindings = (alert: AdminRiskAlert) => {
@@ -1271,14 +1252,7 @@ export function AdminDashboard() {
                 </span>
                 {renderRuleTitle(finding, alert)}
                 {finding.detail && <span className="risk-finding-detail">{finding.detail}</span>}
-                {finding.subject && (
-                  <span className="risk-finding-detail">
-                    {t("Cam kết của")}{" "}
-                    <button className="link-inline" type="button" title={t("Xem thông tin tài khoản")} onClick={() => setViewingUserId(finding.subject!.userId)}>
-                      {finding.subject.name}
-                    </button>
-                  </span>
-                )}
+                {finding.subject && renderSubject(finding.group, finding.subject)}
               </li>
             ))}
           </ul>
@@ -1296,11 +1270,27 @@ export function AdminDashboard() {
       return <span>{t(RISK_STATUS_LABEL[alert.status])}</span>;
     }
     const disabled = busy === alert.id;
+    const { people, ownerId, pause } = alertButtons(alert, user?.id);
     return (
-      <div className="risk-actions">
-        {alert.entityType === "campaign" && hasSuspectReason(alert.reasons) && (
+      <div className={ownerId ? "risk-actions has-owner" : "risk-actions"}>
+        {people && (
           <button type="button" onClick={() => setSuspectCampaign({ id: alert.entityId, title: alert.entityName })}>
             {t("Tài khoản nghi vấn")}
+          </button>
+        )}
+        {ownerId && (
+          <button type="button" onClick={() => setViewingUserId(ownerId)}>
+            {t("Xem chủ dự án")}
+          </button>
+        )}
+        {pause && alert.campaign && (
+          <button
+            className="is-danger"
+            type="button"
+            disabled={busy === alert.entityId}
+            onClick={() => handleModerate({ id: alert.entityId, title: alert.entityName, status: alert.campaign!.status }, "paused")}
+          >
+            {t("Tạm dừng dự án")}
           </button>
         )}
         <button className="resolve" type="button" disabled={disabled} onClick={() => handleRiskDecision(alert, "resolved")}>

@@ -32,8 +32,11 @@ export type RiskReason = {
   weight: number;
   /** Cặp ảnh để admin đối chiếu; chỉ có ở cảnh báo chứng từ. */
   images?: { current: string; matched: string };
-  /** Tài khoản đứng sau nguyên nhân (vd. cam kết bị mô hình chấm rủi ro nhất). */
-  subject?: { userId: string; name: string };
+  /**
+   * Tài khoản đứng sau nguyên nhân (vd. cam kết bị mô hình chấm rủi ro nhất). `deleted`: tài khoản đã xóa, chỉ còn mã.
+   * Tên chỉ là bản lưu lúc quét; danh sách cảnh báo lấy lại tên hiện tại.
+   */
+  subject?: { userId: string; name: string; deleted?: boolean };
   /** Phần điểm rủi ro cuối do nguyên nhân này đóng góp (0 = không cộng vào điểm). */
   contribution?: number;
 };
@@ -72,4 +75,11 @@ export class RiskAlert extends BaseEntity {
 
   @Column({ name: "resolved_at", type: "datetime", nullable: true })
   resolvedAt?: Date | null;
+
+  /**
+   * Admin tự tay xác nhận / bỏ qua cảnh báo; null khi đang mở hoặc do lần quét tự đóng (lần quét cũng ghi
+   * `resolvedBy` khi admin bấm "Quét lại"). Lần quét sau dùng cột này để không mở lại cảnh báo đã quyết định.
+   */
+  @Column({ name: "decided_by", type: "char", length: 36, nullable: true })
+  decidedBy?: string | null;
 }

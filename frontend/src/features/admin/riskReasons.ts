@@ -34,30 +34,6 @@ export const RISK_REASON_TEXT: Record<string, string> = {
   amount: "Giá trị tài trợ bất thường so với lịch sử",
 };
 
-/** Mã luật dấu hiệu tài khoản clone cam kết (`pledge-integrity.service.ts`, `_apply_pledge_integrity_rules`). */
-export const PLEDGE_INTEGRITY_GROUPS: ReadonlySet<string> = new Set([
-  "RULE_SHARED_IP_WITH_OWNER",
-  "RULE_SAME_BANK_AS_OWNER",
-  "RULE_SHARED_IP_BACKERS",
-  "RULE_SHARED_DEVICE_BACKERS",
-  "RULE_DORMANT_SHARED_IP",
-  "RULE_SAME_SUBNET_BACKERS",
-  "RULE_HOSTING_IP_BACKERS",
-  "RULE_NEW_ACCOUNT_BACKERS",
-  "RULE_SINGLE_CAMPAIGN_BACKERS",
-  "RULE_PLEDGE_BURST",
-  "RULE_CLONE_PATTERN",
-  "RULE_UNPAID_PLEDGES",
-]);
-
-/** Nguyên nhân khác cũng có người hoặc minh chứng để xem: khoản lớn bất thường (dịch vụ AI, luật dự phòng), chủ dự án đổi quốc gia IP. */
-const OTHER_SUSPECT_GROUPS: ReadonlySet<string> = new Set(["RULE_BIG_JUMP", "amount", "RULE_IP_CHANGES"]);
-
-/** Cảnh báo mở được hộp thoại "Tài khoản nghi vấn" (xem minh chứng, hủy cam kết chưa trả). */
-export function hasSuspectReason(reasons: ReadonlyArray<{ group: string }> | null | undefined): boolean {
-  return (reasons ?? []).some(({ group }) => PLEDGE_INTEGRITY_GROUPS.has(group) || OTHER_SUSPECT_GROUPS.has(group));
-}
-
 const ML_CLASSIFIER = /^Mô hình học máy xếp vào nhóm (\d+)% rủi ro cao nhất$/;
 const ML_PLEDGE = /^Cam kết bất thường nhất thuộc nhóm ([\d,]+)% giao dịch rủi ro cao nhất$/;
 const ML_SUSPENSION = /^Đặc điểm chiến dịch giống các dự án từng bị Kickstarter đình chỉ \(nhóm (\d+)% rủi ro cao nhất\)$/;
@@ -122,7 +98,7 @@ export type RiskFinding = {
   /** Mức ảnh hưởng tới điểm, theo tỷ lệ phần đóng góp trên tổng điểm. */
   strength: "strong" | "medium" | "weak" | "secondary";
   /** Tài khoản cần xem (vd. người có cam kết bị mô hình chấm rủi ro nhất). */
-  subject?: { userId: string; name: string };
+  subject?: { userId: string; name: string; deleted?: boolean };
   /** Mã luật và điểm của luật, để dựng công thức (`riskFormulas.ts`). */
   group: string;
   weight: number;
@@ -228,7 +204,7 @@ export function riskFindings(
       label: string;
       weight: number;
       contribution?: number;
-      subject?: { userId: string; name: string };
+      subject?: { userId: string; name: string; deleted?: boolean };
     }>;
     evidences: Record<string, number>;
     entityType: "campaign" | "user";

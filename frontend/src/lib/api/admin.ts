@@ -180,17 +180,21 @@ export type PledgeSuspectSignal =
   | "single_campaign"
   | "burst"
   | "unpaid"
-  | "large_amount";
+  | "large_amount"
+  | "high_volume"
+  | "failed_payments"
+  | "model_flagged";
 
 export type PledgeSuspect = {
   userId: string;
   name: string;
   email: string;
   accountCreatedAt: string;
-  firstPledgeAt: string;
+  firstPledgeAt: string | null;
   amount: number;
   openPledges: number;
-  status: "open" | "expired" | "paid";
+  /** `none`: chưa có khoản nào thành công (vd. chỉ có đơn thanh toán thất bại). */
+  status: "open" | "expired" | "paid" | "none";
   signals: PledgeSuspectSignal[];
   /** Nhà mạng / quốc gia đã dùng; rỗng khi máy chủ chưa cài dữ liệu GeoIP. */
   networks: SuspectNetwork[];
@@ -203,6 +207,21 @@ export type PledgeSuspect = {
   sharedBanks: SuspectSharedBank[];
   /** Chỉ có khi mang dấu hiệu `large_amount`: khoản lớn nhất của người này so với trung vị của dự án. */
   largeAmount?: { amount: number; median: number; ratio: number } | null;
+  /** Từng khoản đã thanh toán, hoàn được ngay trong danh sách khi dự án chưa giải ngân. */
+  paidDonations: SuspectPaidDonation[];
+  /** Số liệu khi lý do của cảnh báo chỉ thẳng vào người này. */
+  named?: {
+    highVolume?: number;
+    failedPayments?: { count: number; lastAt: string | null };
+  };
+};
+
+export type SuspectPaidDonation = {
+  id: string;
+  amount: number;
+  paymentMethod: string | null;
+  transferCode: string | null;
+  paidAt: string | null;
 };
 
 export type SuspectSharedIp = {
@@ -243,6 +262,13 @@ export type PledgeIntegrity = {
   suspects: PledgeSuspect[];
   /** Các lần chủ dự án đổi quốc gia IP quá nhanh, mới nhất trước. */
   countryChanges: CountryChange[];
+  /** Đã giải ngân cho chủ dự án: không hoàn tiền qua hệ thống được nữa. */
+  disbursed: boolean;
+  /**
+   * `direct`: lý do chỉ ra được từng người; `ring` / `combined`: liệt kê người có ít nhất một dấu hiệu;
+   * `everyone`: không ai có dấu hiệu riêng nên nêu những người đã cam kết.
+   */
+  basis: "direct" | "ring" | "combined" | "everyone";
 };
 
 /** Tài khoản nghi là clone cam kết thổi phồng một chiến dịch (tính lại lúc xem). */
@@ -322,8 +348,8 @@ export type RiskReason = {
   weight: number;
   /** Cặp ảnh để đối chiếu; chỉ có ở cảnh báo chứng từ. */
   images?: { current: string; matched: string };
-  /** Tài khoản đứng sau nguyên nhân (vd. cam kết bị mô hình chấm rủi ro nhất). */
-  subject?: { userId: string; name: string };
+  /** Tài khoản đứng sau nguyên nhân (vd. cam kết bị mô hình chấm rủi ro nhất); `deleted`: đã xóa, chỉ còn mã. */
+  subject?: { userId: string; name: string; deleted?: boolean };
   /** Phần điểm rủi ro cuối do nguyên nhân này đóng góp (0 = không cộng vào điểm). */
   contribution?: number;
 };
@@ -339,6 +365,8 @@ export type AdminRiskAlert = {
   reasons: RiskReason[];
   evidences: Record<string, number>;
   status: RiskStatus;
+  /** Chỉ có ở cảnh báo chiến dịch còn tồn tại. */
+  campaign?: { ownerId: string; status: ApiCampaignStatus };
   resolvedBy?: string | null;
   resolvedAt?: string | null;
   createdAt: string;

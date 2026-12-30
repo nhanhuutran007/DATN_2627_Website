@@ -77,12 +77,20 @@ export function countSensitiveProfileChanges(
 }
 
 export function maxDonationsPerDonor(donations: ReadonlyArray<{ userId?: string | null }>): number {
+  return busiestDonor(donations).count;
+}
+
+/** Tài khoản tạo nhiều giao dịch nhất trong danh sách và số giao dịch đó; `userId` null khi không xác định được. */
+export function busiestDonor(donations: ReadonlyArray<{ userId?: string | null }>): { userId: string | null; count: number } {
   const counts = new Map<string, number>();
+  let best = { userId: "", count: 0 };
   for (const donation of donations) {
-    const key = donation.userId ?? "";
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const userId = donation.userId ?? "";
+    const count = (counts.get(userId) ?? 0) + 1;
+    counts.set(userId, count);
+    if (count > best.count) best = { userId, count };
   }
-  return Math.max(0, ...counts.values());
+  return { userId: best.userId || null, count: best.count };
 }
 
 /**
@@ -537,6 +545,14 @@ export class AiService {
             reason.group === "ML_CLASSIFIER" ? { ...reason, subject: { userId: subjectId, name: subjectName } } : reason,
           );
         }
+        // Số lần ủng hộ đếm trong 1 giờ trước lúc quét: ghi lại ngay là ai, sau này không tính lại được.
+        const busiestId = built.busiestDonorId;
+        if (busiestId && data.reasons.some((reason) => reason.group === "RULE_HIGH_VOLUME")) {
+          const name = pledges.names.get(busiestId) ?? (await this.userName(busiestId));
+          data.reasons = data.reasons.map((reason) =>
+            reason.group === "RULE_HIGH_VOLUME" ? { ...reason, subject: { userId: busiestId, name } } : reason,
+          );
+        }
         return { available: true, entityType: "CAMPAIGN", entityId, data };
       } catch {
         return { available: false, entityType: "CAMPAIGN", entityId };
@@ -692,7 +708,7 @@ export class AiService {
   // chưa được thu thập nên không gửi (gửi 0 sẽ khiến mô hình chấm trên dữ liệu giả).
   private async buildCampaignFraudFeatures(
     campaignId: string,
-  ): Promise<{ features: Record<string, number>; categoryName: string | null }> {
+  ): Promise<{ features: Record<string, number>; categoryName: string | null; busiestDonorId: string | null }> {
     const lastHour = new Date(Date.now() - 60 * 60 * 1000);
 
     const [total, failed, recentDonations, completed] = await Promise.all([
@@ -720,10 +736,11 @@ export class AiService {
     const ownerCreatedAt = campaign?.owner?.createdAt;
     const profileChanges = campaign?.ownerId ? await this.countOwnerProfileChanges(campaign.ownerId) : null;
 
+    const busiest = busiestDonor(recentDonations);
     const features: Record<string, number> = {
       // Số giao dịch của MỘT tài khoản trong 1 giờ (như lúc huấn luyện), không phải của cả chiến
       // dịch: chiến dịch được nhiều người ủng hộ cùng lúc là tín hiệu tốt, không phải gian lận.
-      contribution_count_1h: maxDonationsPerDonor(recentDonations),
+      contribution_count_1h: busiest.count,
       failed_payment_count: failed,
       total_payment_count: total,
       amount_z_score: logAmountZScore(amounts),
@@ -745,7 +762,12 @@ export class AiService {
       // cùng cách tính với mô hình dự đoán thành công.
       ...(campaign ? this.campaignProfileFeatures(campaign) : {}),
     };
-    return { features, categoryName: campaign?.category ?? null };
+    return { features, categoryName: campaign?.category ?? null, busiestDonorId: busiest.userId };
+  }
+
+  private async userName(userId: string): Promise<string> {
+    const user = await this.userRepo.findOne({ where: { id: userId }, select: { id: true, name: true } }).catch(() => null);
+    return user?.name ?? "";
   }
 
   private campaignProfileFeatures(campaign: Campaign): Record<string, number> {

@@ -1,11 +1,11 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
-import { FindOptionsWhere, In, Like, MoreThan, Not, Repository } from "typeorm";
+import { FindOptionsWhere, In, IsNull, Like, MoreThan, Not, Repository } from "typeorm";
 
 import { AuditService } from "../../common/audit/audit.service";
 import type { AiFraudResponse } from "../../integrations/ai/ai.types";
-import { AiService, amountMaxToMedianRatio, logAmountZScore, maxDonationsPerDonor } from "../ai/ai.service";
+import { AiService, amountMaxToMedianRatio, busiestDonor, logAmountZScore } from "../ai/ai.service";
 import { Campaign, CampaignStatus } from "../campaigns/entities/campaign.entity";
 import {
   COUNTED_DONATION_STATUSES,
@@ -26,7 +26,9 @@ import {
   RiskMethod,
   RiskReason,
 } from "./entities/risk-alert.entity";
-import { type PledgeIntegrity, PledgeIntegrityService } from "./pledge-integrity.service";
+import { type PledgeReview, PledgeIntegrityService } from "./pledge-integrity.service";
+import { worseThanDecided } from "./risk-alert-decision";
+import { topSignals, withoutUnlisted } from "./risk-top-signal";
 import { ExclusiveJob, JOB_LEASE } from "../../common/scheduler/exclusive-job.decorator";
 
 const SCAN_STATUSES = [
@@ -75,6 +77,9 @@ const BURST_MIN_PLEDGES = 5;
 /** Số chiến dịch tối đa mỗi lần quét nhanh. */
 const BURST_SCAN_LIMIT = 20;
 
+/** Cảnh báo trả cho trang quản trị: kèm chủ dự án và trạng thái để thao tác ngay trên thẻ. */
+export type RiskAlertItem = RiskAlert & { campaign?: { ownerId: string; status: CampaignStatus } };
+
 export type GenerateWarningsResult = {
   aiAvailable: boolean;
   scanned: number;
@@ -100,6 +105,9 @@ export class RiskAlertService {
     @Optional()
     @InjectRepository(CampaignRiskScan)
     private readonly scanRepo: Repository<CampaignRiskScan> | null = null,
+    @Optional()
+    @InjectRepository(User)
+    private readonly userRepo: Repository<User> | null = null,
   ) {}
 
   /** Quét định kỳ để cảnh báo (và chặn giải ngân) không phụ thuộc admin bấm "Quét". */
@@ -131,10 +139,16 @@ export class RiskAlertService {
     }
   }
 
-  /** Tài khoản nghi là clone của một chiến dịch (tính lại tại thời điểm xem). */
-  async pledgeSuspects(campaignId: string): Promise<PledgeIntegrity> {
+  /** Người cần xem của một chiến dịch: tài khoản nghi là clone và người mà cảnh báo đang mở chỉ thẳng (tính lúc xem). */
+  async pledgeSuspects(campaignId: string): Promise<PledgeReview> {
     if (!this.integrity) throw new NotFoundException("Chưa bật phân tích cam kết");
-    return this.integrity.analyze(campaignId);
+    const alert = await this.riskAlertRepo.findOneBy({
+      entityType: RiskEntityType.CAMPAIGN,
+      entityId: campaignId,
+      method: Not(RiskMethod.RECEIPT),
+      status: RiskAlertStatus.OPEN,
+    });
+    return this.integrity.review(campaignId, alert);
   }
 
   /** `admin` = null: lần quét tự động của hệ thống. */
@@ -231,6 +245,8 @@ export class RiskAlertService {
 
     let aiAvailable = true;
     const keptIds: string[] = [];
+    /** Chiến dịch vẫn còn dấu hiệu nhưng admin đã quyết định và không có gì xấu thêm. */
+    const decidedCampaignIds: string[] = [];
 
     for (const campaign of campaigns) {
       const integrity = this.integrity ? await this.integrity.analyze(campaign.id).catch(() => null) : null;
@@ -297,7 +313,8 @@ export class RiskAlertService {
         reasons,
         evidences,
       );
-      keptIds.push(alert.id);
+      if (alert) keptIds.push(alert.id);
+      else decidedCampaignIds.push(campaign.id);
     }
 
     // Chỉ đóng cảnh báo cũ khi lần quét thực sự chấm lại được chiến dịch nào đó
@@ -314,7 +331,7 @@ export class RiskAlertService {
       userId: admin?.id,
       action: "risk_alert.generate",
       entity: "risk_alert",
-      newValues: { ...summary, alertIds: keptIds },
+      newValues: { ...summary, alertIds: keptIds, ...(decidedCampaignIds.length > 0 ? { decidedCampaignIds } : {}) },
     });
     return summary;
   }
@@ -343,7 +360,45 @@ export class RiskAlertService {
       skip: offset,
       take: limit,
     });
-    return { items, total, limit, offset };
+    return { items: await this.withContext(items), total, limit, offset };
+  }
+
+  /** Bổ sung lúc đọc, không ghi lại vào cảnh báo đã lưu. */
+  private async withContext(alerts: RiskAlert[]): Promise<RiskAlertItem[]> {
+    const campaignIds = [...new Set(alerts.filter((a) => a.entityType === RiskEntityType.CAMPAIGN).map((a) => a.entityId))];
+    const subjectIds = [...new Set(alerts.flatMap((a) => (a.reasons ?? []).flatMap((r) => r.subject?.userId ?? [])))];
+    const [campaigns, users] = await Promise.all([
+      campaignIds.length > 0
+        ? this.campaignRepo.find({ where: { id: In(campaignIds) }, select: { id: true, ownerId: true, status: true } })
+        : [],
+      subjectIds.length > 0 && this.userRepo
+        ? this.userRepo.find({ where: { id: In(subjectIds) }, select: { id: true, name: true, deletedAt: true } })
+        : null,
+    ]);
+    const campaignOf = new Map(campaigns.map(({ id, ownerId, status }) => [id, { ownerId, status }]));
+    const userOf = new Map((users ?? []).map((user) => [user.id, user]));
+
+    return alerts.map((alert) => {
+      let { reasons, evidences } = alert;
+      if (alert.entityType === RiskEntityType.CAMPAIGN && alert.method !== RiskMethod.RECEIPT && (reasons ?? []).length === 0) {
+        const [top] = topSignals(evidences ?? {});
+        if (top) {
+          reasons = [top];
+          evidences = withoutUnlisted(evidences, top);
+        }
+      }
+      if (users) {
+        // Tên lấy từ tài khoản hiện tại; tài khoản đã xóa thì chỉ còn mã, không khôi phục tên cũ.
+        reasons = (reasons ?? []).map((reason) => {
+          if (!reason.subject) return reason;
+          const user = userOf.get(reason.subject.userId);
+          const { userId } = reason.subject;
+          return { ...reason, subject: user && !user.deletedAt ? { userId, name: user.name } : { userId, name: "", deleted: true } };
+        });
+      }
+      const campaign = alert.entityType === RiskEntityType.CAMPAIGN ? campaignOf.get(alert.entityId) : undefined;
+      return { ...alert, reasons, evidences, ...(campaign ? { campaign } : {}) };
+    });
   }
 
   async updateStatus(
@@ -365,6 +420,7 @@ export class RiskAlertService {
     alert.status = dto.status;
     alert.resolvedBy = admin.id;
     alert.resolvedAt = new Date();
+    alert.decidedBy = dto.status === RiskAlertStatus.OPEN ? null : admin.id;
     const saved = await this.riskAlertRepo.save(alert);
     await this.auditService.record({
       userId: admin.id,
@@ -377,6 +433,7 @@ export class RiskAlertService {
     return saved;
   }
 
+  /** Trả null khi admin đã quyết định về đúng tình trạng này: không mở lại cảnh báo. */
   private async upsertCampaignAlert(
     campaign: Campaign,
     level: RiskAlertLevel,
@@ -384,7 +441,7 @@ export class RiskAlertService {
     method: RiskMethod,
     reasons: RiskReason[],
     evidences: Record<string, number>,
-  ): Promise<RiskAlert> {
+  ): Promise<RiskAlert | null> {
     const existing = await this.riskAlertRepo.findOneBy({
       entityType: RiskEntityType.CAMPAIGN,
       entityId: campaign.id,
@@ -400,6 +457,18 @@ export class RiskAlertService {
       existing.evidences = evidences;
       return this.riskAlertRepo.save(existing);
     }
+
+    const decided = await this.riskAlertRepo.findOne({
+      where: {
+        entityType: RiskEntityType.CAMPAIGN,
+        entityId: campaign.id,
+        method: Not(RiskMethod.RECEIPT),
+        status: In([RiskAlertStatus.RESOLVED, RiskAlertStatus.DISMISSED]),
+        decidedBy: Not(IsNull()),
+      },
+      order: { resolvedAt: "DESC" },
+    });
+    if (decided && !worseThanDecided(decided, { level, score, method, reasons, evidences })) return null;
 
     return this.riskAlertRepo.save(
       this.riskAlertRepo.create({
@@ -459,7 +528,8 @@ export class RiskAlertService {
       }),
       this.donationRepo.find({
         where: { campaignId, createdAt: MoreThan(lastHour) },
-        select: { id: true, userId: true },
+        relations: { user: true },
+        select: { id: true, userId: true, user: { id: true, name: true } },
       }),
       this.donationRepo.find({
         // Gồm cả cam kết chưa trừ tiền: với gây quỹ tất cả hoặc không, đó là dòng ủng hộ chính.
@@ -468,7 +538,9 @@ export class RiskAlertService {
       }),
     ]);
     // Cùng cách tính với đặc trưng gửi sang dịch vụ AI: theo từng tài khoản, số tiền trên log
-    const recent = maxDonationsPerDonor(recentDonations);
+    const busiest = busiestDonor(recentDonations);
+    const recent = busiest.count;
+    const busiestName = recentDonations.find((donation) => donation.userId === busiest.userId)?.user?.name ?? "";
     const profileChanges = ownerId ? ((await this.aiService.countOwnerProfileChanges?.(ownerId)) ?? null) : null;
     const amounts = completed.map((donation) => Number(donation.amount) || 0);
     const zScore = logAmountZScore(amounts);
@@ -479,6 +551,8 @@ export class RiskAlertService {
         group: "frequency",
         label: "Một tài khoản ủng hộ nhiều lần trong thời gian ngắn",
         weight: 0.4,
+        // Đếm trong 1 giờ trước lúc quét nên phải ghi lại ngay, sau này không tính lại được.
+        ...(busiest.userId ? { subject: { userId: busiest.userId, name: busiestName } } : {}),
       });
     }
     if (failed >= 2) {

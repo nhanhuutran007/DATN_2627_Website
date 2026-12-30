@@ -2007,7 +2007,9 @@ paths:
     patch:
       operationId: adminUpdateRiskStatus
       summary: Xác nhận đã xử lý hoặc bỏ qua một cảnh báo (human-in-the-loop)
-      description: Ghi audit `risk_alert.status.update`, lưu `resolvedBy`/`resolvedAt`.
+      description: >-
+        Ghi audit `risk_alert.status.update`, lưu `resolvedBy`/`resolvedAt`/`decidedBy`. Lần quét sau không mở lại
+        cảnh báo đã quyết định nếu dữ liệu không xấu đi rõ.
       security:
         - bearerAuth: []
       parameters:
@@ -5783,6 +5785,13 @@ components:
           properties:
             current: { type: string }
             matched: { type: string }
+        subject:
+          type: object
+          description: Tài khoản đứng sau nguyên nhân; `deleted` là tài khoản đã xóa, chỉ còn mã, không trả tên
+          properties:
+            userId: { type: string, format: uuid }
+            name: { type: string }
+            deleted: { type: boolean }
     RiskAlert:
       type: object
       properties:
@@ -5817,6 +5826,15 @@ components:
         status:
           type: string
           enum: [open, resolved, dismissed]
+        campaign:
+          type: object
+          description: Chỉ có trong danh sách, với cảnh báo chiến dịch; dùng cho nút xem chủ dự án và tạm dừng dự án
+          properties:
+            ownerId:
+              type: string
+              format: uuid
+            status:
+              type: string
         resolvedBy:
           type: string
           format: uuid
@@ -5825,6 +5843,13 @@ components:
           type: string
           format: date-time
           nullable: true
+        decidedBy:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Quản trị viên tự tay xác nhận hoặc bỏ qua cảnh báo; null khi đang mở hoặc do lần quét tự đóng. Lần quét sau
+            chỉ mở lại cảnh báo đã quyết định khi có lý do mới, mức hoặc điểm tăng rõ, hoặc số liệu chứng minh xấu đi rõ.
         createdAt:
           type: string
           format: date-time

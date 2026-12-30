@@ -516,6 +516,7 @@ describe("RiskAlertService gộp dấu hiệu tài khoản clone", () => {
     const created: any[] = [];
     const riskAlertRepo: any = {
       findOneBy: async () => null,
+      findOne: async () => null,
       findBy: async () => [],
       create: (dto: any) => ({ id: "alert-1", ...dto }),
       save: async (alert: any) => {
