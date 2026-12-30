@@ -61,7 +61,7 @@ function buildSteps(t: Translator): Step[] {
     text: t("Mỗi chiến dịch có sổ cái công khai, cập nhật tiến độ và chứng từ chi tiêu như mọi dự án trên Góp Mầm."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-title">{t("Sổ cái công khai")}</p>
+        <p className="start-mock-label">{t("Sổ cái công khai")}</p>
         <div className="start-mock-row">
           <span className="start-mock-badge"><Icon name="receipt" size={18} /></span>
           <span><b>{t("Đã xác nhận")}</b><small>{t("Theo giao dịch thật")}</small></span>

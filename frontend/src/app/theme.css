@@ -14823,6 +14823,7 @@ html:has(dialog:modal) .admin-sidebar {
   font-size: clamp(1.8rem, 3.6vw, 3rem);
   line-height: 1.15;
   letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .start-head p {
@@ -14848,7 +14849,7 @@ html:has(dialog:modal) .admin-sidebar {
   border-radius: 999px;
 }
 
-/* Các bước: thẻ minh họa nền xanh đậm + nhãn "Bước N" */
+/* Các bước: mỗi bước một thẻ trắng, nửa trên là minh họa trên nền nhạt, dưới là nhãn "Bước N" và mô tả */
 .start-steps {
   padding-block: 80px 96px;
   border-radius: 0 0 50% 50% / 0 0 56px 56px;
@@ -14864,27 +14865,43 @@ html:has(dialog:modal) .admin-sidebar {
   list-style: none;
 }
 
-.start-step-grid h3 {
-  margin: 10px 0 8px;
-  color: var(--navy);
-  font-size: 1.3rem;
-  line-height: 1.25;
+.start-step-grid > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding-bottom: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--white);
 }
 
-.start-step-grid p {
-  margin: 0;
+.start-step-grid > li > :not(.start-step-visual) {
+  margin-inline: 20px;
+}
+
+.start-step-grid h3 {
+  margin-block: 12px 8px;
+  color: var(--navy);
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.start-step-grid > li > p {
+  margin-block: 0;
   color: var(--text-2);
+  font-size: 0.93rem;
   line-height: 1.6;
 }
 
 .start-step-visual {
   display: grid;
   place-items: center;
-  height: 220px;
-  margin-bottom: 22px;
-  padding: 24px 18px;
-  border-radius: 20px;
-  background: var(--navy);
+  align-self: stretch;
+  height: 184px;
+  margin-bottom: 20px;
+  padding: 20px;
+  background: var(--primary-soft);
 }
 
 .start-step-no {
@@ -14900,21 +14917,15 @@ html:has(dialog:modal) .admin-sidebar {
 .start-mock {
   position: relative;
   width: 100%;
-  padding: 16px;
+  padding: 14px;
   color: var(--navy);
   border-radius: 14px;
   background: var(--white);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 18px rgba(21, 29, 54, 0.08);
 }
 
 .start-mock p {
   margin: 0;
-}
-
-.start-mock .start-mock-title {
-  margin-bottom: 12px;
-  font-size: 0.92rem;
-  font-weight: 600;
 }
 
 .start-mock-label {
@@ -14933,6 +14944,7 @@ html:has(dialog:modal) .admin-sidebar {
 }
 
 .start-mock-chips {
+  margin-top: 8px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
@@ -14955,20 +14967,26 @@ html:has(dialog:modal) .admin-sidebar {
 .start-mock-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 8px;
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
 }
 
+.start-mock-row > :not(:nth-child(2)) {
+  flex: none;
+}
+
 .start-mock-row > span:nth-child(2) {
   display: grid;
   flex: 1;
-  line-height: 1.3;
+  min-width: 0;
+  line-height: 1.35;
 }
 
 .start-mock-row b {
+  font-size: 0.9rem;
   white-space: nowrap;
 }
 
@@ -14980,8 +14998,8 @@ html:has(dialog:modal) .admin-sidebar {
 .start-mock-badge {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   color: var(--primary);
   border-radius: 50%;
   background: var(--primary-soft);
@@ -14990,8 +15008,8 @@ html:has(dialog:modal) .admin-sidebar {
 .start-mock-ok {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   color: var(--white);
   border-radius: 50%;
   background: var(--success);
@@ -15016,13 +15034,7 @@ html:has(dialog:modal) .admin-sidebar {
 .start-mock-float-a {
   top: -14px;
   left: 30px;
-  background: #1877f2;
-}
-
-.start-mock-float-b {
-  top: -20px;
-  left: 62px;
-  background: #25d366;
+  background: var(--primary);
 }
 
 /* Vì sao: thẻ viền mảnh, cuộn ngang khi thiếu chỗ */

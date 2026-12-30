@@ -57,10 +57,10 @@ function buildSteps(t: Translator): Step[] {
   return [
   {
     title: t("Tạo hồ sơ chiến dịch"),
-    text: t("Trình soạn 8 bước giúp bạn kể câu chuyện, lập kế hoạch theo mốc và ngân sách rồi đặt mục tiêu. Lưu nháp bất cứ lúc nào."),
+    text: t("Kể câu chuyện, lập kế hoạch và ngân sách, đặt mục tiêu qua 8 bước. Lưu nháp bất cứ lúc nào."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-title">{t("Dự án của bạn thuộc lĩnh vực nào?")}</p>
+        <p className="start-mock-label">{t("Lĩnh vực dự án")}</p>
         <div className="start-mock-chips">
           {(["Giáo dục", "Môi trường", "Y tế"] as const).map((name) => (
             <span key={name}><Icon name={categoryIcon(name)} size={22} />{t(name)}</span>
@@ -70,8 +70,8 @@ function buildSteps(t: Translator): Step[] {
     ),
   },
   {
-    title: t("Được quản trị viên xét duyệt"),
-    text: t("Quản trị viên kiểm tra nội dung và kế hoạch sử dụng quỹ, rồi duyệt, yêu cầu bổ sung hoặc từ chối kèm lý do."),
+    title: t("Được xét duyệt"),
+    text: t("Quản trị viên duyệt, yêu cầu bổ sung hoặc từ chối hồ sơ, luôn kèm lý do."),
     mock: (
       <div className="start-mock">
         <p className="start-mock-label">{t("Trạng thái hồ sơ")}</p>
@@ -85,22 +85,24 @@ function buildSteps(t: Translator): Step[] {
   },
   {
     title: t("Chia sẻ và nhận ủng hộ"),
-    text: t("Gửi liên kết dự án cho bạn bè, cộng đồng. Người ủng hộ chỉ cam kết số tiền, chưa trả ngay; thanh tiến độ hiển thị tổng cam kết."),
+    text: t("Gửi liên kết cho bạn bè, cộng đồng. Người ủng hộ cam kết số tiền, chưa trả ngay."),
     mock: (
-      <div className="start-mock start-mock-share">
-        <span className="start-mock-float start-mock-float-a" aria-hidden="true">f</span>
-        <span className="start-mock-float start-mock-float-b" aria-hidden="true"><Icon name="message" size={14} /></span>
+      <div className="start-mock">
         <p className="start-mock-label">{t("Chia sẻ dự án")}</p>
-        <p className="start-mock-big">{t("Sao chép liên kết")} <Icon name="copy" size={18} /></p>
+        <div className="start-mock-row">
+          <span className="start-mock-badge"><Icon name="share" size={18} /></span>
+          <span><b>{t("Sao chép liên kết")}</b><small>Facebook, Telegram</small></span>
+          <Icon name="copy" size={18} />
+        </div>
       </div>
     ),
   },
   {
     title: t("Báo cáo tiến độ, chi tiêu"),
-    text: t("Đăng cập nhật theo từng mốc, khai khoản chi kèm ảnh chứng từ để người ủng hộ thấy tiền được dùng vào đâu."),
+    text: t("Đăng cập nhật theo từng mốc. Sau khi nhận tiền, khai khoản chi kèm ảnh chứng từ."),
     mock: (
       <div className="start-mock">
-        <p className="start-mock-title">{t("Khoản chi mốc 1")}</p>
+        <p className="start-mock-label">{t("Khoản chi mốc 1")}</p>
         <div className="start-mock-row">
           <span className="start-mock-badge"><Icon name="receipt" size={18} /></span>
           <span><b>12.000.000 ₫</b><small>{t("2 chứng từ")}</small></span>

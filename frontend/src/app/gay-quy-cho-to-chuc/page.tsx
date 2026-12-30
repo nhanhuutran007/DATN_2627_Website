@@ -65,7 +65,7 @@ function buildSteps(t: Translator): Step[] {
     mock: (
       <div className="start-mock start-mock-share">
         <span className="start-mock-float start-mock-float-a" aria-hidden="true"><Icon name="heart" size={14} /></span>
-        <p className="start-mock-label">{t("Đã nhận")}</p>
+        <p className="start-mock-label">{t("Đã cam kết")}</p>
         <p className="start-mock-big">12.450.000 ₫</p>
       </div>
     ),

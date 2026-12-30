@@ -706,7 +706,7 @@ DATN_2627_Website/
 - Giải thích luồng tiền cho người dùng (19/12/2026): trang `/bat-dau-gay-quy` có mục mô tả cam kết → xét mục tiêu → 7 ngày thanh toán → giải ngân một lần, thêm 2 câu hỏi thường gặp; các bước ở trang chủ sửa theo.
 - Sửa câu chữ (23/12/2026): nhật ký kiểm toán có nhãn cho mọi hành động, sửa nội dung hộp nhập mã OTP và tên trang gợi ý cá nhân hóa.
 - Kiểm chứng AI trên 50 ca có nhãn (25/12/2026), kết quả ở [mục 12](#12-kiểm-thử).
-- Khoản chi theo đúng luồng thu tiền (31/12/2026, không có migration mới): dự án chưa kết thúc gây quỹ chỉ đăng được tiến độ, chưa ghi được khoản chi; dữ liệu mẫu cũ sửa theo bằng `npm run seed:pledges`. Mục dòng tiền ở `/bat-dau-gay-quy` rút gọn.
+- Khoản chi theo đúng luồng thu tiền (31/12/2026, không có migration mới): dự án chưa kết thúc gây quỹ chỉ đăng được tiến độ, chưa ghi được khoản chi; dữ liệu mẫu cũ sửa theo bằng `npm run seed:pledges`. Mục dòng tiền ở `/bat-dau-gay-quy` rút gọn; các ô "Bước 1–4" ở trang này và hai trang gây quỹ cho tổ chức bỏ nền tối, thành thẻ trắng nền minh họa nhạt.
 
 > Các mục có ngày ở trên là nhật ký thay đổi, mô tả hệ thống tại thời điểm đó. Phần đã bị thay thế về sau (ví Góp Mầm, thẻ Stripe, tự hoàn tiền) không còn trong bản hiện tại; cách hoạt động hiện nay xem mục 5 và 6.
 
