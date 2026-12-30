@@ -416,6 +416,8 @@ cd ..
 # chứng từ, khoản 50.000 ₫ chờ thanh toán của user1, hồ sơ chờ duyệt, cảnh báo gian lận và dò mật khẩu:
 #   scripts\demo-data.cmd                 (Docker đang chạy; thêm --kiem-tra để chỉ xem đã sẵn sàng chưa, --xoa để xóa)
 #   infra\terraform\deploy.ps1 demo       (trên AWS)
+# Đưa cả máy về bản dữ liệu chuẩn đã lưu (sau khi test tùy ý, trước buổi bảo vệ); ngày tháng tự dời tới hôm nay:
+#   scripts\demo-snapshot.cmd nap         (chỉ Docker trên máy; tự sao lưu trước khi thay; "luu" để lưu bản chuẩn mới)
 # Đưa DB mẫu cũ về đúng luồng cam kết trước, thu tiền sau (các script seed ở trên đã tự gọi):
 #   ..\scripts\npm-local.cmd run seed:pledges
 
