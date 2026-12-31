@@ -102,12 +102,14 @@ export function SiteHeader() {
     setMenu((current) => (current === key ? null : key));
   };
 
-  const donateLinks: MenuLink[] = [
-    { href: "/du-an", label: t("Khám phá dự án"), hint: t("Duyệt dự án theo lĩnh vực") },
-    { href: "/to-chuc", label: t("Tổ chức đã xác minh"), hint: t("Quỹ và tổ chức xã hội nhận gây quỹ") },
-  ];
   // Tài khoản quản trị chỉ dùng để quản trị: không có lối vào tạo chiến dịch hay hoạt động cá nhân.
   const isAdmin = user?.role === "admin";
+  const donateLinks: MenuLink[] = [
+    { href: "/du-an", label: t("Khám phá dự án"), hint: t("Duyệt dự án theo lĩnh vực") },
+    // Khách chưa đăng nhập cũng xem được trang gợi ý, nên cần lối vào ngoài menu tài khoản.
+    ...(isAdmin ? [] : [{ href: "/goi-y-cho-ban", label: t("Gợi ý cho bạn"), hint: t("Dự án AI gợi ý, kèm lý do") }]),
+    { href: "/to-chuc", label: t("Tổ chức đã xác minh"), hint: t("Quỹ và tổ chức xã hội nhận gây quỹ") },
+  ];
   const fundraiseLinks: MenuLink[] = [
     ...(isAdmin ? [] : [{ href: "/tao-chien-dich", label: t("Tạo chiến dịch"), hint: t("Soạn hồ sơ theo từng bước, gửi duyệt") }]),
     { href: "/bat-dau-gay-quy", label: t("Cách bắt đầu gây quỹ"), hint: t("Các bước, lĩnh vực và câu hỏi thường gặp") },
