@@ -35,11 +35,6 @@ import {
 import { BehaviorEvent, BehaviorEventType } from "./entities/behavior-event.entity";
 import { buildPledgeTransactions, type PledgeRecord, type PledgeTransaction } from "./pledge-transactions";
 
-/**
- * Số chiến dịch đưa cho bộ gợi ý xếp hạng. Lấy rộng hơn số cần hiển thị: nếu chỉ lấy vài chiến
- * dịch đông người ủng hộ nhất thì lĩnh vực người dùng quan tâm có thể không có mặt để mà gợi ý.
- */
-const RECOMMEND_POOL_SIZE = 60;
 /** Số sự kiện gần nhất dùng làm lịch sử quan tâm. */
 const HISTORY_LIMIT = 50;
 
@@ -595,14 +590,14 @@ export class AiService {
 
   /**
    * Chỉ chiến dịch đang nhận ủng hộ: gợi ý một chiến dịch đã kết thúc hay chưa mở thì người
-   * dùng bấm vào cũng không ủng hộ được.
+   * dùng bấm vào cũng không ủng hộ được. Lấy toàn bộ, không cắt theo số người ủng hộ: cắt trước khi
+   * chấm điểm sẽ bỏ sót dự án đúng lĩnh vực người dùng quan tâm nhưng còn ít người ủng hộ.
    */
   private async loadCandidates(): Promise<Campaign[]> {
     return this.campaignRepo.find({
       where: { status: CampaignStatus.ACTIVE, endDate: MoreThan(new Date()) },
       relations: { owner: true, milestones: true },
       order: { backerCount: "DESC" },
-      take: RECOMMEND_POOL_SIZE,
     });
   }
 

@@ -303,6 +303,16 @@ describe("AiService", () => {
       ok(where.endDate, "expired campaigns must be filtered out");
     });
 
+    it("should score every campaign accepting donations, not only the most backed ones", async () => {
+      const campaigns = Array.from({ length: 300 }, (_, i) => makeCampaign({ id: `campaign-${i}`, backerCount: 300 - i }));
+      // Giống CSDL thật: có `take` thì chỉ trả về bấy nhiêu dự án
+      repos.campaignRepo.find = async (opts: any) => campaigns.slice(0, opts.take ?? campaigns.length);
+
+      await service.recommend({ limit: 10 });
+
+      equal(gateway.lastRecommend?.candidates.length, 300);
+    });
+
     it("should not recommend the viewer's own campaigns", async () => {
       const result = await service.recommend({ limit: 5 }, makeUser());
 
