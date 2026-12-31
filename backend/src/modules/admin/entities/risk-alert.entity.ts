@@ -70,16 +70,13 @@ export class RiskAlert extends BaseEntity {
   @Column({ type: "enum", enum: RiskAlertStatus, default: RiskAlertStatus.OPEN })
   status!: RiskAlertStatus;
 
-  @Column({ name: "resolved_by", nullable: true })
-  resolvedBy?: string;
+  /**
+   * Admin tự tay xác nhận / bỏ qua cảnh báo; null khi đang mở hoặc do lần quét tự đóng (kể cả khi admin bấm
+   * "Quét lại"). Lần quét sau dùng cột này để không mở lại cảnh báo admin đã quyết định.
+   */
+  @Column({ name: "resolved_by", type: "char", length: 36, nullable: true })
+  resolvedBy?: string | null;
 
   @Column({ name: "resolved_at", type: "datetime", nullable: true })
   resolvedAt?: Date | null;
-
-  /**
-   * Admin tự tay xác nhận / bỏ qua cảnh báo; null khi đang mở hoặc do lần quét tự đóng (lần quét cũng ghi
-   * `resolvedBy` khi admin bấm "Quét lại"). Lần quét sau dùng cột này để không mở lại cảnh báo đã quyết định.
-   */
-  @Column({ name: "decided_by", type: "char", length: 36, nullable: true })
-  decidedBy?: string | null;
 }

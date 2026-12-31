@@ -130,12 +130,12 @@ export async function seed(ds: DataSource, compositeOnly: boolean, kitchenBurstA
     await ds.query(`UPDATE donations SET created_at = ?, updated_at = ? WHERE id = ?`, [at, at, donation.id]);
   };
 
-  /** Cập nhật tiến độ chiến dịch theo các khoản được tính (như backend). */
+  /** Cập nhật tiến độ chiến dịch theo các khoản được tính (như backend: đếm lượt ủng hộ, không đếm số người). */
   const syncTotals = async (campaign: Campaign) => {
     await ds.query(
       `UPDATE campaigns c SET
          current_amount = (SELECT COALESCE(SUM(amount), 0) FROM donations WHERE campaign_id = c.id AND status IN ('completed','pledged','charge_failed','awaiting_payment')),
-         backer_count = (SELECT COUNT(DISTINCT user_id) FROM donations WHERE campaign_id = c.id AND status IN ('completed','pledged','charge_failed','awaiting_payment'))
+         backer_count = (SELECT COUNT(*) FROM donations WHERE campaign_id = c.id AND status IN ('completed','pledged','charge_failed','awaiting_payment'))
        WHERE c.id = ?`,
       [campaign.id],
     );

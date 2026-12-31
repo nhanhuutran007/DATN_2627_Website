@@ -203,6 +203,11 @@ export class RiskQueryDto {
   @IsEnum(RiskMethod)
   method?: RiskMethod;
 
+  /** Chỉ cảnh báo đã đóng: `admin` = quản trị viên quyết định, `system` = lần quét tự đóng vì hết dấu hiệu. */
+  @IsOptional()
+  @IsIn(["admin", "system"])
+  closedBy?: "admin" | "system";
+
   /** Tìm theo tên đối tượng hoặc mã (ID) của đối tượng bị cảnh báo. */
   @IsOptional()
   @IsString()

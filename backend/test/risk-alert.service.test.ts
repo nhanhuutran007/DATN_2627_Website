@@ -400,7 +400,7 @@ describe("RiskAlertService", () => {
       const resolvedStale = saved.find((alert) => alert.id === "stale-1");
       ok(resolvedStale);
       equal(resolvedStale.status, RiskAlertStatus.RESOLVED);
-      equal(resolvedStale.resolvedBy, ADMIN_ID);
+      equal(resolvedStale.resolvedBy, null); // hệ thống tự đóng, không phải admin kết luận
     });
 
     it("should rescan campaigns with an open alert even outside the top-N list", async () => {

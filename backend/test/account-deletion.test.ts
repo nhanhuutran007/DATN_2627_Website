@@ -147,6 +147,9 @@ describe("AccountDeletionService.deleteSelf", () => {
     // Lịch sử giao dịch/bình luận giữ nguyên.
     ok(!queries.some((q) => /DELETE FROM `(donations|campaign_comments|campaigns)`/.test(q.sql)));
     equal(audit.entries.at(-1)?.action, "user.self_delete");
+    // Cảnh báo rủi ro về tài khoản này không được giữ tên thật.
+    const renamed = queries.find((q) => /^UPDATE risk_alerts/.test(q.sql));
+    deepEqual(renamed?.params, [DELETED_USER_NAME, "user", USER_ID]);
   });
 
   it("còn việc dang dở thì từ chối (409) và không đụng dữ liệu", async () => {

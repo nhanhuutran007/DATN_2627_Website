@@ -202,8 +202,7 @@ describe("cảnh báo admin đã quyết định", () => {
     await ctx.service.generateWarnings(ADMIN);
     const [closed] = ctx.store.rows;
     equal(closed.status, RiskAlertStatus.RESOLVED);
-    equal(closed.resolvedBy, ADMIN.id);
-    ok(!closed.decidedBy);
+    equal(closed.resolvedBy, null);
     // Dấu hiệu quay lại như cũ: chưa ai xem nên phải mở lại.
     ctx.set(bigJump(20));
     await ctx.service.generateWarnings(null);
@@ -214,9 +213,9 @@ describe("cảnh báo admin đã quyết định", () => {
     const ctx = setup(bigJump(20));
     await ctx.service.generateWarnings(null);
     const closed = await decide(ctx);
-    equal(closed.decidedBy, ADMIN.id);
+    equal(closed.resolvedBy, ADMIN.id);
     const reopened = await ctx.service.updateStatus(closed.id, { status: RiskAlertStatus.OPEN }, ADMIN as any);
-    equal(reopened.decidedBy, null);
+    equal(reopened.resolvedBy, null);
   });
 
   it("quyết định về cảnh báo chứng từ không làm im cảnh báo của lần quét", async () => {
@@ -231,7 +230,7 @@ describe("cảnh báo admin đã quyết định", () => {
       score: 1,
       reasons: [],
       evidences: {},
-      decidedBy: ADMIN.id,
+      resolvedBy: ADMIN.id,
       resolvedAt: new Date(),
     } as unknown as RiskAlert);
     await ctx.service.generateWarnings(null);

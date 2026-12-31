@@ -367,6 +367,9 @@ export type AdminRiskAlert = {
   status: RiskStatus;
   /** Chỉ có ở cảnh báo chiến dịch còn tồn tại. */
   campaign?: { ownerId: string; status: ApiCampaignStatus };
+  /** Chỉ có ở cảnh báo về tài khoản. */
+  account?: Pick<AdminUser, "email" | "role" | "status">;
+  /** Quản trị viên đã quyết định; null khi đang mở hoặc lần quét tự đóng vì hết dấu hiệu. */
   resolvedBy?: string | null;
   resolvedAt?: string | null;
   createdAt: string;
@@ -385,6 +388,8 @@ export type RiskQuery = {
   level?: RiskLevel;
   entityType?: AdminRiskAlert["entityType"];
   method?: RiskMethod;
+  /** Chỉ cảnh báo đã đóng: do quản trị viên quyết định hay do lần quét tự đóng. */
+  closedBy?: "admin" | "system";
   q?: string;
   limit?: number;
   offset?: number;

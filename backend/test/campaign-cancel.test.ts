@@ -136,6 +136,25 @@ describe("CampaignsService.cancelByOwner — chủ dự án tự hủy", () => {
     await rejects(service.cancelByOwner(ID, REASON as CancelCampaignDto, makeUser(), NOW), (e: any) => e.status === 409);
   });
 
+  it("tài khoản đang bị nghi lách lệnh cấm mà tự hủy thêm dự án: giữ dấu hiệu lách lệnh cấm và mức Cao", async () => {
+    const ban = { group: "ban_evasion", label: "Trùng số tài khoản", weight: 1, contribution: 0.9, subject: { userId: "old", name: "" } };
+    const existingAlert = () => ({ level: RiskAlertLevel.HIGH, score: 0.9, reasons: [{ ...ban }], evidences: { banned_bank_match: 1 } });
+    const two = setup({ priorCancels: 1, existingAlert: existingAlert() });
+    await two.service.cancelByOwner(ID, REASON as CancelCampaignDto, makeUser(), NOW);
+    const saved = two.savedAlerts.at(-1);
+    equal(saved.level, RiskAlertLevel.HIGH);
+    equal(saved.score, 0.9);
+    deepEqual(saved.reasons.find((r: any) => r.group === "ban_evasion"), ban);
+    deepEqual(saved.reasons.filter((r: any) => r.group === "owner_cancel").map((r: any) => r.contribution), [0, 0]);
+    deepEqual(saved.evidences, { banned_bank_match: 1, cancelled_campaigns_180d: 2 });
+
+    // Từ 4 lần hủy thì điểm hủy (1,0) cao hơn 0,9 nên quyết định điểm.
+    const four = setup({ priorCancels: 3, existingAlert: existingAlert() });
+    await four.service.cancelByOwner(ID, REASON as CancelCampaignDto, makeUser(), NOW);
+    equal(four.savedAlerts.at(-1).score, 1);
+    equal(four.savedAlerts.at(-1).reasons.find((r: any) => r.group === "ban_evasion").contribution, 0);
+  });
+
   it("tự hủy lần đầu: không cảnh báo; từ lần thứ 2 trong 180 ngày: cảnh báo MEDIUM, lần 3+: HIGH (cảnh báo cấp người dùng)", async () => {
     const first = setup({ priorCancels: 0 });
     await first.service.cancelByOwner(ID, REASON as CancelCampaignDto, makeUser(), NOW);

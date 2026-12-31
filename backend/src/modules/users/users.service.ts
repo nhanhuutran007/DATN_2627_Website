@@ -4,7 +4,7 @@ import { Repository } from "typeorm";
 
 import { AuditService, truncateForAudit } from "../../common/audit/audit.service";
 import { BehaviorEvent } from "../ai/entities/behavior-event.entity";
-import { AccountDeletionService } from "./account-deletion.service";
+import { AccountDeletionService, DELETED_USER_NAME } from "./account-deletion.service";
 import { adminGrantBlockedMessage, adminGrantBlockers } from "./admin-grant-blockers";
 import { CreateUserDto, UpdateUserDto, UpdateRoleDto } from "./dto/user.dto";
 import { User, UserRole, UserStatus } from "./entities/user.entity";
@@ -197,6 +197,13 @@ export class UsersService {
       for (const table of USER_DISPOSABLE_TABLES) {
         await manager.query(`DELETE FROM \`${table}\` WHERE \`user_id\` = ?`, [id]);
       }
+      // Cảnh báo rủi ro về tài khoản này không còn gì để xử lý: đóng lại, đứng tên admin xóa, không giữ tên thật.
+      await manager.query(
+        `UPDATE risk_alerts SET entity_name = ?, resolved_by = IF(status = 'open', ?, resolved_by),
+           resolved_at = IF(status = 'open', ?, resolved_at), status = IF(status = 'open', 'resolved', status)
+         WHERE entity_type = 'user' AND entity_id = ?`,
+        [DELETED_USER_NAME, currentUser.id, new Date(), id],
+      );
       await manager.delete(User, { id });
       return false;
     });

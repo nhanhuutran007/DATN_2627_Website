@@ -1969,6 +1969,12 @@ paths:
           schema:
             type: string
             enum: [open, resolved, dismissed]
+        - name: closedBy
+          in: query
+          description: Chỉ cảnh báo đã đóng, do quản trị viên quyết định (`admin`) hay do lần quét tự đóng (`system`)
+          schema:
+            type: string
+            enum: [admin, system]
         - name: level
           in: query
           schema:
@@ -2008,8 +2014,8 @@ paths:
       operationId: adminUpdateRiskStatus
       summary: Xác nhận đã xử lý hoặc bỏ qua một cảnh báo (human-in-the-loop)
       description: >-
-        Ghi audit `risk_alert.status.update`, lưu `resolvedBy`/`resolvedAt`/`decidedBy`. Lần quét sau không mở lại
-        cảnh báo đã quyết định nếu dữ liệu không xấu đi rõ.
+        Ghi audit `risk_alert.status.update`, lưu `resolvedBy`/`resolvedAt`. Lần quét sau không mở lại
+        cảnh báo đã quyết định nếu dữ liệu không xấu đi rõ. Cảnh báo đã đóng thì không ghi đè (409).
       security:
         - bearerAuth: []
       parameters:
@@ -2031,6 +2037,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          description: Cảnh báo đã được xử lý hoặc đã tự đóng
   /admin/network-security/alerts:
     get:
       operationId: adminListNetworkAlerts
@@ -5835,21 +5843,27 @@ components:
               format: uuid
             status:
               type: string
+        account:
+          type: object
+          description: Chỉ có trong danh sách, với cảnh báo về tài khoản; dùng cho nút khóa tài khoản
+          properties:
+            email:
+              type: string
+            role:
+              type: string
+            status:
+              type: string
         resolvedBy:
-          type: string
-          format: uuid
-          nullable: true
-        resolvedAt:
-          type: string
-          format: date-time
-          nullable: true
-        decidedBy:
           type: string
           format: uuid
           nullable: true
           description: >-
             Quản trị viên tự tay xác nhận hoặc bỏ qua cảnh báo; null khi đang mở hoặc do lần quét tự đóng. Lần quét sau
             chỉ mở lại cảnh báo đã quyết định khi có lý do mới, mức hoặc điểm tăng rõ, hoặc số liệu chứng minh xấu đi rõ.
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
         createdAt:
           type: string
           format: date-time

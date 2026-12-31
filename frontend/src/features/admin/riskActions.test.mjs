@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { alertButtons, subjectText } from "./riskActions.ts";
+import { alertButtons, closedText, subjectText } from "./riskActions.ts";
 
 const t = (text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? ""));
 const ADMIN = "admin-1";
@@ -37,7 +37,7 @@ test("lỗi 5: lý do thuộc về chủ dự án thì có lối xem chủ dự 
     assert.equal(buttons.ownerId, "owner-1", group);
     assert.equal(buttons.pause, true, group);
   }
-  assert.deepEqual(alertButtons(alert(["RULE_BIG_JUMP"]), ADMIN), { people: true, ownerId: null, pause: false });
+  assert.deepEqual(alertButtons(alert(["RULE_BIG_JUMP"]), ADMIN), { people: true, ownerId: null, pause: false, lock: false });
   // Luật điểm 0 trong cảnh báo cũ không tính là lý do.
   const old = alert(["RULE_BIG_JUMP"]);
   old.reasons.push({ group: "RULE_NEW_ACCOUNT", label: "x", weight: 0 });
@@ -53,7 +53,34 @@ test("lỗi 5: chỉ tạm dừng dự án đang gây quỹ và không phải c�
   assert.equal(alertButtons(alert(["RULE_NEW_ACCOUNT"], { campaign: { ownerId: ADMIN, status: "active" } }), ADMIN).pause, false);
   // Chưa biết admin là ai hoặc dự án không còn: không hiện nút tạm dừng.
   assert.equal(alertButtons(alert(["RULE_NEW_ACCOUNT"]), undefined).pause, false);
-  assert.deepEqual(alertButtons(alert(["RULE_NEW_ACCOUNT"], { campaign: undefined }), ADMIN), { people: false, ownerId: null, pause: false });
+  assert.deepEqual(alertButtons(alert(["RULE_NEW_ACCOUNT"], { campaign: undefined }), ADMIN), { people: false, ownerId: null, pause: false, lock: false });
+});
+
+const userAlert = (account) => ({ entityType: "user", entityId: "u-1", method: "rule", reasons: [{ group: "ban_evasion", weight: 1 }], account });
+
+test("cảnh báo về tài khoản: chỉ khóa tài khoản đang hoạt động, không phải quản trị viên hay chính mình", () => {
+  const active = { email: "b@x.com", role: "user", status: "active" };
+  assert.deepEqual(alertButtons(userAlert(active), ADMIN), { people: false, ownerId: null, pause: false, lock: true });
+  assert.equal(alertButtons(userAlert({ ...active, status: "banned" }), ADMIN).lock, false);
+  assert.equal(alertButtons(userAlert({ ...active, status: "inactive" }), ADMIN).lock, false);
+  assert.equal(alertButtons(userAlert({ ...active, role: "admin" }), ADMIN).lock, false);
+  assert.equal(alertButtons(userAlert(active), "u-1").lock, false);
+  assert.equal(alertButtons(userAlert(active), undefined).lock, false);
+  // Tài khoản không còn: không có gì để khóa.
+  assert.equal(alertButtons(userAlert(undefined), ADMIN).lock, false);
+});
+
+test("cảnh báo chứng từ: mở được hồ sơ chủ dự án", () => {
+  const buttons = alertButtons(alert(["receipt"], { method: "receipt", campaign: { ownerId: "owner-1", status: "success" } }), ADMIN);
+  assert.equal(buttons.ownerId, "owner-1");
+  assert.equal(buttons.people, false);
+  assert.equal(buttons.pause, false);
+});
+
+test("cảnh báo đã đóng: nói đúng ai đóng, không ghi là đã xác nhận khi hệ thống tự đóng", () => {
+  assert.equal(closedText({ status: "resolved", resolvedBy: "admin-1" }, t), "Đã xác nhận");
+  assert.equal(closedText({ status: "dismissed", resolvedBy: "admin-1" }, t), "Đã bỏ qua");
+  assert.equal(closedText({ status: "resolved", resolvedBy: null }, t), "Hệ thống tự đóng");
 });
 
 test("lỗi 6: nêu tên tài khoản trùng; tài khoản đã xóa chỉ ghi mã và không bấm mở được", () => {

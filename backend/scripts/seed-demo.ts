@@ -280,7 +280,8 @@ class DemoWriter {
     const counted = saved.filter((donation) => COUNTED_DONATION_STATUSES.includes(donation.status));
     const views = counted.length * 23;
     campaign.currentAmount = counted.reduce((sum, donation) => sum + Number(donation.amount), 0);
-    campaign.backerCount = new Set(counted.map((donation) => donation.userId)).size;
+    // Đếm lượt ủng hộ như backend và trang Đối soát, không đếm số người.
+    campaign.backerCount = counted.length;
     campaign.viewCount = views;
     await this.manager.update(Campaign, campaign.id, { currentAmount: campaign.currentAmount, backerCount: campaign.backerCount, viewCount: views });
     // Lượt xem chia đều cho các ngày gây quỹ (tối đa 30 ngày cuối), để biểu đồ ở "Số liệu" có đường.

@@ -14,6 +14,7 @@ import { Brackets, In, IsNull, MoreThanOrEqual, Not, Repository, SelectQueryBuil
 import { AuditService, truncateForAudit } from "../../common/audit/audit.service";
 import { sanitizeRichText } from "../../common/html/rich-text";
 import { RiskAlert, RiskAlertLevel, RiskAlertStatus, RiskEntityType, RiskMethod } from "../admin/entities/risk-alert.entity";
+import { combineUserReasons } from "../admin/user-alert";
 import { Donation, DonationStatus } from "../donations/entities/donation.entity";
 import { RefundRequest, RefundRequestStatus } from "../finance/entities/refund-request.entity";
 import { CampaignDisbursement } from "./entities/campaign-disbursement.entity";
@@ -1208,7 +1209,12 @@ export class CampaignsService {
       where: { entityType: RiskEntityType.USER, entityId: owner.id, method: RiskMethod.RULE, status: RiskAlertStatus.OPEN },
     });
     if (existing) {
-      Object.assign(existing, { level, score, reasons, evidences });
+      // Tài khoản đang bị nghi lách lệnh cấm: thêm dấu hiệu tự hủy, không được ghi đè mất dấu hiệu nặng hơn.
+      const ban = (existing.reasons ?? []).filter((reason) => reason.group === "ban_evasion");
+      Object.assign(existing, {
+        ...(ban.length > 0 ? { level: RiskAlertLevel.HIGH, ...combineUserReasons(ban, reasons, score) } : { level, score, reasons }),
+        evidences: { ...existing.evidences, ...evidences },
+      });
       await this.riskAlertRepo.save(existing);
       return;
     }

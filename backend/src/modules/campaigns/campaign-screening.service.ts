@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, Not, Repository } from "typeorm";
+import { In, IsNull, Not, Repository } from "typeorm";
 
 import { AuditService } from "../../common/audit/audit.service";
 import { Report, ReportStatus } from "../moderation/entities/report.entity";
@@ -104,8 +104,11 @@ export class CampaignScreeningService {
       this.countDuplicates(campaign),
     ]);
     const otherIds = ownerCampaigns.map((c) => c.id);
+    // Chỉ báo cáo về chính dự án: báo cáo bình luận là vi phạm của người viết bình luận, không phải của chủ dự án.
     const upheldReports = otherIds.length
-      ? await manager.getRepository(Report).count({ where: { campaignId: In(otherIds), status: ReportStatus.RESOLVED } })
+      ? await manager
+          .getRepository(Report)
+          .count({ where: { campaignId: In(otherIds), commentId: IsNull(), status: ReportStatus.RESOLVED } })
       : 0;
     if (!owner) this.logger.warn(`Không tìm thấy chủ dự án của chiến dịch ${campaign.id}`);
 

@@ -229,10 +229,11 @@ describe("UsersService", () => {
   describe("remove", () => {
     /** Giả lập transaction: `counts` là số bản ghi lịch sử theo "bảng.cột". */
     function withTransaction(counts: Record<string, number> = {}) {
-      const calls = { queries: [] as string[], deleted: [] as any[] };
+      const calls = { queries: [] as string[], deleted: [] as any[], params: [] as Array<{ sql: string; params: any[] }> };
       const manager = {
-        query: async (sql: string) => {
+        query: async (sql: string, params: any[] = []) => {
           calls.queries.push(sql);
+          calls.params.push({ sql, params });
           const match = /FROM `(\w+)` WHERE `(\w+)`/.exec(sql);
           return [{ n: match ? counts[`${match[1]}.${match[2]}`] ?? 0 : 0 }];
         },
@@ -253,6 +254,12 @@ describe("UsersService", () => {
       ok(calls.queries.some((sql) => sql.startsWith("DELETE FROM `notifications`")));
       ok(calls.queries.some((sql) => sql.startsWith("DELETE FROM `behavior_events`")));
       equal(calls.deleted[0].id, "123");
+      // Cảnh báo rủi ro về tài khoản này: đóng lại và không giữ tên thật (không còn tài khoản để xử lý).
+      const alerts = calls.params.find(({ sql }) => sql.startsWith("UPDATE risk_alerts"));
+      ok(alerts && /status = IF\(status = 'open', 'resolved'/.test(alerts.sql));
+      equal(alerts.params[0], "Người dùng đã xóa");
+      equal(alerts.params[1], ADMIN_ID);
+      equal(alerts.params.at(-1), "123");
       equal(audit.entries.length, 1);
       equal(audit.entries[0].action, "user.delete");
       equal(audit.entries[0].entityId, "123");

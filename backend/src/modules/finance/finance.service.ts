@@ -371,6 +371,12 @@ export class FinanceService {
         ? await this.resolveRefundProof(options.manual.proofMediaId, actor)
         : null;
 
+    // Admin hoàn thẳng (trang Giao dịch, thẻ cảnh báo) trong khi hồ sơ hoàn do hệ thống mở còn chờ: đóng luôn hồ sơ đó.
+    // Nếu để chờ thì không duyệt được nữa (khoản đã hoàn), chỉ còn cách từ chối và người ủng hộ nhận tin sai.
+    const pendingRequest = viaRequest
+      ? null
+      : await this.refundRepo.findOne({ where: { donationId, status: RefundRequestStatus.PENDING } });
+
     const refundReference = await this.dataSource.transaction(async (manager) => {
       const claimed = await manager.update(
         Donation,
@@ -414,6 +420,13 @@ export class FinanceService {
           .andWhere("claimed_count > 0")
           .execute();
       }
+      if (pendingRequest) {
+        await manager.update(
+          RefundRequest,
+          { id: pendingRequest.id, status: RefundRequestStatus.PENDING },
+          { status: RefundRequestStatus.APPROVED, adminNotes: reason, reviewedBy: actor?.id ?? null, reviewedAt: refundedAt },
+        );
+      }
       return refundId;
     });
 
@@ -434,6 +447,16 @@ export class FinanceService {
         viaRequest,
       },
     });
+    if (pendingRequest) {
+      await this.auditService.record({
+        userId: actor?.id ?? null,
+        action: "refund.approve",
+        entity: "refund_request",
+        entityId: pendingRequest.id,
+        oldValues: { status: RefundRequestStatus.PENDING },
+        newValues: { status: RefundRequestStatus.APPROVED, adminNotes: truncateForAudit(reason) },
+      });
+    }
     await this.notifyRefunded(donation, amount, refundReference).catch((error: Error) =>
       this.logger.error(`Không gửi được thông báo hoàn tiền ${donationId}: ${error.message}`),
     );

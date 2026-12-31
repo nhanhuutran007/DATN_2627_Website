@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
 import { FindOptionsWhere, In, IsNull, Like, MoreThan, Not, Repository } from "typeorm";
@@ -12,7 +12,7 @@ import {
   Donation,
   DonationStatus,
 } from "../donations/entities/donation.entity";
-import { User } from "../users/entities/user.entity";
+import { User, UserRole, UserStatus } from "../users/entities/user.entity";
 import {
   RiskQueryDto,
   UpdateRiskStatusDto,
@@ -38,6 +38,12 @@ const SCAN_STATUSES = [
   // Đã thành công nhưng chưa giải ngân: vẫn soi để admin biết trước khi chuyển tiền.
   CampaignStatus.SUCCESS,
 ];
+
+/**
+ * Dự án còn có thể phải xem xét: lần quét không được tự đóng cảnh báo chưa chấm lại. Gồm cả dự án admin vừa tạm
+ * dừng để kiểm tra (không chấm lúc đang dừng), nếu không cảnh báo sẽ biến mất trước khi admin kết luận.
+ */
+const UNDER_REVIEW_STATUSES = [...SCAN_STATUSES, CampaignStatus.PAUSED];
 
 /** Ngưỡng mức cảnh báo của dịch vụ AI (dùng cho dấu hiệu tài khoản clone). */
 function integrityLevel(score: number): RiskAlertLevel {
@@ -77,8 +83,11 @@ const BURST_MIN_PLEDGES = 5;
 /** Số chiến dịch tối đa mỗi lần quét nhanh. */
 const BURST_SCAN_LIMIT = 20;
 
-/** Cảnh báo trả cho trang quản trị: kèm chủ dự án và trạng thái để thao tác ngay trên thẻ. */
-export type RiskAlertItem = RiskAlert & { campaign?: { ownerId: string; status: CampaignStatus } };
+/** Cảnh báo trả cho trang quản trị: kèm dự án (hoặc tài khoản) bị cảnh báo để thao tác ngay trên thẻ. */
+export type RiskAlertItem = RiskAlert & {
+  campaign?: { ownerId: string; status: CampaignStatus };
+  account?: { email: string; role: UserRole; status: UserStatus };
+};
 
 export type GenerateWarningsResult = {
   aiAvailable: boolean;
@@ -345,6 +354,10 @@ export class RiskAlertService {
     if (query.level) base.level = query.level;
     if (query.entityType) base.entityType = query.entityType;
     if (query.method) base.method = query.method;
+    if (query.closedBy) {
+      base.status = query.status ?? Not(RiskAlertStatus.OPEN);
+      base.resolvedBy = query.closedBy === "admin" ? Not(IsNull()) : IsNull();
+    }
     const keyword = query.q?.trim();
     const where = keyword
       ? [
@@ -366,13 +379,18 @@ export class RiskAlertService {
   /** Bổ sung lúc đọc, không ghi lại vào cảnh báo đã lưu. */
   private async withContext(alerts: RiskAlert[]): Promise<RiskAlertItem[]> {
     const campaignIds = [...new Set(alerts.filter((a) => a.entityType === RiskEntityType.CAMPAIGN).map((a) => a.entityId))];
-    const subjectIds = [...new Set(alerts.flatMap((a) => (a.reasons ?? []).flatMap((r) => r.subject?.userId ?? [])))];
+    const accountIds = alerts.filter((a) => a.entityType === RiskEntityType.USER).map((a) => a.entityId);
+    const subjectIds = alerts.flatMap((a) => (a.reasons ?? []).flatMap((r) => r.subject?.userId ?? []));
+    const userIds = [...new Set([...accountIds, ...subjectIds])];
     const [campaigns, users] = await Promise.all([
       campaignIds.length > 0
         ? this.campaignRepo.find({ where: { id: In(campaignIds) }, select: { id: true, ownerId: true, status: true } })
         : [],
-      subjectIds.length > 0 && this.userRepo
-        ? this.userRepo.find({ where: { id: In(subjectIds) }, select: { id: true, name: true, deletedAt: true } })
+      userIds.length > 0 && this.userRepo
+        ? this.userRepo.find({
+            where: { id: In(userIds) },
+            select: { id: true, name: true, email: true, role: true, status: true, deletedAt: true },
+          })
         : null,
     ]);
     const campaignOf = new Map(campaigns.map(({ id, ownerId, status }) => [id, { ownerId, status }]));
@@ -396,7 +414,12 @@ export class RiskAlertService {
           return { ...reason, subject: user && !user.deletedAt ? { userId, name: user.name } : { userId, name: "", deleted: true } };
         });
       }
-      const campaign = alert.entityType === RiskEntityType.CAMPAIGN ? campaignOf.get(alert.entityId) : undefined;
+      if (alert.entityType === RiskEntityType.USER) {
+        const user = userOf.get(alert.entityId);
+        const account = user && { email: user.email, role: user.role, status: user.status };
+        return { ...alert, reasons, evidences, ...(account ? { account } : {}) };
+      }
+      const campaign = campaignOf.get(alert.entityId);
       return { ...alert, reasons, evidences, ...(campaign ? { campaign } : {}) };
     });
   }
@@ -417,10 +440,13 @@ export class RiskAlertService {
     }
 
     const previousStatus = alert.status;
+    if (dto.status !== RiskAlertStatus.OPEN && previousStatus !== RiskAlertStatus.OPEN) {
+      // Trang mở từ trước: admin khác (hoặc lần quét) đã đóng cảnh báo này, không ghi đè quyết định cũ.
+      throw new ConflictException("Cảnh báo này đã được xử lý hoặc tự đóng. Danh sách đã được tải lại.");
+    }
     alert.status = dto.status;
-    alert.resolvedBy = admin.id;
+    alert.resolvedBy = dto.status === RiskAlertStatus.OPEN ? null : admin.id;
     alert.resolvedAt = new Date();
-    alert.decidedBy = dto.status === RiskAlertStatus.OPEN ? null : admin.id;
     const saved = await this.riskAlertRepo.save(alert);
     await this.auditService.record({
       userId: admin.id,
@@ -464,7 +490,7 @@ export class RiskAlertService {
         entityId: campaign.id,
         method: Not(RiskMethod.RECEIPT),
         status: In([RiskAlertStatus.RESOLVED, RiskAlertStatus.DISMISSED]),
-        decidedBy: Not(IsNull()),
+        resolvedBy: Not(IsNull()),
       },
       order: { resolvedAt: "DESC" },
     });
@@ -491,23 +517,23 @@ export class RiskAlertService {
       method: Not(RiskMethod.RECEIPT),
       status: RiskAlertStatus.OPEN,
     });
-    // Chiến dịch vẫn thuộc diện quét nhưng lần này chưa tới lượt (giới hạn số lượng): giữ cảnh báo,
-    // không đóng nhầm khi chưa được chấm lại.
-    const scannable = new Set(
-      ((await this.campaignRepo.find({ select: { id: true }, where: { status: In(SCAN_STATUSES) } })) ?? []).map((c) => c.id),
+    // Chiến dịch chưa được chấm lại ở lần này (chưa tới lượt, hoặc đang tạm dừng): giữ cảnh báo, không đóng nhầm.
+    const underReview = new Set(
+      ((await this.campaignRepo.find({ select: { id: true }, where: { status: In(UNDER_REVIEW_STATUSES) } })) ?? []).map((c) => c.id),
     );
     for (const candidate of stale) {
       if (keptIds.includes(candidate.id)) continue;
       if (
         candidate.entityType === RiskEntityType.CAMPAIGN &&
         candidate.entityId &&
-        scannable.has(candidate.entityId) &&
+        underReview.has(candidate.entityId) &&
         !scannedIds.includes(candidate.entityId)
       ) {
         continue;
       }
       candidate.status = RiskAlertStatus.RESOLVED;
-      candidate.resolvedBy = admin?.id;
+      // Để trống người đóng: không ai kết luận gì, kể cả khi admin là người bấm "Quét lại".
+      candidate.resolvedBy = null;
       candidate.resolvedAt = new Date();
       await this.riskAlertRepo.save(candidate);
     }

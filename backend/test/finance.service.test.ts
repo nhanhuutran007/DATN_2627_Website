@@ -116,7 +116,12 @@ describe("FinanceService — hoàn tiền", () => {
       execute: async () => ({ affected: 1 }),
     };
     const manager: any = {
-      update: async (_e: any, where: any, patch: any) => {
+      update: async (entity: any, where: any, patch: any) => {
+        if (entity.name === "RefundRequest") {
+          const found = requests.find((r) => r.id === where.id && r.status === where.status);
+          if (found) Object.assign(found, patch);
+          return { affected: found ? 1 : 0 };
+        }
         if (where.status === DonationStatus.COMPLETED) {
           if (!claimAffected) return { affected: 0 };
           Object.assign(donation, patch);
@@ -219,6 +224,23 @@ describe("FinanceService — hoàn tiền", () => {
     equal(rejected.status, RefundRequestStatus.REJECTED);
     equal(donation.status, DonationStatus.COMPLETED);
     ok(notifier.notified.some((n) => n.type === NotificationType.REFUND_REJECTED && n.message.includes("Đã giải ngân")));
+  });
+
+  it("hoàn trực tiếp khi hồ sơ hoàn còn chờ → hồ sơ được đóng là đã hoàn, không treo lại", async () => {
+    const req: any = systemRequest(BANK);
+    await service.refundDonation(DONATION_ID, "Hoàn từ trang Giao dịch", ADMIN);
+    equal(req.status, RefundRequestStatus.APPROVED);
+    equal(req.reviewedBy, ADMIN.id);
+    ok(req.reviewedAt);
+    match(req.adminNotes, /Hoàn từ trang Giao dịch/);
+    ok(audit.entries.some((e) => e.action === "refund.approve" && e.entityId === req.id));
+  });
+
+  it("hoàn trực tiếp bị lỗi cổng → hồ sơ hoàn vẫn chờ", async () => {
+    const req = systemRequest(BANK);
+    gatewayOk = false;
+    await rejects(service.refundDonation(DONATION_ID, "Thử hoàn", ADMIN), BadGatewayException);
+    equal(req.status, RefundRequestStatus.PENDING);
   });
 
   it("không hoàn 2 lần (đua yêu cầu)", async () => {

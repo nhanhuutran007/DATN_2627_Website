@@ -27,7 +27,7 @@ import { AuditLogViewer } from "@/features/admin/AuditLogViewer";
 import { PledgeSuspectsDialog } from "@/features/admin/PledgeSuspectsDialog";
 import { AdminAccountMenu } from "@/features/admin/AdminAccountMenu";
 import { riskRuleFormula, riskScoreFormula } from "@/features/admin/riskFormulas";
-import { alertButtons, subjectText } from "@/features/admin/riskActions";
+import { alertButtons, closedText, subjectText } from "@/features/admin/riskActions";
 import { RISK_STRENGTH_LABEL, riskFindings, riskReasonText, type RiskFinding } from "@/features/admin/riskReasons";
 import { UserDetailDialog } from "@/features/admin/UserDetailDialog";
 import { AccountKind } from "@/features/admin/AccountKind";
@@ -127,12 +127,6 @@ const DONATION_STATUS_TONE: Record<AdminDonation["status"], string> = {
 /** Lọc theo trạng thái, hoặc "flagged" = giao dịch có cảnh báo rủi ro đang mở. */
 type DonationFilter = AdminDonation["status"] | "" | "flagged";
 
-const RISK_STATUS_LABEL: Record<RiskStatus, string> = {
-  open: "Chưa xử lý",
-  resolved: "Đã xác nhận",
-  dismissed: "Đã bỏ qua",
-};
-
 const MIN_REPORT_NOTES = 5;
 
 const NAV_REFRESH_MS = 60_000;
@@ -222,7 +216,7 @@ const CAMPAIGN_COUNT_LABEL: Record<string, string> = {
   active: "đang gây quỹ",
   paused: "tạm dừng",
 };
-const RISK_COUNT_LABEL: Record<string, string> = { open: "chưa xử lý", resolved: "đã xác nhận", dismissed: "đã bỏ qua" };
+const RISK_COUNT_LABEL: Record<string, string> = { open: "chưa xử lý", resolved: "đã xác nhận", dismissed: "đã bỏ qua", auto: "hệ thống tự đóng" };
 const REPORT_COUNT_LABEL: Record<string, string> = {
   open: "cần xử lý",
   pending: "chờ xem xét",
@@ -337,7 +331,8 @@ const MILLION = 1_000_000;
 
 /** Bộ lọc danh sách cảnh báo rủi ro. */
 type RiskFilters = {
-  status: RiskStatus | "";
+  /** "auto" = lần quét tự đóng vì hết dấu hiệu, không phải quản trị viên quyết định. */
+  status: RiskStatus | "auto" | "";
   q: string;
   level: AdminRiskAlert["level"] | "";
   entityType: AdminRiskAlert["entityType"] | "";
@@ -824,7 +819,7 @@ export function AdminDashboard() {
     }
   }
 
-  async function handleToggleUserStatus(adminUser: AdminUser) {
+  async function handleToggleUserStatus(adminUser: Pick<AdminUser, "id" | "name" | "email" | "status">) {
     if (user && adminUser.id === user.id) return;
     const next: AdminUserStatus = adminUser.status === "active" ? "banned" : "active";
     let reason: string | undefined;
@@ -857,7 +852,12 @@ export function AdminDashboard() {
     setNotice(null);
     try {
       await setUserStatus(adminUser.id, next, reason);
-      await Promise.all([loadUsers(userFilter, userPaging.page), reloadOverview()]);
+      await Promise.all([
+        loadUsers(userFilter, userPaging.page),
+        // Khóa được ngay từ thẻ cảnh báo: tải lại danh sách đang mở.
+        ...(showing("rui-ro", "gian-lan") ? [loadRisks(riskFilter, riskPaging.page)] : []),
+        reloadOverview(),
+      ]);
       showNotice(
         next === "banned"
           ? t("Đã khóa tài khoản {name}.", { name: adminUser.name })
@@ -874,7 +874,8 @@ export function AdminDashboard() {
     try {
       await loadPage(
         (offset) => fetchAdminRisks({
-          status: filters.status || undefined,
+          status: filters.status === "auto" ? "resolved" : filters.status || undefined,
+          closedBy: filters.status === "auto" ? "system" : filters.status === "resolved" ? "admin" : undefined,
           level: filters.level || undefined,
           entityType: filters.entityType || undefined,
           method: filters.method || undefined,
@@ -945,6 +946,8 @@ export function AdminDashboard() {
       );
     } catch (err) {
       showActionError(err, t("Không cập nhật được cảnh báo"));
+      // Thường do người khác vừa xử lý: tải lại để không bấm tiếp trên thẻ cũ.
+      await Promise.all([loadRisks(riskFilter, riskPaging.page), refreshNavCounts()]);
     } finally {
       setBusy(null);
     }
@@ -1267,10 +1270,15 @@ export function AdminDashboard() {
 
   const riskActions = (alert: AdminRiskAlert) => {
     if (alert.status !== "open") {
-      return <span>{t(RISK_STATUS_LABEL[alert.status])}</span>;
+      return (
+        <span title={alert.resolvedBy ? undefined : t("Lần quét sau không còn thấy dấu hiệu, hoặc dự án không còn phải kiểm tra")}>
+          {closedText(alert, t)}
+          {alert.resolvedAt ? ` · ${formatDate(alert.resolvedAt)}` : ""}
+        </span>
+      );
     }
     const disabled = busy === alert.id;
-    const { people, ownerId, pause } = alertButtons(alert, user?.id);
+    const { people, ownerId, pause, lock } = alertButtons(alert, user?.id);
     return (
       <div className={ownerId ? "risk-actions has-owner" : "risk-actions"}>
         {people && (
@@ -1291,6 +1299,16 @@ export function AdminDashboard() {
             onClick={() => handleModerate({ id: alert.entityId, title: alert.entityName, status: alert.campaign!.status }, "paused")}
           >
             {t("Tạm dừng dự án")}
+          </button>
+        )}
+        {lock && alert.account && (
+          <button
+            className="is-danger"
+            type="button"
+            disabled={busy === alert.entityId}
+            onClick={() => handleToggleUserStatus({ id: alert.entityId, name: alert.entityName, email: alert.account!.email, status: alert.account!.status })}
+          >
+            {t("Khóa tài khoản")}
           </button>
         )}
         <button className="resolve" type="button" disabled={disabled} onClick={() => handleRiskDecision(alert, "resolved")}>
@@ -1874,10 +1892,11 @@ export function AdminDashboard() {
                 value={riskDraft.q}
                 onChange={(event) => setRiskDraft({ ...riskDraft, q: event.target.value })}
               />
-              <select className="filter-button" aria-label={t("Lọc theo trạng thái cảnh báo")} value={riskDraft.status} onChange={(event) => applyRiskFilters({ ...riskDraft, status: event.target.value as RiskStatus | "" })}>
+              <select className="filter-button" aria-label={t("Lọc theo trạng thái cảnh báo")} value={riskDraft.status} onChange={(event) => applyRiskFilters({ ...riskDraft, status: event.target.value as RiskFilters["status"] })}>
                 <option value="open">{t("Chưa xử lý")}</option>
                 <option value="resolved">{t("Đã xác nhận")}</option>
                 <option value="dismissed">{t("Đã bỏ qua")}</option>
+                <option value="auto">{t("Hệ thống tự đóng")}</option>
                 <option value="">{t("Tất cả trạng thái")}</option>
               </select>
               <select
@@ -1936,15 +1955,17 @@ export function AdminDashboard() {
                       <h3>
                         {alert.entityType === "campaign" ? (
                           <a href={`/du-an/${alert.entityId}`} target="_blank" rel="noreferrer" title={t("Mở trang chiến dịch")}>{alert.entityName}</a>
-                        ) : (
+                        ) : alert.account ? (
                           <button className="link-inline" type="button" title={t("Xem thông tin tài khoản")} onClick={() => setViewingUserId(alert.entityId)}>{alert.entityName}</button>
+                        ) : (
+                          alert.entityName
                         )}
                       </h3>
                       <p>
                         <span title={alert.entityId}>
                           {alert.entityType === "campaign" ? t("Mã chiến dịch") : t("Mã tài khoản")} {alert.entityId.slice(0, 8).toUpperCase()}
                         </span>{" "}
-                        {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(RISK_METHOD_TEXT[alert.method])}</p>
+                        {t("· Điểm rủi ro")} <b>{alert.score.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> · {t(alert.entityType === "user" ? "Chấm bằng luật" : RISK_METHOD_TEXT[alert.method])}</p>
                       {renderRiskFindings(alert)}
                       {alert.reasons.map((reason) => reason.images && (
                         <div className="risk-receipts" key={reason.images.current}>

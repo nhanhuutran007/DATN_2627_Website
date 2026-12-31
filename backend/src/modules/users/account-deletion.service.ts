@@ -8,6 +8,7 @@ import { DataSource, EntityManager, In, Repository } from "typeorm";
 import { AuditService } from "../../common/audit/audit.service";
 import { hashIdentity } from "../../common/identity-hash";
 import { RiskAlert, RiskAlertLevel, RiskAlertStatus, RiskEntityType, RiskMethod } from "../admin/entities/risk-alert.entity";
+import { BAN_EVASION_SCORE, combineUserReasons } from "../admin/user-alert";
 import { Donation } from "../donations/entities/donation.entity";
 import { computePledgeStanding } from "../donations/pledge-policy";
 import { AccountTombstone } from "./entities/account-tombstone.entity";
@@ -19,8 +20,6 @@ export const DELETED_USER_NAME = "Người dùng đã xóa";
 
 /** Chiến dịch còn nghĩa vụ với người ủng hộ: phải kết thúc/hủy trước khi xóa tài khoản. */
 const OPEN_CAMPAIGN_STATUSES = ["pending", "approved", "active", "paused", "success"];
-/** Điểm cảnh báo khi tài khoản dùng số tài khoản ngân hàng của tài khoản đã bị khóa (mức Cao). */
-const BAN_EVASION_SCORE = 0.9;
 /** Khoản ủng hộ chưa tất toán. */
 const OPEN_DONATION_STATUSES = ["pending", "pledged", "awaiting_payment", "charge_failed"];
 /** Hồ sơ tổ chức còn hiệu lực do người này đại diện. */
@@ -191,6 +190,12 @@ export class AccountDeletionService {
       deletedAt: now,
     };
     await manager.update(User, { id: user.id }, anonymized);
+    // Tên trên thẻ cảnh báo rủi ro là bản lưu lúc tạo cảnh báo: xóa tài khoản thì không giữ tên thật ở đó.
+    await manager.query("UPDATE risk_alerts SET entity_name = ? WHERE entity_type = ? AND entity_id = ?", [
+      DELETED_USER_NAME,
+      RiskEntityType.USER,
+      user.id,
+    ]);
   }
 
   /**
@@ -274,17 +279,8 @@ export class AccountDeletionService {
       where: { entityType: RiskEntityType.USER, entityId: user.id, method: RiskMethod.RULE, status: In([RiskAlertStatus.OPEN]) },
     });
     if (existing) {
-      existing.reasons = [...existing.reasons.filter((r) => r.group !== "ban_evasion"), ...reasons];
-      // Mức Cao thì điểm cũng phải ở mức Cao; khi dấu hiệu lách lệnh cấm quyết định điểm thì nó nhận toàn bộ.
-      if (existing.score <= BAN_EVASION_SCORE) {
-        existing.score = BAN_EVASION_SCORE;
-        existing.reasons = existing.reasons.map((r) => ({
-          ...r,
-          contribution: r.group === "ban_evasion" ? BAN_EVASION_SCORE : 0,
-        }));
-      } else {
-        existing.reasons = existing.reasons.map((r) => (r.group === "ban_evasion" ? { ...r, contribution: 0 } : r));
-      }
+      const others = existing.reasons.filter((r) => r.group !== "ban_evasion");
+      Object.assign(existing, combineUserReasons(reasons, others, existing.score));
       existing.level = RiskAlertLevel.HIGH;
       existing.evidences = { ...existing.evidences, banned_bank_match: 1 };
       await this.riskAlertRepo.save(existing);
