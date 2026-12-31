@@ -337,8 +337,7 @@ export async function seed(ds: DataSource, compositeOnly: boolean, kitchenBurstA
     campaignRepo.create({
       title: "Bếp cơm 0 đồng cho bệnh nhân chạy thận",
       description:
-        "Nấu 200 suất cơm trưa miễn phí mỗi ngày trong 3 tháng cho bệnh nhân chạy thận nhân tạo và người nhà. " +
-        `(Kịch bản tổng hợp tạo bởi scripts/seed-risk-test.ts để phân tích cảnh báo rủi ro.)`,
+        "Nấu 200 suất cơm trưa miễn phí mỗi ngày trong 3 tháng cho bệnh nhân chạy thận nhân tạo và người nhà.",
       category: "Y tế",
       location: "Cần Thơ",
       ownerId: ownerC.id,
@@ -378,8 +377,7 @@ export async function seed(ds: DataSource, compositeOnly: boolean, kitchenBurstA
     campaignRepo.create({
       title: "Thay mái lớp học mầm non điểm bản Phiêng Cà",
       description:
-        "Thay mái tôn đã thủng cho 2 lớp học mầm non trước mùa mưa, kèm máng thoát nước và trần cách nhiệt. " +
-        `(Kịch bản tổng hợp tạo bởi scripts/seed-risk-test.ts để phân tích cảnh báo mức Vừa.)`,
+        "Thay mái tôn đã thủng cho 2 lớp học mầm non trước mùa mưa, kèm máng thoát nước và trần cách nhiệt.",
       category: "Giáo dục",
       location: "Điện Biên",
       ownerId: ownerD.id,
