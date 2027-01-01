@@ -96,15 +96,18 @@ const CREATOR_PROJECT = "Cầu dân sinh cho học sinh qua suối";
 type Accounts = { admin: User; owner2: User; creator: User; user1: User };
 
 async function loadAccounts(ds: DataSource): Promise<Accounts> {
-  const emails = { admin: "admin@gopmam.com", owner2: "owner2@gopmam.com", owner3: "owner3@gopmam.com", user1: "user1@gopmam.com" };
+  const emails = { owner2: "owner2@gopmam.com", owner3: "owner3@gopmam.com", user1: "user1@gopmam.com" };
   const users = await ds.getRepository(User).findBy({ email: In(Object.values(emails)) });
   const byEmail = new Map(users.map((user) => [user.email, user]));
+  // Admin tìm theo vai trò: email admin có thể đổi sang hộp thư thật để nhận mã OTP.
+  const admin = await ds.getRepository(User).findOne({ where: { role: UserRole.ADMIN, status: UserStatus.ACTIVE }, order: { createdAt: "ASC" } });
+  if (!admin) throw new Error('Chưa có tài khoản admin đang hoạt động. Chạy "npm run seed" trước.');
   const missing = Object.values(emails).filter((email) => !byEmail.has(email));
   if (missing.length > 0) throw new Error(`Chưa có tài khoản ${missing.join(", ")}. Chạy "npm run seed" trước.`);
   const get = (email: string) => byEmail.get(email) as User;
   const project = await ds.getRepository(Campaign).findOneBy({ title: CREATOR_PROJECT });
   const creator = project && (await ds.getRepository(User).findOneBy({ id: project.ownerId }));
-  return { admin: get(emails.admin), owner2: get(emails.owner2), creator: creator ?? get(emails.owner3), user1: get(emails.user1) };
+  return { admin, owner2: get(emails.owner2), creator: creator ?? get(emails.owner3), user1: get(emails.user1) };
 }
 
 // ---------------------------------------------------------------------------------------------- Xóa dữ liệu cũ
