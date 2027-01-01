@@ -90,8 +90,8 @@ export class Campaign extends BaseEntity {
   prelaunchAt?: Date | null;
 
   /**
-   * Dự án mô phỏng (`npm run seed:ai-history`) chỉ để AI có dữ liệu học: không hiện ở danh sách,
-   * tìm kiếm, "Câu chuyện thành công" hay số liệu công khai.
+   * Dự án mô phỏng (`npm run seed:ai-history`) chỉ để thử cơ chế tự học của AI: không hiện ở danh sách,
+   * tìm kiếm, "Câu chuyện thành công" hay số liệu công khai, và không dùng khi ước lượng cho dự án thật.
    */
   @Column({ name: "is_simulated", default: false })
   isSimulated!: boolean;

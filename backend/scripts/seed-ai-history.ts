@@ -4,6 +4,7 @@
  * Kết quả đạt hay không được sinh từ một quy luật đặt sẵn (GROUND_TRUTH bên dưới) cộng nhiễu ngẫu
  * nhiên, nên AI học lại đúng quy luật này — chỉ để minh họa khả năng tự hiệu chỉnh theo dữ liệu
  * nền tảng, KHÔNG phải bằng chứng về hành vi người ủng hộ thật và không dùng làm số liệu đánh giá.
+ * Vì vậy backend không gửi các dự án này cho AI khi ước lượng (`AiService.loadPlatformHistory`).
  *
  * Từ 25/11/2026 mỗi dự án còn có nội dung ngẫu nhiên — có video (~40%), từ 3 ảnh (~45%), câu
  * chuyện từ 300 từ (~45%) — với ảnh hưởng TỰ ĐẶT trong GROUND_TRUTH (video +0,8, ảnh +0,5, câu

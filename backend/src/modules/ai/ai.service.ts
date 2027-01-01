@@ -459,7 +459,9 @@ export class AiService {
     if (cached && Date.now() - cached.loadedAt < PLATFORM_HISTORY_TTL_MS) return cached.items;
 
     const campaigns = await this.campaignRepo.find({
-      where: { status: In(FINISHED_STATUSES) },
+      // Bỏ dự án mô phỏng: kết quả của chúng sinh từ quy luật tự đặt (vd. có video thì dễ đạt hơn), học theo sẽ
+      // trừ điểm dự án thật vì lý do không có trong dữ liệu thật.
+      where: { status: In(FINISHED_STATUSES), isSimulated: false },
       order: { endDate: "DESC" },
       take: PLATFORM_HISTORY_LIMIT,
     });

@@ -508,6 +508,19 @@ describe("AiService", () => {
       equal(history[0].features.goalAmount, 40_000_000);
     });
 
+    it("never learns from simulated campaigns", async () => {
+      const SIMULATED = "66666666-6666-6666-6666-666666666666";
+      const all = [
+        ...finishedCampaigns(),
+        makeCampaign({ id: SIMULATED, status: CampaignStatus.SUCCESS, isSimulated: true, videoUrl: "https://www.youtube.com/watch?v=GopMamDemo1" }),
+      ];
+      repos.campaignRepo.find = async (options: any) =>
+        options?.where?.isSimulated === false ? all.filter((campaign: any) => !campaign.isSimulated) : all;
+      await service.predict({ campaignId: CAMPAIGN_ID });
+
+      deepEqual((gateway.lastPredict?.history ?? []).map((item) => item.campaignId), [FINISHED_A, FINISHED_B]);
+    });
+
     it("caches the history instead of querying on every prediction", async () => {
       let queries = 0;
       repos.campaignRepo.find = async () => {

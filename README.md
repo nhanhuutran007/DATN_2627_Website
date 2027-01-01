@@ -406,7 +406,8 @@ cd ..
 #   10 cộng tác viên tổ chức, 24 mức quà tặng kèm người đã chọn quà
 # Thêm riêng phần tổ chức/cộng tác viên/mức quà vào DB đã seed (bỏ qua phần đã có):
 #   ..\scripts\npm-local.cmd run seed:extras
-# 150 dự án mô phỏng đã kết thúc cho AI tự học (có video/ảnh/câu chuyện ngẫu nhiên, ẩn khỏi trang công khai):
+# 150 dự án mô phỏng đã kết thúc để thử cơ chế tự học của AI (có video/ảnh/câu chuyện ngẫu nhiên, ẩn khỏi trang công khai,
+# không dùng khi ước lượng cho dự án thật):
 #   ..\scripts\npm-local.cmd run seed:ai-history
 # Bổ sung đủ trường hợp (chạy lặp lại an toàn): dự án cho 19 lĩnh vực còn trống, trạng thái bị từ chối/bị hủy,
 # yêu cầu hoàn tiền + báo cáo vi phạm đang chờ, bình luận bị ẩn, bài chỉ cho người ủng hộ, tổ chức bị từ chối/
@@ -626,7 +627,7 @@ DATN_2627_Website/
   - **Cài đặt email**: admin bật/tắt 16 loại email gửi người dùng (xác minh, OTP, xét duyệt, ủng hộ, quyết toán cam kết, hoàn tiền, rút tiền…) hoặc tắt tất cả, để giữ hạn mức gửi của nhà cung cấp (Resend gói miễn phí 100 thư/ngày). Email bị tắt chỉ ghi log, thông báo trong web vẫn tạo; `GET/PATCH /admin/email-settings`, ghi nhật ký kiểm toán.
   - **Sidebar quản trị gọn lại** (16 → 11 mục): các mục gộp thành trang có tab — *Cài đặt* (Lĩnh vực, Email, Liên hệ hỗ trợ, Sao lưu), *Báo cáo & bình luận*, *Hoàn & rút tiền*; link cũ tự chuyển sang tab tương ứng; bỏ bớt ghi chú hướng dẫn dài.
   - **Thời gian gây quỹ tối đa 60 ngày** (như Kickstarter, cũng là vùng mô hình dự đoán có nhiều dữ liệu nhất): chặn khi tạo, sửa và gửi duyệt; form tạo chiến dịch giới hạn ngày; AI chỉ gợi ý thời hạn 30–60 ngày và ghi chú cho hồ sơ cũ vượt 60 ngày.
-  - **AI học thêm từ nội dung** của dự án Góp Mầm đã kết thúc (Kickstarter không có): có video, từ 3 ảnh, câu chuyện từ 300 từ — hồi quy logistic có phạt trên phần chênh lệch so với mô hình gốc, cần ≥ 15 dự án mỗi nhóm mới học. Thử với 150 dự án mô phỏng có ảnh hưởng tự đặt: video học sát (+0,96 so với +0,8), ảnh/câu chuyện còn dao động; lặp với 1.500 dự án thì học lại gần đúng cả ba (chi tiết ở `ai-service/models/README.md`).
+  - **AI học thêm từ nội dung** của dự án Góp Mầm đã kết thúc (Kickstarter không có): có video, từ 3 ảnh, câu chuyện từ 300 từ — hồi quy logistic có phạt trên phần chênh lệch so với mô hình gốc, cần ≥ 15 dự án mỗi nhóm mới học. Thử với 150 dự án mô phỏng có ảnh hưởng tự đặt: video học sát (+0,96 so với +0,8), ảnh/câu chuyện còn dao động; lặp với 1.500 dự án thì học lại gần đúng cả ba (chi tiết ở `ai-service/models/README.md`). Ước lượng trên web chỉ học từ dự án không mô phỏng; chưa đủ 15 dự án mỗi nhóm thì nội dung không cộng hay trừ điểm.
   - Notebook huấn luyện thêm **mô hình riêng cho Giáo dục** trên DonorsChoose (dự án đủ tiền / hết hạn), so với mô hình Kickstarter trên cùng tập kiểm tra (đưa vào ai-service ngày 08/12/2026, xem bên dưới).
   - Dữ liệu mẫu đủ trường hợp (`npm run seed:coverage`): đủ 25/25 lĩnh vực, đủ trạng thái chiến dịch (kể cả bị từ chối, bị hủy), yêu cầu hoàn tiền và báo cáo vi phạm đang chờ, ví có đủ kiểu yêu cầu rút. Tài liệu báo cáo gom về `Document/` (đề cương, bộ test case, wireframe, sơ đồ kiến trúc, kịch bản thuyết trình).
 

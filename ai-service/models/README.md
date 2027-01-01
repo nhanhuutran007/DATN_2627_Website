@@ -269,6 +269,8 @@ cần huấn luyện lại):
    +0,66 / +0,36 / +0,45 (dao động ±0,3, sai chiều 0 / 4 / 3 lần trên 20); 1.500 dự án
    +0,72 / +0,39 / +0,54 (±0,1, không lần nào sai chiều). Kết luận: cơ chế học lại đúng quy luật
    khi đủ dữ liệu; 150 dự án mới cho xu hướng, chưa đủ để tin từng con số.
+   Từ 01/01/2027 backend không gửi dự án mô phỏng khi ước lượng trên web: ảnh hưởng tự đặt không
+   được cộng hay trừ điểm dự án thật.
 
 Thời hạn gây quỹ tối đa **60 ngày** (như Kickstarter): gợi ý thời hạn chỉ trong 30–60 ngày, dự án
 cũ vượt 60 ngày được trả kèm `caveats` vì ít có trong dữ liệu huấn luyện.
