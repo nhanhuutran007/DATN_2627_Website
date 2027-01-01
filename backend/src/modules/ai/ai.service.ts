@@ -207,7 +207,8 @@ const FINISHED_STATUSES = [CampaignStatus.SUCCESS, CampaignStatus.FAILED, Campai
 /**
  * Chiến dịch đã thật sự phát hành (gây quỹ công khai). Đặc trưng `ownerCampaignCount` chỉ đếm các
  * chiến dịch này — giống dữ liệu huấn luyện Kickstarter (dự án đã ra mắt); bản nháp, chờ duyệt,
- * bị từ chối hay hủy trước khi phát hành không làm tăng "kinh nghiệm" của chủ dự án.
+ * bị từ chối hay hủy trước khi phát hành không làm tăng "kinh nghiệm" của chủ dự án. Dự án mô phỏng
+ * cũng không tính (mọi truy vấn đếm đều lọc `isSimulated: false`).
  */
 const LAUNCHED_STATUSES = [
   CampaignStatus.ACTIVE,
@@ -423,7 +424,7 @@ export class AiService {
     const end = dto.endDate ? new Date(dto.endDate) : null;
     const durationDays = end && !Number.isNaN(end.getTime()) && end > now ? this.daysBetween(now, end) : 0;
     const [ownerCampaignCount, history] = await Promise.all([
-      this.campaignRepo.count({ where: { ownerId: user.id, status: In(LAUNCHED_STATUSES) } }),
+      this.campaignRepo.count({ where: { ownerId: user.id, status: In(LAUNCHED_STATUSES), isSimulated: false } }),
       this.loadPlatformHistory(),
     ]);
     const features: AiPredictFeatures = {
@@ -490,7 +491,7 @@ export class AiService {
     if (!ownerIds.length) return result;
     const owned = await this.campaignRepo.find({
       select: { id: true, ownerId: true, startDate: true },
-      where: { ownerId: In(ownerIds), status: In(LAUNCHED_STATUSES) },
+      where: { ownerId: In(ownerIds), status: In(LAUNCHED_STATUSES), isSimulated: false },
     });
     for (const campaign of campaigns) {
       const start = timeOf(campaign.startDate);
@@ -673,6 +674,7 @@ export class AiService {
           ownerId: campaign.ownerId,
           id: Not(campaign.id),
           status: In(LAUNCHED_STATUSES),
+          isSimulated: false,
           startDate: LessThan(start),
         },
       }),

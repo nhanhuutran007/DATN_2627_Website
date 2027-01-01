@@ -521,6 +521,23 @@ describe("AiService", () => {
       deepEqual((gateway.lastPredict?.history ?? []).map((item) => item.campaignId), [FINISHED_A, FINISHED_B]);
     });
 
+    it("never counts simulated campaigns as the owner's experience", async () => {
+      const wheres: any[] = [];
+      repos.campaignRepo.count = async (options: any) => {
+        wheres.push(options.where);
+        return 0;
+      };
+      repos.campaignRepo.find = async (options: any) => {
+        if (options?.select) wheres.push(options.where);
+        return finishedCampaigns();
+      };
+      await service.predict({ campaignId: CAMPAIGN_ID });
+      await service.estimateDraft({ category: "Giáo dục", goalAmount: 20_000_000 }, makeUser() as any);
+
+      equal(wheres.length, 3); // dự án đang xem, thứ tự trong lịch sử, dự án đang soạn
+      ok(wheres.every((where) => where.isSimulated === false));
+    });
+
     it("caches the history instead of querying on every prediction", async () => {
       let queries = 0;
       repos.campaignRepo.find = async () => {
