@@ -41,6 +41,8 @@ class RecommendItem(BaseModel):
     campaign_id: str
     score: float
     reason: str
+    # Điểm gợi ý so với điểm tối đa (0-100); None khi gợi ý không dựa trên sở thích của người xem
+    match_percent: int | None = None
 
 
 class RecommendResponse(BaseModel):

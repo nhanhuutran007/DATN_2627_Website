@@ -257,6 +257,7 @@ export type RecommendResult = {
     campaign: Campaign;
     score: number;
     reason: string;
+    matchPercent: number | null;
   }[];
   detail?: string;
 };
@@ -351,6 +352,7 @@ export class AiService {
           campaign,
           score: campaign.backerCount * 1.5 + campaign.viewCount * 0.7,
           reason: "Được cộng đồng đánh giá cao",
+          matchPercent: null,
         }))
         .sort((a, b) => b.score - a.score)
         .slice(0, limit);
@@ -902,7 +904,9 @@ export class AiService {
     const items = response.items
       .map((item) => {
         const campaign = byId.get(item.campaignId);
-        return campaign ? { campaign, score: item.score, reason: item.reason } : null;
+        return campaign
+          ? { campaign, score: item.score, reason: item.reason, matchPercent: item.matchPercent }
+          : null;
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .slice(0, limit);

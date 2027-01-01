@@ -21,6 +21,8 @@ EVENT_WEIGHTS: dict[str, float] = {
 }
 
 _TOP_N = 10
+# Tổng trọng số của mọi thành phần điểm trong `_score_candidate`
+_MAX_SCORE = 0.95
 
 
 def _to_float(value: object, default: float = 0.0) -> float:
@@ -33,6 +35,11 @@ def _to_float(value: object, default: float = 0.0) -> float:
 
 def _decay(index: int) -> float:
     return 1.0 / (1.0 + 0.05 * index)
+
+
+def _match_percent(score: float) -> int:
+    """Recommendation score as a share of the highest possible score."""
+    return round(min(max(score / _MAX_SCORE, 0.0), 1.0) * 100)
 
 
 class RecommenderService:
@@ -112,6 +119,7 @@ class RecommenderService:
                     campaign_id=item.campaign_id,
                     score=item.score,
                     reason=item.reason,
+                    match_percent=item.match_percent,
                 )
                 for item in items
             ],
@@ -158,13 +166,11 @@ class RecommenderService:
 
         same_category = bool(category) and category in history_categories
         related_category, similarity = self._related_category(category, history_categories)
-        if same_category:
-            score += 0.35
-        else:
-            score += 0.35 * similarity
+        history_term = 0.35 if same_category else 0.35 * similarity
+        score += history_term
 
         if same_category:
-            reason = f"Cùng lĩnh vực {category} với dự án bạn đã xem hoặc ủng hộ"
+            reason = "Cùng lĩnh vực với dự án bạn đã xem hoặc ủng hộ"
         elif similarity > 0.0:
             reason = (
                 f"Người ủng hộ lĩnh vực {related_category} "
@@ -180,8 +186,13 @@ class RecommenderService:
                 campaign_id=candidate.campaign_id,
                 score=round(float(score), 6),
                 reason=reason,
+                match_percent=(
+                    _match_percent(score) if content_term + history_term > 0.0 else None
+                ),
             ),
-            similarity > 0.0,
+            # Chỉ tính là gợi ý cộng tác khi độ tương đồng học được thật sự góp điểm: dự án cùng
+            # lĩnh vực lấy điểm từ lịch sử của chính người xem, 1,0 là hai tên cùng một nhóm chuẩn.
+            not same_category and 0.0 < similarity < 1.0,
         )
 
     def _related_category(self, category: str, history_categories: set[str]) -> tuple[str, float]:

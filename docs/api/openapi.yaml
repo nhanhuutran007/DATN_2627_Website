@@ -5546,6 +5546,14 @@ components:
               reason:
                 type: string
                 description: Lý do gợi ý ngắn, hiển thị trực tiếp cho người dùng
+              matchPercent:
+                type: integer
+                nullable: true
+                minimum: 0
+                maximum: 100
+                description: >-
+                  Điểm gợi ý so với điểm tối đa; `null` khi gợi ý không dựa trên
+                  sở thích của người xem (khách, chưa có lịch sử, phương án dự phòng).
         detail:
           type: string
     PredictRequest:

@@ -42,6 +42,8 @@ export type AiRecommendItem = {
   campaignId: string;
   score: number;
   reason: string;
+  /** Điểm gợi ý so với điểm tối đa (0–100); `null` khi gợi ý không dựa trên sở thích của người xem. */
+  matchPercent: number | null;
 };
 
 export type AiRecommendSource =

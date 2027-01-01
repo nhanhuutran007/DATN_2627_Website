@@ -19,6 +19,8 @@ export const EN: Readonly<Record<string, string>> = {
   "Khám phá dự án": "Discover projects",
   "Duyệt dự án theo lĩnh vực": "Browse projects by category",
   "Dự án AI gợi ý, kèm lý do": "Projects suggested by AI, with reasons",
+  "Phù hợp với bạn {n}%": "{n}% match for you",
+  "Điểm gợi ý của dự án này so với điểm tối đa": "This project's suggestion score out of the highest possible score",
   "Tổ chức đã xác minh": "Verified organizations",
   "Quỹ và tổ chức xã hội nhận gây quỹ": "Charities and social organizations raising funds",
   "Tạo chiến dịch": "Start a campaign",

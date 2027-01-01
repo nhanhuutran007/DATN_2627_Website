@@ -80,7 +80,7 @@ type WireUserEvent = {
 type WireRecommendResponse = {
   source: AiRecommendResponse["source"];
   fallback: boolean;
-  items: Array<{ campaign_id: string; score: number; reason: string }>;
+  items: Array<{ campaign_id: string; score: number; reason: string; match_percent?: number | null }>;
   detail: string;
 };
 
@@ -216,6 +216,7 @@ export class HttpAiGateway implements AiGateway {
         campaignId: item.campaign_id,
         score: item.score,
         reason: item.reason,
+        matchPercent: item.match_percent ?? null,
       })),
     };
   }

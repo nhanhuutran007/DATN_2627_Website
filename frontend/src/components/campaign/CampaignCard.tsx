@@ -49,7 +49,17 @@ export function CampaignCard({ campaign, showAiReason = false, onOpen }: Campaig
           )}
         </p>
         {showAiReason && campaign.aiReason && (
-          <p className="c-card-reason"><Icon name="sparkles" size={14} /> {campaign.aiReason}</p>
+          <p className="c-card-reason">
+            <Icon name="sparkles" size={14} />
+            <span>
+              {campaign.aiMatchPercent != null && (
+                <b title={t("Điểm gợi ý của dự án này so với điểm tối đa")}>
+                  {t("Phù hợp với bạn {n}%", { n: campaign.aiMatchPercent })}
+                </b>
+              )}
+              {campaign.aiReason}
+            </span>
+          </p>
         )}
         {campaign.prelaunch ? (
           <p className="c-card-stats">

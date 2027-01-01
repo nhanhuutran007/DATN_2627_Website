@@ -6,6 +6,7 @@ export type AiRecommendItem = {
   campaign: ApiCampaign;
   score: number;
   reason: string;
+  matchPercent?: number | null;
 };
 
 export type AiRecommendSource =
@@ -48,6 +49,7 @@ export async function fetchAiRecommendations(
       campaign: {
         ...apiCampaignToView(item.campaign),
         aiReason: item.reason,
+        aiMatchPercent: item.matchPercent ?? null,
       },
       score: item.score,
       reason: item.reason,

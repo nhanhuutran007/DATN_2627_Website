@@ -126,7 +126,7 @@ def test_without_learned_similarity_history_stays_content_based() -> None:
     assert response.source == "CONTENT"
     assert response.fallback is False
     assert response.items[0].campaign_id == "camp-101"
-    assert response.items[0].reason == "Cùng lĩnh vực Giáo dục với dự án bạn đã xem hoặc ủng hộ"
+    assert response.items[0].reason == "Cùng lĩnh vực với dự án bạn đã xem hoặc ủng hộ"
 
 
 def test_learned_similarity_explains_cross_category_items() -> None:
@@ -143,6 +143,67 @@ def test_learned_similarity_explains_cross_category_items() -> None:
     assert reasons["camp-103"] == (
         "Người ủng hộ lĩnh vực Giáo dục cũng thường ủng hộ lĩnh vực Công nghệ"
     )
+
+
+def test_same_category_list_is_not_labelled_collaborative() -> None:
+    # Mọi gợi ý đều cùng lĩnh vực đã xem hoặc cùng nhóm chuẩn: độ tương đồng học được không
+    # góp điểm nào nên danh sách không được ghi là gợi ý từ cộng đồng.
+    service = RecommenderService()
+    history = [
+        UserEvent(campaign_id="camp-1", event_type="CONTRIBUTE", category="Giáo dục"),
+        UserEvent(campaign_id="camp-2", event_type="VIEW", category="Y tế"),
+        UserEvent(campaign_id="camp-3", event_type="VIEW", category="Công nghệ"),
+        UserEvent(campaign_id="camp-4", event_type="VIEW", category="Khởi nghiệp"),
+    ]
+    same_group = CampaignFeature(campaign_id="camp-104", category="Ẩm thực", views=100)
+
+    response = service.recommend(
+        RecommendRequest(user_id="user-7", history=history, candidates=[*_candidates(), same_group])
+    )
+
+    assert response.source == "CONTENT"
+    assert len(response.items) == 4
+
+
+def test_match_percent_follows_the_ranking() -> None:
+    history = [UserEvent(campaign_id="camp-1", event_type="CONTRIBUTE", category="Giáo dục")]
+
+    response = RecommenderService().recommend(
+        RecommendRequest(user_id="user-7", history=history, candidates=_candidates())
+    )
+
+    percents = [item.match_percent for item in response.items]
+    assert None not in percents
+    assert percents == sorted(percents, reverse=True)
+    assert 0 < percents[-1] < percents[0] < 100
+
+
+def test_best_possible_project_matches_100_percent() -> None:
+    # Dự án đạt tối đa ở mọi thành phần: bảo đảm điểm tối đa luôn bằng tổng các trọng số.
+    best = CampaignFeature(
+        campaign_id="camp-1",
+        category="Giáo dục",
+        views=10,
+        backers_count=10,
+        days_left=10,
+        profile_score=100,
+    )
+    request = RecommendRequest(
+        history=[UserEvent(campaign_id="camp-9", event_type="VIEW", category="Giáo dục")],
+        candidates=[best],
+    )
+
+    assert RecommenderService().recommend(request).items[0].match_percent == 100
+
+
+def test_match_percent_needs_viewer_interest() -> None:
+    guest = RecommenderService().recommend(RecommendRequest(candidates=_candidates()))
+    fallback = RecommenderService()._popular_fallback(
+        RecommendRequest(candidates=_candidates()), detail=""
+    )
+
+    assert guest.items and fallback.items
+    assert all(item.match_percent is None for item in [*guest.items, *fallback.items])
 
 
 def test_free_form_category_names_use_learned_similarity() -> None:

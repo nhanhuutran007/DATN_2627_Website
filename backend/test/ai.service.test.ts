@@ -94,7 +94,14 @@ class FakeAiGateway implements AiGateway {
       source: "COLD_START",
       fallback: false,
       detail: "ok",
-      items: [{ campaignId: CAMPAIGN_ID, score: 0.8, reason: "Phù hợp" }],
+      items: [
+        {
+          campaignId: CAMPAIGN_ID,
+          score: 0.8,
+          reason: "Phù hợp",
+          matchPercent: 84,
+        },
+      ],
     };
   }
 
@@ -257,6 +264,7 @@ describe("AiService", () => {
       ok(result.available);
       equal(result.items.length, 1);
       equal(result.items[0].campaign.id, CAMPAIGN_ID);
+      equal(result.items[0].matchPercent, 84);
       ok(result.source);
     });
 
@@ -266,6 +274,7 @@ describe("AiService", () => {
       ok(result.available);
       equal(result.source, "POPULAR_FALLBACK");
       equal(result.items.length, 1);
+      equal(result.items[0].matchPercent, null);
       ok(result.detail);
     });
 

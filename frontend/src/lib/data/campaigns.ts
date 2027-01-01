@@ -93,6 +93,8 @@ export type Campaign = {
   /** Ngày tạo chiến dịch dạng dd/mm/yyyy; dữ liệu mẫu không có. */
   createdDate?: string;
   aiReason: string;
+  /** Mức phù hợp với người xem (0–100); chỉ có ở trang Gợi ý cho bạn khi gợi ý dựa trên sở thích. */
+  aiMatchPercent?: number | null;
   story: string[];
   /** Mô tả dạng HTML từ trình soạn thảo (chưa làm sạch); không có với mô tả văn bản thuần cũ. */
   storyHtml?: string;
