@@ -21,7 +21,7 @@
   |---|---|---|
   | 1 (Chrome) | (chưa đăng nhập) → sau đó `user1@gopmam.com` | Khách → Người ủng hộ |
   | 2 (Chrome ẩn danh) | `owner2@gopmam.com` (Trần Thị Bích) | Chủ dự án — có chiến dịch demo "Hỗ trợ nông dân trồng rau sạch hữu cơ" |
-  | 3 (Edge) | `admin@gopmam.com` | Quản trị viên |
+  | 3 (Edge) | tài khoản quản trị | Quản trị viên |
   Mật khẩu chung: `Test@123`.
 - [ ] Mở sẵn hộp thư (hoặc log backend) để lấy **mã OTP** khi demo thao tác nhạy cảm của admin.
 - [ ] Chuẩn bị sẵn 1 chiến dịch **đã đạt mục tiêu** có khoản cam kết ở trạng thái **chờ thanh toán** (để demo quét QR SePay một khoản nhỏ), và 1 chiến dịch đang gây quỹ để demo cam kết mới.
@@ -164,7 +164,7 @@
 `[DEMO]` `/gay-quy-cho-to-chuc` → trang một tổ chức → nút **Gây quỹ cho tổ chức** (mở wizard với tổ chức chọn sẵn).
 > *"Khi tổ chức đã xác minh, **bất kỳ ai** cũng có thể mở chiến dịch gây quỹ cho tổ chức đó — dịp sinh nhật, sự kiện, tưởng nhớ. Chiến dịch vẫn đi qua đúng quy trình duyệt, và trang dự án ghi rõ **đơn vị thụ hưởng**."*
 
-### 5.6. Quản trị viên (≈ 3 phút) — Cửa sổ 3, `admin@gopmam.com`
+### 5.6. Quản trị viên (≈ 3 phút) — Cửa sổ 3, tài khoản quản trị
 
 `[DEMO]` `/admin` → **Tổng quan**.
 > *"Trang quản trị có 11 mục: Tổng quan và 3 nhóm **Kiểm duyệt**, **Tài chính**, **Hệ thống**. Số việc đang chờ hiển thị ngay trên thanh điều hướng."*
