@@ -413,7 +413,8 @@ cd ..
 # tạm ngưng, tài khoản bị khóa user9, ví user3 có nạp tiền và đủ 3 kiểu yêu cầu rút:
 #   ..\scripts\npm-local.cmd run seed:coverage
 # Chuẩn bị demo trực tiếp (slide 29), chạy lại trước mỗi lần tập hoặc trình bày: dự án đang gây quỹ, dự án đã chi kèm
-# chứng từ, khoản 50.000 ₫ chờ thanh toán của user1, hồ sơ chờ duyệt, cảnh báo gian lận và dò mật khẩu:
+# chứng từ, khoản 50.000 ₫ chờ thanh toán của user1, ba bản nháp điền đủ 8 bước của owner3, hồ sơ chờ duyệt, cảnh báo
+# gian lận và dò mật khẩu:
 #   scripts\demo-data.cmd                 (Docker đang chạy; thêm --kiem-tra để chỉ xem đã sẵn sàng chưa, --xoa để xóa)
 #   infra\terraform\deploy.ps1 demo       (trên AWS)
 # Đưa cả máy về bản dữ liệu chuẩn đã lưu (sau khi test tùy ý, trước buổi bảo vệ); ngày tháng tự dời tới hôm nay:

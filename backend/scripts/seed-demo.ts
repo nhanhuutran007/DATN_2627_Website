@@ -13,12 +13,15 @@
  */
 import * as bcrypt from "bcryptjs";
 import { randomBytes, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { DataSource, EntityManager, In, Like } from "typeorm";
 
 import { createSeedDataSource } from "./seed-data-source";
 import { REWARD_TIERS } from "./seed-org-extras";
 import { clean as cleanRiskTest, seed as seedRiskTest } from "./seed-risk-test";
 import { generateTransferCode } from "../src/integrations/payment/sepay";
+import { createStorageGateway } from "../src/integrations/storage/storage.gateway";
 import { RiskAlert, RiskAlertStatus } from "../src/modules/admin/entities/risk-alert.entity";
 import { CampaignDisbursement } from "../src/modules/campaigns/entities/campaign-disbursement.entity";
 import { CampaignPayoutAccount } from "../src/modules/campaigns/entities/campaign-payout-account.entity";
@@ -49,7 +52,13 @@ const ID = {
   vegetable: `${ID_PREFIX}000000000001`,
   greenhouse: `${ID_PREFIX}000000000002`,
   pending: `${ID_PREFIX}000000000004`,
+  draftSwim: `${ID_PREFIX}000000000011`,
+  draftComputer: `${ID_PREFIX}000000000012`,
+  draftCoffee: `${ID_PREFIX}000000000013`,
 } as const;
+const DRAFT_IDS = [ID.draftSwim, ID.draftComputer, ID.draftCoffee];
+/** Ảnh bìa của bản nháp: trình tạo dự án chỉ nhận ảnh đã tải lên hệ thống, không nhận ảnh có sẵn của giao diện. */
+const draftImageKey = (id: string) => `campaigns/${id}.webp`;
 /**
  * Dự án có khoản chờ thanh toán của user1 (bước 2). Khoản đó có thể được trả bằng tiền thật khi trình bày; dự án
  * đã có tiền thật được giữ nguyên và lần chạy sau dùng mã kế tiếp.
@@ -162,7 +171,7 @@ async function clearDemo(manager: EntityManager): Promise<number> {
   if (Object.values(ID).some((id) => paid.has(id))) throw new Error("Dự án demo ở trên đã nhận tiền thật nên không tạo lại được. Chưa xóa gì.");
   const existing = await manager.getRepository(Campaign).find({ select: { id: true }, where: { id: Like(`${ID_PREFIX}%`) } });
   await deleteCampaigns(manager, existing.map((campaign) => campaign.id).filter((id) => !paid.has(id)));
-  await manager.query(`DELETE FROM media_files WHERE storage_key LIKE ?`, [`${RECEIPT_PREFIX}%`]);
+  await manager.query(`DELETE FROM media_files WHERE storage_key LIKE ? OR storage_key IN (?)`, [`${RECEIPT_PREFIX}%`, DRAFT_IDS.map(draftImageKey)]);
   await clearAttack(manager);
   let slot = 0;
   while (paid.has(bookshelfId(slot))) slot += 1;
@@ -180,6 +189,8 @@ type Step = {
   doneDaysAgo?: number;
   update?: { content: string; daysAgo: number; imageUrl: string; expense?: number; receipts?: string[] };
 };
+
+type TierSeed = (typeof REWARD_TIERS)[string][number];
 
 type Pledge = { user: User; amount: number; at: Date; tier?: RewardTier; message?: string; id?: string };
 
@@ -216,10 +227,10 @@ class DemoWriter {
     return repo.save(repo.create({ currentAmount: 0, backerCount: 0, viewCount: 0, ...data }));
   }
 
-  async rewards(campaign: Campaign): Promise<RewardTier[]> {
+  async rewards(campaign: Campaign, tiers: TierSeed[] = REWARD_TIERS[campaign.title] ?? []): Promise<RewardTier[]> {
     const repo = this.manager.getRepository(RewardTier);
     return repo.save(
-      (REWARD_TIERS[campaign.title] ?? []).map((tier, index) =>
+      tiers.map((tier, index) =>
         repo.create({
           campaignId: campaign.id,
           title: tier.title,
@@ -560,6 +571,140 @@ async function createPending(w: DemoWriter, manager: EntityManager): Promise<voi
   ]);
 }
 
+type DraftSeed = {
+  id: string;
+  title: string;
+  category: string;
+  location: string;
+  goal: number;
+  /** Tên tệp trong `demo-images/`. */
+  image: string;
+  summary: string;
+  story: string[];
+  budget: string[];
+  risks: string;
+  steps: Step[];
+  tiers: TierSeed[];
+};
+
+const DRAFTS: DraftSeed[] = [
+  {
+    id: ID.draftSwim,
+    title: "Bể bơi lắp ghép dạy bơi cho trẻ em Tam Nông",
+    category: "Trẻ em",
+    location: "Đồng Tháp",
+    goal: 60 * M,
+    image: "be-boi-lap-ghep.webp",
+    summary: "Lắp một bể bơi lắp ghép tại trường tiểu học và mở lớp dạy bơi miễn phí cho 200 em vùng sông nước.",
+    story: [
+      "Ở Tam Nông, nhiều em phải đi học bằng xuồng vào mùa nước nổi nhưng chưa biết bơi. Trường không có bể bơi, còn hồ bơi gần nhất cách hơn 20 km.",
+      "Bể lắp ghép đặt ngay trong sân trường, dùng được nhiều năm và tháo ra cất khi cần. Hai giáo viên thể dục của trường đã có chứng chỉ dạy bơi sẽ đứng lớp vào cuối tuần.",
+    ],
+    budget: ["Bể lắp ghép, máy lọc và mái che: 42 triệu đồng.", "Phao, áo phao và dụng cụ cứu hộ: 8 triệu đồng.", "Hóa chất xử lý nước và hỗ trợ giáo viên trong ba tháng: 10 triệu đồng."],
+    risks: "Giá bể có thể tăng trước khi mua; nhóm đã xin báo giá của hai nhà cung cấp. Mỗi buổi học có ít nhất hai người lớn trực cạnh bể, buổi nào mưa lớn thì dời sang tuần sau.",
+    steps: [
+      { title: "Mua và lắp bể", description: "Bể lắp xong tại sân trường, có biên bản nghiệm thu và hóa đơn.", due: 60, budget: 42 * M },
+      { title: "Mua dụng cụ an toàn", description: "Đủ phao, áo phao và sào cứu hộ cho một lớp 20 em.", due: 70, budget: 8 * M },
+      { title: "Dạy bơi và báo cáo kết quả", description: "200 em hoàn thành khóa học, công khai danh sách lớp và khoản chi.", due: 160, budget: 10 * M },
+    ],
+    tiers: [
+      { title: "Thư cảm ơn", description: "Thư cảm ơn kèm tranh vẽ của các em trong lớp bơi.", minAmount: 100_000, requiresShipping: false, items: [{ name: "Thư cảm ơn điện tử", quantity: 1 }], deliveryAfterEndDays: 60 },
+      { title: "Bộ kính và mũ bơi cho một em", description: "Tặng một em kính và mũ bơi, bạn nhận ảnh lớp học.", minAmount: 300_000, quantityLimit: 200, requiresShipping: false, items: [{ name: "Ảnh lớp học", quantity: 1 }], deliveryAfterEndDays: 90 },
+    ],
+  },
+  {
+    id: ID.draftComputer,
+    title: "Phòng máy tính cho trường trung học cơ sở Ba Tơ",
+    category: "Giáo dục",
+    location: "Quảng Ngãi",
+    goal: 90 * M,
+    image: "phong-may-tinh.webp",
+    summary: "Trang bị 15 máy tính và mạng nội bộ để học sinh được thực hành môn Tin học ngay tại trường.",
+    story: [
+      "Trường có hơn 300 học sinh nhưng chỉ còn bốn máy tính chạy được. Giờ Tin học, các em chủ yếu xem thầy cô làm mẫu trên màn hình rồi chép vào vở.",
+      "Dự án mua máy đã qua sử dụng còn bảo hành để được nhiều máy hơn với cùng số tiền. Nhà trường dành sẵn một phòng, giáo viên Tin học quản lý và mở phòng thêm hai buổi chiều mỗi tuần.",
+    ],
+    budget: ["15 bộ máy tính còn bảo hành: 67 triệu đồng.", "Bàn, ổ điện và dây mạng: 15 triệu đồng.", "Phần mềm học tập, bảo trì trong một năm: 8 triệu đồng."],
+    risks: "Máy đã qua sử dụng có thể hỏng; nhóm chỉ mua máy bảo hành từ 12 tháng và giữ hai máy dự phòng. Điện yếu vào giờ cao điểm thì chia lớp thành hai ca.",
+    steps: [
+      { title: "Sửa phòng và kéo điện, mạng", description: "Phòng đủ 15 chỗ ngồi, có biên bản kiểm tra an toàn điện.", due: 58, budget: 15 * M },
+      { title: "Mua và lắp máy", description: "15 máy chạy ổn định, công khai hóa đơn và phiếu bảo hành.", due: 75, budget: 67 * M },
+      { title: "Bàn giao và tập huấn", description: "Giáo viên được hướng dẫn quản lý phòng máy, trường ký nhận bàn giao.", due: 90, budget: 8 * M },
+    ],
+    tiers: [
+      { title: "Thư cảm ơn của lớp", description: "Thư cảm ơn do học sinh đánh máy trong giờ thực hành.", minAmount: 100_000, requiresShipping: false, items: [{ name: "Thư cảm ơn điện tử", quantity: 1 }], deliveryAfterEndDays: 75 },
+      { title: "Ghi tên tại phòng máy", description: "Tên của bạn được ghi trên bảng tri ân đặt trong phòng máy.", minAmount: 1_000_000, quantityLimit: 50, requiresShipping: false, items: [{ name: "Dòng tên trên bảng tri ân", quantity: 1 }], deliveryAfterEndDays: 90 },
+    ],
+  },
+  {
+    id: ID.draftCoffee,
+    title: "Nhà phơi cà phê dùng chung cho 25 hộ Cư M'gar",
+    category: "Nông nghiệp",
+    location: "Đắk Lắk",
+    goal: 75 * M,
+    image: "vuon-ca-phe.webp",
+    summary: "Dựng nhà phơi có mái che để 25 hộ trồng cà phê không bị mốc hạt vào những đợt mưa trái mùa.",
+    story: [
+      "Mỗi vụ, bà con phơi cà phê trên sân đất hoặc ven đường. Gặp mưa trái mùa, hạt bị mốc và chỉ bán được với giá thấp hơn hẳn.",
+      "Nhà phơi có mái trong suốt, giàn phơi nhiều tầng và quạt thông gió. Các hộ chia lịch dùng chung, tổ hợp tác cử người trông coi và ghi sổ.",
+    ],
+    budget: ["Khung nhà, mái và nền: 48 triệu đồng.", "Giàn phơi, quạt và máy đo độ ẩm: 21 triệu đồng.", "Tập huấn cho các hộ và dự phòng: 6 triệu đồng."],
+    risks: "Mưa kéo dài có thể làm chậm thi công; nhóm dựng khung trước khi vào vụ. Nếu nhiều hộ cùng cần phơi, tổ hợp tác ưu tiên theo lịch đã đăng ký.",
+    steps: [
+      { title: "Dựng khung và lợp mái", description: "Nhà phơi 120 m² hoàn thành, có ảnh và biên bản nghiệm thu.", due: 65, budget: 48 * M },
+      { title: "Lắp giàn phơi và quạt", description: "Giàn phơi ba tầng và quạt chạy thử đạt yêu cầu.", due: 80, budget: 21 * M },
+      { title: "Tập huấn và bàn giao", description: "25 hộ nắm lịch dùng chung, tổ hợp tác nhận bàn giao.", due: 95, budget: 6 * M },
+    ],
+    tiers: [
+      { title: "Gói cà phê rang xay 250 g", description: "Cà phê của các hộ trong tổ, rang sau vụ đầu dùng nhà phơi.", minAmount: 200_000, quantityLimit: 150, requiresShipping: true, items: [{ name: "Gói cà phê 250 g", quantity: 1 }], deliveryAfterEndDays: 120 },
+      { title: "Hộp quà hai gói cà phê", description: "Hai gói cà phê và thư cảm ơn viết tay của tổ hợp tác.", minAmount: 400_000, quantityLimit: 80, requiresShipping: true, items: [{ name: "Gói cà phê 250 g", quantity: 2 }, { name: "Thư cảm ơn viết tay", quantity: 1 }], deliveryAfterEndDays: 120 },
+    ],
+  },
+];
+
+/**
+ * Bước 3 làm nhanh: ba bản nháp của owner3 đã điền đủ tám bước, mở bằng nút "Sửa" ở Trang quản lý rồi gửi duyệt.
+ * Tài khoản nhận tiền đã lưu sẵn nên không phải chờ mã gửi qua email.
+ */
+async function createDrafts(w: DemoWriter, manager: EntityManager, owner: User): Promise<void> {
+  const storage = createStorageGateway();
+  for (const draft of DRAFTS) {
+    const image = await readFile(join(__dirname, "demo-images", draft.image));
+    const key = draftImageKey(draft.id);
+    if ((await storage.size(key)) === null) await storage.put(key, image, "image/webp");
+    await manager.getRepository(MediaFile).save({
+      ownerId: owner.id, storageKey: key, mimeType: "image/webp", sizeBytes: image.length, purpose: MediaPurpose.CAMPAIGN_IMAGE, originalName: draft.image,
+    });
+    // Cùng cách ghép với trình tạo dự án, để mở lại thì từng phần về đúng ô.
+    const list = (items: string[]) => `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+    const campaign = await w.campaign({
+      id: draft.id,
+      title: draft.title,
+      description: [
+        `<p>${draft.summary}</p>`,
+        draft.story.map((paragraph) => `<p>${paragraph}</p>`).join(""),
+        `<h3>Kế hoạch sử dụng vốn</h3>${list(draft.budget)}`,
+        `<h3>Rủi ro và phương án ứng phó</h3><p>${draft.risks}</p>`,
+      ].join("\n"),
+      category: draft.category,
+      location: draft.location,
+      imageUrl: `/api/v1/media/${key}`,
+      ownerId: owner.id,
+      goalAmount: draft.goal,
+      startDate: new Date(),
+      // Trong khoảng thời hạn mà thẻ "Gợi ý thời hạn từ AI" đề xuất.
+      endDate: w.at(-40, 23),
+      status: CampaignStatus.DRAFT,
+      createdAt: w.at(1, 14),
+    });
+    await w.plan(campaign, draft.steps);
+    await w.rewards(campaign, draft.tiers);
+    await manager.getRepository(CampaignPayoutAccount).save({
+      campaignId: campaign.id, bankName: "Ngân hàng mẫu", bankAccountNumber: "0000000031", bankAccountName: "PHAM MINH DUC", updatedBy: owner.id,
+    });
+  }
+}
+
 /** Bước 4: nhật ký đăng nhập sai của một IP; job phát hiện (2 phút/lần) tự tạo cảnh báo "Dò mật khẩu" từ đây. */
 async function createAttack(manager: EntityManager, now: number): Promise<void> {
   for (let i = 0; i < ATTACK_ATTEMPTS; i += 1) {
@@ -584,6 +729,7 @@ async function create(ds: DataSource): Promise<void> {
     await createGreenhouse(w, manager, owner2, admin, donors);
     await createBookshelf(w, manager, owner3, user1, donors, now, slot);
     await createPending(w, manager);
+    await createDrafts(w, manager, owner3);
   });
   // Cam kết dồn vào giờ vừa qua: hệ thống quét nhanh (10 phút/lần) các dự án nhận cam kết dồn dập.
   await cleanRiskTest(ds, true);
@@ -613,7 +759,7 @@ async function check(ds: DataSource): Promise<Check[]> {
   const results: Check[] = [];
   const add = (step: string, ok: boolean, good: string, bad: string) => results.push({ step, ok, text: ok ? good : bad });
 
-  for (const [name, user] of [["user1", accounts.user1], ["owner2", accounts.owner2], ["admin", accounts.admin]] as const) {
+  for (const [name, user] of [["user1", accounts.user1], ["owner2", accounts.owner2], ["owner3", accounts.owner3], ["admin", accounts.admin]] as const) {
     const full = await ds.getRepository(User).createQueryBuilder("u").addSelect("u.passwordHash").where("u.id = :id", { id: user.id }).getOneOrFail();
     const passwordOk = await bcrypt.compare(PASSWORD, full.passwordHash ?? "");
     add("Đăng nhập", passwordOk && full.status === UserStatus.ACTIVE, `${full.email} / ${PASSWORD}`,
@@ -640,6 +786,10 @@ async function check(ds: DataSource): Promise<Check[]> {
   const payable = await donations.findOneBy({ id: Like(`${ID_PREFIX}%0a1`), status: DonationStatus.AWAITING_PAYMENT });
   const deadline = new Date((payable?.paymentRequestedAt?.getTime() ?? 0) + PAYMENT_WINDOW_DAYS * DAY_MS);
   add("Bước 2", payable !== null && deadline > now, `user1 có khoản ${money(Number(payable?.amount ?? 0))} chờ thanh toán tới ${vnDate(deadline)}`, "Không còn khoản chờ thanh toán của user1");
+
+  const drafts = DRAFT_IDS.map((id) => campaigns.get(id)).filter((c) => c?.status === CampaignStatus.DRAFT && c.endDate.getTime() > now.getTime() + 8 * DAY_MS);
+  add("Bước 3", drafts.length === DRAFT_IDS.length, `owner3 có ${drafts.length} bản nháp điền đủ, mở Trang quản lý → Sửa: ${drafts.map((c) => `"${c?.title}"`).join(", ")}`,
+    `owner3 chỉ còn ${drafts.length}/${DRAFT_IDS.length} bản nháp (đã gửi duyệt ở lần tập trước hoặc sắp quá hạn)`);
 
   add("Bước 4", campaigns.get(ID.pending)?.status === CampaignStatus.PENDING, `Hồ sơ "${campaigns.get(ID.pending)?.title}" đang chờ duyệt`, "Hồ sơ demo đã được xử lý");
   const risk = await kitchenAlert(ds);
