@@ -7,7 +7,7 @@
  *   npm run seed:demo -- --kiem-tra    không ghi gì, chỉ xem từng bước đã sẵn sàng chưa
  *   npm run seed:demo -- --xoa         xóa dữ liệu demo
  *
- * Cần DB đã chạy `npm run seed` (dùng các tài khoản admin/owner2/owner3/user1 có sẵn, không đổi mật khẩu).
+ * Cần DB đã chạy `npm run seed` (dùng các tài khoản admin/owner2/user1 và chủ dự án bước 3 có sẵn, không đổi mật khẩu).
  * Chỉ xóa và tạo lại các dự án mang mã `de290000-…` bên dưới cùng hai kịch bản tổng hợp của `seed:risk-test`.
  * Hai cảnh báo ở bước 4 do chính hệ thống phát hiện từ dữ liệu này; script không tự ghi cảnh báo.
  */
@@ -90,7 +90,10 @@ const DONOR_NAMES = [
 const money = (value: number) => `${value.toLocaleString("vi-VN")} ₫`;
 const vnDate = (date: Date) => date.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
-type Accounts = { admin: User; owner2: User; owner3: User; user1: User };
+/** Dự án mở ở bước 3: người đang sở hữu dự án này là chủ dự án của cả bước 3 (bộ seed gốc là owner3). */
+const CREATOR_PROJECT = "Cầu dân sinh cho học sinh qua suối";
+
+type Accounts = { admin: User; owner2: User; creator: User; user1: User };
 
 async function loadAccounts(ds: DataSource): Promise<Accounts> {
   const emails = { admin: "admin@gopmam.com", owner2: "owner2@gopmam.com", owner3: "owner3@gopmam.com", user1: "user1@gopmam.com" };
@@ -99,7 +102,9 @@ async function loadAccounts(ds: DataSource): Promise<Accounts> {
   const missing = Object.values(emails).filter((email) => !byEmail.has(email));
   if (missing.length > 0) throw new Error(`Chưa có tài khoản ${missing.join(", ")}. Chạy "npm run seed" trước.`);
   const get = (email: string) => byEmail.get(email) as User;
-  return { admin: get(emails.admin), owner2: get(emails.owner2), owner3: get(emails.owner3), user1: get(emails.user1) };
+  const project = await ds.getRepository(Campaign).findOneBy({ title: CREATOR_PROJECT });
+  const creator = project && (await ds.getRepository(User).findOneBy({ id: project.ownerId }));
+  return { admin: get(emails.admin), owner2: get(emails.owner2), creator: creator ?? get(emails.owner3), user1: get(emails.user1) };
 }
 
 // ---------------------------------------------------------------------------------------------- Xóa dữ liệu cũ
@@ -663,11 +668,12 @@ const DRAFTS: DraftSeed[] = [
 ];
 
 /**
- * Bước 3 làm nhanh: ba bản nháp của owner3 đã điền đủ tám bước, mở bằng nút "Sửa" ở Trang quản lý rồi gửi duyệt.
+ * Bước 3 làm nhanh: ba bản nháp của chủ dự án đã điền đủ tám bước, mở bằng nút "Sửa" ở Trang quản lý rồi gửi duyệt.
  * Tài khoản nhận tiền đã lưu sẵn nên không phải chờ mã gửi qua email.
  */
 async function createDrafts(w: DemoWriter, manager: EntityManager, owner: User): Promise<void> {
   const storage = createStorageGateway();
+  const bankAccountName = (owner.legalName ?? owner.name).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toUpperCase();
   for (const draft of DRAFTS) {
     const image = await readFile(join(__dirname, "demo-images", draft.image));
     const key = draftImageKey(draft.id);
@@ -700,7 +706,7 @@ async function createDrafts(w: DemoWriter, manager: EntityManager, owner: User):
     await w.plan(campaign, draft.steps);
     await w.rewards(campaign, draft.tiers);
     await manager.getRepository(CampaignPayoutAccount).save({
-      campaignId: campaign.id, bankName: "Ngân hàng mẫu", bankAccountNumber: "0000000031", bankAccountName: "PHAM MINH DUC", updatedBy: owner.id,
+      campaignId: campaign.id, bankName: "Ngân hàng mẫu", bankAccountNumber: "0000000031", bankAccountName, updatedBy: owner.id,
     });
   }
 }
@@ -717,7 +723,7 @@ async function createAttack(manager: EntityManager, now: number): Promise<void> 
 }
 
 async function create(ds: DataSource): Promise<void> {
-  const { admin, owner2, owner3, user1 } = await loadAccounts(ds);
+  const { admin, owner2, creator, user1 } = await loadAccounts(ds);
   const now = Date.now();
   // Một giao dịch: lỗi giữa chừng thì dữ liệu demo cũ còn nguyên.
   await ds.transaction(async (manager) => {
@@ -727,9 +733,9 @@ async function create(ds: DataSource): Promise<void> {
     const donors = await w.donors();
     await createVegetable(w, manager, owner2, donors);
     await createGreenhouse(w, manager, owner2, admin, donors);
-    await createBookshelf(w, manager, owner3, user1, donors, now, slot);
+    await createBookshelf(w, manager, creator, user1, donors, now, slot);
     await createPending(w, manager);
-    await createDrafts(w, manager, owner3);
+    await createDrafts(w, manager, creator);
   });
   // Cam kết dồn vào giờ vừa qua: hệ thống quét nhanh (10 phút/lần) các dự án nhận cam kết dồn dập.
   await cleanRiskTest(ds, true);
@@ -759,12 +765,17 @@ async function check(ds: DataSource): Promise<Check[]> {
   const results: Check[] = [];
   const add = (step: string, ok: boolean, good: string, bad: string) => results.push({ step, ok, text: ok ? good : bad });
 
-  for (const [name, user] of [["user1", accounts.user1], ["owner2", accounts.owner2], ["owner3", accounts.owner3], ["admin", accounts.admin]] as const) {
+  for (const [name, user] of [["user1", accounts.user1], ["owner2", accounts.owner2], ["admin", accounts.admin]] as const) {
     const full = await ds.getRepository(User).createQueryBuilder("u").addSelect("u.passwordHash").where("u.id = :id", { id: user.id }).getOneOrFail();
     const passwordOk = await bcrypt.compare(PASSWORD, full.passwordHash ?? "");
     add("Đăng nhập", passwordOk && full.status === UserStatus.ACTIVE, `${full.email} / ${PASSWORD}`,
       full.status === UserStatus.ACTIVE ? `${full.email} đã đổi mật khẩu, không còn là ${PASSWORD}: dùng mật khẩu mới` : `${name} đang bị khóa: mở khóa ở trang Người dùng`);
   }
+
+  // Chủ dự án bước 3 có thể là tài khoản thật với mật khẩu riêng: chỉ kiểm tra có tạo được dự án hay không.
+  const { creator } = accounts;
+  add("Đăng nhập", creator.status === UserStatus.ACTIVE && creator.role === UserRole.USER && Boolean(creator.creatorVerifiedAt), `${creator.email} là chủ dự án bước 3 (owner3 dùng ${PASSWORD}; tài khoản khác dùng mật khẩu riêng)`,
+    `${creator.email} chưa tạo được dự án: cần đang hoạt động, vai trò người dùng và đã xác minh người tạo`);
 
   const vegetable = campaigns.get(ID.vegetable);
   const daysLeft = vegetable ? Math.floor((vegetable.endDate.getTime() - now.getTime()) / DAY_MS) : 0;
@@ -788,8 +799,8 @@ async function check(ds: DataSource): Promise<Check[]> {
   add("Bước 2", payable !== null && deadline > now, `user1 có khoản ${money(Number(payable?.amount ?? 0))} chờ thanh toán tới ${vnDate(deadline)}`, "Không còn khoản chờ thanh toán của user1");
 
   const drafts = DRAFT_IDS.map((id) => campaigns.get(id)).filter((c) => c?.status === CampaignStatus.DRAFT && c.endDate.getTime() > now.getTime() + 8 * DAY_MS);
-  add("Bước 3", drafts.length === DRAFT_IDS.length, `owner3 có ${drafts.length} bản nháp điền đủ, mở Trang quản lý → Sửa: ${drafts.map((c) => `"${c?.title}"`).join(", ")}`,
-    `owner3 chỉ còn ${drafts.length}/${DRAFT_IDS.length} bản nháp (đã gửi duyệt ở lần tập trước hoặc sắp quá hạn)`);
+  add("Bước 3", drafts.length === DRAFT_IDS.length, `${creator.email} có ${drafts.length} bản nháp điền đủ, mở Trang quản lý → Sửa: ${drafts.map((c) => `"${c?.title}"`).join(", ")}`,
+    `${creator.email} chỉ còn ${drafts.length}/${DRAFT_IDS.length} bản nháp (đã gửi duyệt ở lần tập trước hoặc sắp quá hạn)`);
 
   add("Bước 4", campaigns.get(ID.pending)?.status === CampaignStatus.PENDING, `Hồ sơ "${campaigns.get(ID.pending)?.title}" đang chờ duyệt`, "Hồ sơ demo đã được xử lý");
   const risk = await kitchenAlert(ds);
