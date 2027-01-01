@@ -317,6 +317,32 @@ const CREDITS: Credit[] = [
     license: "CC BY-SA 3.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
   },
+  {
+    file: "cover-dogs.webp",
+    usage: "Chủ đề cứu hộ chó mèo",
+    author: "Phan Minh Tuấn",
+    source:
+      "https://commons.wikimedia.org/wiki/File:Ch%C3%B3_nu%C3%B4i_trong_ch%C3%B9a_V%C3%A2n_H%E1%BB%93,_H%C3%A0_N%E1%BB%99i_001.JPG",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+  {
+    file: "cover-rice.webp",
+    usage: "Chủ đề bếp cơm 0 đồng",
+    author: "Phương Huy",
+    source:
+      "https://commons.wikimedia.org/wiki/File:C%C6%A1m_tr%E1%BA%AFng_trong_m%C3%A2m_c%C3%BAng_%C4%91%C6%B0a_T%E1%BA%BFt_%C4%90inh_D%E1%BA%ADu_2017_t%E1%BA%A1i_%C4%90%C3%B4ng_H%C3%A0_(1).jpg",
+    license: "Public domain",
+  },
+  {
+    file: "cover-bicycle.webp",
+    usage: "Chủ đề xe đạp đến trường",
+    author: "Bùi Thụy Đào Nguyên",
+    source:
+      "https://commons.wikimedia.org/wiki/File:M%E1%BB%99t_ki%E1%BB%83u_xe_%C4%91%E1%BA%A1p.jpg",
+    license: "CC BY-SA 3.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+  },
 ];
 
 export default async function ImageCreditsPage() {

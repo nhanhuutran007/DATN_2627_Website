@@ -83,7 +83,10 @@ export type Campaign = {
     | "studio"
     | "aodai"
     | "streetfood"
-    | "homestay";
+    | "homestay"
+    | "dogs"
+    | "rice"
+    | "bicycle";
   /** Ảnh do chủ dự án cung cấp; không có thì giao diện hiển thị dạng chữ, không dùng ảnh minh họa. */
   imageUrl?: string | null;
   /** Video giới thiệu: link YouTube hoặc video đã tải lên (`/api/v1/media/campaign-videos/…`). */

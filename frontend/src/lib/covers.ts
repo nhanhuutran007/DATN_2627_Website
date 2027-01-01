@@ -43,6 +43,9 @@ const COVERS: Record<CoverKey, { src: string; alt: string }> = {
   aodai: { src: "/images/cover-aodai.webp", alt: "Trưng bày áo dài và vải lụa tại Festival Hoa Đà Lạt" },
   streetfood: { src: "/images/cover-streetfood.webp", alt: "Gánh chè và hoa quả dầm gần cầu Trường Tiền, Huế" },
   homestay: { src: "/images/cover-homestay.webp", alt: "Nhà sàn của người Tày làm homestay bên sông ở Pác Ngòi, Ba Bể" },
+  dogs: { src: "/images/cover-dogs.webp", alt: "Những chú chó được nuôi trong sân chùa Vân Hồ, Hà Nội" },
+  rice: { src: "/images/cover-rice.webp", alt: "Nồi cơm trắng vừa nấu xong" },
+  bicycle: { src: "/images/cover-bicycle.webp", alt: "Chiếc xe đạp dựng trong sân nhà" },
 };
 
 export function coverFor(campaign: Pick<Campaign, "image" | "imageUrl" | "title">): {
@@ -51,7 +54,9 @@ export function coverFor(campaign: Pick<Campaign, "image" | "imageUrl" | "title"
   illustrative: boolean;
 } {
   if (campaign.imageUrl) {
-    return { src: resolveMediaUrl(campaign.imageUrl), alt: `Ảnh dự án: ${campaign.title}`, illustrative: false };
+    // Dữ liệu mẫu có thể trỏ thẳng vào ảnh minh họa có sẵn; khi đó vẫn phải ghi là ảnh minh họa.
+    const illustrative = campaign.imageUrl.startsWith("/images/cover-");
+    return { src: resolveMediaUrl(campaign.imageUrl), alt: `Ảnh dự án: ${campaign.title}`, illustrative };
   }
   return { ...COVERS[campaign.image], illustrative: true };
 }
